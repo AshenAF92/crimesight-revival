@@ -11,7 +11,7 @@ actualización.
 
 ### English
 
-- **Watching matches**: public matches in progress can now be watched, by up to 4 spectators each. In Room Selection, they show "Watch", the turn and how many people are watching. Click one to go in. You see the match as Sherlock does, but you can't play. If it already started, it plays back quickly until it catches up. To leave, choose "Leave" in System Settings. At the end, "To Home Screen" takes you back.
+- **Watching matches**: public matches in progress can now be watched, by up to 4 spectators each. Find them in Room Selection. You see the match as Sherlock does, but you can't play.
 - **Spectators in the match**: players see an eye above the player list with how many people are watching, but not who.
 - **Revival Guide**: a new topic, "Watching matches", explains how it works.
 - **Back in Revival's windows**: Esc, right click and the gamepad's B now close only the Revival window on top. Before, they could also take the menu behind it back a step.
@@ -23,7 +23,7 @@ actualización.
 
 ### Español
 
-- **Ver partidas**: ahora se pueden ver las partidas públicas en curso, con hasta 4 espectadores cada una. En Selección de sala aparecen con «Ver partida», el turno y cuántas personas miran. Haz clic en una para entrar. Ves la partida como Sherlock, pero no puedes jugar. Si ya ha empezado, se reproduce rápido hasta ponerse al día. Para salir, elige «Salir» en Ajustes del sistema. Al final, «A la pantalla de inicio» te lleva de vuelta.
+- **Ver partidas**: ahora se pueden ver las partidas públicas en curso, con hasta 4 espectadores cada una. Están en Selección de sala. Ves la partida como Sherlock, pero no puedes jugar.
 - **Espectadores en la partida**: los jugadores ven un ojo encima de la lista de jugadores con cuántas personas miran, pero no quiénes.
 - **Guía Revival**: un tema nuevo, «Ver partidas», explica cómo funciona.
 - **Atrás en las ventanas de Revival**: Esc, el clic derecho y el botón B del mando ahora solo cierran la ventana de Revival que está encima. Antes también podían hacer retroceder el menú de detrás.
