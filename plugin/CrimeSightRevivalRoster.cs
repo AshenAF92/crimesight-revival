@@ -5,7 +5,8 @@
 //   { "id": "...", "positions": { "PawnTypeData_C": { "id", "name", "talk": {situation: line}, "image", "model" },
 //   ... },
 //     "traitor": {...} | null }
-// A null seat is the original character. The 3D model and animations already go in models.json (Models); here:
+// A null seat is the original character; a null traitor, the original traitor. The 3D model and animations (the
+// traitor's too) already go in models.json (Models); a new traitor has nothing else in the match. For the seats, here:
 //   - Name: the original's is swapped for the new one in every game text (log, dialogues, cards).
 //   - Lines: the situations the new character has written replace the original's; the variants
 //     of a situation (with another character, the first day...) use the same line. The rest stay.
@@ -148,6 +149,7 @@ namespace CrimeSightRevival.Mods
             if (st.traitor != null) sb.Append(sb.Length > 0 ? ", " : "").Append("traitor -> ").Append(st.traitor.id);
             Plugin.L.LogInfo("[Characters] cast " + st.id + ": " + sb);
             foreach (var e in st.pos) if (e?.model != null) Models.Prefetch(e.model);      // read on another thread while the match loads
+            if (st.traitor?.model != null) Models.Prefetch(st.traitor.model);
         }
 
         static string Str(JsonElement e, string k) =>
@@ -193,6 +195,14 @@ namespace CrimeSightRevival.Mods
         static IntPtr _textDict;
         static string _textSig = "";
         static readonly Regex TalkKey = new(@"^ctg_talk_pwPawn0([1-6])_(.+)_p\d+_v\d+$");
+
+        /// <summary>Seat i (0-5) has a new character with its own line for this situation (e.g. "dangerHasInvaded").</summary>
+        internal static bool OwnLine(int i, string situation)
+        {
+            var cur = _cur;
+            var e = cur != null && i >= 0 && i < 6 ? cur.pos[i] : null;
+            return e != null && e.talk.ContainsKey(situation);
+        }
 
         /// <summary>The original name of a seat's character (even if it now has someone else's).</summary>
         internal static string OrigName(int i)
@@ -1138,12 +1148,12 @@ namespace CrimeSightRevival.Mods
         // Only on this PC (csr_live/cache), to show them in the waiting room, where the game doesn't have them yet:
         //   mono_<X>.png  the face from the character's introduction (black and white in the game)
         //   color_<X>.png the same drawing in colour (the one from its dialogues), when the game has it loaded
-        //   face_ThreatTypeData_Traitor.png  the traitor's face, taken from its 3D model
+        //   face3_ThreatTypeData_Traitor.png  the traitor's face, taken from its 3D model (cut out like the game's)
         static float _nextCache;
         static bool _traitorAsked;
         internal static string MonoPath(string key) => Path.Combine(LiveMods.LiveDir, "cache", "mono_" + key + ".png");
         internal static string ColorPath(string key) => Path.Combine(LiveMods.LiveDir, "cache", "color_" + key + ".png");
-        internal static string FacePath(string key) => Path.Combine(LiveMods.LiveDir, "cache", "face2_" + key + ".png");
+        internal static string FacePath(string key) => Path.Combine(LiveMods.LiveDir, "cache", "face3_" + key + ".png");
 
         static void CacheOriginals()
         {
@@ -1206,15 +1216,60 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Warn("save" + path, "[Characters] " + Path.GetFileName(path) + ": " + e.Message); return false; }
         }
 
-        /// <summary>The traitor's face, taken from its 3D model (saved for the next time).</summary>
+        /// <summary>The traitor's face, taken from its 3D model (saved for the next time): cut out and faded at
+        /// the bottom like the game's portraits, so the card's hexagon shows behind it.</summary>
         internal static bool SnapTraitorFace(Action<Texture2D> then)
         {
-            return SnapChar(Traitor, null, 400, 440, 0.2f, PortraitBg, tex =>
+            return SnapChar(Traitor, null, 400, 440, 0.2f, new Color(PortraitBg.r, PortraitBg.g, PortraitBg.b, 0f), shot =>
             {
+                var tex = CutOut(shot);
                 try { File.WriteAllBytes(FacePath(Traitor), ImageConversion.EncodeToPNG(tex)); Plugin.L.LogInfo("[Characters] traitor's face for the Character Selection"); }
                 catch (Exception e) { Warn("cachet", "[Characters] traitor's face: " + e.Message); }
                 then?.Invoke(tex);
             });
+        }
+
+        /// <summary>A photo as a portrait: only the character (by its transparency, or by the background colour if the
+        /// shaders don't write it), cropped to it and fading out over its lower part.</summary>
+        static Texture2D CutOut(Texture2D shot)
+        {
+            int W = shot.width, H = shot.height;
+            var px = Px.Get(shot);
+            int solid = 0;
+            foreach (var c in px) if (c.a > 200) solid++;
+            bool byAlpha = solid > px.Length / 50 && solid < px.Length * 95 / 100;
+            var bg = (Color32)PortraitBg;
+            for (int i = 0; i < px.Length; i++)
+            {
+                var c = px[i];
+                if (!byAlpha)
+                {
+                    int d = Math.Abs(c.r - bg.r) + Math.Abs(c.g - bg.g) + Math.Abs(c.b - bg.b);
+                    c.a = (byte)Math.Clamp((d - 6) * 16, 0, 255);
+                }
+                px[i] = c;
+            }
+            int x0 = W, x1 = -1, y0 = H, y1 = -1;                  // rows counted from the bottom
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                    if (px[y * W + x].a > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+            if (x1 < 0) return shot;
+            x0 = Math.Max(0, x0 - 4); x1 = Math.Min(W - 1, x1 + 4); y1 = Math.Min(H - 1, y1 + 4);
+            int w = x1 - x0 + 1, h = y1 - y0 + 1, fade = h * 3 / 10;
+            var outPx = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float k = y < fade ? y / (float)fade : 1f;
+                k *= k * (3f - 2f * k);                             // smooth, like the game's portraits
+                for (int x = 0; x < w; x++)
+                {
+                    var c = px[(y + y0) * W + x + x0];
+                    c.a = (byte)(c.a * k);
+                    outPx[y * w + x] = c;
+                }
+            }
+            UnityEngine.Object.Destroy(shot);
+            return Px.Make(w, h, outPx, "csr_traitor_face");
         }
 
         internal static Texture2D SpriteToTex(Sprite sp)

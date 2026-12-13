@@ -810,7 +810,7 @@ namespace CrimeSightRevival.Mods
             }
             else if (_uiReplays)
             {
-                // the cursor (stick, A) picks as with the mouse; D-pad up / down: next / previous row, left / right: row / its Delete
+                // the cursor (stick, A) picks as with the mouse; D-pad up / down: next / previous row, left / right: row / its lock / its Delete
                 if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(DUP) || Pressed(DDOWN)) { PointAt(Replays.PadStep(Pressed(DDOWN) ? 1 : -1)); _arrowHeld = true; }
                 if (Pressed(DLEFT) || Pressed(DRIGHT)) { var to = Replays.PadSide(Pressed(DRIGHT) ? 1 : -1); if (to != null) PointAt(to); _arrowHeld = true; }

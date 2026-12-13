@@ -218,10 +218,15 @@ class ModelRoom:
         with self.lock:
             out = [{"id": "orig:" + k, "key": k, "role": "pawn", "enabled": "orig:" + k not in self.disabled}
                    for k in modelpack.PAWNS]
-            for cid, c in sorted(self.ms.get("chars", {}).items()):
-                if c.get("role", "pawn") != "pawn":
-                    continue
-                out.append({"id": cid, "role": "pawn", "name": c.get("name", ""), "enabled": cid not in self.disabled})
+            chars = sorted(self.ms.get("chars", {}).items())
+            for cid, c in chars:
+                if c.get("role", "pawn") == "pawn":
+                    out.append({"id": cid, "role": "pawn", "name": c.get("name", ""), "enabled": cid not in self.disabled})
+            out.append({"id": modelpack.ORIG_TRAITOR, "key": modelpack.TRAITOR, "role": "traitor",
+                        "enabled": modelpack.ORIG_TRAITOR not in self.disabled})
+            for cid, c in chars:
+                if c.get("role") == "traitor":
+                    out.append({"id": cid, "role": "traitor", "name": c.get("name", ""), "enabled": cid not in self.disabled})
             return modelpack.fill_enabled(out)
 
     def draw(self, disabled=None, must=()):

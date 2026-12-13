@@ -974,11 +974,13 @@ def install_cursor(game_dir):
 
 # ---------------------------------------------------------------- 3D models (swap one character for another)
 # The slots that can be changed and the models that can be used (the plugin's keys, CrimeSightRevivalModels.cs).
-# The characters' names are the game's (the same in every language); survivor and traitor are translated.
+# The characters' names are the game's (the same in every language); the traitor and the Survivor are translated.
 MODEL_SLOTS = [("PawnTypeData_A", "Agatha"), ("PawnTypeData_B", "Berkeley"), ("PawnTypeData_C", "Catherine"),
                ("PawnTypeData_D", "Dorothy"), ("PawnTypeData_E", "Ellery"), ("PawnTypeData_F", "Freeman"),
-               ("ThreatTypeData_Survivor", None), ("ThreatTypeData_Traitor", None)]
-# Sherlock and Moriarty are kept for the story mode: they only show up in developer mode.
+               ("ThreatTypeData_Traitor", None)]
+# The Survivor (the game's unused "Victim") never appears in a match: its model is only something to put on the traitor.
+MODEL_SURVIVOR = ("ThreatTypeData_Survivor", None)
+# Sherlock and Moriarty (the game's murder scene): models to put on the characters, they have no slot of their own.
 MODEL_EXTRA = [("sherlock", "Sherlock"), ("moriarty", "Moriarty")]
 
 
@@ -997,17 +999,24 @@ def dev_forced_roles():
 
 
 def model_targets():
-    """The models that can be used: the characters, your own models (.glb) and, in developer mode,
-    Sherlock and Moriarty."""
+    """The models that can be used: the characters, the Survivor, Sherlock, Moriarty and your own models (.glb)."""
     custom = [(CUSTOM_PREFIX + n, n) for n in custom_models()]
-    return list(MODEL_SLOTS) + custom + (list(MODEL_EXTRA) if dev_mode() else [])
+    return list(MODEL_SLOTS) + [MODEL_SURVIVOR] + list(MODEL_EXTRA) + custom
+
+
+def model_fits(slot, target):
+    """Whether a game model has the slot's skeleton: the people share one, the traitor and the Survivor another
+    (your own models are fitted to any)."""
+    if target.startswith(CUSTOM_PREFIX):
+        return True
+    return slot.startswith("ThreatTypeData_") == target.startswith("ThreatTypeData_")
 
 
 def model_swaps():
     """{slot: model} picked in the launcher (only those that change something and are available)."""
     sw = load_config().get("model_swaps") or {}
-    valid = {k for k, _ in MODEL_SLOTS} | {k for k, _ in model_targets()}
-    return {k: v for k, v in sw.items() if k in valid and v in valid and k != v}
+    slots, targets = {k for k, _ in MODEL_SLOTS}, {k for k, _ in model_targets()}
+    return {k: v for k, v in sw.items() if k in slots and v in targets and k != v and model_fits(k, v)}
 
 
 # ---------------------------------------------------------------- own models (.glb)
@@ -1361,8 +1370,9 @@ def set_anim_swap(slot, kind, name):
 # A new character doesn't replace anyone: it joins each match's draw (Character Selection). It has its
 # model and, if you want, its animations, its name, its image and its lines; whatever it lacks comes from the
 # character
-# whose slot it takes (also its way of playing). If it comes out as the traitor, only the model and the animations
-# count.
+# whose slot it takes (also its way of playing). A new traitor (role "traitor") joins the draw for the traitor instead:
+# only its model and animations show in matches; its name and image only label it in the launcher and the Character
+# Selection, and it has no lines (the traitor doesn't speak).
 IMAGE_DIR = "images"
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 TALK_KEYS = ("cannotGetAnything", "damagedByGasRoom", "dangerHasInvaded", "destroySwitchboard", "discoverBypass",
@@ -1427,6 +1437,10 @@ def _char_active(c, off=None):
     return bool(v) if isinstance(v, bool) else True
 
 
+def _role(v):
+    return v if v in ("pawn", "traitor") else "pawn"
+
+
 def characters():
     """Your new characters (config "characters"), with whatever is missing removed."""
     out = []
@@ -1435,7 +1449,7 @@ def characters():
     for c in cfg.get("characters") or []:
         if not isinstance(c, dict) or not re.match(r"^[a-z0-9]{10}$", str(c.get("id", ""))):
             continue
-        out.append({"id": c["id"], "name": str(c.get("name") or "")[:24], "role": "pawn",       # traitors: later on
+        out.append({"id": c["id"], "name": str(c.get("name") or "")[:24], "role": _role(c.get("role")),
                     "active": _char_active(c, off),
                     "anim_from": _anim_from(c.get("anim_from")),
                     "model": str(c.get("model") or ""), "image": str(c.get("image") or ""),
@@ -1453,10 +1467,12 @@ def save_character(c):
     cid = str(c.get("id") or "")
     if not re.match(r"^[a-z0-9]{10}$", cid):
         cid = secrets.token_hex(5)
-    entry = {"id": cid, "name": str(c.get("name") or "").strip()[:24], "role": "pawn", "anim_from": _anim_from(c.get("anim_from")),
+    entry = {"id": cid, "name": str(c.get("name") or "").strip()[:24], "role": _role(c.get("role")), "anim_from": _anim_from(c.get("anim_from")),
              "model": str(c.get("model") or ""), "image": str(c.get("image") or ""), "talk_img": _talk_img(c.get("talk_img")),
              "anims": {k: v for k, v in (c.get("anims") or {}).items() if k in ANIM_KINDS and v},
              "talk": {k: str(v).strip()[:240] for k, v in (c.get("talk") or {}).items() if k in TALK_KEYS and str(v).strip()}}
+    if entry["role"] == "traitor":                       # the traitor doesn't speak and moves like the Traitor
+        entry.update(anim_from=CHAR_PAWNS[0], talk={}, talk_img={})
     old = next((x for x in lst if x.get("id") == cid), None)
     # a new character of yours: switched on in the launcher (shared with the rooms) but unticked in the game's
     # Character Selection, like the ones other players bring (server ModelRoom._build): you tick it when you want it.
@@ -1589,8 +1605,7 @@ def _sha256_file(path):
 
 
 def my_model_set():
-    """Your models and animations in the room format: the files by their sha256 (with their path on this PC).
-    Sherlock and Moriarty (developer mode) are not shared."""
+    """Your models and animations in the room format: the files by their sha256 (with their path on this PC)."""
     import modelpack
     ms = modelpack.empty()
     slots = {k for k, _ in MODEL_SLOTS}
@@ -1606,7 +1621,7 @@ def my_model_set():
         ms["files"][sha] = {"kind": kind, "size": os.path.getsize(path), "name": name, "path": path}
         return modelpack.FILE_PREFIX + sha
     for slot, v in model_swaps().items():
-        if v in slots:
+        if v in slots or v == MODEL_SURVIVOR[0] or v in dict(MODEL_EXTRA):
             ms["swaps"][slot] = v
         elif v.startswith(CUSTOM_PREFIX):
             ref = add("model", v[len(CUSTOM_PREFIX):], msrc.get(v[len(CUSTOM_PREFIX):]), model_issues)
@@ -1790,11 +1805,18 @@ def _install_roster(d, rm, roster):
     except Exception:                                                # noqa: BLE001
         disabled = set(room_disabled or [])
     items = [{"id": "orig:" + k, "key": k, "role": "pawn", "enabled": "orig:" + k not in disabled} for k in modelpack.PAWNS]
-    for cid, c in sorted(chars.items(), key=lambda kv: (kv[1].get("name") or "").lower()):
-        if c.get("role", "pawn") != "pawn":                     # the traitor isn't in the Selection (yet)
-            continue
-        items.append({"id": cid, "role": "pawn", "name": c.get("name") or "", "image": image_of(c),
-                      "model": model_of(c), "anim_from": _anim_from(c.get("anim_from")), "enabled": cid not in disabled})
+    by_name = sorted(chars.items(), key=lambda kv: (kv[1].get("name") or "").lower())
+    for cid, c in by_name:
+        if c.get("role", "pawn") == "pawn":
+            items.append({"id": cid, "role": "pawn", "name": c.get("name") or "", "image": image_of(c),
+                          "model": model_of(c), "anim_from": _anim_from(c.get("anim_from")), "enabled": cid not in disabled})
+    # then the traitors: the original first, then the new ones
+    items.append({"id": modelpack.ORIG_TRAITOR, "key": modelpack.TRAITOR, "role": "traitor",
+                  "enabled": modelpack.ORIG_TRAITOR not in disabled})
+    for cid, c in by_name:
+        if c.get("role") == "traitor":
+            items.append({"id": cid, "role": "traitor", "name": c.get("name") or "", "image": image_of(c),
+                          "model": model_of(c), "enabled": cid not in disabled})
     pool = {"host": bool(room_host), "min": modelpack.MIN_PAWNS, "items": modelpack.fill_enabled(items)}
     return _write_json_if_changed(os.path.join(d, "roster_pool.json"), pool) or changed
 

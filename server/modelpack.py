@@ -14,12 +14,15 @@ binary glTF, with everything inside the file, and that it doesn't exceed the siz
 import hashlib, io, json, re, struct
 
 SLOTS = ("PawnTypeData_A", "PawnTypeData_B", "PawnTypeData_C", "PawnTypeData_D", "PawnTypeData_E",
-         "PawnTypeData_F", "ThreatTypeData_Survivor", "ThreatTypeData_Traitor")
+         "PawnTypeData_F", "ThreatTypeData_Traitor")
+SURVIVOR = "ThreatTypeData_Survivor"     # the game's unused Survivor ("Victim"): only a model to put on (the traitor), not a slot
+MURDER_SCENE = ("sherlock", "moriarty")  # Sherlock and Moriarty (the murder scene): only models to put on
 ANIM_KINDS = ("idle", "walk", "run")
 KINDS = ("model", "anim", "image")
 FILE_PREFIX = "file:"
 PAWNS = SLOTS[:6]                        # the 6 seats of a match (each with its own way of playing)
 TRAITOR = "ThreatTypeData_Traitor"
+ORIG_TRAITOR = "orig:" + TRAITOR          # the game's own traitor in the Character Selection
 MIN_PAWNS = 6
 ROLES = ("pawn", "traitor")
 MAX_CHARS = 32
@@ -124,7 +127,7 @@ def clean(meta):
         if isinstance(v, str) and v.startswith(FILE_PREFIX):
             s = v[len(FILE_PREFIX):]
             return s in files and files[s]["kind"] == kind
-        return kind == "model" and v in SLOTS
+        return kind == "model" and (v in SLOTS or v in (SURVIVOR,) + MURDER_SCENE)
     swaps = {}
     for slot, v in (meta.get("swaps") or {}).items():
         if slot not in SLOTS or not target_ok(v, "model"):
@@ -181,23 +184,31 @@ def clean(meta):
 
 
 def fill_enabled(items):
-    """With fewer than 6 ticked (e.g. a ticked new character was removed), the unticked originals that draw()
-    brings back show as ticked, in the same order, so the Character Selection shows what a match will use."""
-    on = sum(1 for it in items if it.get("enabled"))
-    for it in items:
+    """With fewer than 6 characters ticked (e.g. a ticked new character was removed), the unticked originals that
+    draw() brings back show as ticked, in the same order, and with no traitor ticked the original one does, so the
+    Character Selection shows what a match will use."""
+    pawns = [it for it in items if it.get("role", "pawn") == "pawn"]
+    on = sum(1 for it in pawns if it.get("enabled"))
+    for it in pawns:
         if on >= MIN_PAWNS:
             break
         if str(it.get("id", "")).startswith("orig:") and not it.get("enabled"):
             it["enabled"] = True
             on += 1
+    traitors = [it for it in items if it.get("role") == "traitor"]
+    if traitors and not any(it.get("enabled") for it in traitors):
+        for it in traitors:
+            if it.get("id") == ORIG_TRAITOR:
+                it["enabled"] = True
     return items
 
 
 def draw(ms, disabled, rng, must=()):
-    """A match's cast: which character is seen in each of the 6 seats and which traitor. 6 are drawn from the
-    enabled ones (originals and new ones with the same probability); an original appears in its own seat and the new ones
-    fill the rest at random. If fewer than 6 are enabled, they are completed with originals. The ones in must
-    ("orig:PawnTypeData_X" or a new character's id) always appear (developer mode)."""
+    """A match's cast: which character is seen in each of the 6 seats and which traitor (None: the original). 6 are
+    drawn from the enabled ones (originals and new ones with the same probability); an original appears in its own seat
+    and the new ones fill the rest at random; the traitor is one of the enabled traitors. If fewer than 6 are enabled,
+    they are completed with originals. The ones in must ("orig:PawnTypeData_X" or a new character's id) always appear
+    (developer mode)."""
     disabled = set(disabled or ())
     chars = ms.get("chars", {})
     forced = []
@@ -220,8 +231,10 @@ def draw(ms, disabled, rng, must=()):
     for (kind, cid) in picked:
         if kind == "char":
             positions[free.pop()] = cid
-    # the traitor is always the original for now (its variants will come later)
-    return {"positions": positions, "traitor": None}
+    # the traitor: one of the ticked ones (the original included, same chance); none ticked: the original
+    traitors = [None] if ORIG_TRAITOR not in disabled else []
+    traitors += [cid for cid, c in sorted(chars.items()) if c.get("role") == "traitor" and cid not in disabled]
+    return {"positions": positions, "traitor": rng.choice(traitors) if len(traitors) > 1 else (traitors or [None])[0]}
 
 
 def _distinct_names(chars):

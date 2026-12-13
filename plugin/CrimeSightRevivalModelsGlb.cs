@@ -223,7 +223,7 @@ namespace CrimeSightRevival.Mods
                 c.meshes[key] = meshes;
             }
 
-            var a = new Applied { root = root, target = target, links = links, shoulders = shoulders };
+            var a = new Applied { root = root, target = target, key = key, links = links, shoulders = shoulders };
             a.created.AddRange(proxyTops);
             Material baseMat = null;
             int layer = root.layer;
@@ -268,7 +268,7 @@ namespace CrimeSightRevival.Mods
         /// <summary>A bone of the custom skeleton and the game one it copies from: always the rotation; the position,
         /// the root (in world space) and the hips (at the scale of its legs), so it walks, crouches and jumps the
         /// same.</summary>
-        internal class Link { public Transform own, game; public Vector3 ownRest, gameRest, offPos; public Quaternion offRot = Quaternion.identity; public int mode; public float k; }
+        internal class Link { public Transform own, game; public Vector3 ownRest, gameRest, offPos; public Quaternion offRot = Quaternion.identity, fix = Quaternion.identity; public int mode; public float k; }
 
         /// <summary>Custom skeleton shoulder: the clavicle follows the arm's rotation a bit (like in a person and in
         /// Mixamo animations). Otherwise, when lowering the arms the shoulders stay straight, as in the T.</summary>
@@ -331,8 +331,20 @@ namespace CrimeSightRevival.Mods
             if (Replays.Watching) return;                  // a replay: the game's own models and animations
             LateBorrow();
             LateLinks();
+            LateHeld();
             LateAnims();
             LateShoulders();
+            LateGrip();
+        }
+
+        static void LateGrip()
+        {
+            foreach (var a in _applied.Values)
+            {
+                if (a.pairs == null || a.root == null) continue;
+                try { Grip(a); }
+                catch (Exception e) { if (_heldErr++ < 3) Plugin.L.LogWarning("[Models] held items: " + e); }
+            }
         }
 
         static void LateShoulders()
@@ -353,6 +365,146 @@ namespace CrimeSightRevival.Mods
             }
         }
 
+        /// <summary>What the character holds goes in the model's hands, not in its own (a model on its own skeleton has
+        /// other proportions: the Survivor's hands are closer than the traitor's). The copy's points are matched to the
+        /// character's by name: its bones, and the points under them the skin doesn't use (Item_R, where the traitor's
+        /// axe hangs and the characters hold what they find). Things hanging from those points that show something are
+        /// moved onto the copy's; items the game holds with its constraint (the traitor's axe, what the characters find)
+        /// follow the copy's point (BeforeConstraint). One log line per item.</summary>
+        static void LateHeld()
+        {
+            foreach (var a in _applied.Values)
+            {
+                if (a.links == null || a.root == null) continue;
+                try
+                {
+                    if (a.pairs == null) Pair(a);
+                    foreach (var (game, own) in a.pairs)
+                    {
+                        if (game == null || own == null) continue;
+                        for (int i = game.childCount - 1; i >= 0; i--)
+                        {
+                            var c = game.GetChild(i);
+                            if (!a.seen.Add(c.Pointer)) continue;                       // looked at already
+                            if (a.ownOf.ContainsKey(c.Pointer) || c.name.StartsWith("CSR_") || c.GetComponentInChildren<Renderer>(true) == null) continue;
+                            c.SetParent(own, false);
+                            a.moved.Add((c, game));
+                            Plugin.L.LogInfo($"[Models] {a.key}: {c.name} moved from {game.name} to the model's");
+                        }
+                    }
+                }
+                catch (Exception e) { if (_heldErr++ < 3) Plugin.L.LogWarning("[Models] held items: " + e); }
+            }
+        }
+
+        /// <summary>The character's points with their copy: the linked bones and, under them, the points of the same name
+        /// in both that the skin doesn't use.</summary>
+        static void Pair(Applied a)
+        {
+            a.ownOf = new Dictionary<IntPtr, Transform>();
+            a.pairs = new List<(Transform, Transform)>();
+            foreach (var l in a.links)
+                if (l.own != null && l.game != null && l.mode != 2) { a.ownOf[l.game.Pointer] = l.own; a.pairs.Add((l.game, l.own)); }
+            for (int k = 0; k < a.pairs.Count; k++)
+            {
+                var (game, own) = a.pairs[k];
+                for (int i = 0; i < game.childCount; i++)
+                {
+                    var c = game.GetChild(i);
+                    if (a.ownOf.ContainsKey(c.Pointer)) continue;
+                    var oc = own.Find("CSR_" + c.name);
+                    if (oc == null || oc.GetComponentInChildren<Renderer>(true) != null) continue;
+                    a.ownOf[c.Pointer] = oc;
+                    a.pairs.Add((c, oc));
+                }
+            }
+            foreach (var (g, o) in a.pairs) _copyOf[g.Pointer] = (o, a);
+        }
+
+        /// <summary>The character's points (by pointer) -> the copy's, for the game's constraint (TransformConstraint:
+        /// the traitor's axe, what the characters find), which places each item on its point every frame.</summary>
+        static readonly Dictionary<IntPtr, (Transform own, Applied a)> _copyOf = new();
+
+        /// <summary>A model gone with its character (end of the match, a preview closed): its points are forgotten.</summary>
+        static void Forget(Applied a)
+        {
+            if (a?.pairs == null || _copyOf.Count == 0) return;
+            var gone = new List<IntPtr>();
+            foreach (var kv in _copyOf) if (kv.Value.a == a) gone.Add(kv.Key);
+            foreach (var k in gone) _copyOf.Remove(k);
+        }
+
+        /// <summary>Right before one of the game's constraints places its item: a point of a character wearing
+        /// another model is swapped for the model's (put back when the model is taken off).</summary>
+        internal static void BeforeConstraint(Ctg.Animation.TransformConstraint tc)
+        {
+            if (_copyOf.Count == 0) return;
+            var src = tc.pairParts;
+            if (src == null || !_copyOf.TryGetValue(src.transform.Pointer, out var c) || c.own == null) return;
+            c.a.held[tc.Pointer] = (tc, src);
+            tc.pairParts = c.own.gameObject;
+            if (_heldSaid.Add(c.a.key + "|" + tc.name + "|" + src.name))
+                Plugin.L.LogInfo($"[Models] {c.a.key}: {tc.name} now follows the model's {src.name}");
+        }
+
+        /// <summary>Both hands on what it holds: when the character's left hand holds the item in its right (the traitor
+        /// takes his axe in both hands), the model's left arm is bent (two bones) so its hand takes the item at the same
+        /// spot, as the model's hands are elsewhere. Fades in and out with how close the character's hands are.</summary>
+        static void Grip(Applied a)
+        {
+            if (a.held.Count == 0) return;
+            if (a.gripNone) return;
+            if (a.gripR.game == null)
+            {
+                foreach (var (g, o) in a.pairs)
+                {
+                    if (g == null || o == null) continue;
+                    if (g.name.EndsWith("Item_R")) a.gripR = (g, o);
+                    else if (g.name.EndsWith("Item_L")) a.gripL = (g.parent, o.parent);
+                }
+                if (a.gripR.game == null || a.gripL.game == null) { a.gripNone = true; return; }   // not this skeleton
+            }
+            bool holding = false;
+            foreach (var h in a.held.Values)
+                if (h.tc != null && h.tc.gameObject.activeInHierarchy && h.src != null && h.src.transform == a.gripR.game) holding = true;
+            if (!holding) return;
+            Transform gR = a.gripR.game, oR = a.gripR.own, gH = a.gripL.game, oH = a.gripL.own;
+            Transform oLow = oH.parent, oUp = oLow?.parent, gLow = gH.parent;
+            if (oUp == null || gLow == null) return;
+            // how close the character's hands are, in forearms: holding it below 0.9, apart above 1.3
+            float fore = (gH.position - gLow.position).magnitude;
+            float d = fore > 1e-4f ? (gH.position - gR.position).magnitude / fore : 99f;
+            float w = Mathf.Clamp01((1.3f - d) / 0.4f);
+            w = w * w * (3f - 2f * w);
+            if (_gripSaid.Add(a.key + "|" + (w > 0.5f))) Plugin.L.LogInfo($"[Models] {a.key}: left hand {(w > 0.5f ? "on" : "off")} the held item ({d:0.00} forearms)");
+            if (w <= 0f) return;
+            // where the character's left hand is on the item, put on the model's
+            var want = oR.TransformPoint(gR.InverseTransformPoint(gH.position));
+            var wantRot = oR.rotation * (Quaternion.Inverse(gR.rotation) * gH.rotation);
+            Reach(oUp, oLow, oH, Vector3.Lerp(oH.position, want, w));
+            oH.rotation = Quaternion.Slerp(oH.rotation, wantRot, w);
+        }
+
+        /// <summary>Two-bone reach: bends the elbow to the distance, then turns the arm to the target.</summary>
+        static void Reach(Transform up, Transform low, Transform hand, Vector3 target)
+        {
+            Vector3 a = up.position, b = low.position, c = hand.position;
+            float l1 = (b - a).magnitude, l2 = (c - b).magnitude;
+            if (l1 < 1e-4f || l2 < 1e-4f) return;
+            float dist = Mathf.Clamp((target - a).magnitude, Mathf.Abs(l1 - l2) + 1e-3f, l1 + l2 - 1e-3f);
+            Vector3 u = a - b, v = c - b;
+            var n = Vector3.Cross(u, v);
+            if (n.sqrMagnitude < 1e-8f) n = Vector3.Cross(u, up.forward);
+            float now = Vector3.Angle(u, v);
+            float want = Mathf.Acos(Mathf.Clamp((l1 * l1 + l2 * l2 - dist * dist) / (2f * l1 * l2), -1f, 1f)) * Mathf.Rad2Deg;
+            low.rotation = Quaternion.AngleAxis(want - now, n.normalized) * low.rotation;
+            up.rotation = Quaternion.FromToRotation(hand.position - a, target - a) * up.rotation;
+        }
+
+        static readonly HashSet<string> _gripSaid = new();
+        static int _heldErr;
+        static readonly HashSet<string> _heldSaid = new();
+
         static void LateLinks()
         {
             foreach (var a in _applied.Values)
@@ -369,7 +521,7 @@ namespace CrimeSightRevival.Mods
                         l.own.SetPositionAndRotation(l.game.position + gr * Vector3.Scale(l.offPos, l.game.lossyScale), gr * l.offRot);
                         continue;
                     }
-                    l.own.localRotation = l.game.localRotation;
+                    l.own.localRotation = l.game.localRotation * l.fix;             // fix: their rest poses' difference
                     if (l.mode == 1)
                     {
                         // the hips: going down/up, at the scale of its legs (crouching, jumping); moving forward, as
@@ -480,7 +632,7 @@ namespace CrimeSightRevival.Mods
         {
             ("PawnTypeData_A", "Agatha"), ("PawnTypeData_B", "Berkeley"), ("PawnTypeData_C", "Catherine"),
             ("PawnTypeData_D", "Dorothy"), ("PawnTypeData_E", "Ellery"), ("PawnTypeData_F", "Freeman"),
-            ("ThreatTypeData_Survivor", "Victim"), ("ThreatTypeData_Traitor", "Traitor"),
+            ("ThreatTypeData_Traitor", "Traitor"),
         };
         static bool _skeletonsDone;
         static float _skeletonsNext;

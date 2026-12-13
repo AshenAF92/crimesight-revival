@@ -7,6 +7,36 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Locked replays and new traitors / Repeticiones con candado y traidores nuevos
+
+### English
+
+- **Lock replays**: each replay in the Replays list has a lock. A locked replay is kept forever and doesn't count in the last 10. Unlock it to delete it.
+- **New look for the Replays list**: each replay shows your role, the scenario, the date, the result and who played.
+- **Replays survive removing BepInEx**: replays are now saved in Revival's own folder. Replays saved before this update don't show.
+- **New traitors**: in Mods > Models, a new character can now be of type "Traitor". It joins the traitor draw with the same chance as the original. In matches it's still called the Traitor.
+- **Character Selection**: in Project Winter rooms it also lists the traitors. The 3D preview now plays the idle animation, shows the model picked in Mods > Models and has no black box. The traitor's card has a proper portrait.
+- **Sherlock and Moriarty models**: they're now in Mods > Models for every character, not only in developer mode.
+- **Survivor model**: the Victim row is gone from Mods > Models, as the game never uses that character. Its model, now called Survivor, can be put on the Traitor. Each row only lists the models that fit it.
+- **Models keep their build**: a character wearing another character's model keeps that model's proportions, and what they hold stays in its hands.
+- **Food can the right way up**: characters who find food now hold the can with the lid on top.
+- **The traitor isn't an animal**: Agatha, Catherine and Dorothy now react to the traitor as a person. Wild dogs keep the original lines.
+- **Revival Guide**: it explains the replay lock and mentions new traitors.
+
+### Español
+
+- **Repeticiones con candado**: cada repetición de la lista de Repeticiones tiene un candado. Una repetición con candado se guarda para siempre y no cuenta entre las 10 últimas. Quítale el candado para borrarla.
+- **Nuevo aspecto de la lista de Repeticiones**: cada repetición muestra tu rol, el escenario, la fecha, el resultado y quién jugó.
+- **Las repeticiones no se pierden al quitar BepInEx**: ahora se guardan en la carpeta propia de Revival. Las guardadas antes de esta actualización no salen.
+- **Traidores nuevos**: en Mods > Modelos, un personaje nuevo ahora puede ser de tipo «Traidor». Entra en el sorteo del traidor con la misma probabilidad que el original. En las partidas se sigue llamando el Traidor.
+- **Selección de personajes**: en las salas de Project Winter también muestra los traidores. La vista 3D ahora tiene la animación de espera, muestra el modelo elegido en Mods > Modelos y ya no tiene recuadro negro. La carta del traidor tiene un retrato de verdad.
+- **Modelos de Sherlock y Moriarty**: ahora están en Mods > Modelos para todos los personajes, no solo en el modo desarrollador.
+- **Modelo de la Superviviente**: la fila de la Víctima ya no está en Mods > Modelos, porque el juego nunca usa ese personaje. Su modelo, ahora llamado Superviviente, se le puede poner al Traidor. Cada fila solo muestra los modelos que le van.
+- **Los modelos mantienen su complexión**: un personaje con el modelo de otro mantiene las proporciones de ese modelo, y lo que sujeta se queda en sus manos.
+- **La lata de comida al derecho**: los personajes que encuentran comida ahora sujetan la lata con la tapa arriba.
+- **El traidor no es un animal**: Agatha, Catherine y Dorothy ahora reaccionan al traidor como a una persona. Los perros salvajes siguen con las frases originales.
+- **Guía Revival**: explica el candado de las repeticiones y menciona los traidores nuevos.
+
 ## 1.5 (update / actualización) · Watching matches and smoother windows / Ver partidas y ventanas más fluidas
 
 ### English

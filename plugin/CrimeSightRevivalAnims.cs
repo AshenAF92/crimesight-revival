@@ -101,6 +101,7 @@ namespace CrimeSightRevival.Mods
         {
             if (Replays.Watching) return;
             if (!_anims.ContainsKey(key)) return;
+            for (var t = owner.transform; t != null; t = t.parent) if (t.name.StartsWith("CSR_Preview_")) return;   // previews: the game's idle
             var root = ModelRoot(owner);
             if (root == null) return;
             int id = root.GetInstanceID();

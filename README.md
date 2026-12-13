@@ -61,7 +61,7 @@ if a friend can't join, and Linux / Steam Deck (still being tested):
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Async-matches)
 - **Rejoin** a match after a crash, and **forfeit** from any role.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Forfeit-and-rejoining)
-- **Replays** of your last 10 matches, Discord Rich Presence and invites.
+- **Replays** of your last 10 matches (lock the ones you want to keep), Discord Rich Presence and invites.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Replays-and-Discord)
 - **Watch** public matches in progress, up to 4 spectators each.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Watching-matches)
