@@ -3,8 +3,9 @@
 // A button (a person's silhouette with "Character Selection" below) opens a window with every character
 // that can appear in the room: the original ones and the new ones each player brings. Each one has its image, its
 // name below and a box on the left to let it appear or not; hovering over it shows its 3D model
-// on the right, spinning. In each match 6 are drawn at random among the ticked ones (with the same probability), so
-// there must be at least 6 characters and 1 traitor.
+// on the right, spinning. The traitors come after them (the original one first). In each match 6 characters and 1
+// traitor are drawn at random among the ticked ones (with the same probability), so there must be at least 6
+// characters and 1 traitor ticked. The traitors only show in Project Winter rooms (the others have wild dogs).
 // The host decides: their choice goes to csr_live/roster_select.json, the launcher passes it to the server and it
 // applies
 // to their room (and next time). The others see the window without being able to change it.
@@ -57,8 +58,6 @@ namespace CrimeSightRevival.Mods
         static readonly string[] TCancel = { "キャンセル", "Cancel", "Annuler", "Annulla", "Abbrechen", "Cancelar", "Cancelar", "Отмена", "취소", "取消", "取消" };
         static readonly string[] TClose = { "閉じる", "Close", "Fermer", "Chiudi", "Schließen", "Cerrar", "Fechar", "Закрыть", "닫기", "关闭", "關閉" };
         static readonly string[] TTraitor = { "トレイター", "Traitor", "Traître", "Traditore", "Verräter", "Traidor", "Traidor", "Предатель", "배신자", "背叛者", "背叛者" };
-        static readonly string[] TOrigTraitor = { "トレイター（オリジナル）", "Traitor (original)", "Traître (original)", "Traditore (originale)",
-            "Verräter (Original)", "Traidor (original)", "Traidor (original)", "Предатель (оригинал)", "배신자(원래)", "背叛者（原版）", "背叛者（原版）" };
         static readonly string[] TNew = { "新キャラ", "New", "Nouveau", "Nuovo", "Neu", "Nuevo", "Novo", "Новый", "새 캐릭터", "新角色", "新角色" };
         static readonly string[] TNoModel = { "3Dモデルは対戦を1回すると表示されます", "The 3D model shows up after your first match",
             "Le modèle 3D apparaît après votre première partie", "Il modello 3D compare dopo la prima partita", "Das 3D-Modell erscheint nach deinem ersten Spiel",
@@ -400,7 +399,9 @@ namespace CrimeSightRevival.Mods
         static Rig _rig;
         static readonly Dictionary<string, GameObject> _models = new();
         static readonly Dictionary<string, Models.Preview> _pvs = new();
-        static string BaseOf(Item it) => Array.IndexOf(Roster.Pawns, it.animFrom) >= 0 ? it.animFrom : "PawnTypeData_A";
+        /// <summary>The game character a new one is built on: the traitor for a traitor, else its "Animations of".</summary>
+        static string BaseOf(Item it) => it.role == "traitor" ? Roster.Traitor
+            : Array.IndexOf(Roster.Pawns, it.animFrom) >= 0 ? it.animFrom : "PawnTypeData_A";
         static readonly List<UnityEngine.Object> _made = new();
         static readonly HashSet<string> _noModel = new();
         static float _angle;
@@ -425,7 +426,7 @@ namespace CrimeSightRevival.Mods
                         string S(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
                         var it = new Item { id = S("id"), key = S("key"), role = S("role") ?? "pawn", name = S("name"), image = S("image"), model = S("model"),
                                             animFrom = S("anim_from"), enabled = !e.TryGetProperty("enabled", out var en) || en.ValueKind != JsonValueKind.False };
-                        if (string.IsNullOrEmpty(it.id) || it.role != "pawn") continue;        // the traitor: further on
+                        if (string.IsNullOrEmpty(it.id) || (it.role != "pawn" && it.role != "traitor")) continue;
                         it.orig = it.id.StartsWith("orig:", StringComparison.Ordinal);
                         _items.Add(it);
                     }
@@ -445,6 +446,14 @@ namespace CrimeSightRevival.Mods
                 }
             }
             catch (Exception e) { Plugin.L.LogWarning("[Selector] roster_select.json: " + e.Message); }
+            // the traitor only comes in Project Winter rooms (else it is the wild dogs): elsewhere its cards are hidden,
+            // keeping their ticks for when the room plays it
+            _hiddenItems.Clear();
+            if (!ProjectWinter())
+            {
+                _hiddenItems.AddRange(_items.FindAll(x => x.role == "traitor"));
+                _items.RemoveAll(x => x.role == "traitor");
+            }
             return _items.Count > 0;
         }
 
@@ -453,7 +462,7 @@ namespace CrimeSightRevival.Mods
             if (it.orig)
             {
                 int i = Array.IndexOf(Roster.Pawns, it.key);
-                return i >= 0 ? Roster.OrigName(i) : TOrigTraitor[_lang];
+                return i >= 0 ? Roster.OrigName(i) : TTraitor[_lang];        // a new traitor has its red tag
             }
             if (!string.IsNullOrWhiteSpace(it.name)) return it.name;
             return it.role == "traitor" ? TTraitor[_lang] : TNew[_lang];
@@ -804,19 +813,45 @@ namespace CrimeSightRevival.Mods
             _prevBase = _prevImg != null ? _prevImg.color : Color.white;
             _nextBase = _nextImg != null ? _nextImg.color : Color.white;
 
-            // 3D view on the right, the name under it
+            // 3D view on the right, standing on the window's paper with a soft shadow at its feet (the camera framing
+            // leaves the feet about 280 below the centre), the name under it
             var pv = ModOffer.Box("View", content, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(511, 70), new Vector2(440, 600));
-            pv.gameObject.AddComponent<Image>().color = new Color(0.03f, 0.035f, 0.06f, 0.95f);
+            var shadow = ModOffer.Box("Shadow", pv, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -272), new Vector2(230, 46)).gameObject.AddComponent<Image>();
+            shadow.sprite = FloorShadow();
+            shadow.color = new Color(0f, 0f, 0f, 0.28f);
+            shadow.raycastTarget = false;
             _previewPic = ModOffer.Box("Portrait", pv, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(360, 400)).gameObject.AddComponent<RawImage>();
             _previewPic.raycastTarget = false;
             _preview = ModOffer.Box("Model", pv, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<RawImage>();
             _preview.raycastTarget = false;
             _rig = Rig.Make("CSR_SelectorVista", new Vector3(5000, -6000, 0));
-            _rig.Size(440, 600, new Color(0.03f, 0.035f, 0.06f, 1f));
+            _rig.Size(440, 600, new Color(0f, 0f, 0f, 0f));       // see-through: only the model
             _preview.texture = _rig.rt;
             _previewName = InkText(content, "", 32, new Vector2(511, -268), new Vector2(440, 50));
             _previewNote = _sk.MakeText(pv, "", 18, new Vector2(0, -250), new Vector2(400, 60), false);
             _previewNote.enableWordWrapping = true;
+            _previewNote.color = _ink;
+        }
+
+        static Sprite _floorShadow;
+
+        /// <summary>A soft oval, dark in the middle and fading out to its edge.</summary>
+        static Sprite FloorShadow()
+        {
+            if (_floorShadow != null) return _floorShadow;
+            const int W = 128, H = 32;
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    float dx = (x + 0.5f) / W * 2f - 1f, dy = (y + 0.5f) / H * 2f - 1f;
+                    float k = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    px[y * W + x] = new Color32(255, 255, 255, (byte)(255 * k * k * (3f - 2f * k)));
+                }
+            var t = Px.Make(W, H, px, "csr_floor_shadow");
+            _floorShadow = Sprite.Create(t, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f));
+            _floorShadow.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return _floorShadow;
         }
 
         static void SetText(TextMeshProUGUI t, string s) { if (_gw != null) _gw.SetText(t, s); else t.text = s; }
@@ -946,6 +981,7 @@ namespace CrimeSightRevival.Mods
                 _angle += Time.unscaledDeltaTime * 30f;
                 _rig.content.transform.localRotation = Quaternion.Euler(0, _angle, 0);
                 if (_shown >= 0 && _shown < _items.Count && _pvs.TryGetValue(_items[_shown].id, out var pv)) Models.PreviewTick(pv, Time.unscaledTime);
+                if (_reaim > 0 && --_reaim < 2) AimFront();
             }
             if (_picsChanged) { _picsChanged = false; Fill(); if (_shown >= 0 && _rig?.content == null) ShowPreview(_shown); }
             Hover(_prevImg, _prevBase, _prevRect, mouse); Hover(_nextImg, _nextBase, _nextRect, mouse);
@@ -994,6 +1030,19 @@ namespace CrimeSightRevival.Mods
             Fill();
         }
 
+        static int _reaim;
+
+        /// <summary>Frames the shown model from the front (measured without its turn).</summary>
+        static void AimFront()
+        {
+            var go = _rig?.content;
+            if (go == null) return;
+            var rot = go.transform.localRotation;
+            go.transform.localRotation = Quaternion.identity;
+            _rig.Aim();
+            go.transform.localRotation = rot;
+        }
+
         static void ShowPreview(int i)
         {
             _shown = i;
@@ -1017,10 +1066,8 @@ namespace CrimeSightRevival.Mods
                 go.transform.localPosition = Vector3.zero;
                 go.transform.localRotation = Quaternion.Euler(0, _angle, 0);
                 foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Rig.Layer;
-                var rot = go.transform.localRotation;
-                go.transform.localRotation = Quaternion.identity;
-                _rig.Aim();
-                go.transform.localRotation = rot;
+                AimFront();
+                _reaim = 3;                 // a model just built: its pose (animation, own skeleton) settles in its first frames
                 _rig.cam.enabled = true;
                 _preview.gameObject.SetActive(true);
                 return;
@@ -1044,7 +1091,7 @@ namespace CrimeSightRevival.Mods
             {
                 // at idle, with the game's animation; a custom model, assembled like in the match
                 Models.Preview pv = null;
-                if (it.orig) pv = Models.PreviewChar(it.key, null, Rig.Layer);
+                if (it.orig) pv = Models.PreviewChar(it.key, null, Rig.Layer, asSet: true);   // with its model from the launcher
                 else if (!string.IsNullOrEmpty(it.model)) pv = Models.PreviewChar(BaseOf(it), it.model, Rig.Layer);
                 if (pv != null) { go = pv.holder; _pvs[it.id] = pv; }
                 else if (!it.orig && !string.IsNullOrEmpty(it.model)) go = Models.PreviewGlb(it.model, Rig.Layer, _made);   // still
@@ -1057,11 +1104,25 @@ namespace CrimeSightRevival.Mods
             return go;
         }
 
+        static readonly List<Item> _hiddenItems = new();
+
+        /// <summary>Whether this room plays Project Winter (its traitor); unknown counts as yes.</summary>
+        static bool ProjectWinter()
+        {
+            try
+            {
+                var room = NetworkManager.Instance?.GetCurrentRoom();
+                return room == null || room.CampaignId == NetworkManager.CAMPAIGN_PROJECT_WINTER;
+            }
+            catch { return true; }
+        }
+
         static void Save()
         {
             if (!_host) return;
             var off = new List<string>();
             foreach (var it in _items) if (!it.enabled) off.Add(it.id);
+            foreach (var it in _hiddenItems) if (!it.enabled) off.Add(it.id);     // not shown in this room: kept as they were
             try
             {
                 var sb = new StringBuilder("{\"n\": ").Append(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Append(", \"disabled\": [");

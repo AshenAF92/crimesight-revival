@@ -61,7 +61,7 @@ hacer si tu amigo no puede entrar y Linux / Steam Deck (todavía en pruebas):
   Discord. [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Partidas-as%C3%ADncronas)
 - **Volver** a una partida tras un cierre, y **rendirse** con cualquier papel.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Rendirse-y-volver)
-- **Repeticiones** de tus 10 últimas partidas, Rich Presence e invitaciones de Discord.
+- **Repeticiones** de tus 10 últimas partidas (con candado para las que quieras guardar), Rich Presence e invitaciones de Discord.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Repeticiones-y-Discord)
 - **Ver partidas** públicas en curso, con hasta 4 espectadores cada una.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Ver-partidas)

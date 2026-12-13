@@ -191,8 +191,9 @@ namespace CrimeSightRevival.Mods
         /// <summary>The game character (baseKey: PawnTypeData_X / ThreatTypeData_Traitor) and, if model isn't null, a
         /// custom model assembled on top just like in the match (its bones follow the game's). Its scripts stay
         /// off; the idle animation is set with PreviewTick. null if the game doesn't have the model yet or the
-        /// custom model can't be assembled.</summary>
-        internal static Preview PreviewChar(string baseKey, string model, int layer)
+        /// custom model can't be assembled. asSet: with the model picked for that character in the launcher (Models:
+        /// the Character Selection's view, like in the match; not the photos, which are the character's own).</summary>
+        internal static Preview PreviewChar(string baseKey, string model, int layer, bool asSet = false)
         {
             GameObject tpl;
             try { tpl = Template(baseKey); } catch { tpl = null; }
@@ -210,7 +211,17 @@ namespace CrimeSightRevival.Mods
                 {
                     var seen = new List<string>();
                     pv.idle = IdleClip(ctrl.animationClips, seen);
-                    if (pv.idle != null) pv.animGo = cmp.gameObject;
+                    if (pv.idle != null)
+                    {
+                        // the clip's paths start at the model's own Animator (the characters' c_hum_xx, below the
+                        // object with the controller): sampled on the controller's object, nothing would move
+                        pv.animGo = cmp.gameObject;
+                        foreach (var c in cmp.GetComponentsInChildren(Il2CppType.Of<Animator>(), true))
+                        {
+                            var an = c.TryCast<Animator>();
+                            if (an != null && an.gameObject != cmp.gameObject) pv.animGo = an.gameObject;   // the deepest
+                        }
+                    }
                 }
                 var sa = pv.idle == null ? go.GetComponentInChildren<SimpleAnimation>(true) : null;
                 if (sa != null)
@@ -253,31 +264,6 @@ namespace CrimeSightRevival.Mods
                     var an = c.TryCast<Animator>();
                     if (an != null) an.enabled = false;
                 }
-                if (model == null)
-                {
-                    // the traitor comes with everything hidden (the game shows it later): its meshes are shown
-                    bool Shown(Renderer r)
-                    {
-                        if (!r.enabled) return false;
-                        for (var t = r.transform; t != null && t != holder.transform; t = t.parent) if (!t.gameObject.activeSelf) return false;
-                        return true;
-                    }
-                    int vis = 0;
-                    foreach (var r in go.GetComponentsInChildren<Renderer>(true)) if (Shown(r)) vis++;
-                    if (vis == 0)
-                    {
-                        var names = new List<string>();
-                        foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-                        {
-                            if (r.TryCast<SkinnedMeshRenderer>() == null && r.TryCast<MeshRenderer>() == null) continue;
-                            r.enabled = true;
-                            for (var t = r.transform; t != null && t != holder.transform; t = t.parent) t.gameObject.SetActive(true);
-                            var mat = r.sharedMaterial;
-                            names.Add(r.name + " [" + (mat != null && mat.shader != null ? mat.shader.name : "no material") + "]");
-                        }
-                        if (_pvLogged.Add("hidden" + baseKey)) Plugin.L.LogInfo($"[Models] preview of {baseKey}: it was hidden, shown: {string.Join(", ", names)}");
-                    }
-                }
                 if (model != null)
                 {
                     var root = ModelRoot(go) ?? go;
@@ -286,9 +272,42 @@ namespace CrimeSightRevival.Mods
                     pv.appliedId = root.GetInstanceID();
                     _applied[pv.appliedId] = ac;                           // Late: its bones copy the game's
                 }
+                else if (asSet && _swaps.TryGetValue(baseKey, out var wear))
+                {
+                    var root = ModelRoot(go) ?? go;
+                    Applied ac = null;
+                    if (!wear.StartsWith(CustomPrefix)) { var t = Template(wear); if (t != null) ac = Apply(root, t, wear, baseKey); }
+                    else if (Prefit(wear.Substring(CustomPrefix.Length), baseKey)) ac = ApplyCustom(root, wear, baseKey);   // (not ready yet: its own)
+                    if (ac != null) { pv.appliedId = root.GetInstanceID(); _applied[pv.appliedId] = ac; }
+                }
                 foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
                 foreach (var smr in holder.GetComponentsInChildren<SkinnedMeshRenderer>(true)) smr.updateWhenOffscreen = true;
+                // a threat (the traitor) hides itself in its Awake, which runs on switching it on even with its script
+                // disabled (the game shows it when it appears): whatever it hid is shown again
+                List<Renderer> was = null;
+                if (baseKey.StartsWith("ThreatTypeData_"))
+                {
+                    was = new List<Renderer>();
+                    foreach (var r in holder.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (!r.enabled || (r.TryCast<SkinnedMeshRenderer>() == null && r.TryCast<MeshRenderer>() == null)) continue;
+                        bool on = true;
+                        for (var t = r.transform; t != null && t != holder.transform; t = t.parent) if (!t.gameObject.activeSelf) { on = false; break; }
+                        if (on) was.Add(r);                         // its meshes only (not the faint effect's)
+                    }
+                }
                 holder.SetActive(true);
+                if (was != null)
+                {
+                    int back = 0;
+                    foreach (var r in was)
+                    {
+                        if (!r.enabled) { r.enabled = true; back++; }
+                        for (var t = r.transform; t != null && t != holder.transform; t = t.parent)
+                            if (!t.gameObject.activeSelf) { t.gameObject.SetActive(true); back++; }
+                    }
+                    if (back > 0 && _pvLogged.Add("hidden" + baseKey)) Plugin.L.LogInfo($"[Models] preview of {baseKey}: shown again what it hid ({back})");
+                }
                 PreviewTick(pv, 0f);
                 if (_pvLogged.Add(baseKey + "|" + model))
                 {
@@ -320,7 +339,7 @@ namespace CrimeSightRevival.Mods
         internal static void PreviewDestroy(Preview pv)
         {
             if (pv == null) return;
-            if (pv.appliedId != 0) _applied.Remove(pv.appliedId);
+            if (pv.appliedId != 0 && _applied.TryGetValue(pv.appliedId, out var pa)) { Forget(pa); _applied.Remove(pv.appliedId); }
             if (pv.holder != null) UnityEngine.Object.Destroy(pv.holder);
             pv.holder = null;
         }

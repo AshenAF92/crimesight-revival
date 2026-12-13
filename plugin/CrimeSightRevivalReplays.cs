@@ -5,8 +5,10 @@
 // original game could only watch the match just played.
 //
 // Here, each match's replay is saved on the PC as soon as the game has it all (ReplayManager.SuccessGetUserReplay),
-// in BepInEx/csr_replays, the newest 10. A "Replays" button in the Play menu, a copy of "Search room by ID" beside it,
-// lists them with who played; each has a Delete button (asks first). Picking one puts it back into ReplayManager and starts the game's own viewer (ReplayManager.BootReplay),
+// in %APPDATA%/CrimeSightRevival/replays, the newest 10, plus any the player keeps (the lock: "_fav" at the end of the file name; kept
+// ones don't count in the 10 and are never removed on their own). A "Replays" button in the Play menu, a copy of "Search
+// room by ID" beside it, lists them with who played; each has a lock toggle and, unless locked, a Delete button (asks first). Picking one
+// puts it back into ReplayManager and starts the game's own viewer (ReplayManager.BootReplay),
 // the same way the Results screen's Replay button does. Leaving the viewer comes back home, without the Results screen.
 //
 // The viewer sets the match up with the match counts the game has NOW (MatchSettings: fuse boxes, passage plans, wild
@@ -35,13 +37,17 @@ namespace CrimeSightRevival.Mods
     {
         const int Keep = 10;
         const string HelpId = "csr_replays_help";
-        static string Dir => Path.Combine(BepInEx.Paths.BepInExRootPath, "csr_replays");
+        // in Revival's own folder (%APPDATA%\CrimeSightRevival, the launcher's), not BepInEx's: removing BepInEx from the
+        // launcher deletes its whole folder
+        static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CrimeSightRevival", "replays");
 
         // game languages (TextManager.GetLangType): ja, en, fr, it, de, es, pt, ru, ko, zh-cn, zh-tw
-        static readonly string[] Help = { "最近10試合のリプレイを見る。", "Watch your last 10 matches again.",
-            "Revoir vos 10 dernières parties.", "Rivedi le tue ultime 10 partite.", "Sieh dir deine letzten 10 Spiele noch einmal an.",
-            "Vuelve a ver tus últimas 10 partidas.", "Reveja suas últimas 10 partidas.", "Посмотреть последние 10 матчей.",
-            "최근 10경기를 다시 봅니다.", "重看最近 10 场对战。", "重看最近 10 場對戰。" };
+        static readonly string[] Help = { "最近10試合と、保存したリプレイを見る。", "Watch your last 10 matches again, and the ones you keep.",
+            "Revoir vos 10 dernières parties, et celles que vous gardez.", "Rivedi le tue ultime 10 partite e quelle che conservi.",
+            "Sieh dir deine letzten 10 Spiele und die behaltenen noch einmal an.",
+            "Vuelve a ver tus últimas 10 partidas y las que guardes.", "Reveja suas últimas 10 partidas e as que você guardar.",
+            "Посмотреть последние 10 матчей и сохранённые.", "최근 10경기와 보관한 경기를 다시 봅니다.",
+            "重看最近 10 场对战和你保留的对战。", "重看最近 10 場對戰和你保留的對戰。" };
         static readonly string[] Empty = { "リプレイはまだありません。試合を終えるとここに保存されます。",
             "No replays yet. Each match you finish is saved here.", "Aucune rediffusion pour l'instant. Chaque partie terminée est enregistrée ici.",
             "Nessun replay per ora. Ogni partita conclusa viene salvata qui.", "Noch keine Wiederholungen. Jedes beendete Spiel wird hier gespeichert.",
@@ -110,12 +116,14 @@ namespace CrimeSightRevival.Mods
                 var rm = ReplayManager.Instance;
                 if (rm == null || rm.isReplay || string.IsNullOrEmpty(rm.replayStageName) || !Whole()) return;
                 Directory.CreateDirectory(Dir);
-                string tag = "_" + rm.replayRandomSeed.ToString(CultureInfo.InvariantCulture) + ".json";
-                foreach (var f in Directory.GetFiles(Dir, "*" + tag)) return;      // already saved (the Results screen asked again)
-                string path = Path.Combine(Dir, DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + tag);
+                string tag = "_" + rm.replayRandomSeed.ToString(CultureInfo.InvariantCulture);
+                // already saved (the Results screen asked again), kept or not
+                if (Directory.GetFiles(Dir, "*" + tag + ".json").Length + Directory.GetFiles(Dir, "*" + tag + Fav + ".json").Length > 0) return;
+                string path = Path.Combine(Dir, DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + tag + ".json");
                 File.WriteAllBytes(path, Write(rm));
-                var all = Saved();
-                for (int i = Keep; i < all.Count; i++) try { File.Delete(all[i].path); } catch { }
+                int n = 0;
+                foreach (var e in Saved(read: false))
+                    if (!e.kept && ++n > Keep) try { File.Delete(e.path); } catch { }
                 Plugin.L.LogInfo("[Replays] saved " + Path.GetFileName(path) + " (" + rm.registReplayData.Count + " entries, " +
                                  rm.replayMaxTurn + " turns)");
             }
@@ -239,15 +247,18 @@ namespace CrimeSightRevival.Mods
             w.WriteEndObject();
         }
 
+        const string Fav = "_fav";      // a kept replay's file name ends with it
+
         class Entry
         {
             public string path, stage, role, result;
             public DateTime at;
+            public bool kept;
             public readonly List<(string role, string name)> who = new();   // Sherlock, Moriarty, Irene, Watson order
         }
 
-        /// <summary>The saved replays, newest first (only what the list shows is read).</summary>
-        static List<Entry> Saved()
+        /// <summary>The saved replays, newest first; read: with what the list shows (else only the file names).</summary>
+        static List<Entry> Saved(bool read = true)
         {
             var list = new List<Entry>();
             if (!Directory.Exists(Dir)) return list;
@@ -258,10 +269,11 @@ namespace CrimeSightRevival.Mods
             {
                 var e = new Entry { path = f, stage = "", role = "", result = "" };
                 string name = Path.GetFileNameWithoutExtension(f);
+                e.kept = name.EndsWith(Fav, StringComparison.Ordinal);
                 int us = name.IndexOf('_');
                 DateTime.TryParseExact(us > 0 ? name.Substring(0, us) : name, "yyyyMMdd-HHmmss", CultureInfo.InvariantCulture,
                                        DateTimeStyles.AssumeLocal, out e.at);
-                if (list.Count < Keep)
+                if (read)
                     try
                     {
                         using var doc = JsonDocument.Parse(File.ReadAllBytes(f));
@@ -705,11 +717,11 @@ namespace CrimeSightRevival.Mods
             "Excluir este replay? Não é possível desfazer.", "Удалить этот повтор? Это нельзя отменить.",
             "이 리플레이를 삭제할까요? 되돌릴 수 없습니다.", "删除这个回放？此操作无法撤销。", "刪除這個重播？此操作無法復原。" };
 
-        // _hot: row i = i, its Delete = DelBase + i, Close, Yes, No; -1 = none
-        const int DelBase = 1000, CloseHot = 100, YesHot = 200, NoHot = 201;
+        // _hot: row i = i, its lock = KeepBase + i, its Delete = DelBase + i, Close, Yes, No; -1 = none
+        const int DelBase = 1000, KeepBase = 2000, CloseHot = 100, YesHot = 200, NoHot = 201;
         static GameObject _list;
         static GameWindow _gw;
-        static readonly List<(RectTransform rt, RectTransform del, Entry e)> _rows = new();
+        static readonly List<(RectTransform rt, RectTransform keep, RectTransform del, Entry e)> _rows = new();
         static RectTransform _closeRect, _yesRect, _noRect;
         static Entry _asking;       // the replay the "Delete?" window is about
         static int _hot = -1;
@@ -741,13 +753,14 @@ namespace CrimeSightRevival.Mods
             if (_list != null) PopupAnim.Open(_list, _gw, PopupAnim.Kind.Small);     // comes in as Search by ID
         }
 
-        static void ShowList()
+        /// <summary>scrollTo: where the rows start scrolled (a lock toggle rebuilds the list where it was).</summary>
+        static void ShowList(float scrollTo = 0f)
         {
             CloseList();
             try
             {
+                // every saved one: an unlocked replay past the newest 10 stays until the next match is saved
                 var saved = Saved();
-                if (saved.Count > Keep) saved.RemoveRange(Keep, saved.Count - Keep);
                 var gw = NewWindow();
                 if (gw == null) { CloseList(); return; }
                 // a button's rect is about twice as tall as what it draws: rows sit RowStep of their height apart.
@@ -762,7 +775,7 @@ namespace CrimeSightRevival.Mods
                 gw.Resize(new Vector2(boxW, Math.Max(boxH, gw.BodyBox.rect.height)));
                 var box = gw.BodyBox;
                 float bw = box.rect.width * 0.94f;
-                float delW = Math.Min(gw.BtnSize.x * 0.55f, 190f), rowW = bw - delW - gap;
+                float delW = Math.Min(gw.BtnSize.x * 0.55f, 190f), lockW = rowH * 0.6f, rowW = bw - delW - lockW - 2f * gap;
                 if (saved.Count == 0) gw.SetText(gw.Body, Empty[Lang()]);
                 else
                 {
@@ -780,13 +793,23 @@ namespace CrimeSightRevival.Mods
                         gw.AddButton("", false, _content, new Vector2(-bw / 2f + rowW / 2f, y),
                                      new Vector2(rowW, rowH), null, out var rt, out var lab);
                         RowCells(gw, rt, lab, saved[i], rowW, rowH);
-                        // Delete: a smaller light button with red text (the solid red one is the "Delete?" window's Yes)
-                        float dw = delW * 0.85f, dh = rowH * 0.6f;
-                        gw.AddButton(DeleteLabel[Lang()], false, _content, new Vector2(bw / 2f - delW / 2f, y),
-                                     new Vector2(dw, dh), null, out var del, out var dlab);
-                        Fill(dlab, dw, dh);
-                        if (dlab != null) dlab.color = DeleteRed;
-                        _rows.Add((rt, del, saved[i]));
+                        float dh = rowH * 0.6f;
+                        // Keep: a small light button with the game's lock, faded until the replay is kept
+                        gw.AddButton("", false, _content, new Vector2(-bw / 2f + rowW + gap + lockW / 2f, y),
+                                     new Vector2(lockW, dh), null, out var keep, out _);
+                        LockIcon(keep, dh, saved[i].kept);
+                        // Delete: a smaller light button with red text (the solid red one is the "Delete?" window's Yes).
+                        // A locked replay has none: it can't be deleted until it's unlocked
+                        RectTransform del = null;
+                        if (!saved[i].kept)
+                        {
+                            float dw = delW * 0.85f;
+                            gw.AddButton(DeleteLabel[Lang()], false, _content, new Vector2(bw / 2f - delW / 2f, y),
+                                         new Vector2(dw, dh), null, out del, out var dlab);
+                            Fill(dlab, dw, dh);
+                            if (dlab != null) dlab.color = DeleteRed;
+                        }
+                        _rows.Add((rt, keep, del, saved[i]));
                     }
                     _maxScroll = (saved.Count - visible) * step;
                     _scroll = 0f;
@@ -802,7 +825,7 @@ namespace CrimeSightRevival.Mods
                         _thumb.pivot = new Vector2(0.5f, 1f);
                         _thumb.gameObject.AddComponent<Image>().color = new Color(0.33f, 0.32f, 0.30f, 0.8f);
                     }
-                    Scroll(0f);
+                    Scroll(scrollTo);
                 }
                 gw.AddBottomButton(GameText("ctg_system_button_text_close", "Close"), false, 0, 1, null, out _closeRect, out _);
                 Sfx(AudioManager.PlayOutGameWindowOpen);
@@ -871,10 +894,7 @@ namespace CrimeSightRevival.Mods
             catch (Exception x) { Plugin.L.LogWarning("[Replays] could not ask: " + x); CloseList(); }
         }
 
-        // a row's three columns: when | stage, who played | your role, result
         static string Sub(string s) => "\n<size=82%>" + s + "</size>";
-        static string When(Entry e) => e.at == default ? "" :
-            e.at.ToString("d", CultureInfo.CurrentCulture) + Sub(e.at.ToString("t", CultureInfo.CurrentCulture));
         static string Stage(Entry e) => GameText("ctg_name_stageName_" + e.stage, e.stage);
         static string Result(Entry e) => e.result == "" ? "" : GameText("ctg_name_result_victoryOrDefeat_" + e.result, e.result);
         /// <summary>Who played which role, two per line.</summary>
@@ -888,7 +908,6 @@ namespace CrimeSightRevival.Mods
             }
             return sb.ToString();
         }
-        static string Mine(Entry e) => GameText("ctg_name_" + e.role, e.role) + (e.result == "" ? "" : Sub(Result(e)));
 
         /// <summary>The "Delete?" window's text: the question, then the replay (in grey).</summary>
         static string AskText(Entry e)
@@ -901,34 +920,147 @@ namespace CrimeSightRevival.Mods
                    (e.who.Count == 0 ? "" : "\n<size=60%> </size>" + Sub(Who(e))) + "</color>";   // a half line before who played
         }
 
-        /// <summary>Fills a row: the game's label (a small box of its own size) is stretched over the middle of the
-        /// button's drawn part, and two copies of it take the left and right columns; one text size for all three.</summary>
+        // ---------------------------------------------------------------- a row
+        // [your role's badge] stage / date · time / result | who played, two per line, each with their role's emblem.
+        // The badge is a diamond in the role's colour with the role's white emblem (the game's IconX_S), like the game's
+        // own role diamonds (iconRhombus_X). The game has none for Watson, so all four are made the same way here.
+        static readonly Dictionary<string, Color> RoleColor = new()
+        {
+            ["sherlock"] = new Color32(0, 151, 134, 255),       // iconRhombus_Sherlock
+            ["moriarty"] = new Color32(255, 85, 85, 255),       // iconRhombus_Moriarty
+            ["irene"] = new Color32(205, 175, 5, 255),          // iconRhombus_Irene
+            ["watson"] = new Color32(68, 105, 186, 255),        // the game's Watson blue (role select, role announcement)
+        };
+        static readonly Dictionary<string, string> Emblem = new()
+        {
+            ["sherlock"] = "IconSherlock_S", ["moriarty"] = "IconMoriarty_S", ["irene"] = "IconIrene_S", ["watson"] = "IconWatson_S",
+        };
+        const string Grey = "#6E685F", Win = "#1E783C", Lose = "#AA2828";
+        static readonly Dictionary<string, Sprite> _sprites = new();
+        static readonly HashSet<string> _missing = new();       // logged once
+        static Sprite _diamond;
+
+        /// <summary>One of the game's sprites by name (once found, kept); null if the game hasn't loaded it.</summary>
+        static Sprite GameSprite(string name)
+        {
+            if (_sprites.TryGetValue(name, out var s) && s != null) return s;
+            foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<Sprite>()))
+            {
+                var sp = o.TryCast<Sprite>();
+                if (sp != null && sp.name == name) { _sprites[name] = sp; return sp; }
+            }
+            if (_missing.Add(name)) Plugin.L.LogWarning("[Replays] the game's " + name + " is not loaded");
+            return null;
+        }
+
+        /// <summary>A white diamond with soft edges, to tint (made once).</summary>
+        static Sprite Diamond()
+        {
+            if (_diamond != null) return _diamond;
+            const int n = 128;
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            float c = (n - 1) / 2f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float a = Mathf.Clamp01(c - (Math.Abs(x - c) + Math.Abs(y - c)) + 0.5f);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+            tex.SetPixels32(px);
+            tex.Apply();
+            tex.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            _diamond = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f));
+            _diamond.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return _diamond;
+        }
+
+        static Image Picture(Transform parent, string name, Sprite sp, Vector2 pos, Vector2 size, Color color)
+        {
+            var rt = ModOffer.Box(name, parent, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), pos, size);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sp;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.color = color;
+            return img;
+        }
+
+        static Color RoleCol(string role) => RoleColor.TryGetValue(role, out var c) ? c : new Color(0.43f, 0.41f, 0.37f, 1f);
+        static Sprite EmblemOf(string role) => Emblem.TryGetValue(role, out var n) ? GameSprite(n) : null;
+
+        /// <summary>Fills a row (the game's light button): your role's badge, then stage, date and result, a thin line, and
+        /// who played. Texts are copies of the button's own label (the game's font); positions are from the row's left.</summary>
         static void RowCells(GameWindow gw, RectTransform row, TextMeshProUGUI lab, Entry e, float rowW, float rowH)
         {
             if (lab == null) return;
-            float x0 = rowW * 0.07f, x1 = rowW * 0.93f, w = x1 - x0;
-            float size = Math.Min(lab.fontSize, rowH * 0.16f);
-            void Cell(TextMeshProUGUI t, float from, float to, string text)
+            float x0 = rowW * 0.06f, x1 = rowW * 0.95f, w = x1 - x0;
+            float drawn = rowH * 0.56f;                                 // the button's drawn part (its rect is about twice as tall)
+            float size = Math.Min(lab.fontSize, rowH * 0.13f);
+
+            TextMeshProUGUI Text(float from, float to, float top, float bottom, string text, TextAlignmentOptions align, float scale = 1f)
             {
+                var go = UnityEngine.Object.Instantiate(lab.gameObject, row, false);
+                go.SetActive(true);                                     // the label itself is hidden once copied
+                var t = go.GetComponent<TextMeshProUGUI>();
                 var r = t.rectTransform;
-                r.SetParent(row, false);
-                r.anchorMin = new Vector2(0f, 0f); r.anchorMax = new Vector2(0f, 1f); r.pivot = new Vector2(0.5f, 0.5f);
-                r.offsetMin = new Vector2(x0 + w * from, rowH * 0.22f);
-                r.offsetMax = new Vector2(x0 + w * to, -rowH * 0.22f);
+                r.anchorMin = new Vector2(0f, 0.5f); r.anchorMax = new Vector2(0f, 0.5f); r.pivot = new Vector2(0f, 0.5f);
+                r.sizeDelta = new Vector2(to - from, top - bottom);
+                r.anchoredPosition = new Vector2(from, (top + bottom) / 2f);
                 r.localScale = Vector3.one;
                 t.margin = Vector4.zero;
-                t.enableAutoSizing = false;
-                t.fontSize = size;
-                t.overflowMode = TextOverflowModes.Overflow;
-                t.alignment = TextAlignmentOptions.Center;
-                t.lineSpacing = -8f;
+                t.enableWordWrapping = false;
+                // one line each: a long one shrinks a little, then ends in "..." (it can't push the next line out)
+                t.enableAutoSizing = true;
+                t.fontSizeMax = size * scale;
+                t.fontSizeMin = size * scale * 0.78f;
+                t.overflowMode = TextOverflowModes.Ellipsis;
+                t.alignment = align;
+                t.richText = true;
                 gw.SetText(t, text);
+                return t;
             }
-            var left = UnityEngine.Object.Instantiate(lab.gameObject, row, false).GetComponent<TextMeshProUGUI>();
-            var right = UnityEngine.Object.Instantiate(lab.gameObject, row, false).GetComponent<TextMeshProUGUI>();
-            Cell(left, 0f, 0.17f, When(e));
-            Cell(lab, 0.19f, 0.81f, e.who.Count == 0 ? Stage(e) : Stage(e) + Sub(Who(e)));
-            Cell(right, 0.83f, 1f, Mine(e));
+
+            // your role's badge
+            float badge = drawn * 0.86f, bx = x0 + badge / 2f;
+            Picture(row, "Badge", Diamond(), new Vector2(bx, 0f), new Vector2(badge, badge), RoleCol(e.role));
+            var mine = EmblemOf(e.role);
+            if (mine != null) Picture(row, "Emblem", mine, new Vector2(bx, 0f), new Vector2(badge * 0.56f, badge * 0.56f), Color.white);
+
+            // stage, then date · time, then the result: a line each, centred together
+            float tx = x0 + badge + w * 0.025f, sep = x0 + w * 0.47f, tw = sep - w * 0.02f;
+            var lines = new List<(string text, float scale)> { ("<b>" + Stage(e) + "</b>", 1f) };
+            if (e.at != default)
+                lines.Add(("<color=" + Grey + ">" + e.at.ToString("d", CultureInfo.CurrentCulture) + "  ·  " +
+                           e.at.ToString("t", CultureInfo.CurrentCulture) + "</color>", 0.86f));
+            if (e.result != "")
+                lines.Add(("<b><color=" + (e.result == "win" ? Win : e.result == "lose" ? Lose : Grey) + ">" + Result(e) +
+                           "</color></b>", 0.9f));
+            float lh = drawn * 0.29f, y = lh * lines.Count / 2f;
+            foreach (var (text, scale) in lines)
+            {
+                Text(tx, tw, y, y - lh, text, TextAlignmentOptions.Left, scale);
+                y -= lh;
+            }
+            lab.gameObject.SetActive(false);                            // the button's own label: copies take its place
+
+            if (e.who.Count == 0) return;
+            // a thin line, then who played: two per line, each with their role's emblem in the role's colour
+            var line = ModOffer.Box("Line", row, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(sep, 0f),
+                                    new Vector2(2f, drawn * 0.7f));
+            var li = line.gameObject.AddComponent<Image>();
+            li.color = new Color(0.43f, 0.41f, 0.37f, 0.35f);
+            li.raycastTarget = false;
+            int perCol = (e.who.Count + 1) / 2;
+            float lineH = drawn * 0.8f / Math.Max(2, perCol), colW = (x1 - sep - w * 0.04f) / 2f, icon = lineH * 0.8f;
+            for (int i = 0; i < e.who.Count; i++)
+            {
+                float cx = sep + w * 0.04f + (i % 2) * colW;
+                float cy = drawn * 0.4f - lineH * (i / 2 + 0.5f) - (drawn * 0.8f - lineH * perCol) / 2f;
+                var em = EmblemOf(e.who[i].role);
+                if (em != null) Picture(row, "Who", em, new Vector2(cx + icon / 2f, cy), new Vector2(icon, icon), RoleCol(e.who[i].role));
+                Text(cx + icon * 1.35f, cx + colW - w * 0.01f, cy + lineH / 2f, cy - lineH / 2f, e.who[i].name, TextAlignmentOptions.Left);
+            }
         }
 
         const float RowStep = 0.62f;
@@ -946,6 +1078,7 @@ namespace CrimeSightRevival.Mods
             {
                 if (!Over(_view, m)) break;                            // scrolled out of view
                 if (OverRow(_rows[i].rt, m)) return i;
+                if (OverRow(_rows[i].keep, m)) return KeepBase + i;
                 if (OverRow(_rows[i].del, m)) return DelBase + i;
             }
             return Over(_closeRect, m) ? CloseHot : Over(_yesRect, m) ? YesHot : Over(_noRect, m) ? NoHot : -1;
@@ -961,6 +1094,7 @@ namespace CrimeSightRevival.Mods
             if (!Input.GetMouseButtonDown(0) || hot == -1) return;
             if (hot == CloseHot || hot == NoHot) CancelList();
             else if (hot == YesHot) Delete(_asking);
+            else if (hot >= KeepBase) ToggleKeep(hot - KeepBase);
             else if (hot >= DelBase) { Sfx(AudioManager.PlayOutGameDecideClick); ShowAsk(_rows[hot - DelBase].e); }
             else
             {
@@ -979,30 +1113,69 @@ namespace CrimeSightRevival.Mods
             ShowList();
         }
 
+        /// <summary>Locks row i's replay (kept for good) or unlocks it (back among the newest 10): the file is renamed,
+        /// and the list is rebuilt where it was, so the lock is back under the pointer (no hover sound for it).</summary>
+        static void ToggleKeep(int i)
+        {
+            var e = _rows[i].e;
+            string name = Path.GetFileNameWithoutExtension(e.path);
+            string to = Path.Combine(Dir, (e.kept ? name.Substring(0, name.Length - Fav.Length) : name + Fav) + ".json");
+            try
+            {
+                File.Move(e.path, to);
+                Sfx(e.kept ? AudioManager.PlayOutGameCancel : AudioManager.PlayOutGameDecideClick);
+                Plugin.L.LogInfo("[Replays] " + (e.kept ? "unlocked " : "locked ") + Path.GetFileName(to));
+            }
+            catch (Exception x) { Plugin.L.LogWarning("[Replays] could not rename " + Path.GetFileName(e.path) + ": " + x.Message); }
+            ShowList(_scroll);
+            if (i < _rows.Count) _hot = KeepBase + i;
+        }
+
+        const string LockSprite = "iconLock";       // the game's lock (System Settings' locked stamps)
+        static readonly Color LockOn = new Color(0.20f, 0.19f, 0.18f, 1f), LockOff = new Color(0.33f, 0.32f, 0.30f, 0.28f);
+
+        /// <summary>The game's lock in the middle of a button's drawn part: solid when kept, faded when not.</summary>
+        static void LockIcon(RectTransform button, float h, bool kept)
+        {
+            var sp = GameSprite(LockSprite);
+            if (sp == null) return;
+            float side = h * 0.34f;
+            var icon = ModOffer.Box("Lock", button, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(side, side));
+            var img = icon.gameObject.AddComponent<Image>();
+            img.sprite = sp;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            img.color = kept ? LockOn : LockOff;
+        }
+
         internal static bool IsOpen => _list != null;
 
         /// <summary>Gamepad D-pad up / down: the next (1) or previous (-1) row, Close after the last one; in the same
-        /// column (a row or its Delete). In the "Delete?" window, Yes and No.</summary>
+        /// column (a row, its lock or its Delete). In the "Delete?" window, Yes and No.</summary>
         internal static RectTransform PadStep(int dir)
         {
             if (_asking != null) return PadSide(dir);
-            bool del = _hot >= DelBase;
-            int cur = del ? _hot - DelBase : _hot;
+            int col = _hot >= KeepBase ? 1 : _hot >= DelBase ? 2 : 0;
+            int cur = col == 1 ? _hot - KeepBase : col == 2 ? _hot - DelBase : _hot;
             int n = _rows.Count + 1;                                    // the rows, then Close
             int at = cur >= 0 && cur < _rows.Count ? cur : _hot == CloseHot ? _rows.Count : (dir > 0 ? -1 : n);
             int to = ((at + dir) % n + n) % n;
             if (to >= _rows.Count) return _closeRect;
             ScrollTo(to);
-            return del ? _rows[to].del : _rows[to].rt;
+            return col == 2 ? _rows[to].del ?? _rows[to].keep : col == 1 ? _rows[to].keep : _rows[to].rt;   // a locked row has no Delete
         }
 
-        /// <summary>Gamepad D-pad left / right: between a row and its Delete; Yes and No in the "Delete?" window.</summary>
+        /// <summary>Gamepad D-pad left / right: a row, its lock, its Delete (round; a locked row has no Delete);
+        /// Yes and No in the "Delete?" window.</summary>
         internal static RectTransform PadSide(int dir)
         {
             if (_asking != null) return _hot == YesHot ? _noRect : _hot == NoHot ? _yesRect : dir > 0 ? _noRect : _yesRect;
-            if (_hot >= DelBase) return _rows[_hot - DelBase].rt;
-            if (_hot >= 0 && _hot < _rows.Count) return _rows[_hot].del;
-            return null;
+            int col = _hot >= KeepBase ? 1 : _hot >= DelBase ? 2 : _hot >= 0 && _hot < _rows.Count ? 0 : -1;
+            if (col < 0) return null;
+            int i = col == 1 ? _hot - KeepBase : col == 2 ? _hot - DelBase : _hot;
+            int cols = _rows[i].del != null ? 3 : 2;
+            int next = ((col + dir) % cols + cols) % cols;
+            return next == 1 ? _rows[i].keep : next == 2 ? _rows[i].del : _rows[i].rt;
         }
 
         /// <summary>Esc / right click / B (BackInput): the "Delete?" window goes back to the list, the list closes.</summary>

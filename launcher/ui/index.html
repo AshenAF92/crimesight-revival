@@ -664,7 +664,7 @@ async function loadModels(){
   $('#modelslist').innerHTML=r.slots.map(s=>{
     const cur=r.swaps[s.id]||'';
     const opts=[`<option value="">${esc(T('models_original'))}</option>`].concat(
-      r.targets.filter(x=>x.id!==s.id).map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.name)}</option>`)).join('');
+      r.targets.filter(x=>s.fits.includes(x.id)).map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.name)}</option>`)).join('');
     return `<div class="mod${cur?'':' plain'}"><div class="info"><b>${esc(s.name)}</b>
       <small>${esc(cur?T('models_now',{name:(r.targets.find(x=>x.id===cur)||{}).name||cur}):T('models_original'))}</small>
       ${cur&&r.issues&&r.issues[cur]?`<small class="warn">${esc(r.issues[cur])}</small>`:''}</div>
@@ -678,7 +678,7 @@ async function loadChars(){
   CHARS=await api('chars_state');if(!CHARS)return;
   loadDevRoles();
   $('#charslist').innerHTML=!CHARS.chars.length?`<p class="note">${esc(T('chars_none'))}</p>`:CHARS.chars.map(c=>{
-    const what=[T('chars_anim_from_short',{n:CHAR_ORIG['ABCDEF'.indexOf((c.anim_from||'PawnTypeData_A').slice(-1))]||'Agatha'}),c.model,
+    const what=[c.role==='traitor'?T('models_traitor'):T('chars_anim_from_short',{n:CHAR_ORIG['ABCDEF'.indexOf((c.anim_from||'PawnTypeData_A').slice(-1))]||'Agatha'}),c.model,
       Object.keys(c.anims||{}).length?T('chars_has_anims'):'',Object.keys(c.talk||{}).length?T('chars_has_talk',{n:Object.keys(c.talk).length}):'',
       c.image?T('chars_has_image'):''].filter(x=>x).join(' · ');
     const miss=CHARS.models.indexOf(c.model)<0?`<small class="warn">${esc(T('chars_need_model'))}</small>`:'';
@@ -710,20 +710,32 @@ function charEdit(cid){
   const talk=CHARS.talk_keys.map(k=>`<label class="talk"><small>${esc(T('talk_'+k))}${react(k)?` · <i>${esc(T('chars_react_'+react(k)))}</i>`:''}</small><textarea id="ce_tk_${k}" rows="2" maxlength="240" placeholder="${esc(T('chars_talk_keep'))}">${esc((c.talk||{})[k]||'')}</textarea>${charSel('ce_ti_'+k,CHARS.images,ti[k]||'',T(react(k)?'chars_img_by_react':'chars_img_main'))}</label>`).join('');
   const reacts=['worried','attacked'].map(r=>`<label><small>${esc(T('chars_img_'+r))}</small>${charSel('ce_ti_@'+r,CHARS.images,ti['@'+r]||'',T('chars_img_main'))}</label>`).join('');
   const e=$('#charedit');
+  const role=c.role==='traitor'?'traitor':'pawn';
   e.innerHTML=`<input type="hidden" id="ce_id" value="${esc(c.id)}">
-    <label><small>${esc(T('chars_name'))}</small><input id="ce_name" maxlength="24" value="${esc(c.name)}" placeholder="${esc(T('chars_name_keep'))}"></label>
+    <div class="row2"><label><small>${esc(T('chars_role'))}</small><select class="small" id="ce_role" onchange="charRole()">
+      <option value="pawn"${role==='pawn'?' selected':''}>${esc(T('chars_role_pawn'))}</option>
+      <option value="traitor"${role==='traitor'?' selected':''}>${esc(T('models_traitor'))}</option></select></label>
+      <label><small>${esc(T('chars_name'))}</small><input id="ce_name" maxlength="24" value="${esc(c.name)}"></label></div>
+    <p class="note ce-traitor">${esc(T('chars_traitor_hint'))}</p>
     <div class="row2"><label><small>${esc(T('chars_model'))}</small>${charSel('ce_model',CHARS.models,c.model,'—')}</label>
-      <label><small>${esc(T('chars_anim_from'))}</small><select class="small" id="ce_from">${CHAR_ORIG.map((n,i)=>`<option value="PawnTypeData_${'ABCDEF'[i]}"${(c.anim_from||'PawnTypeData_A')==='PawnTypeData_'+'ABCDEF'[i]?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="ce-pawn"><small>${esc(T('chars_anim_from'))}</small><select class="small" id="ce_from">${CHAR_ORIG.map((n,i)=>`<option value="PawnTypeData_${'ABCDEF'[i]}"${(c.anim_from||'PawnTypeData_A')==='PawnTypeData_'+'ABCDEF'[i]?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
       <label><small>${esc(T('chars_image'))}</small>${charSel('ce_image',CHARS.images,c.image,T('chars_image_none'))}</label></div>
-    <div class="row2">${reacts}</div><p class="note">${esc(T('chars_img_hint'))}</p>
-    <div><small>${esc(T('chars_anims'))}</small><div class="animsel">${anims}</div><p class="note">${esc(T('chars_anims_hint'))}</p></div>
-    <details><summary>${esc(T('chars_talk'))}</summary><p class="note">${esc(T('chars_talk_hint'))}</p><div class="talks">${talk}</div></details>
+    <div class="row2 ce-pawn">${reacts}</div><p class="note ce-pawn">${esc(T('chars_img_hint'))}</p>
+    <div><small>${esc(T('chars_anims'))}</small><div class="animsel">${anims}</div><p class="note ce-pawn">${esc(T('chars_anims_hint'))}</p><p class="note ce-traitor">${esc(T('chars_traitor_anims'))}</p></div>
+    <details class="ce-pawn"><summary>${esc(T('chars_talk'))}</summary><p class="note">${esc(T('chars_talk_hint'))}</p><div class="talks">${talk}</div></details>
     <div class="curctl"><button class="btn small" onclick="charSave()">${esc(T('chars_save'))}</button><button class="btn ghost small" onclick="charClose()">${esc(T('chars_cancel'))}</button></div>`;
-  e.style.display='block';e.scrollIntoView({block:'nearest'});
+  e.style.display='block';charRole();e.scrollIntoView({block:'nearest'});
+}
+/* a traitor has no lines, no line images and no "Animations of": only what applies to the chosen role shows */
+function charRole(){
+  const t=$('#ce_role').value==='traitor';
+  document.querySelectorAll('#charedit .ce-pawn').forEach(x=>x.style.display=t?'none':'');
+  document.querySelectorAll('#charedit .ce-traitor').forEach(x=>x.style.display=t?'':'none');
+  $('#ce_name').placeholder=T(t?'models_traitor':'chars_name_keep');
 }
 function charClose(){$('#charedit').style.display='none';$('#charedit').innerHTML=''}
 async function charSave(){
-  const c={id:$('#ce_id').value,name:$('#ce_name').value,role:'pawn',anim_from:$('#ce_from').value,model:$('#ce_model').value,image:$('#ce_image').value,anims:{},talk:{}};
+  const c={id:$('#ce_id').value,name:$('#ce_name').value,role:$('#ce_role').value,anim_from:$('#ce_from').value,model:$('#ce_model').value,image:$('#ce_image').value,anims:{},talk:{}};
   CHARS.kinds.forEach(k=>{const v=$('#ce_an_'+k).value;if(v)c.anims[k]=v});
   CHARS.talk_keys.forEach(k=>{const v=$('#ce_tk_'+k).value.trim();if(v)c.talk[k]=v});
   c.talk_img={};

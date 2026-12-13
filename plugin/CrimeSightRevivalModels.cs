@@ -3,15 +3,17 @@
 // The launcher writes in csr_live/models.json which character is seen with which model:
 //   { "swaps": { "PawnTypeData_A": "sherlock", "PawnTypeData_C": "PawnTypeData_E" } }
 // Keys (what is swapped): PawnTypeData_A..F (Agatha, Berkeley, Catherine, Dorothy, Ellery, Freeman),
-//   ThreatTypeData_Survivor / ThreatTypeData_Traitor (survivor and traitor).
-// Values (the model put on): the same keys, or "sherlock" / "moriarty" (the models of the murder
+//   ThreatTypeData_Traitor (the traitor).
+// Values (the model put on): the same keys, ThreatTypeData_Survivor (the Survivor, which the game never uses: its
+//   skeleton is the traitor's), or "sherlock" / "moriarty" (the models of the murder
 //   scene, KillCutPrefab, which the game loads with Addressables), or "custom:<name>" (a custom model in
 //   csr_live/models/<name>.glb: see CrimeSightRevivalModelsGlb.cs).
 //
 // How it is done: the character stays as it is (its skeleton, its animations, its AI); only the
-// meshes and materials of its SkinnedMeshRenderers are swapped for the other model's, hooked to its bones by
-// name (every human in the game uses the same skeleton: ROOT_c_hum/SKL_000_WAIST/...). The bones
-// only the other model has (capes, coat tails, collars) are created in place and stay at rest.
+// meshes and materials of its SkinnedMeshRenderers are swapped for the other model's. They go on a copy of the other
+// model's own skeleton, which copies the character's pose every frame by bone name (every human in the game has the
+// same bones, ROOT_c_hum/SKL_000_WAIST/..., but not all as long: each model keeps its build), like the custom models.
+// The bones only the other model has (capes, coat tails, collars) stay at rest.
 // The meshes go on the same objects as the originals when they match (the body, _00); the ones the
 // character doesn't have (Sherlock's and Moriarty's separate eyes, eyebrows and mouth) are created next to them. The
 // character's own
@@ -44,8 +46,15 @@ namespace CrimeSightRevival.Mods
 
         class Applied
         {
-            public GameObject root; public string target;
+            public GameObject root; public string target, key;
             public List<Link> links;                                     // own skeleton (adapted model) or null
+            public Dictionary<IntPtr, Transform> ownOf;                  // with links: the game bone -> its copy
+            public List<(Transform game, Transform own)> pairs;          // with links: each point with its copy
+            public readonly Dictionary<IntPtr, (Ctg.Animation.TransformConstraint tc, GameObject src)> held = new();   // items pointed at the copy
+            public readonly List<(Transform t, Transform back)> moved = new();   // held things moved onto the copy
+            public (Transform game, Transform own) gripR, gripL;                   // the right item point; the left hand
+            public bool gripNone;                                                  // its skeleton has no such points
+            public readonly HashSet<IntPtr> seen = new();                          // children of its points looked at
             public List<Shoulder> shoulders;                             // its shoulders, which follow the arms
             public readonly List<Saved> saved = new();
             public readonly List<(Renderer r, bool enabled)> hidden = new();
@@ -130,7 +139,7 @@ namespace CrimeSightRevival.Mods
             // the ones that no longer exist (end of the match)
             var gone = new List<int>();
             foreach (var kv in _applied) if (kv.Value.root == null) gone.Add(kv.Key);
-            foreach (var id in gone) _applied.Remove(id);
+            foreach (var id in gone) { Forget(_applied[id]); _applied.Remove(id); }
             if (_borrowMap.Count > 0)
                 foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<Pawn>()))
                 {
@@ -161,6 +170,8 @@ namespace CrimeSightRevival.Mods
         static void Handle(GameObject owner, string key)
         {
             if (!_swaps.TryGetValue(key, out var target)) return;
+            for (var t = owner.transform; t != null; t = t.parent)         // a preview (the traitor has its script in
+                if (t.name.StartsWith("CSR_Preview_")) return;              // the prefab): PreviewChar decides
             var root = ModelRoot(owner);
             if (root == null) return;
             int id = root.GetInstanceID();
@@ -271,7 +282,10 @@ namespace CrimeSightRevival.Mods
                 return null;
             }
 
-            var a = new Applied { root = root, target = target };
+            var a = new Applied { root = root, target = target, key = key };
+            // the meshes on a copy of the model's own skeleton, which follows the character's bones: every model keeps
+            // its build (the characters' bones aren't all as long; the Survivor's arms are shorter than the traitor's)
+            var mine = OwnSkeleton(tSmrs, bones, key, a);
             var own = new Dictionary<string, SkinnedMeshRenderer>();
             foreach (var s in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
@@ -300,11 +314,12 @@ namespace CrimeSightRevival.Mods
                 var tb = ts.bones;
                 var nb = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Transform>(tb.Length);
                 for (int i = 0; i < tb.Length; i++)
-                    nb[i] = tb[i] == null ? null : Bone(tb[i], bones, tplBones, root.transform, a);
+                    nb[i] = tb[i] == null ? null : mine != null && mine.TryGetValue(tb[i].name, out var m) ? m : Bone(tb[i], bones, tplBones, root.transform, a);
                 dst.sharedMesh = ts.sharedMesh;
                 dst.sharedMaterials = ts.sharedMaterials;
                 dst.bones = nb;
-                dst.rootBone = ts.rootBone != null ? Bone(ts.rootBone, bones, tplBones, root.transform, a) : dst.rootBone;
+                dst.rootBone = ts.rootBone == null ? dst.rootBone
+                    : mine != null && mine.TryGetValue(ts.rootBone.name, out var mr) ? mr : Bone(ts.rootBone, bones, tplBones, root.transform, a);
                 dst.updateWhenOffscreen = true;                           // the original mesh's bounds are no longer valid
                 dst.enabled = true;
             }
@@ -316,6 +331,63 @@ namespace CrimeSightRevival.Mods
 
             Plugin.L.LogInfo($"[Models] {key} with the model of {target} ({found} of {used} bones, {a.created.Count} new parts)");
             return a;
+        }
+
+        /// <summary>A copy of the other model's skeleton by the character's own one, which copies its pose every frame
+        /// (Link: the rotations, the hips' height at the scale of its legs), like the custom models; null if it can't
+        /// (then the meshes go on the character's bones).</summary>
+        static Dictionary<string, Transform> OwnSkeleton(SkinnedMeshRenderer[] tSmrs, Dictionary<string, Transform> bones,
+                                                         string key, Applied a)
+        {
+            // the character's rest pose (its prefab), not the one it has now, mid-animation
+            var rest = new Dictionary<string, Transform>();
+            GameObject mineTpl = null;
+            try { mineTpl = Template(key); } catch { }
+            if (mineTpl == null) return null;
+            foreach (var t in mineTpl.GetComponentsInChildren<Transform>(true)) if (!rest.ContainsKey(t.name)) rest[t.name] = t;
+
+            Transform top = null;
+            foreach (var s in tSmrs)
+                foreach (var b in s.bones)
+                {
+                    if (top != null || b == null || !rest.ContainsKey(b.name)) continue;
+                    var t = b;                                            // the top of its skeleton: the last one both have
+                    while (t.parent != null && bones.ContainsKey(t.parent.name) && rest.ContainsKey(t.parent.name)) t = t.parent;
+                    top = t;
+                }
+            if (top == null || !bones.TryGetValue(top.name, out var gameTop) || gameTop.parent == null) return null;
+
+            var mine = new Dictionary<string, Transform>();
+            var links = new List<Link>();
+            void Copy(Transform src, Transform parent, int depth)
+            {
+                var go = new GameObject("CSR_" + src.name);
+                go.layer = parent.gameObject.layer;
+                go.transform.SetParent(parent, false);
+                go.transform.localPosition = src.localPosition;
+                go.transform.localRotation = src.localRotation;
+                go.transform.localScale = src.localScale;
+                if (!mine.ContainsKey(src.name)) mine[src.name] = go.transform;
+                if (bones.TryGetValue(src.name, out var g) && rest.TryGetValue(src.name, out var r))
+                {
+                    var fix = Quaternion.Inverse(r.localRotation) * src.localRotation;
+                    var l = new Link { own = go.transform, game = g, ownRest = src.localPosition, gameRest = r.localPosition, fix = fix };
+                    if (depth == 0) { l.mode = 2; l.offRot = fix; }                  // the top: where the character is
+                    else if (depth == 1)                                             // the hips: up and down, its scale
+                    {
+                        l.mode = 1;
+                        float gm = r.localPosition.magnitude;
+                        l.k = gm > 0.001f ? src.localPosition.magnitude / gm : 1f;
+                    }
+                    links.Add(l);
+                }
+                for (int i = 0; i < src.childCount; i++) Copy(src.GetChild(i), go.transform, depth + 1);
+            }
+            Copy(top, gameTop.parent, 0);
+            a.created.Add(mine[top.name].gameObject);
+            a.links = links;
+            Plugin.L.LogInfo($"[Models] {key}: the model on its own skeleton ({mine.Count} bones, {links.Count} following the character)");
+            return mine;
         }
 
         /// <summary>The bone with that name in the character; if it doesn't have it (cape, coat tail...), it is
@@ -352,6 +424,11 @@ namespace CrimeSightRevival.Mods
                     s.smr.enabled = s.enabled;
                 }
                 foreach (var (r, en) in a.hidden) if (r != null) r.enabled = en;
+                foreach (var (t, back) in a.moved) if (t != null && back != null) t.SetParent(back, false);   // before the copy goes
+                a.moved.Clear();
+                foreach (var h in a.held.Values) if (h.tc != null && h.src != null) h.tc.pairParts = h.src;   // back on the character
+                a.held.Clear();
+                Forget(a);
                 for (int i = a.created.Count - 1; i >= 0; i--) if (a.created[i] != null) UnityEngine.Object.Destroy(a.created[i]);
             }
             catch (Exception e) { Plugin.L.LogWarning("[Models] undo: " + e.Message); }

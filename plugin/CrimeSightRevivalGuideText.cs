@@ -107,6 +107,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}: {H}«Vincular Discord»{/H} en el panel de Servidor propio del lanzador, si el servidor lo tiene. Te avisa cuando es tu turno y cuando acaba una partida.",
             "Tus 10 últimas partidas se guardan en tu PC. Ábrelas con el botón {H}«Repeticiones»{/H} de este menú.\n\n" +
                 "• Elige una para verla, o {H}«Eliminar»{/H} para borrarla.\n" +
+                "• {H}El candado{/H} la guarda para siempre: no cuenta entre las 10 y nunca se borra sola. Mientras tenga candado no se puede eliminar. Púlsalo otra vez para quitarlo.\n" +
                 "• Mientras la ves, las flechas cambian de turno y {H}«Abandonar»{/H} vuelve.\n\n" +
                 "Las repeticiones muestran el juego original, sin mods.",
             "Las partidas públicas en curso se pueden ver, con hasta {H}4 espectadores{/H}.\n\n" +
@@ -128,7 +129,7 @@ namespace CrimeSightRevival.Mods
             "Activa la {H}«Recarga en caliente»{/H} en {H}Mods → «Ajustes»{/H} y abre la pestaña {H}«Modelos»{/H}:\n\n" +
                 "• {H}Skins{/H}: dale a un personaje otro modelo 3D, del juego o tuyo ({H}.fbx{/H} o {H}.glb{/H}). Solo cambia su aspecto.\n" +
                 "• {H}«Animaciones»{/H}: cambia el reposo, el andar o el correr de un personaje por los tuyos (por ejemplo, de Mixamo).\n" +
-                "• {H}«Personajes nuevos»{/H}: añade un modelo como personaje nuevo, con su nombre, imagen y frases, en vez de sustituir a uno.\n" +
+                "• {H}«Personajes nuevos»{/H}: añade un modelo como personaje nuevo, con su nombre, imagen y frases, en vez de sustituir a uno. También puede ser un traidor nuevo.\n" +
                 "• {H}«Selección de personajes»{/H}: un botón en la sala. El anfitrión marca qué personajes pueden salir (al menos 6); cada partida sortea 6.\n" +
                 "• {H}En una sala{/H}: todos ven los modelos y personajes del anfitrión. Los de los invitados se le ofrecen al anfitrión, como los stickers.",
             "En el lanzador, abre {H}Mods → «Creador de escenarios»{/H} para recolocar las habitaciones de un escenario y guardarlo como uno nuevo.\n\n" +
@@ -189,6 +190,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}: {H}\"Link Discord\"{/H} in the launcher's Custom server panel, if the server has it. It pings you when it's your turn and when a match ends.",
             "Your last 10 matches are saved on your PC. Open them with the {H}\"Replays\"{/H} button in this menu.\n\n" +
                 "• Pick one to watch it, or {H}\"Delete\"{/H} to remove it.\n" +
+                "• {H}The lock{/H} keeps it for good: it doesn't count in the 10 and is never removed on its own. While locked it can't be deleted. Click it again to unlock it.\n" +
                 "• While watching, the arrows change the turn and {H}\"Quit\"{/H} goes back.\n\n" +
                 "Replays show the original game, without mods.",
             "Public matches in progress can be watched, by up to {H}4 spectators{/H}.\n\n" +
@@ -210,7 +212,7 @@ namespace CrimeSightRevival.Mods
             "Turn on {H}\"Hot reload\"{/H} in {H}Mods → \"Settings\"{/H}, then open the {H}\"Models\"{/H} tab:\n\n" +
                 "• {H}Skins{/H}: give a character another 3D model, from the game or your own ({H}.fbx{/H} or {H}.glb{/H}). Only its look changes.\n" +
                 "• {H}\"Animations\"{/H}: replace a character's idle, walk or run with your own (for example from Mixamo).\n" +
-                "• {H}\"New characters\"{/H}: add a model as a new character, with its own name, image and lines, instead of replacing one.\n" +
+                "• {H}\"New characters\"{/H}: add a model as a new character, with its own name, image and lines, instead of replacing one. It can also be a new traitor.\n" +
                 "• {H}\"Character Selection\"{/H}: a button in the room. The host ticks which characters can appear (at least 6); each match draws 6 of them.\n" +
                 "• {H}In a room{/H}: everyone sees the host's models and characters. Guests' models are offered to the host, like stamps.",
             "In the launcher, open {H}Mods → \"Scenario Creator\"{/H} to rearrange the rooms of a scenario and save it as a new one.\n\n" +
@@ -333,6 +335,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}：サーバーが対応していれば、ランチャーの独自サーバー欄の{H}「Discordを連携」{/H}。あなたの番のときと対戦が終わったときに通知します。",
             "最新10件の対戦がPCに保存されます。このメニューの{H}「リプレイ」{/H}ボタンから開けます。\n\n" +
                 "• 選ぶと再生、{H}「削除」{/H}で消せます。\n" +
+                "• {H}鍵{/H}を押すとずっと保存されます。10件には数えず、自動では消えません。鍵がかかっている間は削除できません。もう一度押すと解除します。\n" +
                 "• 再生中は矢印でターンを切り替え、{H}「終了」{/H}で戻ります。\n\n" +
                 "リプレイはMODなしの本来のゲームで再生されます。",
             "進行中の公開対戦は観戦できます（{H}4人まで{/H}）。\n\n" +
@@ -354,7 +357,7 @@ namespace CrimeSightRevival.Mods
             "{H}MOD →「設定」{/H}で{H}「ホットリロード」{/H}をオンにして、{H}「モデル」{/H}タブを開きます：\n\n" +
                 "• {H}スキン{/H}：キャラに別の3Dモデルを付けます。ゲームのものでも自作（{H}.fbx{/H}か{H}.glb{/H}）でも使えます。見た目だけが変わります。\n" +
                 "• {H}「アニメーション」{/H}：キャラの待機・歩き・走りを自分のものに変えます（Mixamoなど）。\n" +
-                "• {H}「新キャラクター」{/H}：誰かと置き換えずに、名前・画像・セリフを持つ新しいキャラとしてモデルを加えます。\n" +
+                "• {H}「新キャラクター」{/H}：誰かと置き換えずに、名前・画像・セリフを持つ新しいキャラとしてモデルを加えます。新しいトレイターにもできます。\n" +
                 "• {H}「キャラクター選択」{/H}：ルームにあるボタンです。オーナーが登場できるキャラにチェックを入れ（6人以上）、対戦ごとに6人が選ばれます。\n" +
                 "• {H}ルームでは{/H}：全員がオーナーのモデルとキャラを見ます。ゲストのモデルは、スタンプと同じようにオーナーに提案されます。",
             "ランチャーで{H}MOD →「ステージクリエイター」{/H}を開くと、ステージの部屋を並べ替えて新しいステージとして保存できます。\n\n" +
@@ -441,6 +444,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H} : {H}\"Lier Discord\"{/H} dans le panneau Serveur privé du lanceur, si le serveur le propose. Il vous prévient quand c'est à vous et quand une partie se termine.",
             "Vos 10 dernières parties sont enregistrées sur votre PC. Ouvrez-les avec le bouton {H}\"Rediffusions\"{/H} de ce menu.\n\n" +
                 "• Choisissez-en une pour la regarder, ou {H}\"Supprimer\"{/H} pour l'effacer.\n" +
+                "• {H}Le cadenas{/H} la garde pour de bon : elle ne compte pas dans les 10 et n'est jamais effacée d'elle-même. Tant qu'elle est verrouillée, elle ne peut pas être supprimée. Cliquez à nouveau pour la déverrouiller.\n" +
                 "• Pendant la rediffusion, les flèches changent de tour et {H}\"Quitter\"{/H} revient.\n\n" +
                 "Les rediffusions montrent le jeu d'origine, sans mods.",
             "Les parties publiques en cours peuvent être regardées, par {H}4 spectateurs{/H} au maximum.\n\n" +
@@ -462,7 +466,7 @@ namespace CrimeSightRevival.Mods
             "Activez le {H}\"Rechargement à chaud\"{/H} dans {H}Mods → \"Paramètres\"{/H}, puis ouvrez l'onglet {H}\"Modèles\"{/H} :\n\n" +
                 "• {H}Skins{/H} : donnez à un personnage un autre modèle 3D, du jeu ou le vôtre ({H}.fbx{/H} ou {H}.glb{/H}). Seule son apparence change.\n" +
                 "• {H}\"Animations\"{/H} : remplacez l'attente, la marche ou la course d'un personnage par les vôtres (par exemple de Mixamo).\n" +
-                "• {H}\"Nouveaux personnages\"{/H} : ajoutez un modèle comme nouveau personnage, avec son nom, son image et ses répliques, au lieu d'en remplacer un.\n" +
+                "• {H}\"Nouveaux personnages\"{/H} : ajoutez un modèle comme nouveau personnage, avec son nom, son image et ses répliques, au lieu d'en remplacer un. Il peut aussi être un nouveau traître.\n" +
                 "• {H}\"Sélection des personnages\"{/H} : un bouton dans le salon. L'hôte coche les personnages qui peuvent apparaître (au moins 6) ; chaque partie en tire 6.\n" +
                 "• {H}Dans un salon{/H} : tout le monde voit les modèles et les personnages de l'hôte. Ceux des invités sont proposés à l'hôte, comme les stickers.",
             "Dans le lanceur, ouvrez {H}Mods → \"Créateur de scénarios\"{/H} pour réorganiser les pièces d'un scénario et l'enregistrer comme nouveau scénario.\n\n" +
@@ -549,6 +553,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}: {H}\"Collega Discord\"{/H} nel pannello Server privato del launcher, se il server lo offre. Ti avvisa quando tocca a te e quando una partita finisce.",
             "Le tue ultime 10 partite vengono salvate sul tuo PC. Aprile con il pulsante {H}\"Replay\"{/H} di questo menu.\n\n" +
                 "• Scegline uno per guardarlo, oppure {H}\"Elimina\"{/H} per cancellarlo.\n" +
+                "• {H}Il lucchetto{/H} lo conserva per sempre: non conta nei 10 e non viene mai cancellato da solo. Finché è bloccato non si può eliminare. Cliccalo di nuovo per sbloccarlo.\n" +
                 "• Durante il replay, le frecce cambiano turno ed {H}\"Esci\"{/H} torna indietro.\n\n" +
                 "I replay mostrano il gioco originale, senza mod.",
             "Le partite pubbliche in corso si possono guardare, fino a {H}4 spettatori{/H}.\n\n" +
@@ -570,7 +575,7 @@ namespace CrimeSightRevival.Mods
             "Attiva la {H}\"Ricarica a caldo\"{/H} in {H}Mod → \"Impostazioni\"{/H}, poi apri la scheda {H}\"Modelli\"{/H}:\n\n" +
                 "• {H}Skin{/H}: dai a un personaggio un altro modello 3D, del gioco o tuo ({H}.fbx{/H} o {H}.glb{/H}). Cambia solo l'aspetto.\n" +
                 "• {H}\"Animazioni\"{/H}: sostituisci la posa da fermo, la camminata o la corsa di un personaggio con le tue (per esempio da Mixamo).\n" +
-                "• {H}\"Nuovi personaggi\"{/H}: aggiungi un modello come nuovo personaggio, con nome, immagine e battute sue, invece di sostituirne uno.\n" +
+                "• {H}\"Nuovi personaggi\"{/H}: aggiungi un modello come nuovo personaggio, con nome, immagine e battute sue, invece di sostituirne uno. Può anche essere un nuovo traditore.\n" +
                 "• {H}\"Selezione dei personaggi\"{/H}: un pulsante nella stanza. L'host spunta i personaggi che possono comparire (almeno 6); ogni partita ne estrae 6.\n" +
                 "• {H}In una stanza{/H}: tutti vedono i modelli e i personaggi dell'host. Quelli degli ospiti vengono proposti all'host, come gli sticker.",
             "Nel launcher, apri {H}Mod → \"Creatore di scenari\"{/H} per risistemare le stanze di uno scenario e salvarlo come nuovo.\n\n" +
@@ -657,6 +662,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}: {H}„Discord verknüpfen“{/H} im Bereich Eigener Server des Launchers, falls der Server es anbietet. Er meldet sich, wenn du dran bist und wenn ein Spiel endet.",
             "Deine letzten 10 Spiele werden auf deinem PC gespeichert. Öffne sie mit der Schaltfläche {H}„Wiederholungen“{/H} in diesem Menü.\n\n" +
                 "• Wähle eine aus, um sie anzusehen, oder {H}„Löschen“{/H}, um sie zu entfernen.\n" +
+                "• {H}Das Schloss{/H} behält sie dauerhaft: Sie zählt nicht zu den 10 und wird nie von selbst entfernt. Solange sie gesperrt ist, lässt sie sich nicht löschen. Erneut klicken gibt sie wieder frei.\n" +
                 "• Beim Ansehen wechseln die Pfeile die Runde, und {H}„Beenden“{/H} geht zurück.\n\n" +
                 "Wiederholungen zeigen das Originalspiel, ohne Mods.",
             "Laufenden öffentlichen Spielen kann man zuschauen, mit bis zu {H}4 Zuschauern{/H}.\n\n" +
@@ -678,7 +684,7 @@ namespace CrimeSightRevival.Mods
             "Schalte unter {H}Mods → „Einstellungen“{/H} den {H}„Hot Reload“{/H} ein und öffne den Tab {H}„Modelle“{/H}:\n\n" +
                 "• {H}Skins{/H}: Gib einer Figur ein anderes 3D-Modell, aus dem Spiel oder dein eigenes ({H}.fbx{/H} oder {H}.glb{/H}). Nur das Aussehen ändert sich.\n" +
                 "• {H}„Animationen“{/H}: Ersetze Stehen, Gehen oder Laufen einer Figur durch deine eigenen (zum Beispiel von Mixamo).\n" +
-                "• {H}„Neue Figuren“{/H}: Füge ein Modell als neue Figur mit eigenem Namen, Bild und Sätzen hinzu, statt eine zu ersetzen.\n" +
+                "• {H}„Neue Figuren“{/H}: Füge ein Modell als neue Figur mit eigenem Namen, Bild und Sätzen hinzu, statt eine zu ersetzen. Es kann auch ein neuer Verräter sein.\n" +
                 "• {H}„Figurenauswahl“{/H}: ein Knopf im Raum. Der Host hakt an, welche Figuren vorkommen dürfen (mindestens 6); jedes Spiel lost 6 davon aus.\n" +
                 "• {H}In einem Raum{/H}: Alle sehen die Modelle und Figuren des Hosts. Die der Gäste werden dem Host angeboten, wie Sticker.",
             "Öffne im Launcher {H}Mods → „Szenario-Editor“{/H}, um die Zimmer eines Szenarios neu anzuordnen und es als neues zu speichern.\n\n" +
@@ -765,6 +771,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}: {H}\"Vincular Discord\"{/H} no painel Servidor próprio do launcher, se o servidor tiver. Ele avisa quando é sua vez e quando uma partida termina.",
             "Suas 10 últimas partidas ficam salvas no seu PC. Abra-as pelo botão {H}\"Replays\"{/H} deste menu.\n\n" +
                 "• Escolha um para assistir, ou {H}\"Excluir\"{/H} para apagá-lo.\n" +
+                "• {H}O cadeado{/H} guarda-o para sempre: não conta entre os 10 e nunca é apagado sozinho. Enquanto estiver trancado, não pode ser excluído. Clique de novo para destrancá-lo.\n" +
                 "• Durante o replay, as setas mudam a rodada e {H}\"Sair\"{/H} volta.\n\n" +
                 "Os replays mostram o jogo original, sem mods.",
             "As partidas públicas em andamento podem ser assistidas, por até {H}4 espectadores{/H}.\n\n" +
@@ -786,7 +793,7 @@ namespace CrimeSightRevival.Mods
             "Ative a {H}\"Recarga instantânea\"{/H} em {H}Mods → \"Configurações\"{/H} e abra a aba {H}\"Modelos\"{/H}:\n\n" +
                 "• {H}Skins{/H}: dê a um personagem outro modelo 3D, do jogo ou seu ({H}.fbx{/H} ou {H}.glb{/H}). Só a aparência muda.\n" +
                 "• {H}\"Animações\"{/H}: troque a pose parada, o andar ou a corrida de um personagem pelos seus (por exemplo, do Mixamo).\n" +
-                "• {H}\"Novos personagens\"{/H}: adicione um modelo como personagem novo, com nome, imagem e falas próprios, em vez de substituir um.\n" +
+                "• {H}\"Novos personagens\"{/H}: adicione um modelo como personagem novo, com nome, imagem e falas próprios, em vez de substituir um. Também pode ser um novo traidor.\n" +
                 "• {H}\"Seleção de personagens\"{/H}: um botão na sala. O host marca quais personagens podem aparecer (pelo menos 6); cada partida sorteia 6.\n" +
                 "• {H}Em uma sala{/H}: todos veem os modelos e personagens do host. Os dos convidados são oferecidos ao host, como os emojis.",
             "No launcher, abra {H}Mods → \"Criador de cenários\"{/H} para reorganizar os cômodos de um cenário e salvá-lo como um novo.\n\n" +
@@ -873,6 +880,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}: {H}«Привязать Discord»{/H} в панели «Свой сервер» лаунчера, если сервер это поддерживает. Он сообщит, когда ваш ход и когда партия закончится.",
             "Ваши последние 10 партий сохраняются на ПК. Откройте их кнопкой {H}«Повторы»{/H} в этом меню.\n\n" +
                 "• Выберите повтор, чтобы посмотреть его, или {H}«Удалить»{/H}, чтобы стереть.\n" +
+                "• {H}Замок{/H} сохраняет повтор навсегда: он не входит в 10 и сам не удаляется. Пока он под замком, его нельзя удалить. Нажмите ещё раз, чтобы снять замок.\n" +
                 "• Во время просмотра стрелки меняют ход, а {H}«Выйти»{/H} возвращает назад.\n\n" +
                 "Повторы показывают оригинальную игру, без модов.",
             "Идущие публичные партии можно смотреть, до {H}4 зрителей{/H}.\n\n" +
@@ -894,7 +902,7 @@ namespace CrimeSightRevival.Mods
             "Включите {H}«Горячую перезагрузку»{/H} в {H}Моды → «Настройки»{/H} и откройте вкладку {H}«Модели»{/H}:\n\n" +
                 "• {H}Скины{/H}: дайте персонажу другую 3D-модель, из игры или свою ({H}.fbx{/H} или {H}.glb{/H}). Меняется только внешний вид.\n" +
                 "• {H}«Анимации»{/H}: замените стойку, ходьбу или бег персонажа своими (например, из Mixamo).\n" +
-                "• {H}«Новые персонажи»{/H}: добавьте модель как нового персонажа со своим именем, изображением и репликами, а не вместо другого.\n" +
+                "• {H}«Новые персонажи»{/H}: добавьте модель как нового персонажа со своим именем, изображением и репликами, а не вместо другого. Это может быть и новый предатель.\n" +
                 "• {H}«Выбор персонажей»{/H}: кнопка в комнате. Организатор отмечает, кто может появиться (не меньше 6); в каждой партии выбираются 6 из них.\n" +
                 "• {H}В комнате{/H}: все видят модели и персонажей организатора. Модели гостей предлагаются организатору, как шаблоны.",
             "В лаунчере откройте {H}Моды → «Редактор сценариев»{/H}, чтобы переставить комнаты сценария и сохранить его как новый.\n\n" +
@@ -981,6 +989,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}: 서버가 지원하면 런처 개인 서버 패널의 {H}'Discord 연동'{/H}. 당신의 차례일 때와 대전이 끝날 때 알려 줍니다.",
             "최근 10개의 대전이 PC에 저장됩니다. 이 메뉴의 {H}'리플레이'{/H} 버튼으로 엽니다.\n\n" +
                 "• 하나를 골라 보거나, {H}'삭제'{/H}로 지웁니다.\n" +
+                "• {H}자물쇠{/H}를 누르면 계속 보관됩니다. 10개에 포함되지 않고 자동으로 지워지지 않습니다. 잠겨 있는 동안은 삭제할 수 없습니다. 다시 누르면 해제됩니다.\n" +
                 "• 보는 중에는 화살표로 턴을 바꾸고, {H}'종료'{/H}로 돌아갑니다.\n\n" +
                 "리플레이는 모드 없이 원래 게임으로 재생됩니다.",
             "진행 중인 공개 대전은 관전할 수 있습니다({H}4명까지{/H}).\n\n" +
@@ -1002,7 +1011,7 @@ namespace CrimeSightRevival.Mods
             "{H}모드 → '설정'{/H}에서 {H}'실시간 반영'{/H}을 켜고 {H}'모델'{/H} 탭을 여세요:\n\n" +
                 "• {H}스킨{/H}: 캐릭터에 다른 3D 모델을 입힙니다. 게임의 모델이나 직접 만든 모델({H}.fbx{/H} 또는 {H}.glb{/H})을 쓸 수 있습니다. 모습만 바뀝니다.\n" +
                 "• {H}'애니메이션'{/H}: 캐릭터의 대기, 걷기, 달리기를 내 것으로 바꿉니다(예: Mixamo).\n" +
-                "• {H}'새 캐릭터'{/H}: 다른 캐릭터를 바꾸지 않고, 이름·이미지·대사를 가진 새 캐릭터로 모델을 추가합니다.\n" +
+                "• {H}'새 캐릭터'{/H}: 다른 캐릭터를 바꾸지 않고, 이름·이미지·대사를 가진 새 캐릭터로 모델을 추가합니다. 새 배신자로도 만들 수 있습니다.\n" +
                 "• {H}'캐릭터 선택'{/H}: 방에 있는 버튼입니다. 방장이 나올 수 있는 캐릭터를 체크하면(6명 이상), 대전마다 6명이 뽑힙니다.\n" +
                 "• {H}방에서는{/H}: 모두가 방장의 모델과 캐릭터를 봅니다. 게스트의 모델은 스탬프처럼 방장에게 제안됩니다.",
             "런처에서 {H}모드 → '스테이지 제작기'{/H}를 열면 스테이지의 방 배치를 바꿔 새 스테이지로 저장할 수 있습니다.\n\n" +
@@ -1089,6 +1098,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}：如果服务器支持，点击启动器自建服务器栏中的{H}“关联Discord”{/H}。轮到你时和对战结束时会通知你。",
             "最近10场对战会保存在你的电脑上。可从本菜单的{H}“回放”{/H}按钮打开。\n\n" +
                 "• 选择一场即可观看，{H}“删除”{/H}可将其删除。\n" +
+                "• {H}锁{/H}可永久保留：不计入 10 场，也不会被自动删除。锁定期间无法删除。再点一次即可解锁。\n" +
                 "• 观看时，箭头切换回合，{H}“结束”{/H}返回。\n\n" +
                 "回放显示的是原版游戏，不含模组。",
             "进行中的公开对战可以观战，最多{H}4人{/H}。\n\n" +
@@ -1110,7 +1120,7 @@ namespace CrimeSightRevival.Mods
             "在{H}模组 → “设置”{/H}中开启{H}“热重载”{/H}，再打开{H}“模型”{/H}标签页：\n\n" +
                 "• {H}皮肤{/H}：给角色换上另一个3D模型，游戏中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）均可。只改变外观。\n" +
                 "• {H}“动画”{/H}：把角色的待机、行走或奔跑换成你自己的（例如来自Mixamo）。\n" +
-                "• {H}“新角色”{/H}：把模型作为新角色加入，拥有自己的名字、图片和台词，而不是替换某个角色。\n" +
+                "• {H}“新角色”{/H}：把模型作为新角色加入，拥有自己的名字、图片和台词，而不是替换某个角色。也可以作为新的背叛者。\n" +
                 "• {H}“角色选择”{/H}：房间中的一个按钮。房主勾选可以出场的角色（至少6个），每场对战抽取6个。\n" +
                 "• {H}在房间中{/H}：所有人都会看到房主的模型和角色。客人的模型会像表情一样提供给房主。",
             "在启动器中打开{H}模组 → “场景编辑器”{/H}，可以重新排列场景中的房间，并另存为新场景。\n\n" +
@@ -1197,6 +1207,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Discord{/H}：如果伺服器支援，點擊啟動器自架伺服器欄中的{H}「連結Discord」{/H}。輪到你時和對戰結束時會通知你。",
             "最近10場對戰會保存在你的電腦上。可從本選單的{H}「重播」{/H}按鈕開啟。\n\n" +
                 "• 選擇一場即可觀看，{H}「刪除」{/H}可將其刪除。\n" +
+                "• {H}鎖{/H}可永久保留：不計入 10 場，也不會被自動刪除。鎖定期間無法刪除。再點一次即可解鎖。\n" +
                 "• 觀看時，箭頭切換回合，{H}「結束」{/H}返回。\n\n" +
                 "重播顯示的是原版遊戲，不含模組。",
             "進行中的公開對戰可以觀戰，最多{H}4人{/H}。\n\n" +
@@ -1218,7 +1229,7 @@ namespace CrimeSightRevival.Mods
             "在{H}模組 →「設定」{/H}中開啟{H}「熱重載」{/H}，再開啟{H}「模型」{/H}分頁：\n\n" +
                 "• {H}外觀{/H}：替角色換上另一個3D模型，遊戲中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）皆可。只改變外觀。\n" +
                 "• {H}「動畫」{/H}：把角色的待機、走路或跑步換成你自己的（例如來自Mixamo）。\n" +
-                "• {H}「新角色」{/H}：把模型作為新角色加入，擁有自己的名字、圖片與台詞，而不是取代某個角色。\n" +
+                "• {H}「新角色」{/H}：把模型作為新角色加入，擁有自己的名字、圖片與台詞，而不是取代某個角色。也可以作為新的背叛者。\n" +
                 "• {H}「角色選擇」{/H}：房間中的一個按鈕。房主勾選可以登場的角色（至少6個），每場對戰抽出6個。\n" +
                 "• {H}在房間中{/H}：所有人都會看到房主的模型與角色。客人的模型會像貼圖一樣提供給房主。",
             "在啟動器中開啟{H}模組 →「場景編輯器」{/H}，即可重新排列場景的房間並另存為新場景。\n\n" +
