@@ -624,6 +624,7 @@ namespace CrimeSightRevival.Mods
         /// <summary>The button of the settings tab being seen that has no "Apply" (Penalty, Quit).</summary>
         static Button SettingsAction()
         {
+            if (Watch.LeaveButton != null && Shown(Watch.LeaveButton)) return Watch.LeaveButton;    // a spectator's Leave
             foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppInterop.Runtime.Il2CppType.Of<SystemSettingSurrenderItem>()))
             { var i = o?.TryCast<SystemSettingSurrenderItem>(); if (i != null && Shown(i.SurrenderButton)) return i.SurrenderButton; }
             foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppInterop.Runtime.Il2CppType.Of<SystemSettingQuitSoloMatchItem>()))
@@ -769,20 +770,20 @@ namespace CrimeSightRevival.Mods
             if (_uiRejoin)
             {
                 if (Pressed(START)) { Rejoin.PadAnswer(true); startDone = true; _uiNext = 0; }
-                if (Pressed(B)) { Rejoin.PadAnswer(false); _bConsumed = true; _uiNext = 0; }
+                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(BACK)) backDone = true;
             }
             else if (_uiOffer)
             {
                 if (Pressed(START)) { ModOffer.PadAnswer(true); startDone = true; _uiNext = 0; }
                 if (Pressed(Y)) { ModOffer.PadAnswer(true, true); _yTaken = true; _uiNext = 0; }
-                if (Pressed(B)) { ModOffer.PadAnswer(false); _bConsumed = true; _uiNext = 0; }
+                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(BACK)) backDone = true;
             }
             else if (_uiRoster)
             {
                 if (Pressed(START)) { RosterUi.PadSave(); startDone = true; _uiNext = 0; }
-                if (Pressed(B)) { RosterUi.PadClose(); _bConsumed = true; _uiNext = 0; }
+                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(LB)) RosterUi.PadPage(-1);
                 if (Pressed(RB)) RosterUi.PadPage(1);
                 if (Pressed(BACK)) backDone = true;
@@ -790,18 +791,18 @@ namespace CrimeSightRevival.Mods
             else if (_uiVote)
             {
                 if (Pressed(START)) { Team.PadAnswer(true); startDone = true; _uiNext = 0; }
-                if (Pressed(B)) { Team.PadAnswer(false); _bConsumed = true; _uiNext = 0; }
+                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(BACK)) backDone = true;
             }
             else if (_uiForfeit)
             {
                 if (Pressed(START)) { AsyncMatch.PadAnswer(true); startDone = true; _uiNext = 0; }
-                if (Pressed(B)) { AsyncMatch.PadAnswer(false); _bConsumed = true; _uiNext = 0; }
+                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(BACK)) backDone = true;
             }
             else if (_uiPicker)
             {
-                if (Pressed(B)) { AiPicker.PadCancel(); _bConsumed = true; }
+                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(Y)) { AiPicker.PadAll(); _yTaken = true; }
                 if (Pressed(X)) { AiPicker.PadFree(); _xTaken = true; }
                 if (Pressed(START)) startDone = true;               // nothing to do here
@@ -810,7 +811,7 @@ namespace CrimeSightRevival.Mods
             else if (_uiReplays)
             {
                 // the cursor (stick, A) picks as with the mouse; D-pad up / down: next / previous row, left / right: row / its Delete
-                if (Pressed(B)) { Replays.CancelList(); _bConsumed = true; _uiNext = 0; }
+                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(DUP) || Pressed(DDOWN)) { PointAt(Replays.PadStep(Pressed(DDOWN) ? 1 : -1)); _arrowHeld = true; }
                 if (Pressed(DLEFT) || Pressed(DRIGHT)) { var to = Replays.PadSide(Pressed(DRIGHT) ? 1 : -1); if (to != null) PointAt(to); _arrowHeld = true; }
                 if (Pressed(START)) startDone = true;               // nothing to do here

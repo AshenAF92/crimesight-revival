@@ -19,6 +19,7 @@ import matchlog
 import profiles
 import stats
 import cscrypto
+import watch
 
 log = logging.getLogger("crimesight.match")
 FULL_LOG = os.path.join(os.environ.get("CSR_DATA_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "data"), "ws_full.log")
@@ -252,6 +253,7 @@ class Session:
         self.room = None
         self.remote = ""
         self.replay = None   # while catching up after rejoining a match (Room.replay_run)
+        self.watching = None  # the room whose match they watch as a spectator (watch.py)
 
     async def send(self, msg):
         if self.ws.closed:
@@ -462,7 +464,7 @@ class Hub:
         for s in list(self.sessions):
             if s is exclude or (eligible is not None and s.player_id not in eligible):
                 continue
-            if s.replay is not None:      # catching up: gets it from the recording
+            if s.replay is not None or s.watching is not None:     # gets it from the recording
                 continue
             sid = s.sub_for(topic)
             if sid is not None:
@@ -539,6 +541,9 @@ class Hub:
         opts = m[2] if len(m) > 2 and isinstance(m[2], dict) else {}
         topic = m[3]
         kw = m[5] if len(m) > 5 and isinstance(m[5], dict) else {}
+        if sess.watching is not None:
+            opts = {"call": opts["call"]} if isinstance(opts.get("call"), dict) else {}   # nothing reaches the match
+            topic, kw = None, {}
         room = sess.room if sess.room and sess.room.topic == topic else None
         if room and isinstance(opts.get("var"), list):
             room.apply_var_ops(opts["var"])
@@ -559,7 +564,9 @@ class Hub:
             # Private channel of Moriarty and Irene (see private_team): the game sends it to everyone and each game
             # hides it, but replies to it still showed on Sherlock's side. Only Moriarty's side gets it now.
             eligible = room.team_members("moriarty", eligible) | {sess.player_id}
-        await self.emit(topic, kw, var=room.vars if room else None, exclude=None if echo else sess, eligible=eligible)
+        if topic is not None:
+            await self.emit(topic, kw, var=room.vars if room else None, exclude=None if echo else sess,
+                            eligible=eligible)
         if room is not None and room.__dict__.pop("redealt", False):
             await room.control("ChangeSettings", None)      # everyone (the sender too) sees the roles dealt again
         if room is not None and "tag" in kw:
@@ -580,6 +587,8 @@ class Hub:
         name = proc.replace("match.", "", 1)
         fn = getattr(self, "p_" + name, None)
         room = sess.room
+        if sess.watching is not None:
+            return await watch.call(sess.watching, sess, name, p)
         if room is not None and name in REPLAY_CALLS:
             res = await room.replay_call(sess, name, p)
             if res is not None:
@@ -625,6 +634,8 @@ class Hub:
         room = self.rooms.get(str(p.get("id", "")))
         if room is None:
             return rc({"not_found": True, "success": False})
+        if room.phase != "lobby" and sess.player_id not in room.members:
+            return await watch.enter(room, sess)        # a match in progress that isn't theirs: a spectator slot
         comeback = bool(room.members.get(sess.player_id, {}).get("suspended"))
         if comeback:
             log.info("Rejoin: %s comes back to room %s (phase %s, turn %s)", sess.player_id, room.id, room.phase,
@@ -654,6 +665,8 @@ class Hub:
             asyncio.ensure_future(room.replay_run(sess))
             return rc(res)
         await room.announce_enter(sess)
+        if comeback and room.is_async:
+            await room.async_notice(sess.player_id, "CsrRejoined")     # nothing to catch up on: back at once
         return rc(res)
 
     async def p_LeaveRoom(self, sess, p):
@@ -765,6 +778,9 @@ class Room:
         self.stamp_quiet = 0       # until when the AIs don't answer any more stamps
         self.stamp_seq = 0
         self.async_since = time.time()  # async match: last phase start (ASYNC_DEADLINE counts from it)
+        self.watchers = {}         # player_id -> Session of a spectator (watch.py)
+        self.watch_log = []        # every message of the match with whom it went to, for the spectators (record_event)
+        self.watch_seat = None     # the Sherlock seat spectators see the match from (watch.pick_seat)
 
     @property
     def is_async(self):
@@ -1221,6 +1237,9 @@ class Room:
 
     async def leave(self, sess, disconnected=False):
         pid = sess.player_id
+        if self.watchers.get(pid) is sess:
+            await watch.drop(self, sess)
+            return
         if pid not in self.members:
             return
         m = self.members[pid]
@@ -1280,10 +1299,12 @@ class Room:
         if sess.room is self:
             sess.room = None
         if not self.humans():
-            self.hub.rooms.pop(self.id, None)
-            if self.bot_task:
-                self.bot_task.cancel()
-            log.info("Room %s closed", self.id)
+            if watch.watching(self):
+                # spectators still catching up: the room (and its AIs' signals, which their games wait for) stays
+                # until they are done (watch.close_if_done)
+                log.info("Room %s: no players left; open until its spectators are done", self.id)
+                return
+            self.close()
             return
         if self.owner == pid:
             self.owner = self.humans()[0]
@@ -1302,6 +1323,7 @@ class Room:
         # the recording starts at the countdown, so a returning player's game goes through the same start as everyone
         if isinstance(ctl, dict) and ("StartCountDown" in ctl or ("StartMatch" in ctl and not self.replay_log)):
             self.replay_log = {pid: [] for pid, m in self.members.items() if not m.get("bot")}
+            self.watch_log = []
         rec = self.replay_log
         if not rec or (isinstance(kw, dict) and kw.get("tag") == "cursor"):
             return
@@ -1313,6 +1335,8 @@ class Room:
             if exclude is not None and exclude.player_id == pid:
                 continue
             entries.append(("ev", topic, kw_snap, var_snap))
+        self.watch_log.append((topic, kw_snap, var_snap, frozenset(eligible) if eligible is not None else None,
+                               exclude.player_id if exclude is not None else None))
 
     async def replay_call(self, sess, name, p=None):
         """A phase call from a player who is catching up: answered here without touching the match (it is an old
@@ -1328,7 +1352,7 @@ class Room:
         if rp["wait"] == name:
             rp["wait"] = None
             rp["cleared"] = rp["i"]                         # the held phase start can go now
-            asyncio.ensure_future(self.replay_run(sess))
+            asyncio.ensure_future(rp.get("run", self.replay_run)(sess))
         elif name in REPLAY_PACE.values():
             rp["early"].append(name)                        # ready before the replay got there: kept for it
         return rc({})
@@ -1341,6 +1365,22 @@ class Room:
         self.hub.next_pub += 1
         await sess.send([EVENT, sid, self.hub.next_pub, {"var": self.vars}, [], {"Control": {cmd: data}}])
 
+    async def async_notice(self, pid, cmd):
+        """Async match: tells the players there that pid stepped away ("CsrAway") or is back and caught up
+        ("CsrRejoined"), the notices an ordinary match shows when an AI covers someone and when they're back
+        (CrimeSightRevivalTeam.cs). Sent straight to them, outside the recording: a player coming back later would
+        otherwise get every old one again while catching up."""
+        name = self.members.get(pid, {}).get("name", pid)
+        for other, sess in list(self.sessions.items()):
+            if other == pid or sess.replay is not None or sess.ws.closed:
+                continue
+            sid = sess.sub_for(self.topic)
+            if sid is None:
+                continue
+            self.hub.next_pub += 1
+            await sess.send([EVENT, sid, self.hub.next_pub, {}, [],
+                             {"Control": {cmd: {"PlayerId": pid, "PlayerName": name}}}])
+
     async def catch_up_signal(self, sess, on):
         """Tells the returning player's plugin that catching up starts or ends (CrimeSightRevivalRejoin.cs: while it
         runs, dialogue is skipped, the game runs faster and input is blocked). Sent only to them, outside the recording."""
@@ -1352,6 +1392,8 @@ class Room:
         if on:
             data["Turns"] = str(max(1, int(self.turn or 1)))    # how far the replay goes: the plugin speeds up later ones
         await sess.send([EVENT, sid, self.hub.next_pub, {}, [], {"Control": {"CsrCatchUp": data}}])
+        if not on and watch.watching(self):
+            await watch.tell_count(self, [sess])        # caught up (a player back, or a spectator): the spectators' count
 
     async def replay_run(self, sess):
         rp = sess.replay
@@ -1388,6 +1430,7 @@ class Room:
                         await self.p_SetActionPhase(sess, rp["orders"])
                 elif self.is_async:
                     await self.catch_up_signal(sess, False)
+                    await self.async_notice(sess.player_id, "CsrRejoined")
                     if self.taking_orders and sess.player_id in self.pending.get("action", {}):
                         # back during a command phase they already gave their orders for: those stay (the game
                         # shows the orders screen again; the plugin says they are in)
@@ -1489,6 +1532,7 @@ class Room:
         log.info("Room %s: %s steps away from the async match (phase %s, turn %s)", self.id, pid, self.phase,
                  self.turn)
         self.log_call("left", self.turn, pid)
+        await self.async_notice(pid, "CsrAway")
         if self.vote:
             if self.vote["from"] == pid:
                 await self.end_vote("cancel", pid)
@@ -1717,6 +1761,12 @@ class Room:
         if cmd in ASYNC_PROGRESS:
             self.async_since = time.time()
         await self.hub.emit(self.topic, {"Control": {cmd: data}}, var=self.vars, eligible=set(pids))
+
+    def close(self):
+        self.hub.rooms.pop(self.id, None)
+        if self.bot_task:
+            self.bot_task.cancel()
+        log.info("Room %s closed", self.id)
 
     def humans(self):
         # a player the AI covers (back or not) or who is still catching up isn't waited for (rejoin)
@@ -2194,6 +2244,10 @@ class Room:
             self.phase = "playing"
             # async: also those who stepped away while it loaded (it goes into what they get when they come back)
             people = self.seated() if self.is_async else self.humans()
+            # spectators see the match from a Sherlock seat: an AI's gets what a person's would (watch.py)
+            self.watch_seat = None if self.is_async else watch.pick_seat(self)
+            if self.watch_seat and self.watch_seat not in people:
+                people = people + [self.watch_seat]
             await self.send_partner_icons(people)       # before the roles, so the player list is right at once
             # Each player gets what their role knows (GameManager.SelectOpenWeapon/SelectOpenFood)
             for pid in people:
@@ -3590,6 +3644,17 @@ class Room:
             "csr_quitter_role": ROLE_KEY.get(role, ""), "csr_reason": "surrender" if message else "left"}})
 
     async def p_Rematch(self, sess, p):
+        if self.phase != "ended":
+            # Someone else asked first: the room is already set up again, and maybe counting down or playing. Each
+            # player's game asks for the rematch, so a late one (still on the Results screen when the host started)
+            # must not set the room up again: it wiped the killer, target and items of the match just starting, which
+            # then ran with none (black screen for everyone). Only their own game goes back to the room, and not even
+            # that once the countdown runs: the countdown already took it along.
+            if self.phase == "lobby" and not self.counting_down():
+                await self.control_to([sess.player_id], "Rematch", {"RandomSeed": "random_seed"})
+            log.info("Room %s: late rematch from %s (phase %s): the room is already set up", self.id,
+                     sess.player_id, self.phase)
+            return rc({})
         gone = {pid: m.get("human_name", m["name"]) for pid, m in self.members.items()
                 if m.get("replaced") or (self.is_async and m.get("suspended"))}
         for pid in gone:                   # left mid-match (an AI took their place, or away from an async match that

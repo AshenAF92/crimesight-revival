@@ -66,7 +66,7 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e) { Plugin.L.LogWarning("[Mods] could not save the answer: " + e.Message); }
             _answeredId = _shownId;
-            Hide();
+            Hide(true);
         }
 
         internal static bool IsOpen => _root != null;
@@ -96,9 +96,14 @@ namespace CrimeSightRevival.Mods
             else if (overNo) Answer(false);
         }
 
-        static void Hide()
+        /// <summary>animate: it goes as Leave Room (when answered).</summary>
+        static void Hide(bool animate = false)
         {
-            if (_root != null) UnityEngine.Object.Destroy(_root);
+            if (_root != null)
+            {
+                if (animate) PopupAnim.Close(_root, _gw, PopupAnim.Kind.Small);
+                else UnityEngine.Object.Destroy(_root);
+            }
             _root = null; _yesRect = _noRect = _alwaysRect = null; _shownId = null;
             _gw = null;
         }
@@ -223,6 +228,7 @@ namespace CrimeSightRevival.Mods
                 _gw.AddBottomButton(m.no, false, n - 1, n, null, out _noRect, out _);
                 _shownId = m.id;
                 Plugin.L.LogInfo("[Mods] mods notice in the game: " + m.title);
+                PopupAnim.Open(_root, _gw, PopupAnim.Kind.Small);     // comes in as Leave Room
             }
             catch (Exception e)
             {

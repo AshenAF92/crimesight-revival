@@ -63,6 +63,8 @@ if a friend can't join, and Linux / Steam Deck (still being tested):
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Forfeit-and-rejoining)
 - **Replays** of your last 10 matches, Discord Rich Presence and invites.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Replays-and-Discord)
+- **Watch** public matches in progress, up to 4 spectators each.
+  [More](https://github.com/AshenAF92/crimesight-revival/wiki/Watching-matches)
 - **Controller support:** Xbox, PlayStation, Switch and Steam Deck.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Controller)
 - **Your own stamps, avatars and cursor**, shared with the room.
@@ -96,7 +98,3 @@ CRIMESIGHT Revival by **Amras95** ([GitHub](https://github.com/Amras95)) and **A
 
 The launcher icon is an original design made for this project. CRIMESIGHT is a trademark of Konami
 Digital Entertainment; this project is not affiliated with or endorsed by Konami.
-
-## Notice
-
-Preservation project for people who bought the game. If Konami asks for it to be taken down, it will be.

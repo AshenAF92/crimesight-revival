@@ -159,6 +159,7 @@ namespace CrimeSightRevival.Mods
                 if (ShowNative(string.Format(Title[_lang], string.IsNullOrEmpty(who) ? "IA" : who)))
                 {
                     UpdateDesc(_current >= 0 ? _current : 1);
+                    PopupAnim.Open(_root, _gw, PopupAnim.Kind.Small);     // comes in as Leave Room
                     Sfx(AudioManager.PlayOutGameWindowOpen);
                     Plugin.L.LogInfo("[AI] choose difficulty for " + botId + " (now " + (_current >= 0 ? Keys[_current] : "?") + ")");
                     return;
@@ -264,7 +265,6 @@ namespace CrimeSightRevival.Mods
             // the game's hover sound when the mouse reaches a button
             int hot = over >= 0 ? over : oAll ? 5 : oFree ? 6 : oCancel ? 7 : -1;
             if (hot != _hot) { _hot = hot; if (hot != -1) Sfx(AudioManager.PlayOutGameMouseOverButton); }
-            if (Input.GetKeyDown(KeyCode.Escape)) { CancelClose(); return; }
             if (!Input.GetMouseButtonDown(0)) return;
             if (over >= 0) Send(Keys[over] + (_all ? "#all" : ""));
             else if (oAll) ToggleAll();
@@ -325,7 +325,7 @@ namespace CrimeSightRevival.Mods
         {
             if (_root != null)
             {
-                UnityEngine.Object.Destroy(_root);
+                PopupAnim.Close(_root, _gw, PopupAnim.Kind.Small);    // goes as Leave Room, then is destroyed
                 // The room stays "with a window open" from the moment it asks to open the kick one: the game's
                 // buttons
                 // (Confirm and Back) release it this way; otherwise, the room doesn't respond until Options is opened

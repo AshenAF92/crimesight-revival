@@ -7,6 +7,32 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Watching matches and smoother windows / Ver partidas y ventanas más fluidas
+
+### English
+
+- **Watching matches**: public matches in progress can now be watched, by up to 4 spectators each. Find them in Room Selection. You see the match as Sherlock does, but you can't play.
+- **Spectators in the match**: players see an eye above the player list with how many people are watching, but not who.
+- **Revival Guide**: a new topic, "Watching matches", explains how it works.
+- **Back in Revival's windows**: Esc, right click and the gamepad's B now close only the Revival window on top. Before, they could also take the menu behind it back a step.
+- **Window animations**: Revival's windows now open and close with the game's own pop-up animation, and the Revival Guide comes in like the tutorial.
+- **Async matches**: the other players are now told when someone leaves the match and when they're back.
+- **Items in hand**: after a search was cut short, a character could hold several items at once (a weapon, food, notes...), even in later matches. Now only the item just found shows.
+- **Rematch**: a player still on the Results screen when someone else started the rematch could leave the next match without a killer, target or items, on a black screen for everyone. The next match now starts normally.
+- **Rejoining a match**: catching up could get stuck on the scene of two characters alone. It now goes on.
+
+### Español
+
+- **Ver partidas**: ahora se pueden ver las partidas públicas en curso, con hasta 4 espectadores cada una. Están en Selección de sala. Ves la partida como Sherlock, pero no puedes jugar.
+- **Espectadores en la partida**: los jugadores ven un ojo encima de la lista de jugadores con cuántas personas miran, pero no quiénes.
+- **Guía Revival**: un tema nuevo, «Ver partidas», explica cómo funciona.
+- **Atrás en las ventanas de Revival**: Esc, el clic derecho y el botón B del mando ahora solo cierran la ventana de Revival que está encima. Antes también podían hacer retroceder el menú de detrás.
+- **Animaciones de las ventanas**: las ventanas de Revival ahora se abren y se cierran con la animación de ventana del propio juego, y la Guía Revival entra como el tutorial.
+- **Partidas asíncronas**: ahora se avisa a los demás jugadores cuando alguien sale de la partida y cuando vuelve.
+- **Objetos en la mano**: tras un registro cortado a medias, un personaje podía llevar varios objetos a la vez en la mano (un arma, comida, notas...), incluso en partidas posteriores. Ahora solo se ve el objeto recién encontrado.
+- **Revancha**: un jugador que seguía en la pantalla de Resultados cuando otro empezaba la revancha podía dejar la siguiente partida sin asesino, objetivo ni objetos, con la pantalla en negro para todos. Ahora la siguiente partida empieza con normalidad.
+- **Volver a una partida**: ponerse al día podía quedarse atascado en la escena de dos personajes a solas. Ahora sigue adelante.
+
 ## 1.4 (update / actualización) · Saved replays fixed / Repeticiones guardadas arregladas
 
 ### English

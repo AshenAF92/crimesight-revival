@@ -388,5 +388,62 @@ class ForfeitFromList(unittest.TestCase):
         self.assertEqual(got, {"rooms": [], "csr_forfeit": "ok"})
 
 
+class Notices(unittest.TestCase):
+    """The players there are told when someone steps away or is back, as in an ordinary match (CsrAway / CsrRejoined),
+    straight to their games and not into the recording a returning player catches up with."""
+
+    def listening(self, r, pid):
+        got = []
+        s = r.sessions[pid]
+        s.sub_for = lambda topic: 7
+
+        async def send(msg):
+            got.append(msg[5]["Control"])
+        s.send = send
+        return got
+
+    def test_stepping_away_tells_the_others(self):
+        r = room_in_match(hub(), {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL})
+        r.replay_log = {"a": [], "b": []}
+        got = self.listening(r, "a")
+        run(r.leave(r.sessions["b"], disconnected=True))
+        self.assertEqual(got, [{"CsrAway": {"PlayerId": "b", "PlayerName": "b"}}])
+        self.assertEqual(r.replay_log, {"a": [], "b": []})
+
+    def test_nobody_else_there_is_told_nothing(self):
+        r = room_in_match(hub(), {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL}, here={"b"})
+        got = self.listening(r, "b")
+        run(r.leave(r.sessions["b"]))
+        self.assertEqual(got, [])
+
+    def test_someone_catching_up_is_not_told(self):
+        r = room_in_match(hub(), {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL, "c": M.ROLE_DETECTIVE})
+        got = self.listening(r, "a")
+        r.sessions["a"].replay = {"i": 0}
+        run(r.leave(r.sessions["b"], disconnected=True))
+        self.assertEqual(got, [])
+
+    def test_back_and_caught_up_tells_the_others(self):
+        r = room_in_match(hub(), {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL})
+        got = self.listening(r, "a")
+        b = r.sessions["b"]
+        b.replay = {"i": 0, "wait": None, "early": [], "entered": True}
+        r.replay_log = {"b": []}
+        r.catch_up_signal = lambda sess, on: asyncio.sleep(0)
+        nap = asyncio.sleep
+        with mock.patch.object(M.asyncio, "sleep", lambda t: nap(0)):
+            run(r.replay_run(b))
+        self.assertEqual(got, [{"CsrRejoined": {"PlayerId": "b", "PlayerName": "b"}}])
+
+    def test_ordinary_match_keeps_its_own_notices(self):
+        r = room_in_match(hub(), {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL}, is_async=False)
+        got = self.listening(r, "a")
+        r.keep_seat = lambda pid: None
+        r.record_quitter = lambda *a, **k: None
+        r.cover_with_ai = lambda pid: asyncio.sleep(0)
+        run(r.leave(r.sessions["b"], disconnected=True))
+        self.assertEqual(got, [])
+
+
 if __name__ == "__main__":
     unittest.main()

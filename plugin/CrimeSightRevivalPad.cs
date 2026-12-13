@@ -725,6 +725,7 @@ namespace CrimeSightRevival.Mods
                 mine.UpdateLookupTables();
                 if (src.fallbackSpriteAssets == null) src.fallbackSpriteAssets = new Il2CppSystem.Collections.Generic.List<TMP_SpriteAsset>();
                 src.fallbackSpriteAssets.Add(mine);
+                AddEye(src, refGlyph, mat);
                 _iconsReady = true;
                 Log("controller icons ready");
                 Aliases();
@@ -732,6 +733,68 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e) { _iconsFailed = true; Plugin.L.LogWarning("[Pad] icons: " + e); }
         }
+
+        /// <summary>The spectators' eye (the room list, and above the players' names: EyeTexture): drawn here, white, so
+        /// it takes the color it is shown in (Eye). The game has no eye icon; this one is flat like its ping icons.</summary>
+        static void AddEye(TMP_SpriteAsset src, TMP_SpriteGlyph refGlyph, Material baseMat)
+        {
+            try
+            {
+                const int W = 64, H = 40, S = 4;
+                var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { name = "csr_eye", hideFlags = HideFlags.DontUnloadUnusedAsset };
+                var px = new Color32[W * H];
+                float r = W / 2f - 1f, a = H / 2f - 1f;
+                for (int y = 0; y < H; y++)
+                    for (int x = 0; x < W; x++)
+                    {
+                        int n = 0;
+                        for (int sy = 0; sy < S; sy++)
+                            for (int sx = 0; sx < S; sx++)
+                            {
+                                float fx = x + (sx + 0.5f) / S - W / 2f, fy = y + (sy + 0.5f) / S - H / 2f;
+                                bool lid = Math.Abs(fx) < r && Math.Abs(fy) <= a * (1f - fx * fx / (r * r));   // the almond
+                                float d = (float)Math.Sqrt(fx * fx + fy * fy);
+                                if (lid && !(d > 9.5f && d < 13.5f)) n++;                                     // a ring round the pupil
+                            }
+                        px[y * W + x] = new Color32(255, 255, 255, (byte)(255 * n / (S * S)));
+                    }
+                tex.SetPixels32(px);
+                tex.Apply();
+                EyeTexture = tex;
+
+                var eye = UnityEngine.Object.Instantiate(src);
+                eye.name = "csr_eye";
+                eye.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                eye.spriteSheet = tex;
+                var mat = new Material(baseMat) { name = "csr_eye_mat", hideFlags = HideFlags.DontUnloadUnusedAsset };
+                mat.mainTexture = tex;
+                eye.material = mat;
+                eye.hashCode = TMP_TextUtilities.GetSimpleHashCode(eye.name);
+                eye.materialHashCode = TMP_TextUtilities.GetSimpleHashCode(mat.name);
+                var rm = refGlyph.metrics;
+                // TextMeshPro sizes these icons by the font, not by their height: the scale makes it smaller
+                // (about the text's capitals), and the lift keeps its middle where a key icon's is
+                const float scale = 0.45f;
+                float h = rm.height * 0.8f, w = h * W / H;
+                float mid = rm.horizontalBearingY - rm.height / 2f;
+                var g = new TMP_SpriteGlyph(0, new GlyphMetrics(w, h, 0, mid / scale + h / 2f, w),   // no extra room: a space on each side
+                    new GlyphRect(0, 0, W, H), refGlyph.scale * scale, 0);
+                eye.spriteGlyphTable.Clear();
+                eye.spriteCharacterTable.Clear();
+                eye.spriteGlyphTable.Add(g);
+                eye.spriteCharacterTable.Add(new TMP_SpriteCharacter(0xFFFE, g) { name = "csr_eye" });
+                eye.fallbackSpriteAssets = new Il2CppSystem.Collections.Generic.List<TMP_SpriteAsset>();
+                eye.UpdateLookupTables();
+                src.fallbackSpriteAssets.Add(eye);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Pad] eye icon: " + e.Message); }
+        }
+
+        /// <summary>The spectators' eye, white (the players' count above their player list, CrimeSightRevivalWatch.cs).</summary>
+        internal static Texture2D EyeTexture { get; private set; }
+
+        /// <summary>The spectators' eye in a text whose spriteAsset is KeyIcons, in the text's color.</summary>
+        internal static string Eye => "<sprite name=\"csr_eye\" tint=1>";
 
         static string Sprite(string name) => $"<sprite name=\"csr_{name}\">";
         // for the Revival Guide: the game's icons (with ours as fallback) and the gamepad type

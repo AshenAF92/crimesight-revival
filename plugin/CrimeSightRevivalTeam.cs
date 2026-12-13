@@ -15,7 +15,13 @@
 // loses the "(AI)" mark), and "CsrCatchUp" to the one coming back (see CrimeSightRevivalRejoin.cs). Both notices play the
 // game's own sounds for someone leaving or entering a room.
 //
+// Async matches: nobody's role goes to an AI. The server sends "CsrAway" when a player steps away and "CsrRejoined" when
+// they're back and caught up: the same notices and sounds, with a line saying the match waits for them.
+//
 // The server also sends "CsrPartnerIcons" here (the room's "Reveal Partner (Detective Team)" setting, see CrimeSightRevivalPartner.cs).
+//
+// Spectators (CrimeSightRevivalWatch.cs): "CsrWatch" starts and ends watching, and the player list shows the watched
+// seat's player in place of this game's own name; "CsrWatchers" is how many people watch the match.
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -40,12 +46,21 @@ namespace CrimeSightRevival.Mods
                     System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
+            try
+            {
+                var m = AccessTools.Method(typeof(PlayersInfoOne), "SetNameText");
+                if (m == null) { Plugin.L.LogWarning("[Team] PlayersInfoOne.SetNameText not found"); return; }
+                h.Patch(m, prefix: new HarmonyMethod(typeof(Team).GetMethod(nameof(BeforeNameText),
+                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
         }
 
         // ---------------------------------------------------------------- messages from the server
         static readonly string[] Commands = { "CsrSurrenderVote", "CsrSurrenderWait", "CsrSurrenderVoteEnd", "CsrReplaced",
                                                      "CsrPartnerIcons", "CsrCatchUp", "CsrRejoined", "CsrAsync",
-                                                     "CsrAsyncRefused", "CsrOrdersIn", "CsrAsyncExpired" };
+                                                     "CsrAsyncRefused", "CsrOrdersIn", "CsrAsyncExpired", "CsrAway",
+                                                     "CsrWatch", "CsrWatchers" };
         static readonly Queue<(string cmd, Dictionary<string, string> data)> _queue = new();
 
         // The command can come as the first argument, as a key of the dictionary or inside its "Control" entry
@@ -99,6 +114,8 @@ namespace CrimeSightRevival.Mods
 
         // ---------------------------------------------------------------- every frame (Update)
         static readonly Dictionary<string, string> _renamed = new();   // player id -> name with "(AI)"
+        static readonly Dictionary<string, string> _seatNames = new(); // watching: this game's id -> the seat's player
+        static string _ownId, _ownName;                                // watching: this game's id and its own name
         static float _nextName;
 
         public static void Frame()
@@ -114,6 +131,18 @@ namespace CrimeSightRevival.Mods
                     case "CsrSurrenderVoteEnd": EndVote(Get(data, "Result"), Get(data, "PlayerName")); break;
                     case "CsrPartnerIcons": PartnerIcon.FromServer(Get(data, "Show")); break;
                     case "CsrCatchUp": Rejoin.SetCatchUp(Get(data, "On"), Get(data, "Turns")); break;
+                    case "CsrWatch":
+                        // watching (CrimeSightRevivalWatch.cs): the seat shows its player's name, not this game's own
+                        if (Get(data, "PlayerName") != "")
+                        {
+                            _seatNames[Get(data, "PlayerId")] = Get(data, "PlayerName");
+                            _ownId = Get(data, "PlayerId");
+                            _ownName = Get(data, "OwnName");
+                            _nextName = 0f;
+                        }
+                        Watch.FromServer(Get(data, "On"), Get(data, "Orders"));
+                        break;
+                    case "CsrWatchers": Watch.Watchers(Get(data, "Count")); break;      // the players' eye (CrimeSightRevivalWatch.cs)
                     case "CsrAsync": case "CsrAsyncRefused": case "CsrOrdersIn": case "CsrAsyncExpired":
                         AsyncMatch.FromServer(cmd, Get(data, "On"), Get(data, "Reason"), Get(data, "Max"));
                         break;
@@ -125,6 +154,11 @@ namespace CrimeSightRevival.Mods
                         _renamed.Remove(Get(data, "PlayerId"));
                         Notify(string.Format(Text(Rejoined), Get(data, "PlayerName")));
                         Sound("Play_sfx_sys_room_entry");
+                        break;
+                    case "CsrAway":
+                        // async match: a player stepped away (no AI plays for them; the match waits for their orders)
+                        Notify(string.Format(Text(Away), Get(data, "PlayerName")));
+                        Sound("Play_sfx_sys_room_exit");
                         break;
                     case "CsrReplaced":
                         _renamed[Get(data, "PlayerId")] = Get(data, "NewName");
@@ -151,7 +185,7 @@ namespace CrimeSightRevival.Mods
                 CloseVote();
                 return;
             }
-            if (_renamed.Count > 0 && UnityEngine.Time.unscaledTime >= _nextName)
+            if (_renamed.Count + (Watch.ShowsSeat ? _seatNames.Count : 0) > 0 && UnityEngine.Time.unscaledTime >= _nextName)
             {
                 _nextName = UnityEngine.Time.unscaledTime + 0.5f;
                 ApplyNames();
@@ -342,13 +376,62 @@ namespace CrimeSightRevival.Mods
 
         static UnityEngine.Events.UnityAction Ui(Action a) => DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction>(a);
 
-        // ---------------------------------------------------------------- "(AI)" in the player list
-        static void ApplyNames()
+        // ---------------------------------------------------------------- names in the player list: "(AI)", the watched seat's
+        /// <summary>Watching is over: this game's own name goes back where the seat's player's was (the game keeps it
+        /// in its records), and the seat's is forgotten.</summary>
+        internal static void EndSeat()
+        {
+            if (_ownId == null) return;
+            string id = _ownId, name = _ownName;
+            _seatNames.Clear();
+            _ownId = _ownName = null;
+            if (string.IsNullOrEmpty(name)) return;
+            _renamed[id] = name;            // written back the same way, in the records only: the match's player list
+            try { ApplyNames(rows: false); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }  // keeps the seat's
+            _renamed.Remove(id);
+            Plugin.L.LogInfo("[Team] own name back after watching");
+        }
+
+        /// <summary>The player list was just filled while watching: the seat's name goes in before it is drawn.</summary>
+        internal static void SeatNamesNow()
+        {
+            if (_seatNames.Count == 0 || !Watch.ShowsSeat) return;
+            try { ApplyNames(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
+        }
+
+        /// <summary>The game writes a player's name in the list: while watching, the seat's in place of this game's own
+        /// (otherwise it shows for a moment until the next ApplyNames).</summary>
+        static void BeforeNameText(PlayersInfoOne __instance, ref string __0)
+        {
+            try
+            {
+                if (_seatNames.Count == 0 || !Watch.ShowsSeat || __instance == null) return;
+                var hs = NetworkManager.GetHostSystem();
+                if (hs == null) return;
+                foreach (var kv in _seatNames)
+                {
+                    string id = kv.Key;
+                    if (!string.IsNullOrEmpty(kv.Value) && hs.SearchMemberIndex(ref id) == __instance.GetPlayerId())
+                        __0 = kv.Value;
+                }
+            }
+            catch { }
+        }
+
+        // the seat's name, unless an AI took that seat over meanwhile (its name with "(AI)")
+        static Dictionary<string, string> Merged()
+        {
+            var all = new Dictionary<string, string>(_seatNames);
+            foreach (var kv in _renamed) all[kv.Key] = kv.Value;
+            return all;
+        }
+
+        static void ApplyNames(bool rows = true)
         {
             var nm = NetworkManager.Instance;
             var hs = NetworkManager.GetHostSystem();
             var members = nm?.GetCurrentRoom()?.Members;
-            foreach (var kv in _renamed)
+            foreach (var kv in _seatNames.Count == 0 || !Watch.ShowsSeat ? _renamed : Merged())
             {
                 string id = kv.Key, name = kv.Value;
                 if (string.IsNullOrEmpty(name)) continue;
@@ -362,6 +445,7 @@ namespace CrimeSightRevival.Mods
                     if (info.name != name) info.name = name;
                 }
                 catch { }
+                if (!rows) continue;
                 int index = hs.SearchMemberIndex(ref id);
                 if (index < 0) continue;
                 foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<PlayersInfoOne>()))
@@ -545,6 +629,20 @@ namespace CrimeSightRevival.Mods
             "{0}이(가) 게임을 나갔습니다. AI가 대신 플레이합니다.",
             "{0} 离开了对战。由AI接替。",
             "{0} 離開了對戰。由AI接替。",
+        };
+        static readonly string[] Away =
+        {
+            "{0}がゲームから抜けました。戻ってくるまで対戦は待機します。",
+            "{0} has left the match. The match waits for them to come back.",
+            "{0} a quitté la partie. La partie attend son retour.",
+            "{0} ha lasciato la partita. La partita attende il suo ritorno.",
+            "{0} hat das Spiel verlassen. Das Spiel wartet auf die Rückkehr.",
+            "{0} ha abandonado la partida. La partida espera a que vuelva.",
+            "{0} saiu da partida. A partida espera o retorno.",
+            "{0} покинул партию. Партия ждёт его возвращения.",
+            "{0}이(가) 게임을 나갔습니다. 돌아올 때까지 대전이 기다립니다.",
+            "{0} 离开了对战。对战将等待其返回。",
+            "{0} 離開了對戰。對戰將等待其返回。",
         };
         static readonly string[] Rejoined =
         {

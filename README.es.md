@@ -63,6 +63,8 @@ hacer si tu amigo no puede entrar y Linux / Steam Deck (todavía en pruebas):
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Rendirse-y-volver)
 - **Repeticiones** de tus 10 últimas partidas, Rich Presence e invitaciones de Discord.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Repeticiones-y-Discord)
+- **Ver partidas** públicas en curso, con hasta 4 espectadores cada una.
+  [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Ver-partidas)
 - **Mando:** Xbox, PlayStation, Switch y Steam Deck.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Mando)
 - **Tus propios stickers, avatares y cursor**, compartidos con la sala.
@@ -97,7 +99,3 @@ CRIMESIGHT Revival por **Amras95** ([GitHub](https://github.com/Amras95)) y **As
 
 El icono del lanzador es un diseño propio del proyecto. CRIMESIGHT es una marca de Konami Digital
 Entertainment; este proyecto no está afiliado ni avalado por Konami.
-
-## Aviso
-
-Proyecto de preservación para quienes compraron el juego. Si Konami pide retirarlo, se retirará.

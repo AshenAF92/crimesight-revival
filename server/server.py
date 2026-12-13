@@ -23,6 +23,7 @@ import modpack
 import modroom
 import stageroom
 import stats
+import watch
 
 API_PATH = "/cott/api/index.php"
 WS_PATH = "/ws"
@@ -300,12 +301,14 @@ class Api:
             # not a room: the plugin asks on the home screen for your async matches' news (CrimeSightRevivalAsync.cs)
             return {"rooms": [], "csr_async": hub.async_news(pid) if hub and pid and hub.async_enabled else None}
         if p.get("id"):
-            # a room by its id: going back to a match you dropped out of, or one waiting for players (a Discord
+            # a room by its id: going back to a match you dropped out of, one waiting for players (a Discord
             # invite hands the game its id, and the game's own invitations ask for it this way before offering it;
-            # even a private one: whoever has its id was invited)
+            # even a private one: whoever has its id was invited), or a public match to watch (the plugin goes in
+            # the same way as a rejoin)
             asked = hub.rooms.get(str(p["id"])) if hub else None
             ok = asked is not None and (asked.members.get(pid, {}).get("suspended")
-                                        or (asked.phase == "lobby" and asked.has_space()))
+                                        or (asked.phase == "lobby" and asked.has_space())
+                                        or (watch.can_watch(asked, pid) and watch.has_slot(asked)))
             log.debug("Room asked for by id: %s (%s)", p["id"], "given" if ok else "no")
             found = [asked] if ok else []
         else:
@@ -314,6 +317,8 @@ class Api:
             mine = [r for r in (hub.async_rooms(pid) if hub and pid else [])
                     if r.phase not in ("lobby", "starting") and r.members[pid].get("suspended")]
             found = mine + [r for r in found if r not in mine]
+            # public matches in progress come last: anyone can take one of their spectator slots (watch.py)
+            found += [r for r in hub.rooms.values() if watch.can_watch(r, pid)] if hub else []
         for r in found[: int(p.get("limit", 50) or 50)]:
             info = r.settings_result()
             info["capacity"] = int(r.settings.get("capacity", 1))
@@ -330,6 +335,9 @@ class Api:
                 more = {"left": hub.async_left(r), "players": players}
                 info.update({"owner_name": "csr_async:" + r.async_status(pid) + "|" +
                              json.dumps(more, ensure_ascii=False, separators=(",", ":")), "available": True})
+            elif r.phase != "lobby" and pid not in r.members:
+                # a match to watch: the plugin shows the turn and the spectators, and the players when you point at it
+                info.update({"owner_name": watch.row(r), "available": watch.has_slot(r)})
             elif r.is_async:
                 # an async room still waiting for players: the plugin marks it "Async match" so nobody joins one
                 # without knowing

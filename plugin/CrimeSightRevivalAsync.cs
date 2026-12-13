@@ -11,6 +11,8 @@
 //   is waiting for and the time left; right-click (gamepad Y) forfeits it, unless a person plays on your side.
 //   Async rooms still waiting for players say "Async match" there, so nobody joins one without knowing. Pointing
 //   at any room waiting for players shows who is in it.
+// - Spectators (CrimeSightRevivalWatch.cs): the public matches in progress say "Watch" over the turn and their spectator
+//   slots in the same column; pointing at one shows its players and clicking one goes in to watch it, like a rejoin.
 // - In the match: the Forfeit tab of the settings gets a "Leave for now" button. You go back to the home screen
 //   (without the game's error window) and your seat stays yours; closing the game does the same.
 // - Home screen: notices for the async matches waiting for your commands and for those that ended while you were
@@ -36,6 +38,7 @@ namespace CrimeSightRevival.Mods
 
         const string StatusPrefix = "csr_async:";      // the server puts the status in the room's owner name
         const string Lobby = "lobby";                   // an async room still waiting for players (anyone can join)
+        const string WatchPrefix = "csr_watch:";        // a public match in progress to watch (server/watch.py)
 
         public static void Init(Harmony h)
         {
@@ -204,7 +207,7 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>The game's hover sound (its own buttons get it from code: PointerUI actions set at runtime).</summary>
-        static void HoverSound(GameObject go, Func<bool> active)
+        internal static void HoverSound(GameObject go, Func<bool> active)
         {
             try
             {
@@ -280,6 +283,27 @@ namespace CrimeSightRevival.Mods
             public List<Player> players { get; set; }
         }
 
+        class WatchInfo
+        {
+            public int turn { get; set; }
+            public int max { get; set; }
+            public int watching { get; set; }               // spectators now
+            public int slots { get; set; }
+            public List<Player> players { get; set; }
+        }
+
+        /// <summary>A public match in progress to watch: the server's owner name "csr_watch:{...}" (else null).</summary>
+        static WatchInfo Watchable(MatchRoom room)
+        {
+            try
+            {
+                var owner = room?.OwnerName;
+                if (owner == null || !owner.StartsWith(WatchPrefix, StringComparison.Ordinal)) return null;
+                return JsonSerializer.Deserialize<WatchInfo>(owner.Substring(WatchPrefix.Length));
+            }
+            catch { return null; }
+        }
+
         static MatchInfo Info(MatchRoom room)
         {
             try
@@ -318,6 +342,13 @@ namespace CrimeSightRevival.Mods
             try
             {
                 if (_ask != null) return false;                          // the forfeit question is open (gamepad A)
+                if (Watchable(__0) != null)
+                {
+                    if (!__0.Available) return true;                     // every spectator slot taken: the game's "full"
+                    Plugin.L.LogInfo("[Watch] going to watch match " + __0.Id);
+                    try { __instance.CloseSelectRoom(); } catch (Exception e) { Plugin.L.LogWarning("[Watch] closing the list: " + e.Message); }
+                    return !Rejoin.GoBack(null, __0.Id);
+                }
                 var status = Status(__0);
                 if (status == null || status == Lobby) return true;      // a room waiting for players: joined as usual
                 Plugin.L.LogInfo("[Async] back to async match " + __0.Id);
@@ -335,6 +366,13 @@ namespace CrimeSightRevival.Mods
                 var status = Status(room);
                 var tmp = __instance?.progressTMP;
                 if (tmp == null) return;
+                var watch = Watchable(room);
+                if (watch != null)
+                {
+                    Label(tmp, Text(WatchWord) + "\n" + string.Format(Text(TurnOf), Math.Max(1, watch.turn),
+                        watch.max > 0 ? watch.max.ToString() : "?") + " · " + Watching(watch));
+                    return;
+                }
                 if (status == null || (status == Lobby && !room.Available))
                 {
                     Unlabel(tmp);       // an ordinary room (or a full one) shows the game's own text
@@ -409,9 +447,10 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>A mouse right click on one of your async matches asks to forfeit it (with the gamepad, B stays
-        /// "back" and Y forfeits: CrimeSightRevivalPadUi.cs).</summary>
+        /// "back" and Y forfeits: CrimeSightRevivalPadUi.cs). Not the right click that just closed one of our windows
+        /// (the forfeit question itself, answered no over a row, would open again at once).</summary>
         static bool RightClickForfeits(OutGameRoomItem hot) =>
-            hot != null && Input.GetMouseButtonDown(1) && !Pad.Active && CanForfeit(hot);
+            hot != null && Input.GetMouseButtonDown(1) && !Pad.Active && !BackInput.Hushed() && CanForfeit(hot);
 
         static void HidePanel()
         {
@@ -430,8 +469,9 @@ namespace CrimeSightRevival.Mods
         static void ShowPanel(OutGameRoomItem row)
         {
             HidePanel();
-            var info = Info(row.matchRoom);
-            var players = info?.players ?? InLobby(row.matchRoom);
+            var info = Status(row.matchRoom) != null ? Info(row.matchRoom) : null;
+            var watch = Watchable(row.matchRoom);
+            var players = info?.players ?? watch?.players ?? InLobby(row.matchRoom);
             if (players == null || players.Count == 0) return;
             _hot = row;
             try
@@ -458,6 +498,11 @@ namespace CrimeSightRevival.Mods
                     lines.Add(who);
                 }
                 bool canForfeit = CanForfeit(row);
+                if (watch != null)
+                {
+                    lines.Add("");
+                    lines.Add("<color=#8EC5FF>" + Watching(watch) + "</color>");
+                }
                 if (info != null)         // the 3-day limit (Room.async_expire on the server), apart from the players
                 {
                     lines.Add("");
@@ -547,6 +592,7 @@ namespace CrimeSightRevival.Mods
                 ours.alignment = game.alignment;                // like the other columns (left, under the header)
             }
             else ours = tr.GetComponent<TextMeshProUGUI>();
+            if (Pad.KeyIcons != null && ours.spriteAsset != Pad.KeyIcons) ours.spriteAsset = Pad.KeyIcons;   // the spectators' eye
             ours.text = text;
             ours.color = game.color.a > 0.01f ? game.color : ours.color;
             game.alpha = 0f;                                  // the game's text keeps its place, unseen
@@ -745,25 +791,31 @@ namespace CrimeSightRevival.Mods
                 _askGw.AddBottomButton(GameText("ctg_name_button_text_no"), false, 1, 2, null, out _askNo, out _);
                 HoverSound(_askYes.gameObject, () => true);         // the game's sound when pointing at a button
                 HoverSound(_askNo.gameObject, () => true);
+                PopupAnim.Open(_ask, _askGw, PopupAnim.Kind.Small);     // comes in as Leave Room
                 Plugin.L.LogInfo("[Async] asking to forfeit " + _askRoom);
             }
             catch (Exception e) { Plugin.L.LogWarning("[Async] forfeit window: " + e.Message); HideAsk(); }
         }
 
-        static void HideAsk()
+        /// <summary>animate: it goes as Leave Room (when answered).</summary>
+        static void HideAsk(bool animate = false)
         {
-            if (_ask != null) UnityEngine.Object.Destroy(_ask);
+            if (_ask != null)
+            {
+                if (animate) PopupAnim.Close(_ask, _askGw, PopupAnim.Kind.Small);
+                else UnityEngine.Object.Destroy(_ask);
+            }
             _ask = null; _askGw = null; _askYes = _askNo = null;
         }
 
-        // The right click that asks to forfeit (or answers no) is also the game's "back" in the room list: from the
-        // frame it is pressed (the list may read it before Frame() opens the question), while the question is open,
-        // and until that click (or Esc) is let go, the room list doesn't take it.
+        // The right click that asks to forfeit is also the game's "back" in the room list: from the frame it is pressed
+        // (the list may read it before Frame() opens the question) until it is let go, the room list doesn't take it.
+        // While the question is open, and for the press that answers it, BackInput.cs hushes it.
         static bool _hush;
 
         static bool Hushed()
         {
-            if (_ask != null) return true;
+            if (BackInput.Hushed()) return true;
             if (!_hush && RightClickForfeits(HotRow())) _hush = true;
             if (!_hush) return false;
             if (Input.GetMouseButton(1) || Input.GetMouseButtonUp(1) || Input.GetKey(KeyCode.Escape) || Input.GetKeyUp(KeyCode.Escape))
@@ -783,7 +835,6 @@ namespace CrimeSightRevival.Mods
         {
             _askGw?.KeepTexts();
             if (Pad.Active) Pad.Beside(_askYes, "start");       // the gamepad's button (B, back, has no icon)
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) { _hush = true; Answer(false); return; }
             if (!Input.GetMouseButtonDown(0)) return;
             Vector2 mouse = Input.mousePosition;
             if (_askYes != null && RectTransformUtility.RectangleContainsScreenPoint(_askYes, mouse, null)) Answer(true);
@@ -793,7 +844,7 @@ namespace CrimeSightRevival.Mods
         static void Answer(bool yes)
         {
             string room = _askRoom;
-            HideAsk();
+            HideAsk(true);
             try { if (yes) AudioManager.PlayOutGameDecideClick(); else AudioManager.PlayOutGameCancel(); } catch { }
             if (!yes || room == null) return;
             Plugin.L.LogInfo("[Async] forfeiting " + room + " from the room list");
@@ -946,6 +997,18 @@ namespace CrimeSightRevival.Mods
             "あなたの番", "Your turn", "À vous de jouer", "Tocca a te", "Du bist dran", "Tu turno", "Sua vez", "Ваш ход",
             "당신의 차례", "轮到你了", "輪到你了",
         };
+
+        static readonly string[] WatchWord =
+        {
+            "観戦", "Watch", "Regarder", "Guarda", "Zuschauen", "Ver partida", "Assistir", "Смотреть", "관전", "观战", "觀戰",
+        };
+
+        /// <summary>The spectators, as the eye and their count ("0/4"), for a text whose spriteAsset is Pad.KeyIcons.</summary>
+        static string Watching(WatchInfo watch)
+        {
+            Pad.EnsureIcons();
+            return Pad.Eye + " " + watch.watching + "/" + watch.slots;
+        }
 
         static readonly string[] PlayersTitle =
         {

@@ -71,6 +71,7 @@ namespace CrimeSightRevival.Mods
                 Patch(h, typeof(OutGameTips), "SetTutorialDisplay", pre: nameof(BeforeTutorialDisplay));    // without "Start the tutorial"
                 Patch(h, typeof(OutGameTips), "RefreshTipsList", post: nameof(AfterRefreshTips));
                 Patch(h, typeof(OutGameTips), "Open", pre: nameof(BeforeTipsOpen), fin: nameof(TipsOpenError));   // the guide's lists or the game's
+                Patch(h, typeof(OutGameTips), "PlayAnim", pre: nameof(BeforeTipsAnim));       // the way in as in the tutorial
             }
             catch (Exception e) { Plugin.L.LogWarning("[Guide] " + e.Message); }
             // which button was pressed last (mouse, gamepad and keyboard all go through these)
@@ -434,6 +435,14 @@ namespace CrimeSightRevival.Mods
         // animation plays the game may ignore it, so it is tried every frame until the page shows (for a while).
         static float _openedAt = -100f;
         const float SelectFirstFor = 3f;
+
+        // The guide opens its first topic itself (the tutorial has it chosen before the screen comes in). Opening a topic
+        // plays the screen's "change", which would cut its way in ("setin": the list slides in from the left and the
+        // page fades in) short. While the way in plays, that "change" isn't played.
+        const float WayIn = 0.5f;
+
+        static bool BeforeTipsAnim(string __0) =>
+            !(Active && __0 == "change" && Time.unscaledTime - _openedAt < WayIn);
 
         static void SelectFirst()
         {

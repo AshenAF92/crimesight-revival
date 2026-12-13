@@ -203,21 +203,33 @@ namespace CrimeSightRevival.Mods
                 }
                 try { p.SetPause(); } catch { }
                 HideOptions(true);
+                PopupAnim.Open(_window, Folding(), PopupAnim.Kind.Options);   // comes in as an Options page (System Settings)
             }
             catch (Exception e) { Plugin.L.LogWarning("[Credits] open: " + e); }
         }
 
-        static void Close()
+        internal static void Close()
         {
             try
             {
                 if (_window == null) return;
                 try { AudioManager.PlayOutGameCancelReturn(); } catch { }
+                PopupAnim.Stop(_window);
                 _window.SetActive(false);
                 HideOptions(false);
+                // as when System Settings closes: the page goes at once and Options comes back in
+                try { _popup?.simpleAnim?.Play("setin"); } catch (Exception e) { Plugin.L.LogWarning("[Credits] options way in: " + e.Message); }
                 try { _popup?.ResetPause(); } catch { }
             }
             catch (Exception e) { Plugin.L.LogWarning("[Credits] close: " + e); }
+        }
+
+        /// <summary>The part of our copy that folds as the game's windows do (the copy of Options' "set_popup").</summary>
+        static RectTransform Folding()
+        {
+            foreach (var rt in _window.GetComponentsInChildren<RectTransform>(true))
+                if (rt != null && rt.name == "set_popup") return rt;
+            return _window.GetComponent<RectTransform>();
         }
 
         // Options, under ours: hidden while ours is open, or its buttons show through our paper
@@ -393,8 +405,7 @@ namespace CrimeSightRevival.Mods
         public static void Frame()
         {
             if (!IsOpen) return;
-            if (_popup == null || !_popup.gameObject.activeInHierarchy) { _window.SetActive(false); HideOptions(false); return; }
-            if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
+            if (_popup == null || !_popup.gameObject.activeInHierarchy) { PopupAnim.Stop(_window); _window.SetActive(false); HideOptions(false); return; }
             if (_body == null) return;
             var canvas = _body.canvas;
             var cam = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;

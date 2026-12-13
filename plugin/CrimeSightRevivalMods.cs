@@ -53,8 +53,11 @@ namespace CrimeSightRevival.Mods
             ResultNames.Init(h);
             Rejoin.Init(h);
             AsyncMatch.Init(h);
+            Watch.Init(h);
             ProfileText.Init(h);
             Replays.Init(h);
+            BackInput.Init(h);
+            HandItems.Init(h);
             L.LogInfo("Hot-reload mods on. Folder: " + LiveMods.LiveDir);
         }
     }
@@ -241,6 +244,8 @@ namespace CrimeSightRevival.Mods
             StageLab.Frame();
             { long t0 = Perf.T(); try { Pad.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Pad] " + e.Message); } Perf.Done("Pad.Frame", t0); }
             { long t0 = Perf.T(); try { CustomCursor.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Cursor] " + e.Message); } Perf.Done("CustomCursor.Frame", t0); }
+            try { PopupAnim.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Windows] " + e.Message); }
+            try { BackInput.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Back] " + e.Message); }
             { long t0 = Perf.T(); try { ModOffer.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Mods] " + e.Message); } Perf.Done("ModOffer.Frame", t0); }
             { long t0 = Perf.T(); try { AiPicker.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[AI] " + e.Message); } Perf.Done("AiPicker.Frame", t0); }
             { long t0 = Perf.T(); try { Guide.Frame(false); } catch (Exception e) { Plugin.L.LogWarning("[Guide] " + e.Message); } Perf.Done("Guide.Frame(false)", t0); }
@@ -252,6 +257,7 @@ namespace CrimeSightRevival.Mods
             try { Invite.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Invite] " + e.Message); }
             try { Team.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
             try { AsyncMatch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Async] " + e.Message); }
+            try { Watch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Watch] " + e.Message); }
             try { Replays.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Replays] " + e.Message); }
             { long t0 = Perf.T(); try { RosterUi.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Selector] " + e.Message); } Perf.Done("RosterUi.Frame", t0); }
             if (Time.unscaledTime < _next) return;
