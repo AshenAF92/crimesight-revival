@@ -310,5 +310,55 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.room(max_turn=150)["max_turn"], 99)
 
 
+class Rematch(unittest.TestCase):
+    """Each player's game asks for the rematch. Only the first one sets the room up again: a late one (a player still on
+    the Results screen when the host started) once reset the match that was starting, which ran with no killer and no
+    target (black screen for everyone)."""
+
+    def ended(self):
+        m = Match({"mo": S, "sh": D})
+        m.room.phase = "ended"
+        m.sent.clear()
+        return m
+
+    def test_first_one_sets_the_room_up_again(self):
+        m = self.ended()
+        run(m.room.p_Rematch(m.s["mo"], {}))
+        self.assertEqual(m.room.phase, "lobby")
+        self.assertEqual([(c, to) for c, _, to in m.sent], [("Rematch", None)])
+
+    def test_late_one_in_the_room_only_takes_that_player_back(self):
+        m = self.ended()
+        run(m.room.p_Rematch(m.s["mo"], {}))
+        seed = m.room.vars["random_seed"]
+        m.sent.clear()
+        run(m.room.p_Rematch(m.s["sh"], {}))
+        self.assertEqual(m.room.vars["random_seed"], seed)
+        self.assertEqual([(c, to) for c, _, to in m.sent], [("Rematch", {"sh"})])
+
+    def test_late_one_during_the_countdown_changes_nothing(self):
+        m = self.ended()
+        r = m.room
+        run(r.p_Rematch(m.s["mo"], {}))
+        with mock.patch.object(M, "COUNTDOWN_SECONDS", 0.05), \
+                mock.patch.object(M.matchlog, "MatchLog", lambda *a, **k: None):
+            run(r.p_StartCountDown(m.s["mo"], {}))
+            killer, target, seed = r.killer, r.target, r.vars["random_seed"]
+            m.sent.clear()
+            run(r.p_Rematch(m.s["sh"], {}))
+            self.assertEqual(m.sent, [])
+            run(r.countdown_task)
+        self.assertNotEqual(killer, -1)
+        self.assertEqual((r.killer, r.target, r.vars["random_seed"]), (killer, target, seed))
+        self.assertTrue(m.has("StartMatch"))
+
+    def test_late_one_during_the_match_changes_nothing(self):
+        m = Match({"mo": S, "sh": D})
+        m.sent.clear()
+        run(m.room.p_Rematch(m.s["sh"], {}))
+        self.assertEqual(m.room.phase, "playing")
+        self.assertEqual(m.sent, [])
+
+
 if __name__ == "__main__":
     unittest.main()

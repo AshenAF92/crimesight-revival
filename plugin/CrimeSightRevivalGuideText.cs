@@ -31,6 +31,7 @@ namespace CrimeSightRevival.Mods
             "Rendirse y salir de una partida",
             "Partidas asíncronas",
             "Repeticiones",
+            "Ver partidas",
             "Ajustes de la sala",
             "Mods: stickers, avatares y cursor",
             "Modelos 3D y personajes",
@@ -47,6 +48,7 @@ namespace CrimeSightRevival.Mods
             "Forfeiting and leaving a match",
             "Async matches",
             "Replays",
+            "Watching matches",
             "Room settings",
             "Mods: stamps, avatars and cursor",
             "3D models and characters",
@@ -107,6 +109,11 @@ namespace CrimeSightRevival.Mods
                 "• Elige una para verla, o {H}«Eliminar»{/H} para borrarla.\n" +
                 "• Mientras la ves, las flechas cambian de turno y {H}«Abandonar»{/H} vuelve.\n\n" +
                 "Las repeticiones muestran el juego original, sin mods.",
+            "Las partidas públicas en curso se pueden ver, con hasta {H}4 espectadores{/H}.\n\n" +
+                "• {H}Ver{/H}: en {H}Selección de sala{/H}, haz clic en una partida con {H}«Ver partida»{/H}.\n" +
+                "• Ves la partida como {H}Sherlock{/H}, pero no puedes jugar.\n" +
+                "• {H}Salir{/H}: en {H}«Ajustes del sistema»{/H}, elige {H}«Salir»{/H}.\n\n" +
+                "Las salas privadas y las partidas asíncronas no se pueden ver.",
             "En la sala, {H}«Modificar ajustes del juego»{/H} tiene tres cambios respecto al original:\n\n" +
                 "• {H}Máximo de turnos{/H}: el original lo escondía; ahora se ve, de 1 a 99 (por defecto 10). Útil en mapas grandes y escenarios propios.\n" +
                 "• {H}Límite de tiempo{/H}: de 10 a 999 segundos en cualquier sala (en las públicas antes iba solo de 60 a 180).\n" +
@@ -184,6 +191,11 @@ namespace CrimeSightRevival.Mods
                 "• Pick one to watch it, or {H}\"Delete\"{/H} to remove it.\n" +
                 "• While watching, the arrows change the turn and {H}\"Quit\"{/H} goes back.\n\n" +
                 "Replays show the original game, without mods.",
+            "Public matches in progress can be watched, by up to {H}4 spectators{/H}.\n\n" +
+                "• {H}Watch{/H}: in {H}Room Selection{/H}, click a match marked {H}\"Watch\"{/H}.\n" +
+                "• You see the match as {H}Sherlock{/H} does, but you can't play.\n" +
+                "• {H}Leave{/H}: in {H}\"System Settings\"{/H}, choose {H}\"Leave\"{/H}.\n\n" +
+                "Private rooms and async matches can't be watched.",
             "In the room, {H}\"Edit Game Settings\"{/H} has three changes from the original:\n\n" +
                 "• {H}Max. Turns{/H}: the original hid it; now it's shown, from 1 to 99 (10 by default). Handy for big maps and custom scenarios.\n" +
                 "• {H}Time Limit{/H}: from 10 to 999 seconds in any room (public rooms used to allow only 60 to 180).\n" +
@@ -262,6 +274,7 @@ namespace CrimeSightRevival.Mods
             "降参と対戦からの退出",
             "非同期対戦",
             "リプレイ",
+            "対戦の観戦",
             "ルーム設定",
             "MOD：スタンプ・アバター・カーソル",
             "3Dモデルとキャラクター",
@@ -322,6 +335,11 @@ namespace CrimeSightRevival.Mods
                 "• 選ぶと再生、{H}「削除」{/H}で消せます。\n" +
                 "• 再生中は矢印でターンを切り替え、{H}「終了」{/H}で戻ります。\n\n" +
                 "リプレイはMODなしの本来のゲームで再生されます。",
+            "進行中の公開対戦は観戦できます（{H}4人まで{/H}）。\n\n" +
+                "• {H}観戦{/H}：{H}ルーム選択{/H}で{H}「観戦」{/H}と出ている対戦をクリック。\n" +
+                "• {H}Sherlock{/H}の視点で見られますが、プレイはできません。\n" +
+                "• {H}抜ける{/H}：{H}「システム設定」{/H}で{H}「退出する」{/H}を選びます。\n\n" +
+                "非公開のルームと非同期対戦は観戦できません。",
             "ルームの{H}「ゲーム設定変更」{/H}には、オリジナルとの違いが3つあります：\n\n" +
                 "• {H}最大ターン数{/H}：オリジナルでは隠れていましたが、表示されるようになりました。1〜99（標準は10）。広いマップやオリジナルステージに便利です。\n" +
                 "• {H}制限時間{/H}：どのルームでも10〜999秒（以前は公開ルームでは60〜180秒のみ）。\n" +
@@ -364,6 +382,7 @@ namespace CrimeSightRevival.Mods
             "Abandonner et quitter une partie",
             "Parties asynchrones",
             "Rediffusions",
+            "Regarder des parties",
             "Paramètres du salon",
             "Mods : stickers, avatars et curseur",
             "Modèles 3D et personnages",
@@ -424,6 +443,11 @@ namespace CrimeSightRevival.Mods
                 "• Choisissez-en une pour la regarder, ou {H}\"Supprimer\"{/H} pour l'effacer.\n" +
                 "• Pendant la rediffusion, les flèches changent de tour et {H}\"Quitter\"{/H} revient.\n\n" +
                 "Les rediffusions montrent le jeu d'origine, sans mods.",
+            "Les parties publiques en cours peuvent être regardées, par {H}4 spectateurs{/H} au maximum.\n\n" +
+                "• {H}Regarder{/H} : dans le {H}choix du salon{/H}, cliquez sur une partie marquée {H}\"Regarder\"{/H}.\n" +
+                "• Vous voyez la partie comme {H}Sherlock{/H}, mais vous ne pouvez pas jouer.\n" +
+                "• {H}Partir{/H} : dans {H}\"Configuration\"{/H}, choisissez {H}\"Quitter\"{/H}.\n\n" +
+                "Les salons privés et les parties asynchrones ne peuvent pas être regardés.",
             "Dans le salon, {H}\"Modifier les paramètres de partie\"{/H} apporte trois changements par rapport à l'original :\n\n" +
                 "• {H}Tours max{/H} : l'original le cachait ; il est maintenant affiché, de 1 à 99 (10 par défaut). Pratique pour les grandes cartes et les scénarios perso.\n" +
                 "• {H}Limite de temps{/H} : de 10 à 999 secondes dans tous les salons (les salons publics n'allaient que de 60 à 180).\n" +
@@ -466,6 +490,7 @@ namespace CrimeSightRevival.Mods
             "Forfait e uscita da una partita",
             "Partite asincrone",
             "Replay",
+            "Guardare le partite",
             "Impostazioni della stanza",
             "Mod: sticker, avatar e cursore",
             "Modelli 3D e personaggi",
@@ -526,6 +551,11 @@ namespace CrimeSightRevival.Mods
                 "• Scegline uno per guardarlo, oppure {H}\"Elimina\"{/H} per cancellarlo.\n" +
                 "• Durante il replay, le frecce cambiano turno ed {H}\"Esci\"{/H} torna indietro.\n\n" +
                 "I replay mostrano il gioco originale, senza mod.",
+            "Le partite pubbliche in corso si possono guardare, fino a {H}4 spettatori{/H}.\n\n" +
+                "• {H}Guardare{/H}: in {H}Selezione stanza{/H}, clicca una partita con {H}\"Guarda\"{/H}.\n" +
+                "• Vedi la partita come {H}Sherlock{/H}, ma non puoi giocare.\n" +
+                "• {H}Uscire{/H}: in {H}\"Impostazioni sistema\"{/H}, scegli {H}\"Esci\"{/H}.\n\n" +
+                "Le stanze private e le partite asincrone non si possono guardare.",
             "Nella stanza, {H}\"Modifica impostazioni gioco\"{/H} ha tre novità rispetto all'originale:\n\n" +
                 "• {H}Numero max turni{/H}: l'originale lo nascondeva; ora è visibile, da 1 a 99 (10 di base). Utile per mappe grandi e scenari personalizzati.\n" +
                 "• {H}Limite di tempo{/H}: da 10 a 999 secondi in qualsiasi stanza (nelle stanze pubbliche prima si andava solo da 60 a 180).\n" +
@@ -568,6 +598,7 @@ namespace CrimeSightRevival.Mods
             "Aufgeben und Spiel verlassen",
             "Asynchrone Spiele",
             "Wiederholungen",
+            "Spielen zuschauen",
             "Raumeinstellungen",
             "Mods: Sticker, Avatare und Cursor",
             "3D-Modelle und Figuren",
@@ -628,6 +659,11 @@ namespace CrimeSightRevival.Mods
                 "• Wähle eine aus, um sie anzusehen, oder {H}„Löschen“{/H}, um sie zu entfernen.\n" +
                 "• Beim Ansehen wechseln die Pfeile die Runde, und {H}„Beenden“{/H} geht zurück.\n\n" +
                 "Wiederholungen zeigen das Originalspiel, ohne Mods.",
+            "Laufenden öffentlichen Spielen kann man zuschauen, mit bis zu {H}4 Zuschauern{/H}.\n\n" +
+                "• {H}Zuschauen{/H}: Klicke unter {H}„Raum wählen“{/H} auf ein Spiel mit {H}„Zuschauen“{/H}.\n" +
+                "• Du siehst das Spiel wie {H}Sherlock{/H}, kannst aber nicht spielen.\n" +
+                "• {H}Verlassen{/H}: Wähle in den {H}„Systemeinstellungen“{/H} die Option {H}„Verlassen“{/H}.\n\n" +
+                "Privaten Räumen und asynchronen Spielen kann man nicht zuschauen.",
             "Im Raum hat {H}„Spieleinstellungen bearbeiten“{/H} drei Änderungen gegenüber dem Original:\n\n" +
                 "• {H}Max. Runden{/H}: Das Original hat sie versteckt; jetzt wird sie angezeigt, 1 bis 99 (Standard: 10). Praktisch für große Karten und eigene Szenarien.\n" +
                 "• {H}Zeitlimit{/H}: 10 bis 999 Sekunden in jedem Raum (öffentliche Räume erlaubten früher nur 60 bis 180).\n" +
@@ -670,6 +706,7 @@ namespace CrimeSightRevival.Mods
             "Desistir e sair de uma partida",
             "Partidas assíncronas",
             "Replays",
+            "Assistir partidas",
             "Configurações da sala",
             "Mods: emojis, avatares e cursor",
             "Modelos 3D e personagens",
@@ -730,6 +767,11 @@ namespace CrimeSightRevival.Mods
                 "• Escolha um para assistir, ou {H}\"Excluir\"{/H} para apagá-lo.\n" +
                 "• Durante o replay, as setas mudam a rodada e {H}\"Sair\"{/H} volta.\n\n" +
                 "Os replays mostram o jogo original, sem mods.",
+            "As partidas públicas em andamento podem ser assistidas, por até {H}4 espectadores{/H}.\n\n" +
+                "• {H}Assistir{/H}: na {H}Seleção de sala{/H}, clique em uma partida com {H}\"Assistir\"{/H}.\n" +
+                "• Você vê a partida como {H}Sherlock{/H}, mas não pode jogar.\n" +
+                "• {H}Sair{/H}: em {H}\"Configurações do sistema\"{/H}, escolha {H}\"Sair\"{/H}.\n\n" +
+                "Salas privadas e partidas assíncronas não podem ser assistidas.",
             "Na sala, {H}\"Editar configurações do jogo\"{/H} tem três mudanças em relação ao original:\n\n" +
                 "• {H}Máximo de rodadas{/H}: o original a escondia; agora ela aparece, de 1 a 99 (10 por padrão). Útil em mapas grandes e cenários próprios.\n" +
                 "• {H}Limite de tempo{/H}: de 10 a 999 segundos em qualquer sala (nas salas públicas ia só de 60 a 180).\n" +
@@ -772,6 +814,7 @@ namespace CrimeSightRevival.Mods
             "Сдаться и выйти из партии",
             "Асинхронные партии",
             "Повторы",
+            "Просмотр партий",
             "Настройки комнаты",
             "Моды: шаблоны, аватары, курсор",
             "3D-модели и персонажи",
@@ -832,6 +875,11 @@ namespace CrimeSightRevival.Mods
                 "• Выберите повтор, чтобы посмотреть его, или {H}«Удалить»{/H}, чтобы стереть.\n" +
                 "• Во время просмотра стрелки меняют ход, а {H}«Выйти»{/H} возвращает назад.\n\n" +
                 "Повторы показывают оригинальную игру, без модов.",
+            "Идущие публичные партии можно смотреть, до {H}4 зрителей{/H}.\n\n" +
+                "• {H}Смотреть{/H}: в {H}«Выберите комнату»{/H} нажмите на партию с пометкой {H}«Смотреть»{/H}.\n" +
+                "• Вы видите партию так же, как {H}Sherlock{/H}, но играть не можете.\n" +
+                "• {H}Выйти{/H}: в {H}«Системных настройках»{/H} выберите {H}«Выйти»{/H}.\n\n" +
+                "Приватные комнаты и асинхронные партии смотреть нельзя.",
             "В комнате в окне {H}«Изменить настройки игры»{/H} три отличия от оригинала:\n\n" +
                 "• {H}Макс. ходов{/H}: в оригинале эта настройка была скрыта; теперь она видна, от 1 до 99 (по умолчанию 10). Удобно для больших карт и своих сценариев.\n" +
                 "• {H}Лимит времени{/H}: от 10 до 999 секунд в любой комнате (в публичных раньше было только от 60 до 180).\n" +
@@ -874,6 +922,7 @@ namespace CrimeSightRevival.Mods
             "기권과 대전 나가기",
             "비동기 대전",
             "리플레이",
+            "대전 관전",
             "방 설정",
             "모드: 스탬프, 아바타, 커서",
             "3D 모델과 캐릭터",
@@ -934,6 +983,11 @@ namespace CrimeSightRevival.Mods
                 "• 하나를 골라 보거나, {H}'삭제'{/H}로 지웁니다.\n" +
                 "• 보는 중에는 화살표로 턴을 바꾸고, {H}'종료'{/H}로 돌아갑니다.\n\n" +
                 "리플레이는 모드 없이 원래 게임으로 재생됩니다.",
+            "진행 중인 공개 대전은 관전할 수 있습니다({H}4명까지{/H}).\n\n" +
+                "• {H}관전{/H}: {H}방 선택{/H}에서 {H}'관전'{/H}이 뜬 대전을 클릭하세요.\n" +
+                "• {H}Sherlock{/H}의 시점으로 보지만, 플레이는 할 수 없습니다.\n" +
+                "• {H}나가기{/H}: {H}'시스템 설정'{/H}에서 {H}'나가기'{/H}를 고르세요.\n\n" +
+                "비공개 방과 비동기 대전은 관전할 수 없습니다.",
             "방의 {H}'게임 설정 변경'{/H}에는 원작과 다른 점이 3가지 있습니다:\n\n" +
                 "• {H}최대 턴 수{/H}: 원작에서는 숨겨져 있었지만 이제 표시됩니다. 1~99(기본 10). 큰 맵과 나만의 스테이지에 유용합니다.\n" +
                 "• {H}제한 시간{/H}: 어떤 방에서든 10~999초(예전에는 공개 방에서 60~180초만 가능).\n" +
@@ -976,6 +1030,7 @@ namespace CrimeSightRevival.Mods
             "认输与退出对战",
             "异步对战",
             "回放",
+            "观战",
             "房间设置",
             "模组：表情、头像与光标",
             "3D模型与角色",
@@ -1036,6 +1091,11 @@ namespace CrimeSightRevival.Mods
                 "• 选择一场即可观看，{H}“删除”{/H}可将其删除。\n" +
                 "• 观看时，箭头切换回合，{H}“结束”{/H}返回。\n\n" +
                 "回放显示的是原版游戏，不含模组。",
+            "进行中的公开对战可以观战，最多{H}4人{/H}。\n\n" +
+                "• {H}观战{/H}：在{H}选择房间{/H}中，点击标有{H}“观战”{/H}的对战。\n" +
+                "• 你会以{H}Sherlock{/H}的视角观看，但无法游玩。\n" +
+                "• {H}离开{/H}：在{H}“系统设置”{/H}中选择{H}“离开”{/H}。\n\n" +
+                "私人房间和异步对战无法观战。",
             "在房间中，{H}“变更游戏设置”{/H}与原版相比有三处变化：\n\n" +
                 "• {H}最大回合数{/H}：原版中被隐藏，现在会显示，可设为1到99（默认10）。适合大地图和自制场景。\n" +
                 "• {H}限制时间{/H}：任何房间都可设为10到999秒（原本公开房间只能设为60到180秒）。\n" +
@@ -1078,6 +1138,7 @@ namespace CrimeSightRevival.Mods
             "投降與退出對戰",
             "非同步對戰",
             "重播",
+            "觀戰",
             "房間設定",
             "模組：貼圖、頭像與游標",
             "3D模型與角色",
@@ -1138,6 +1199,11 @@ namespace CrimeSightRevival.Mods
                 "• 選擇一場即可觀看，{H}「刪除」{/H}可將其刪除。\n" +
                 "• 觀看時，箭頭切換回合，{H}「結束」{/H}返回。\n\n" +
                 "重播顯示的是原版遊戲，不含模組。",
+            "進行中的公開對戰可以觀戰，最多{H}4人{/H}。\n\n" +
+                "• {H}觀戰{/H}：在{H}選擇房間{/H}中，點擊標有{H}「觀戰」{/H}的對戰。\n" +
+                "• 你會以{H}Sherlock{/H}的視角觀看，但無法遊玩。\n" +
+                "• {H}離開{/H}：在{H}「系統設定」{/H}中選擇{H}「離開」{/H}。\n\n" +
+                "私人房間和非同步對戰無法觀戰。",
             "在房間中，{H}「變更遊戲設定」{/H}與原版相比有三處不同：\n\n" +
                 "• {H}最多回合數{/H}：原版中被隱藏，現在會顯示，可設為1到99（預設10）。適合大地圖與自製場景。\n" +
                 "• {H}限制時間{/H}：任何房間都能設為10到999秒（原本公開房間只能設為60到180秒）。\n" +

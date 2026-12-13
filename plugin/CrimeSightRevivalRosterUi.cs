@@ -642,7 +642,7 @@ namespace CrimeSightRevival.Mods
                 if (!BuildNative()) BuildOwn();
                 SetStatus(null);
                 Fill();
-                if (!_reopening) Sfx(AudioManager.PlayOutGameWindowOpen);
+                if (!_reopening) { PopupAnim.Open(_root, _gw, PopupAnim.Kind.Large); Sfx(AudioManager.PlayOutGameWindowOpen); }   // comes in as Game Settings
                 Plugin.L.LogInfo($"[Selector] open ({_items.Count} characters, {(_host ? "host" : "view only")})");
             }
             catch (Exception e)
@@ -900,7 +900,7 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>The gamepad (CrimeSightRevivalPadUi.cs): Start saves (the host), B closes, LB / RB change page.</summary>
         internal static void PadSave() { if (_root != null && _host && _saveRect != null) Save(); }
-        internal static void PadClose() { if (_root != null) { Sfx(AudioManager.PlayOutGameCancel); Close(); } }
+        internal static void PadClose() { if (_root != null) { Sfx(AudioManager.PlayOutGameCancel); Close(true); } }
         internal static void PadPage(int dir)
         {
             if (_root == null || Pages < 2) return;
@@ -954,7 +954,6 @@ namespace CrimeSightRevival.Mods
             // the game's hover sound when the mouse reaches a card or a button
             int hot = over >= 0 ? over : Over(_prevRect, mouse) ? -2 : Over(_nextRect, mouse) ? -3 : Over(_saveRect, mouse) ? -4 : Over(_cancelRect, mouse) ? -5 : -1;
             if (hot != _hot) { _hot = hot; if (hot != -1) Sfx(AudioManager.PlayOutGameMouseOverButton); }
-            if (Input.GetKeyDown(KeyCode.Escape)) { Sfx(AudioManager.PlayOutGameCancel); Close(); return; }
             // mouse wheel: next / previous page (stops at the first and last page)
             float wheel = Input.mouseScrollDelta.y;
             if (Pages > 1 && Math.Abs(wheel) > 0.01f)
@@ -967,7 +966,7 @@ namespace CrimeSightRevival.Mods
             else if (Over(_prevRect, mouse)) { _page = (_page + Pages - 1) % Pages; Fill(); Sfx(AudioManager.PlayOutGameNormalClick); }
             else if (Over(_nextRect, mouse)) { _page = (_page + 1) % Pages; Fill(); Sfx(AudioManager.PlayOutGameNormalClick); }
             else if (Over(_saveRect, mouse)) Save();
-            else if (Over(_cancelRect, mouse)) { Sfx(AudioManager.PlayOutGameCancel); Close(); }
+            else if (Over(_cancelRect, mouse)) { Sfx(AudioManager.PlayOutGameCancel); Close(true); }
         }
 
         static int _hot = -1;
@@ -1075,20 +1074,33 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e) { Plugin.L.LogWarning("[Selector] could not save: " + e.Message); SetStatus(e.Message); return; }
             Sfx(AudioManager.PlayOutGameDecideClick);
-            Close();
+            Close(true);
         }
 
-        static void Close()
+        /// <summary>animate: it goes as Game Settings; the 3D view and the rest are cleared once it has gone (so it
+        /// doesn't go blank on the way out). It counts as closed at once.</summary>
+        static void Close(bool animate = false)
         {
-            foreach (var pv in _pvs.Values) Models.PreviewDestroy(pv);
+            var pvs = new List<Models.Preview>(_pvs.Values);
             _pvs.Clear();
-            foreach (var go in _models.Values) if (go != null) UnityEngine.Object.Destroy(go);
+            var models = new List<GameObject>(_models.Values);
             _models.Clear();
-            foreach (var o in _made) if (o != null) UnityEngine.Object.Destroy(o);
+            var made = new List<UnityEngine.Object>(_made);
             _made.Clear();
             _noModel.Clear();
-            if (_rig != null) { _rig.content = null; _rig.Destroy(); _rig = null; }
-            if (_root != null) UnityEngine.Object.Destroy(_root);
+            var rig = _rig;
+            _rig = null;
+            var root = _root;
+            void Clear()
+            {
+                foreach (var pv in pvs) Models.PreviewDestroy(pv);
+                foreach (var go in models) if (go != null) UnityEngine.Object.Destroy(go);
+                foreach (var o in made) if (o != null) UnityEngine.Object.Destroy(o);
+                if (rig != null) { rig.content = null; rig.Destroy(); }
+                if (root != null) UnityEngine.Object.Destroy(root);
+            }
+            if (animate && root != null) PopupAnim.Close(root, _gw, PopupAnim.Kind.Large, Clear);
+            else Clear();
             _root = null;
             _status = _pageLabel = _previewName = _previewNote = _count = null;
             _gw = null;

@@ -17,6 +17,7 @@
 // otherwise it asks the server for a rematch in the same room. With the Revival server the Quick Match path ends with
 // only the room background on screen. Here a Quick Match room gets the same rematch as any other room: everyone stays
 // in the room and the next match is set up there, which is also what you want with few players online.
+// After watching a match, the popup's button goes home instead (CrimeSightRevivalWatch.cs).
 using System;
 using HarmonyLib;
 
@@ -175,6 +176,7 @@ namespace CrimeSightRevival.Mods
         {
             try
             {
+                if (Watch.QuitInstead(__instance)) return false;          // a spectator has no seat in the next match
                 var room = NetworkManager.Instance?.GetCurrentRoom();
                 if (room == null || !room.IsQuick) return true;          // normal room: the game's own rematch
                 Plugin.L.LogInfo("[Rematch] Quick Match room: rematch in the same room");

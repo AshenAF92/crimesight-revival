@@ -10,6 +10,7 @@
 // Going back, the server replays the match from the start so the game rebuilds it with its own logic. While that
 // replay runs (the server sends "CsrCatchUp", see CrimeSightRevivalTeam.cs), dialogue is skipped, the game runs faster,
 // music and ambience are muted and every input is blocked, so nothing you click can make your game differ from the match.
+// Spectators go into a match the same way (CrimeSightRevivalWatch.cs).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -136,7 +137,7 @@ namespace CrimeSightRevival.Mods
 
         static void Answer(bool rejoin)
         {
-            Hide();
+            Hide(true);
             if (!rejoin)
             {
                 Plugin.L.LogInfo("[Rejoin] match " + _room + " abandoned");
@@ -215,6 +216,7 @@ namespace CrimeSightRevival.Mods
                     _gw.SetText(_gw.Body, Text(Body));
                     _yesImg = _gw.AddBottomButton(Text(Yes), false, 0, 2, GameWindow.Amber, out _yesRect, out _);
                     _noImg = _gw.AddBottomButton(Text(No), false, 1, 2, null, out _noRect, out _);
+                    PopupAnim.Open(_root, _gw, PopupAnim.Kind.Small);     // comes in as Leave Room
                 }
                 else
                 {
@@ -236,9 +238,14 @@ namespace CrimeSightRevival.Mods
             }
         }
 
-        static void Hide()
+        /// <summary>animate: it goes as Leave Room (when answered).</summary>
+        static void Hide(bool animate = false)
         {
-            if (_root != null) UnityEngine.Object.Destroy(_root);
+            if (_root != null)
+            {
+                if (animate) PopupAnim.Close(_root, _gw, PopupAnim.Kind.Small);
+                else UnityEngine.Object.Destroy(_root);
+            }
             _root = null; _yesRect = _noRect = null; _yesImg = _noImg = null; _gw = null;
         }
 
@@ -315,7 +322,7 @@ namespace CrimeSightRevival.Mods
         // sends empty orders by itself and warns "No input detected" (GameManager.isInstructSkipByKeyIdle). While
         // catching up nobody can press anything and the game runs 8x faster or more, so that time is reset every frame:
         // the count starts again when the player gets control back.
-        static void NotIdle()
+        internal static void NotIdle()
         {
             try { KeySettingManager.Instance?.ResetIdleTime(); } catch { }
             try
@@ -356,6 +363,27 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Plugin.L.LogWarning("[Rejoin] catch-up cover: " + e.Message); }
         }
 
+        // Two characters talking (CharaTalkDialogue2way, the scene of two pawns alone) has no Skip like the other
+        // dialogue; sped up, it sometimes stayed open for good, empty, and the catch-up with it. It is closed at once.
+        static bool _twoWay;
+        static void TwoWayTalk()
+        {
+            bool on;
+            try
+            {
+                var d = CharaTalkDialogue2way.Instance;
+                on = d != null && d.gameObject.activeInHierarchy && d.dialoguePhase.ToString() != "None";
+            }
+            catch { on = false; }
+            if (on != _twoWay)
+            {
+                _twoWay = on;
+                Plugin.L.LogInfo("[Rejoin] two characters talking: " + (on ? "closed" : "gone"));
+            }
+            if (on)
+                try { CharaTalkDialogue2way.ForceCloseDialogue(false); } catch { }
+        }
+
         public static void Frame()
         {
             if (_root != null) Clicks();
@@ -366,6 +394,7 @@ namespace CrimeSightRevival.Mods
                 SetCatchUp("0");
                 return;
             }
+            TwoWayTalk();
             if (Math.Abs(Time.timeScale - Speed) > 0.01f) Time.timeScale = Speed;
             if (TalkSkip.Current() != null) TalkSkip.Close();
             NotIdle();

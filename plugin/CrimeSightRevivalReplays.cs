@@ -79,16 +79,6 @@ namespace CrimeSightRevival.Mods
             Patch(h, typeof(OutGameSelectGameMenu), "Start", post: nameof(AfterMenuStart));
             Patch(h, typeof(OutGameManager), "ReplayResult", pre: nameof(BeforeReplayResult));
             Patch(h, typeof(ItemManager), "CreateMatchItemList", pre: nameof(BeforeItemList));
-            // right click and Esc are the menus' "back": while the list is open the menu behind doesn't get them
-            foreach (var key in new[] { "IsDown", "IsUp", "IsStatus" })
-            {
-                try
-                {
-                    h.Patch(AccessTools.DeclaredMethod(typeof(KeySettingManager), key), postfix: new HarmonyMethod(typeof(Replays).GetMethod(
-                        nameof(AfterKey), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-                }
-                catch (Exception e) { Plugin.L.LogWarning("[Replays] KeySettingManager." + key + ": " + e.Message); }
-            }
             Patch(h, typeof(ReplayManager), "QuitReplay", pre: nameof(BeforeQuitReplay));
             foreach (var m in typeof(CursorAvatar).GetMethods())          // IsDisplay() and IsDisplay(isOwn)
                 if (m.Name == "IsDisplay" && m.ReturnType == typeof(bool))
@@ -748,6 +738,7 @@ namespace CrimeSightRevival.Mods
         {
             Sfx(AudioManager.PlayOutGameDecideClick);
             ShowList();
+            if (_list != null) PopupAnim.Open(_list, _gw, PopupAnim.Kind.Small);     // comes in as Search by ID
         }
 
         static void ShowList()
@@ -967,7 +958,6 @@ namespace CrimeSightRevival.Mods
             if (wheel != 0f && _maxScroll > 0f) Scroll((float)Math.Round((_scroll - Math.Sign(wheel) * _step) / _step) * _step);
             int hot = HotAt(Input.mousePosition);
             if (hot != _hot) { _hot = hot; if (hot != -1) Sfx(AudioManager.PlayOutGameMouseOverButton); }
-            if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) { CancelList(); return; }
             if (!Input.GetMouseButtonDown(0) || hot == -1) return;
             if (hot == CloseHot || hot == NoHot) CancelList();
             else if (hot == YesHot) Delete(_asking);
@@ -976,7 +966,7 @@ namespace CrimeSightRevival.Mods
             {
                 string path = _rows[hot].e.path;
                 Sfx(AudioManager.PlayOutGameDecideClick);
-                CloseList();
+                CloseList(true);
                 Boot(path);
             }
         }
@@ -1015,36 +1005,22 @@ namespace CrimeSightRevival.Mods
             return null;
         }
 
-        /// <summary>Esc / B: the "Delete?" window goes back to the list, the list closes.</summary>
-        // the back press that closes the list mustn't also take the menu back: hushed until it is let go (a pad button
-        // gets a moment instead)
-        static bool _hushHeld;
-        static float _hushUntil;
-
-        static bool Hushed()
-        {
-            if (_list != null || Time.unscaledTime < _hushUntil) return true;
-            if (_hushHeld && (Input.GetMouseButton(1) || Input.GetKey(KeyCode.Escape))) return true;
-            _hushHeld = false;
-            return false;
-        }
-
-        static void AfterKey(ref bool __result, ref string id)
-        {
-            if (__result && (id == "Cancel" || id == "CancelClick" || id == "RightClick") && Hushed()) __result = false;
-        }
-
+        /// <summary>Esc / right click / B (BackInput): the "Delete?" window goes back to the list, the list closes.</summary>
         internal static void CancelList()
         {
             Sfx(AudioManager.PlayOutGameCancel);
             if (_asking != null) ShowList();
-            else CloseList();
+            else CloseList(true);
         }
 
-        static void CloseList()
+        /// <summary>animate: it goes as Search by ID (not when it gives way to the "Delete?" window or back).</summary>
+        static void CloseList(bool animate = false)
         {
-            if (_list != null) UnityEngine.Object.Destroy(_list);
-            if (_list != null) { _hushHeld = true; _hushUntil = Time.unscaledTime + 0.3f; }   // the press that closed it
+            if (_list != null)
+            {
+                if (animate) PopupAnim.Close(_list, _gw, PopupAnim.Kind.Small);
+                else UnityEngine.Object.Destroy(_list);
+            }
             _list = null; _gw = null; _closeRect = _yesRect = _noRect = null; _asking = null;
             _view = _content = _thumb = null; _scroll = _maxScroll = 0f;
             _rows.Clear();
