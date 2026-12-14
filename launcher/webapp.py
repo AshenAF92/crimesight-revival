@@ -633,7 +633,7 @@ class Api:
                 "anims": core.custom_anims(), "anim_swaps": core.anim_swaps(), "anim_kinds": list(core.ANIM_KINDS),
                 "anim_issues": {k: v for k, v in core.anim_issues.items() if v}}
 
-    # ---- new characters (Character Selector slots)
+    # ---- new characters (Character Selection slots)
     def chars_state(self):
         return {"chars": core.characters(), "models": core.custom_models(), "anims": core.custom_anims(),
                 "images": list(core.custom_images()), "talk_keys": list(core.TALK_KEYS), "kinds": list(core.ANIM_KINDS),

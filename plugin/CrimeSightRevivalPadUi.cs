@@ -21,7 +21,8 @@
 //   ...its confirmation:     Start  Confirm              B  Cancel
 //   Leave the room:          Start  Confirm              B  Go back
 //   An AI's difficulty:      Y  Only this AI / All       X  Leave the seat free   B  Cancel
-//   Replays list:            D-pad up / down  next / previous row   left / right  row / its Delete (A picks)   B  Close / No
+//   Replays list:            D-pad up / down  next / previous row   left / right  row / its lock / its Delete (A picks)
+//                            B  Close / No
 //   Replay viewer:           D-pad left / right  previous / next turn   X  orders on / off   B  Quit
 //                            (D-pad up: the cog, as everywhere; Quit moves aside for its icon)
 //   Result:                  Start  Close results        B  Next / Back
@@ -71,7 +72,7 @@ namespace CrimeSightRevival.Mods
         static bool _uiPicker;                                   // an AI's difficulty window (AiPicker)
         static bool _uiReplays;                                  // the saved replays list (Replays)
         static bool _uiReplayView;                               // the game's replay viewer (its arrows: no D-pad icons)
-        static bool _uiRoster;                                   // the Character Selector (RosterUi): Start save, B close, LB / RB pages
+        static bool _uiRoster;                                   // the Character Selection (RosterUi): Start save, B close, LB / RB pages
         static bool _uiVote;                                     // a teammate's surrender vote (Team): Start yes, B no
         static bool _uiForfeit;                                  // forfeit an async match from the room list: Start yes, B no
         static bool _uiJoinMods;                                 // a room's mods before joining it (JoinMods): Start yes, B no
@@ -348,8 +349,8 @@ namespace CrimeSightRevival.Mods
                 _home = h;
                 if (Shown(play)) { _uiStart = play; try { _labelFor[play.GetInstanceID()] = h.uiPlayButton.titleText; } catch { } }
                 if (Shown(prof)) { _uiBack = prof; try { _labelFor[prof.GetInstanceID()] = h.uiProfileButton.titleText; } catch { } }
-                // the name being seen: the interface's (even if its button can't be pressed) or, otherwise, the 3D
-                // diamond's
+                // the name being seen: the interface's (even if its button can't be pressed) or, otherwise, the
+                // 3D diamond's
                 void HomeTag(HomeUiButton ui, HomeGlassButton g, string btn)
                 {
                     try
@@ -571,8 +572,7 @@ namespace CrimeSightRevival.Mods
         {
             _uiTabs = true;                                              // LB/RB belong to the tabs (they don't turn the camera)
             // SystemSettingTab: the chosen one has its "on" image (TabOnSprite). SystemSettingTabView: the chosen one
-            // is
-            // the only one with another colour (image or text).
+            // is the only one with another colour (image or text).
             var tabs = new List<(Button b, string sig, bool on)>();
             foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppInterop.Runtime.Il2CppType.Of<SystemSettingTab>()))
             {
@@ -659,10 +659,8 @@ namespace CrimeSightRevival.Mods
         }
 
         // The D-pad goes through the portraits as they are seen (the game reorders them every turn), and it skips
-        // whoever
-        // can't be chosen: the target if you are Moriarty or Irene, or anyone if there are no orders left to give.
-        // That way
-        // the "you can't control the target" notice doesn't come up and the selection isn't lost.
+        // whoever can't be chosen: the target if you are Moriarty or Irene, or anyone if there are no orders left to
+        // give. That way the "you can't control the target" notice doesn't come up and the selection isn't lost.
         static void CyclePawn(int dir)
         {
             var gm = GameManager.instance;
@@ -999,8 +997,7 @@ namespace CrimeSightRevival.Mods
         }
 
         // The scene's 3D texts (the home screen's "Play" and "Profile" diamonds): their icon goes in a canvas of its
-        // own,
-        // above everything, to the left of the text; it is repositioned every frame because the camera moves.
+        // own, above everything, to the left of the text; it is repositioned every frame because the camera moves.
         static GameObject _overlay;
         static readonly List<(TMP_Text t, string btn, TextMeshProUGUI icon)> _ovl = new();
 
@@ -1047,7 +1044,7 @@ namespace CrimeSightRevival.Mods
         static void OverlayFrame()
         {
             if (_ovl.Count == 0) return;
-            foreach (var (t, btn, icon) in _ovl)
+            foreach (var (t, _, icon) in _ovl)
             {
                 if (icon == null) continue;
                 bool ok = false;
@@ -1162,9 +1159,8 @@ namespace CrimeSightRevival.Mods
         // The match's wrench is at the end of a box (players, clock): while the D-pad icon is shown,
         // the rest of the box shifts to the left to make room for it and the background stretches to the left.
         // The pieces are measured before touching anything and placed from the outside in, so it doesn't matter how
-        // they are
-        // anchored (if moving the background moves something inside, it is corrected). Back on the mouse, everything
-        // returns.
+        // they are anchored (if moving the background moves something inside, it is corrected). Back on the mouse,
+        // everything returns.
         static readonly Dictionary<int, (RectTransform rt, Vector2 min0, Vector2 max0, Vector2 min1, Vector2 max1)> _box = new();
         static bool _boxLogged;
         static float _boxRetry;
@@ -1200,8 +1196,7 @@ namespace CrimeSightRevival.Mods
             var wrenchT = gear.transform;
 
             // pieces: whatever is in the wrench's strip, to its left and close (not the wrench or what it holds).
-            // It searches everything hanging from the match's interface (there can be several canvases) and measures
-            // in
+            // It searches everything hanging from the match's interface (there can be several canvases) and measures in
             // screen pixels, which is what they all share.
             // every visible canvas (the box can be in a different one from the wrench's)
             var roots = new List<Transform>();
@@ -1284,8 +1279,7 @@ namespace CrimeSightRevival.Mods
             return Rect.MinMaxRect(Math.Min(a.x, b.x), Math.Min(a.y, b.y), Math.Max(a.x, b.x), Math.Max(a.y, b.y));
         }
 
-        /// <summary>The 4 corners in the world (like GetWorldCorners, which returns nothing here: the plugin passes
-        /// it
+        /// <summary>The 4 corners in the world (like GetWorldCorners, which returns nothing here: the plugin passes it
         /// a copy of the array and the game writes into the copy).</summary>
         static Vector3[] Corners(RectTransform rt)
         {

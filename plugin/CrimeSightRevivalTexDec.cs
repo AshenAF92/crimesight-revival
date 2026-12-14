@@ -1,11 +1,10 @@
 // CRIMESIGHT Revival - custom model textures decoded off the game thread.
 //
 // ImageConversion.LoadImage can only be used on the game thread, and a 4096x4096 PNG takes half a second:
-// when the match started the picture froze (with the characters still in T). Here the PNG is decoded on another
-// thread (pure computation), reduced to 2048 at most (plenty for a character on screen) and its
-// mipmaps are computed; on the game thread only copying the bytes into the texture is left (LoadRawTextureData). What
-// can't be
-// read (JPEG, interlaced PNG or under 8 bits) returns null and loads as before.
+// when the match started the picture froze (with the characters still in T). Here the PNG is decoded on another thread
+// (pure computation), reduced to 2048 at most (plenty for a character on screen) and its mipmaps are computed; on the
+// game thread only copying the bytes into the texture is left (LoadRawTextureData). What can't be read (JPEG,
+// interlaced PNG or under 8 bits) returns null and loads as before.
 using System;
 using System.IO;
 using System.IO.Compression;

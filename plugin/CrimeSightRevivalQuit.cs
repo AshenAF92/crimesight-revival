@@ -114,15 +114,18 @@ namespace CrimeSightRevival.Mods
         {
             "{0}が降参しました。", "{0} has surrendered.", "{0} a abandonné.", "{0} si è arreso.",
             "{0} hat aufgegeben.", "{0} se ha rendido.", "{0} desistiu.", "{0} сдаётся.",
-            "{0}이(가) 항복했습니다.", "{0} 认输了。", "{0} 認輸了。",
+            "{0}이(가) 기권했습니다.", "{0} 认输了。", "{0} 認輸了。",
         };
         static readonly string[] Left =
         {
-            "{0}がゲームから抜けました。", "{0} has left the match.", "{0} a quitté la partie.",
+            "{0}が対戦から抜けました。", "{0} has left the match.", "{0} a quitté la partie.",
             "{0} ha lasciato la partita.", "{0} hat das Spiel verlassen.", "{0} ha abandonado la partida.",
-            "{0} saiu da partida.", "{0} покинул партию.", "{0}이(가) 게임을 나갔습니다.", "{0} 离开了对战。",
+            "{0} saiu da partida.", "{0} покинул партию.", "{0}이(가) 대전에서 나갔습니다.", "{0} 离开了对战。",
             "{0} 離開了對戰。",
         };
+        // Irene's own forms, where the language marks it (by the game's language number)
+        static readonly Dictionary<int, string> SurrenderedHer = new() { [3] = "{0} si è arresa." };
+        static readonly Dictionary<int, string> LeftHer = new() { [7] = "{0} покинула партию." };
 
         static void SetNotice(string role, string reason)
         {
@@ -135,7 +138,10 @@ namespace CrimeSightRevival.Mods
             else
             {
                 int lang = Math.Max(0, Math.Min(Surrendered.Length - 1, (int)tm.GetLangType()));
-                text = string.Format(reason == "left" ? Left[lang] : Surrendered[lang], who);
+                bool left = reason == "left";
+                string form = left ? Left[lang] : Surrendered[lang];
+                if (role == "irene" && (left ? LeftHer : SurrenderedHer).TryGetValue(lang, out var her)) form = her;
+                text = string.Format(form, who);
             }
             if (text != null) tm.LangText[NoticeId] = text;
         }

@@ -702,7 +702,7 @@ def _models_room_end(gd):
 
 def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
     """Character cast of each match (the server draws it when the countdown starts): it is passed to the game.
-    The host, also, collects what they tick in the game's Character Selector (srv: their server).
+    The host, also, collects what they tick in the game's Character Selection (srv: their server).
     On someone else's server, whoever created the room decides its Character Selection: their launcher sends it
     (check.stop() ends the quick check of the Selector)."""
     gd = cfg["game_dir"]

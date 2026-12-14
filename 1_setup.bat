@@ -1,7 +1,9 @@
 @echo off
 chcp 65001 >nul
 REM CRIMESIGHT Revival - setup (first time only)
-set GAME=D:\SteamLibrary\steamapps\common\CrimeSight
+REM The game folder: CRIMESIGHT_DIR if it is set, otherwise Steam's default one
+set "GAME=%CRIMESIGHT_DIR%"
+if not defined CRIMESIGHT_DIR set "GAME=C:\Program Files (x86)\Steam\steamapps\common\CrimeSight"
 python -m pip install -r "%~dp0requirements.txt" || goto :error
 python "%~dp0tools\extract_keys.py" "%GAME%" || goto :error
 python "%~dp0tools\patch_client.py" "%GAME%" || goto :error

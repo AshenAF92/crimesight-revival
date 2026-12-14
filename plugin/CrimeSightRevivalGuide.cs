@@ -115,7 +115,7 @@ namespace CrimeSightRevival.Mods
         static Graphic[] _gs, _gd;
         static CanvasGroup[] _cs, _cd;
         static UnityEngine.Events.UnityAction _onClick;
-        static bool _lateFailed;
+        static bool _frameFailed;
 
         static float _createAt;
 
@@ -282,9 +282,9 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>Every frame (Update and LateUpdate): the diamond follows the tutorial's; and the guide, if it is open.</summary>
-        public static void Frame(bool late)
+        public static void Frame()
         {
-            try { GuideFrame(); } catch (Exception e) { if (!_lateFailed) { _lateFailed = true; Plugin.L.LogWarning("[Guide] frame: " + e); } }
+            try { GuideFrame(); } catch (Exception e) { if (!_frameFailed) { _frameFailed = true; Plugin.L.LogWarning("[Guide] frame: " + e); } }
             Place();
         }
 
@@ -351,7 +351,7 @@ namespace CrimeSightRevival.Mods
                 }
                 else want = sr.position + new Vector3(0, -((RectTransform)sr).rect.height * sr.lossyScale.y * 1.1f, 0);
                 if ((root.position - want).sqrMagnitude > 1e-4f) root.position = want;
-                PlaceHelp(want);
+                PlaceHelp();
                 if (_label != null) { var txt = ButtonLabel[Lang()]; if (_label.text != txt) _label.text = txt; }
             }
             catch (Exception e) { Plugin.L.LogWarning("[Guide] button (position): " + e.Message); _menu = null; }
@@ -361,7 +361,7 @@ namespace CrimeSightRevival.Mods
         // parent): the marker is moved by what the box should move, in the box's own space. The box hangs from the
         // button's right corner (as with the game's buttons): as far as the button moved, less what that corner came
         // in by the copy being smaller.
-        static void PlaceHelp(Vector3 want)
+        static void PlaceHelp()
         {
             var help = _menu.HelpButtonObject;
             if (_setposCopy == null || _setposSrc == null || help == null || help.transform.parent == null

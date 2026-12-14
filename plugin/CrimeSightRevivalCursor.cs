@@ -98,7 +98,7 @@ namespace CrimeSightRevival.Mods
                 $"[Cursor] {_tex.Count} cursor image(s)" + (_main != null ? $" (cursor.png {_main.width}x{_main.height})" : ""));
         }
 
-        static void BeforeSet(ref Texture2D texture, ref Vector2 hotspot, ref CursorMode cursorMode)
+        static void BeforeSet(ref Texture2D texture, ref Vector2 hotspot)
         {
             try
             {

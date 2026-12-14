@@ -1,4 +1,4 @@
-// CRIMESIGHT Revival - models to show outside the match (Character Selector, automatic portraits).
+// CRIMESIGHT Revival - models to show outside the match (Character Selection, automatic portraits).
 //
 // A custom model (.glb) is assembled still, in the pose it was made in, without the game's skeleton: that way it
 // can be seen even if the game hasn't loaded its characters yet (in the waiting room). An original character is
@@ -29,8 +29,7 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>A custom model (csr_live/models/&lt;id&gt;.glb) assembled still on the given layer. made: created
-        /// meshes
-        /// (they must be destroyed with the object).</summary>
+        /// meshes (they must be destroyed with the object).</summary>
         internal static GameObject PreviewGlb(string id, int layer, List<UnityEngine.Object> made)
         {
             var c = LoadCustom(id);
@@ -43,7 +42,7 @@ namespace CrimeSightRevival.Mods
                 int vc = p.pos.Length / 3;
                 var verts = new Vector3[vc];
                 for (int v = 0; v < vc; v++) verts[v] = new Vector3(p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2]);
-                var mesh = new Mesh { name = "csr_vista_" + id + "_" + p.name };
+                var mesh = new Mesh { name = "csr_preview_" + id + "_" + p.name };
                 if (vc > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.vertices = verts;
                 if (p.nrm != null)
@@ -73,14 +72,12 @@ namespace CrimeSightRevival.Mods
             return root;
         }
 
-        /// <summary>A character to show outside the match, with the game's idle animation.</summary>
-        static readonly HashSet<string> _pvLogged = new();
+        static readonly HashSet<string> _pvLogged = new();     // preview notes already logged (once each)
 
         // ---------------------------------------------------------------- heavy work on another thread
         // Reading a big .glb and adapting its skeleton to the game's (Humanoid.Retarget) is pure computation (no
-        // Unity): it is
-        // done on another thread so the window or the match start don't freeze. On the game thread
-        // stays what can only be done there (textures and meshes).
+        // Unity): it is done on another thread so the window or the match start don't freeze. What can only be done
+        // on the game thread (textures and meshes) stays there.
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (string sig, Glb.Model model)> _parsed = new();
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _parsing = new();
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (Glb.Model fit, string report)> _fits = new();
@@ -91,8 +88,7 @@ namespace CrimeSightRevival.Mods
             try { var fi = new FileInfo(path); return fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : null; } catch { return null; }
         }
 
-        /// <summary>Starts reading a custom model on another thread (if it isn't already read or being
-        /// read).</summary>
+        /// <summary>Starts reading a custom model on another thread (if it isn't already read or being read).</summary>
         internal static void Prefetch(string id)
         {
             if (string.IsNullOrEmpty(id)) return;
@@ -117,8 +113,7 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>Gets ready (bit by bit, and the heavy part on another thread) a custom model assembled over key:
-        /// true once it
-        /// can be assembled without waiting. Call it every frame until it returns true.</summary>
+        /// true once it can be assembled without waiting. Call it every frame until it returns true.</summary>
         internal static bool Prefit(string id, string key)
         {
             string path = CustomPath(id), sig = FileSigOf(path);

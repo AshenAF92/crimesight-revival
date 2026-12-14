@@ -102,8 +102,7 @@ namespace CrimeSightRevival.Mods
             return sb.ToString();
         }
 
-        /// <summary>Every frame: back to normal speed as soon as another dialogue shows, the scene ends or 6 s
-        /// pass.</summary>
+        /// <summary>Every frame: back to normal speed as soon as another dialogue shows, the scene ends or 6 s pass.</summary>
         public static void Frame()
         {
             if (!_rushing) return;

@@ -1,15 +1,13 @@
 // CRIMESIGHT Revival - reading and writing .glb models (binary glTF), with nothing from Unity.
 //
-// Read(): takes from a .glb what is needed to dress a game character: the meshes at rest (in the
-// .glb's scene), their weights per bone, the bones (name, parents and where they are) and the textures. The move to
-// the game's
-// skeleton (which can be moved, at another scale or with other proportions) is done by CrimeSightRevivalModelsGlb.cs.
-// Blender exports it as is
-// ("glTF Binary"). What is passed to Unity's system (positions, normals, UV, triangles) is already converted:
-// glTF is right-handed and Unity left-handed, so X changes sign, the triangles are flipped and the UVs' V is
+// Read(): takes from a .glb what is needed to dress a game character: the meshes at rest (in the .glb's scene), their
+// weights per bone, the bones (name, parents and where they are) and the textures. The move to the game's skeleton
+// (which can be moved, at another scale or with other proportions) is done by CrimeSightRevivalModelsGlb.cs. Blender
+// exports it as is ("glTF Binary"). What is passed to Unity's system (positions, normals, UV, triangles) is already
+// converted: glTF is right-handed and Unity left-handed, so X changes sign, the triangles are flipped and the UVs' V is
 // inverted.
-// WriteSkeleton(): writes a character's skeleton (only the bones, with a minimal mesh so Blender
-// imports it as an armature) so each person can build their model over it. It carries nothing of the game's model.
+// WriteSkeleton(): writes a character's skeleton (only the bones, with a minimal mesh so Blender imports it as an
+// armature) so each person can build their model over it. It carries nothing of the game's model.
 //
 // The matrices are 4x4 column-major (like glTF): m[column * 4 + row].
 using System;
@@ -589,7 +587,6 @@ namespace CrimeSightRevival.Mods
         {
             // positions in glTF (X changes sign; the rotation, Y and Z)
             var local = new float[bones.Count][];
-            var nodesJson = new StringBuilder();
             var rootChildren = new List<int>();
             var children = new List<int>[bones.Count];
             for (int i = 0; i < bones.Count; i++) children[i] = new List<int>();

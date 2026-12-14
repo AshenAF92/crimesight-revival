@@ -639,7 +639,7 @@ async function loadModels(){
       <select class="small" onchange="setModel(${esc(JSON.stringify(s.id))},this.value)">${opts}</select></div>`;
   }).join('');
 }
-/* ---- new characters: they enter each match's draw (Character Selector) ---- */
+/* ---- new characters: they enter each match's draw (Character Selection) ---- */
 let CHARS=null;
 const CHAR_ORIG=['Agatha','Berkeley','Catherine','Dorothy','Ellery','Freeman'];
 async function loadChars(){

@@ -233,7 +233,7 @@ class ModelRoom:
             return sorted(self.disabled)
 
     def pool(self):
-        """Every character that can appear (for the Character Selector) and whether they are enabled."""
+        """Every character that can appear (for the Character Selection) and whether they are enabled."""
         with self.lock:
             out = [{"id": "orig:" + k, "key": k, "role": "pawn", "enabled": "orig:" + k not in self.disabled}
                    for k in modelpack.PAWNS]

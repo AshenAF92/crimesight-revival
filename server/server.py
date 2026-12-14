@@ -2,11 +2,12 @@
 """
 CRIMESIGHT Revival - community server.
 
-Phase 1: HTTP API (account.*, user.*, match.* queries without a room) to
-be able to log in and reach the main menu without Konami's servers.
-Phase 2: WebSocket/WAMP channel for rooms and matches (see match.py).
+Two parts on one port:
+- the HTTP API (account.*, user.*, match.* queries without a room), so the game can log in and reach the main menu
+  without Konami's servers;
+- the WebSocket/WAMP channel for rooms and matches (see match.py).
 
-Usage: python server.py [--host 0.0.0.0] [--port 18080]
+Usage: python server.py [--host 0.0.0.0] [--port 18080]   (python server.py --help lists every option)
 """
 import argparse, asyncio, hashlib, hmac, json, logging, os, secrets, sys, threading, time
 
@@ -59,36 +60,10 @@ class Store:
         # ssid -> player_id. Saved with the rest: a game that stays open while its host's server restarts (End
         # session, then Host again) still uses the login it got before, and is let in without signing in again
         self.sessions = self.db.setdefault("logins", {})
-        for k in [k for k in self.db["users"] if k.startswith("bot")]:   # leftovers from old versions
-            self.db["users"].pop(k)
-        self._migrate_ids()
-
-    def _migrate_ids(self):
-        """Accounts created with random ids (earlier versions) -> ids derived from Steam."""
-        changed = False
-        for acc in self.db["accounts"].values():
-            pid, token = derived_ids(acc.get("platform"), acc.get("platform_id"))
-            if acc.get("player_id") != pid:
-                old = acc["player_id"]
-                data = self.db["users"].pop(old, None)
-                if data is not None:
-                    if pid in self.db["users"]:
-                        stats.merge_into(self.db["users"][pid], stats.export_profile(data))
-                    else:
-                        self.db["users"][pid] = data
-                acc["player_id"] = pid
-                changed = True
-                log.info("Account %s: id %s -> %s", acc.get("platform_id"), old, pid)
-            if acc.get("token") != token:
-                acc.setdefault("legacy_tokens", []).append(acc.get("token"))   # the game may still use the old one
-                acc["token"] = token
-                changed = True
-        if changed:
-            self.save()
 
     def account_by_token(self, token):
         for a in self.db["accounts"].values():
-            if a.get("token") == token or token in (a.get("legacy_tokens") or []):
+            if a.get("token") == token:
                 return a
         return None
 
@@ -339,8 +314,8 @@ class Api:
                 # a match to watch: the plugin shows the turn and the spectators, and the players when you point at it
                 info.update({"owner_name": watch.row(r), "available": watch.has_slot(r)})
             elif r.is_async:
-                # an async room still waiting for players: the plugin marks it "Async match" so nobody joins one
-                # without knowing
+                # an async room still waiting for players: the plugin marks it "Async match" so nobody joins
+                # one without knowing
                 info["owner_name"] = "csr_async:lobby"
             rooms.append(info)
         return {"rooms": rooms}

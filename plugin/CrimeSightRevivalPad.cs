@@ -466,8 +466,8 @@ namespace CrimeSightRevival.Mods
         // ------------------------------------------------------------ game buttons
         static T Find<T>() where T : UnityEngine.Object
         {
-            // FindObjectOfType isn't in the game (the compiler removed it): the version that returns all of them is
-            // used
+            // FindObjectOfType isn't in the game (the compiler removed it): the version that returns all of them
+            // is used
             var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<T>());
             if (all == null) return null;
             foreach (var o in all) { var t = o == null ? null : o.TryCast<T>(); if (t != null) return t; }
@@ -488,8 +488,7 @@ namespace CrimeSightRevival.Mods
         }
 
         // The button is really pressed: the cursor goes over it, clicks and goes back to where it was. That way the
-        // game does
-        // exactly the same as with the mouse (sound, confirmations...).
+        // game does exactly the same as with the mouse (sound, confirmations...).
         [StructLayout(LayoutKind.Sequential)] struct Point { public int x, y; }
         [DllImport("user32.dll")] static extern bool GetCursorPos(out Point p);
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
@@ -1020,8 +1019,7 @@ namespace CrimeSightRevival.Mods
         // The scenes are game Timelines; their time is checked every frame and it vibrates at the right moment
         // (the times come from the Timelines themselves):
         //   p0220_Demo_Timeline   Sherlock detects: one pulse with each wave of the sphere (3.5, 4.333, 4.833) and
-        //   one
-        //                         stronger at the end (5.5)
+        //                         one stronger at the end (5.5)
         //   p0100_Demo_Timeline   murder (KillCutPrefab): the screen breaks at 13.783 (Glitch_Spider_Effect_Plane)
         //   p0155_p_Demo_Timeline murder stopped by Sherlock: the screen breaks at 14.233 (SS_04_Movie_Texture_Set)
         //                         and the owl's flash at 16.667

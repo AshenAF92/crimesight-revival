@@ -53,28 +53,17 @@ namespace CrimeSightRevival.Mods
 
         static string Server(Dict d, string key)
         {
-            try
-            {
-                if (d == null || !d.ContainsKey(key)) return null;
-                var s = d[key]?.ToString();
-                if (string.IsNullOrEmpty(s)) return null;
-                try { return UiBaseManager.GetDummyNameFromName(ref s) ?? s; } catch { return s; }   // streamer mode names
-            }
+            try { return d == null || !d.ContainsKey(key) ? null : Dummy(d[key]?.ToString()); }
             catch { return null; }
         }
 
         static string First(Il2CppSystem.Collections.Generic.List<string> l)
         {
-            try
-            {
-                if (l == null || l.Count == 0) return null;
-                var s = l[0];
-                if (string.IsNullOrEmpty(s)) return null;
-                try { return UiBaseManager.GetDummyNameFromName(ref s) ?? s; } catch { return s; }
-            }
+            try { return l == null || l.Count == 0 ? null : Dummy(l[0]); }
             catch { return null; }
         }
 
+        /// <summary>The name as the game shows it (streamer mode's made-up names); null for none.</summary>
         static string Dummy(string s)
         {
             if (string.IsNullOrEmpty(s)) return null;
