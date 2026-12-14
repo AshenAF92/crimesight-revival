@@ -62,6 +62,7 @@ namespace CrimeSightRevival.Mods
             bool v = show == "1" || string.Equals(show, "true", StringComparison.OrdinalIgnoreCase);
             RoomValue = v;
             PartnerSetting.RoomChanged();
+            RoomInfo.Refresh();
         }
 
         static void AfterRoleAll(Hud __instance)
@@ -102,7 +103,7 @@ namespace CrimeSightRevival.Mods
     static class PartnerSetting
     {
         // Game languages (TextManager.GetLangType): ja, en, fr, it, de, es, pt, ru, ko, zh-cn, zh-tw
-        static readonly string[] Title =
+        internal static readonly string[] Title =
         {
             "パートナーを表示（探偵チーム）", "Reveal Partner (Detective Team)", "Révéler le partenaire (équipe des détectives)",
             "Mostra il partner (squadra dei detective)", "Partner anzeigen (Detektiv-Team)", "Revelar compañero (equipo detective)",

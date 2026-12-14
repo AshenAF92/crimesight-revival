@@ -1699,6 +1699,7 @@ class Room:
         wait = self.stage_sig = self.stage_wait()
         v["setting_capacity"] = self.shown_capacity()
         v["owner"] = self.owner
+        v["csr_async"] = self.is_async      # the plugin labels the waiting room (the game ignores unknown variables)
         # the game only lets the match start with a full room: while someone is awaited, "one missing"
         v["attendance"] = len(self.members) - (1 if wait else 0)
         v["detective_count"], v["criminal_count"] = self.side_counts()
