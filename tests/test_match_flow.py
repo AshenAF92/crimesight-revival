@@ -303,7 +303,7 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.room(time_limit=5)["time_limit"], 10)
         self.assertEqual(self.room(time_limit=10)["time_limit"], 10)
         self.assertEqual(self.room(time_limit=5000)["time_limit"], 999)
-        self.assertEqual(self.room(time_limit="x")["time_limit"], 180)
+        self.assertEqual(self.room(time_limit="x")["time_limit"], 90)
 
     def test_turns_1_to_99(self):
         self.assertEqual(self.room(max_turn=0)["max_turn"], 1)

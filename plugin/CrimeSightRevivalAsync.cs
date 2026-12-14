@@ -5,6 +5,7 @@
 // on servers that allow them (the public one): the launcher says so in csr_live/server.json.
 // - Room creation window: an "Async match" toggle under the game's options. It is sent with the room's settings
 //   ("async") and can't be changed afterwards.
+// - Waiting room: the Room Info panel's Public/Private row adds "· Async match" (CrimeSightRevivalRoomInfo.cs).
 // - Room list: your async matches in progress come first, with "Async match" over "Turn 3/10 · Your turn" (or the
 //   game's "Waiting...") in the Room Status column. Clicking one goes back into it the same way as a rejoin (the
 //   match is replayed fast up to now). Pointing at it (or selecting it with the gamepad) shows its players, whom it
@@ -974,12 +975,12 @@ namespace CrimeSightRevival.Mods
         }
 
         // ---------------------------------------------------------------- texts
-        static string GameText(string id)
+        internal static string GameText(string id)
         {
             try { return TextManager.Instance.GetLangText(ref id); } catch { return id; }
         }
 
-        static string Text(string[] t)
+        internal static string Text(string[] t)
         {
             int lang = 1;
             try { lang = Math.Max(0, Math.Min(t.Length - 1, (int)TextManager.Instance.GetLangType())); } catch { }
@@ -988,7 +989,7 @@ namespace CrimeSightRevival.Mods
 
         // Game language order: Japanese, English, French, Italian, German, Spanish, Portuguese, Russian, Korean,
         // Simplified Chinese, Traditional Chinese.
-        static readonly string[] Toggle_ =
+        internal static readonly string[] Toggle_ =
         {
             "非同期対戦", "Async match", "Partie asynchrone", "Partita asincrona", "Asynchrones Spiel", "Partida asíncrona",
             "Partida assíncrona", "Асинхронная партия", "비동기 대전", "异步对战", "非同步對戰",

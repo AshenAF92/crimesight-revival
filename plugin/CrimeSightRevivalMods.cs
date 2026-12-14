@@ -56,6 +56,7 @@ namespace CrimeSightRevival.Mods
             ResultNames.Init(h);
             Rejoin.Init(h);
             AsyncMatch.Init(h);
+            RoomInfo.Init(h);
             Watch.Init(h);
             ProfileText.Init(h);
             Replays.Init(h);

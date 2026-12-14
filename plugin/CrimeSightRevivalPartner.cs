@@ -62,6 +62,7 @@ namespace CrimeSightRevival.Mods
             bool v = show == "1" || string.Equals(show, "true", StringComparison.OrdinalIgnoreCase);
             RoomValue = v;
             PartnerSetting.RoomChanged();
+            RoomInfo.Refresh();
         }
 
         static void AfterRoleAll(Hud __instance)
@@ -102,7 +103,7 @@ namespace CrimeSightRevival.Mods
     static class PartnerSetting
     {
         // Game languages (TextManager.GetLangType): ja, en, fr, it, de, es, pt, ru, ko, zh-cn, zh-tw
-        static readonly string[] Title =
+        internal static readonly string[] Title =
         {
             "パートナーを表示（探偵チーム）", "Reveal Partner (Detective Team)", "Révéler le partenaire (équipe des détectives)",
             "Mostra il partner (squadra dei detective)", "Partner anzeigen (Detektiv-Team)", "Revelar compañero (equipo detective)",
@@ -130,9 +131,11 @@ namespace CrimeSightRevival.Mods
                 h.Patch(AccessTools.Method(t, "Start"), postfix: Hm(nameof(AfterStart)));
                 var upd = AccessTools.Method(t, "Update");
                 if (upd != null) h.Patch(upd, postfix: Hm(nameof(AfterUpdate)));
-                var def = AccessTools.Method(t, "ClickDefault");
-                if (def != null) h.Patch(def, postfix: Hm(nameof(AfterDefault)));
                 h.Patch(AccessTools.Method(typeof(RoomSettings), nameof(RoomSettings.GetParam)), postfix: Hm(nameof(AfterGetParam)));
+                // "Reset to default" applies the defaults to the room at once, so Off must be chosen before the game's
+                // click handler sends the settings (a patch on ClickDefault is never reached)
+                h.Patch(AccessTools.Method(typeof(Button), nameof(Button.OnPointerClick)), prefix: Hm(nameof(BeforeButton)));
+                h.Patch(AccessTools.Method(typeof(Button), nameof(Button.OnSubmit)), prefix: Hm(nameof(BeforeButton)));
                 h.Patch(AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.CreateRoom),
                     new[] { typeof(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>), typeof(Il2CppSystem.Action),
                             typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) }), prefix: Hm(nameof(BeforeCreateRoom)));
@@ -373,9 +376,10 @@ namespace CrimeSightRevival.Mods
             }
         }
 
-        static void AfterDefault(OutGameRoomPopupRoomSetting __instance)
+        static void BeforeButton(Button __instance)
         {
-            try { if (__instance == _win) Choose(false); } catch { }
+            try { if (_win != null && __instance != null && _win.DefaultButton != null && __instance.Pointer == _win.DefaultButton.Pointer) Choose(false); }
+            catch { }
         }
 
         /// <summary>A new room: the choice made in an earlier room's window stays with that room.</summary>
