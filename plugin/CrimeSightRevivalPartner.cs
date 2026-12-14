@@ -3,7 +3,7 @@
 //
 // In the player list (bottom right) the original game shows your own icon, Irene's to Moriarty and Moriarty's to
 // Irene (Hud.SetPlayersInfoRoleIrene/Moriarty), but never the detectives' to each other. That stays the default. The
-// host can turn on "Reveal Partner (Detective Team)" in the room's Match Settings: then, each time the game fills in
+// host can turn on "Reveal Partner" in the room's Match Settings: then, each time the game fills in
 // the icons (Hud.SetPlayersInfoRoleAll/Own), every Sherlock and Watson sees the Sherlock or Watson icon of every
 // member of the detective team. Moriarty's side sees nothing new. The games don't know the others' roles, so they
 // are taken from the room's member list (each member carries its role).
@@ -11,7 +11,8 @@
 // The setting travels with the room settings as "partner_icons" (RoomSettings.GetParam). The Revival server keeps it
 // and tells every game in the room with "CsrPartnerIcons" (Team.cs), when someone enters, when the settings change
 // and when a match starts. The row in the window is a copy of the "Increase Action Speed" row (Off / On), with
-// Sherlock's diamond icon. A new room starts with it off: the choice made in another room isn't sent with its creation.
+// Revival's own icon, a magnifying glass showing a person (partner_icon.png). A new room starts with it off: the
+// choice made in another room isn't sent with its creation.
 //
 // The furniture map for the AI Watson: every turn the game sends the server a summary of the match
 // (GameManager.CreateServerReferenceData), but furniture only shows on the squares each character can reach.
@@ -99,27 +100,23 @@ namespace CrimeSightRevival.Mods
         }
     }
 
-    /// <summary>The "Reveal Partner (Detective Team)" row (Off / On) in the room's Match Settings window.</summary>
+    /// <summary>The "Reveal Partner" row (Off / On) in the room's Match Settings window.</summary>
     static class PartnerSetting
     {
         // Game languages (TextManager.GetLangType): ja, en, fr, it, de, es, pt, ru, ko, zh-cn, zh-tw
-        internal static readonly string[] Title =
+        static readonly string[] Title =
         {
-            "パートナーを表示（探偵チーム）", "Reveal Partner (Detective Team)", "Révéler le partenaire (équipe des détectives)",
-            "Mostra il partner (squadra dei detective)", "Partner anzeigen (Detektiv-Team)", "Revelar compañero (equipo detective)",
-            "Revelar parceiro (equipe de detetives)", "Показать напарника (команда детективов)", "파트너 공개 (탐정 팀)",
-            "显示搭档（侦探阵营）", "顯示搭檔（偵探陣營）",
+            "パートナーを表示", "Reveal Partner", "Révéler le partenaire",
+            "Mostra il partner", "Partner anzeigen", "Revelar compañero",
+            "Revelar parceiro", "Показать напарника", "파트너 공개",
+            "显示搭档", "顯示搭檔",
         };
-        // Sherlock's diamond icon from the game's own sprites
-        const string IconSprite = "iconRhombus_Sherlock";
 
         static bool _chosen;                      // what the window shows (and sends with "Apply")
         static OutGameRoomPopupRoomSetting _win;
         static GameObject _row;                   // our copy of the row (or of its title when the row has no parent of its own)
         static TextMeshProUGUI[] _title;          // the title and its copy behind it (the game draws two)
-        static Image _icon;
-        static bool _iconSet;
-        static int _iconTries;
+        static Sprite _iconSprite;
         static Toggle _off, _on;
         static bool _setting, _warned;
 
@@ -235,10 +232,8 @@ namespace CrimeSightRevival.Mods
             foreach (var c in copy.GetComponentsInChildren<TextMeshProUGUI>(true))
                 if (c != null && c.gameObject.name == title.name) titles.Add(c);
             _title = titles.ToArray();
-            _icon = Find<Image>(copy.transform, "Icon");
-            _iconSet = false;
-            _iconTries = 0;
-            SetIcon();
+            var icon = Find<Image>(copy.transform, "Icon");
+            if (Icon is Sprite sp && icon != null) { icon.sprite = sp; icon.preserveAspect = true; }
             _off = FindToggle(copy.transform, offT.name);
             _on = FindToggle(copy.transform, onT.name);
             if (_off == null || _on == null)
@@ -285,31 +280,9 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Plugin.L.LogWarning("[Watson] setting: sound: " + e.Message); }
         }
 
-        /// <summary>Sherlock's diamond icon instead of the copied speed icon.</summary>
-        static void SetIcon()
-        {
-            if (_iconSet || _icon == null) return;
-            try
-            {
-                Sprite best = null;
-                foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<Sprite>()))
-                {
-                    var sp = o?.TryCast<Sprite>();
-                    if (sp == null || sp.name != IconSprite) continue;
-                    best = sp;
-                    break;
-                }
-                if (best == null)                              // not loaded yet: tried again a few times while the window is open
-                {
-                    if (++_iconTries >= 10) { _iconSet = true; Plugin.L.LogWarning("[Watson] setting: cannot find " + IconSprite); }
-                    return;
-                }
-                _icon.sprite = best;
-                _icon.preserveAspect = true;
-                _iconSet = true;
-            }
-            catch (Exception e) { _iconSet = true; Plugin.L.LogWarning("[Watson] setting: icon: " + e.Message); }
-        }
+        /// <summary>Reveal Partner's icon (a magnifying glass showing a person, drawn for Revival; in the DLL): in this
+        /// window instead of the copied speed icon, and in the waiting room's Match Settings.</summary>
+        internal static Sprite Icon => _iconSprite ??= RoomInfo.DllSprite("PartnerIcon.png");
 
         static T Find<T>(Transform root, string name) where T : Component
         {
@@ -358,7 +331,6 @@ namespace CrimeSightRevival.Mods
                     foreach (var t in _title)                                 // the copied title would say "speed" again
                         if (t != null && t.text != want) t.text = want;
                 }
-                if (!_iconSet && Time.frameCount % 30 == 0) SetIcon();
                 // only the host can change it: the same as the speed buttons
                 var src = __instance.QuickModeOnToggle != null ? __instance.QuickModeOnToggle.GetComponent<Selectable>() : null;
                 if (src != null)

@@ -27,6 +27,7 @@ class ServerEvents(unittest.TestCase):
         i18n.set_lang("en") if hasattr(i18n, "set_lang") else None
 
     def check(self, line, key, **kw):
+        self.assertTrue(key in i18n.S["en"], "the launcher has no text for " + key)   # else t() gives the key itself
         self.assertEqual(i18n.server_event(line), i18n.t(key, **kw), line)
 
     def test_match_start(self):
