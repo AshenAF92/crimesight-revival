@@ -118,7 +118,7 @@ namespace CrimeSightRevival.Mods
             "En la sala, {H}«Modificar ajustes del juego»{/H} tiene tres cambios respecto al original:\n\n" +
                 "• {H}Máximo de turnos{/H}: el original lo escondía; ahora se ve, de 1 a 99 (por defecto 10). Útil en mapas grandes y escenarios propios.\n" +
                 "• {H}Límite de tiempo{/H}: de 10 a 999 segundos en cualquier sala (en las públicas antes iba solo de 60 a 180).\n" +
-                "• {H}Revelar compañero{/H}: nuevo, desactivado por defecto como en el original. Si el anfitrión lo activa, Sherlock y Watson ven el icono del otro en la lista de jugadores.\n\n" +
+                "• {H}Revelar compañero{/H}: nuevo, desactivado por defecto como en el original. Si el anfitrión lo activa, cada Sherlock y Watson ve los iconos de todo el equipo detective en la lista de jugadores.\n\n" +
                 "Los elige el anfitrión y se aplican a todos.",
             "En el lanzador, abre {H}Mods{/H} para convertir cualquier imagen en un sticker, un avatar o un cursor. Los stickers y los avatares están en la pestaña {H}«Stickers y avatares»{/H}, cada uno con su interruptor; el cursor, en {H}«Ajustes»{/H}.\n\n" +
                 "• {H}Stickers{/H}: una lámina con varios stickers se separa en stickers sueltos, sin fondo. Puedes añadir a cada uno un texto para el registro de la partida.\n" +
@@ -201,7 +201,7 @@ namespace CrimeSightRevival.Mods
             "In the room, {H}\"Edit Game Settings\"{/H} has three changes from the original:\n\n" +
                 "• {H}Max. Turns{/H}: the original hid it; now it's shown, from 1 to 99 (10 by default). Handy for big maps and custom scenarios.\n" +
                 "• {H}Time Limit{/H}: from 10 to 999 seconds in any room (public rooms used to allow only 60 to 180).\n" +
-                "• {H}Reveal Partner{/H}: new, off by default as in the original. If the host turns it on, Sherlock and Watson see each other's icon in the player list.\n\n" +
+                "• {H}Reveal Partner{/H}: new, off by default as in the original. If the host turns it on, every Sherlock and Watson sees the whole detective team's icons in the player list.\n\n" +
                 "The host sets them, and they apply to everyone.",
             "In the launcher, open {H}Mods{/H} to turn any image into a stamp, an avatar or a cursor. Stamps and avatars are in the {H}\"Stamps & avatars\"{/H} tab, each with its own switch; the cursor is in {H}\"Settings\"{/H}.\n\n" +
                 "• {H}Stamps{/H}: a sheet of several stamps is split into separate stamps, with the background removed. You can add a caption to each one for the match log.\n" +
@@ -346,7 +346,7 @@ namespace CrimeSightRevival.Mods
             "ルームの{H}「ゲーム設定変更」{/H}には、オリジナルとの違いが3つあります：\n\n" +
                 "• {H}最大ターン数{/H}：オリジナルでは隠れていましたが、表示されるようになりました。1〜99（標準は10）。広いマップやオリジナルステージに便利です。\n" +
                 "• {H}制限時間{/H}：どのルームでも10〜999秒（以前は公開ルームでは60〜180秒のみ）。\n" +
-                "• {H}パートナーを表示{/H}：新しい設定で、オリジナルと同じく標準はオフ。オーナーがオンにすると、SherlockとWatsonはプレイヤー一覧で互いのアイコンが見えます。\n\n" +
+                "• {H}パートナーを表示{/H}：新しい設定で、オリジナルと同じく標準はオフ。オーナーがオンにすると、すべてのSherlockとWatsonがプレイヤー一覧で探偵チーム全員のアイコンを見られます。\n\n" +
                 "オーナーが決め、全員に適用されます。",
             "ランチャーで{H}MOD{/H}を開くと、どんな画像もスタンプ、アバター、カーソルにできます。スタンプとアバターは{H}「スタンプとアバター」{/H}タブにあり、それぞれにスイッチがあります。カーソルは{H}「設定」{/H}にあります。\n\n" +
                 "• {H}スタンプ{/H}：複数のスタンプが並んだ画像は、背景を消して1つずつに分けられます。それぞれに対戦ログ用のテキストを付けられます。\n" +
@@ -455,7 +455,7 @@ namespace CrimeSightRevival.Mods
             "Dans le salon, {H}\"Modifier les paramètres de partie\"{/H} apporte trois changements par rapport à l'original :\n\n" +
                 "• {H}Tours max{/H} : l'original le cachait ; il est maintenant affiché, de 1 à 99 (10 par défaut). Pratique pour les grandes cartes et les scénarios perso.\n" +
                 "• {H}Limite de temps{/H} : de 10 à 999 secondes dans tous les salons (les salons publics n'allaient que de 60 à 180).\n" +
-                "• {H}Révéler le partenaire{/H} : nouveau, désactivé par défaut comme dans l'original. Si l'hôte l'active, Sherlock et Watson voient l'icône l'un de l'autre dans la liste des joueurs.\n\n" +
+                "• {H}Révéler le partenaire{/H} : nouveau, désactivé par défaut comme dans l'original. Si l'hôte l'active, chaque Sherlock et Watson voit les icônes de toute l'équipe des détectives dans la liste des joueurs.\n\n" +
                 "L'hôte les choisit, et ils s'appliquent à tous.",
             "Dans le lanceur, ouvrez {H}Mods{/H} pour transformer n'importe quelle image en sticker, en avatar ou en curseur. Les stickers et les avatars sont dans l'onglet {H}\"Stickers et avatars\"{/H}, chacun avec son interrupteur ; le curseur, dans {H}\"Paramètres\"{/H}.\n\n" +
                 "• {H}Stickers{/H} : une planche de plusieurs stickers est découpée en stickers séparés, sans fond. Vous pouvez ajouter à chacun un texte pour le journal de la partie.\n" +
@@ -564,7 +564,7 @@ namespace CrimeSightRevival.Mods
             "Nella stanza, {H}\"Modifica impostazioni gioco\"{/H} ha tre novità rispetto all'originale:\n\n" +
                 "• {H}Numero max turni{/H}: l'originale lo nascondeva; ora è visibile, da 1 a 99 (10 di base). Utile per mappe grandi e scenari personalizzati.\n" +
                 "• {H}Limite di tempo{/H}: da 10 a 999 secondi in qualsiasi stanza (nelle stanze pubbliche prima si andava solo da 60 a 180).\n" +
-                "• {H}Mostra il partner{/H}: nuova, disattivata di base come nell'originale. Se l'host la attiva, Sherlock e Watson vedono l'icona l'uno dell'altro nell'elenco dei giocatori.\n\n" +
+                "• {H}Mostra il partner{/H}: nuova, disattivata di base come nell'originale. Se l'host la attiva, ogni Sherlock e Watson vede le icone di tutta la squadra dei detective nell'elenco dei giocatori.\n\n" +
                 "Le sceglie l'host e valgono per tutti.",
             "Nel launcher, apri {H}Mod{/H} per trasformare qualsiasi immagine in uno sticker, un avatar o un cursore. Sticker e avatar sono nella scheda {H}\"Sticker e avatar\"{/H}, ognuno con il suo interruttore; il cursore è in {H}\"Impostazioni\"{/H}.\n\n" +
                 "• {H}Sticker{/H}: un foglio con più sticker viene diviso in sticker singoli, senza sfondo. A ognuno puoi aggiungere un testo per il registro della partita.\n" +
@@ -673,7 +673,7 @@ namespace CrimeSightRevival.Mods
             "Im Raum hat {H}„Spieleinstellungen bearbeiten“{/H} drei Änderungen gegenüber dem Original:\n\n" +
                 "• {H}Max. Runden{/H}: Das Original hat sie versteckt; jetzt wird sie angezeigt, 1 bis 99 (Standard: 10). Praktisch für große Karten und eigene Szenarien.\n" +
                 "• {H}Zeitlimit{/H}: 10 bis 999 Sekunden in jedem Raum (öffentliche Räume erlaubten früher nur 60 bis 180).\n" +
-                "• {H}Partner anzeigen{/H}: neu, standardmäßig aus wie im Original. Schaltet der Host es ein, sehen Sherlock und Watson in der Spielerliste das Symbol des anderen.\n\n" +
+                "• {H}Partner anzeigen{/H}: neu, standardmäßig aus wie im Original. Schaltet der Host es ein, sieht jeder Sherlock und Watson in der Spielerliste die Symbole des ganzen Detektiv-Teams.\n\n" +
                 "Der Host legt sie fest, und sie gelten für alle.",
             "Öffne im Launcher {H}Mods{/H}, um jedes Bild in einen Sticker, einen Avatar oder einen Cursor zu verwandeln. Sticker und Avatare sind im Tab {H}„Sticker & Avatare“{/H}, jeweils mit eigenem Schalter; der Cursor ist in {H}„Einstellungen“{/H}.\n\n" +
                 "• {H}Sticker{/H}: Ein Bogen mit mehreren Stickern wird in einzelne Sticker ohne Hintergrund zerlegt. Zu jedem kannst du einen Text für das Spielprotokoll hinzufügen.\n" +
@@ -782,7 +782,7 @@ namespace CrimeSightRevival.Mods
             "Na sala, {H}\"Editar configurações do jogo\"{/H} tem três mudanças em relação ao original:\n\n" +
                 "• {H}Máximo de rodadas{/H}: o original a escondia; agora ela aparece, de 1 a 99 (10 por padrão). Útil em mapas grandes e cenários próprios.\n" +
                 "• {H}Limite de tempo{/H}: de 10 a 999 segundos em qualquer sala (nas salas públicas ia só de 60 a 180).\n" +
-                "• {H}Revelar parceiro{/H}: nova, desligada por padrão como no original. Se o host a ligar, Sherlock e Watson veem o ícone um do outro na lista de jogadores.\n\n" +
+                "• {H}Revelar parceiro{/H}: nova, desligada por padrão como no original. Se o host a ligar, cada Sherlock e Watson vê os ícones de toda a equipe de detetives na lista de jogadores.\n\n" +
                 "O host define essas opções, e elas valem para todos.",
             "No launcher, abra {H}Mods{/H} para transformar qualquer imagem em emoji, avatar ou cursor. Emojis e avatares ficam na aba {H}\"Emojis e avatares\"{/H}, cada um com seu interruptor; o cursor fica em {H}\"Configurações\"{/H}.\n\n" +
                 "• {H}Emojis{/H}: uma folha com vários emojis é separada em emojis avulsos, sem fundo. Você pode adicionar a cada um deles um texto para o registro da partida.\n" +
@@ -891,7 +891,7 @@ namespace CrimeSightRevival.Mods
             "В комнате в окне {H}«Изменить настройки игры»{/H} три отличия от оригинала:\n\n" +
                 "• {H}Макс. ходов{/H}: в оригинале эта настройка была скрыта; теперь она видна, от 1 до 99 (по умолчанию 10). Удобно для больших карт и своих сценариев.\n" +
                 "• {H}Лимит времени{/H}: от 10 до 999 секунд в любой комнате (в публичных раньше было только от 60 до 180).\n" +
-                "• {H}Показать напарника{/H}: новая настройка, по умолчанию выключена, как в оригинале. Если организатор ее включит, Sherlock и Watson видят значок друг друга в списке игроков.\n\n" +
+                "• {H}Показать напарника{/H}: новая настройка, по умолчанию выключена, как в оригинале. Если организатор ее включит, каждый Sherlock и Watson видит в списке игроков значки всей команды детективов.\n\n" +
                 "Их выбирает организатор, и они действуют для всех.",
             "В лаунчере откройте {H}Моды{/H}, чтобы превратить любое изображение в шаблон, аватар или курсор. Шаблоны и аватары — на вкладке {H}«Шаблоны и аватары»{/H}, у каждого свой переключатель; курсор — в {H}«Настройках»{/H}.\n\n" +
                 "• {H}Шаблоны{/H}: лист с несколькими шаблонами делится на отдельные шаблоны без фона. К каждому можно добавить текст для журнала партии.\n" +
@@ -1000,7 +1000,7 @@ namespace CrimeSightRevival.Mods
             "방의 {H}'게임 설정 변경'{/H}에는 원작과 다른 점이 3가지 있습니다:\n\n" +
                 "• {H}최대 턴 수{/H}: 원작에서는 숨겨져 있었지만 이제 표시됩니다. 1~99(기본 10). 큰 맵과 나만의 스테이지에 유용합니다.\n" +
                 "• {H}제한 시간{/H}: 어떤 방에서든 10~999초(예전에는 공개 방에서 60~180초만 가능).\n" +
-                "• {H}파트너 공개{/H}: 새 설정으로, 원작처럼 기본은 꺼져 있습니다. 방장이 켜면 Sherlock과 Watson이 플레이어 목록에서 서로의 아이콘을 볼 수 있습니다.\n\n" +
+                "• {H}파트너 공개{/H}: 새 설정으로, 원작처럼 기본은 꺼져 있습니다. 방장이 켜면 모든 Sherlock과 Watson이 플레이어 목록에서 탐정 팀 전원의 아이콘을 볼 수 있습니다.\n\n" +
                 "방장이 정하며 모두에게 적용됩니다.",
             "런처에서 {H}모드{/H}를 열면 어떤 이미지든 스탬프, 아바타, 커서로 만들 수 있습니다. 스탬프와 아바타는 {H}'스탬프와 아바타'{/H} 탭에 있고 각각 스위치가 있습니다. 커서는 {H}'설정'{/H}에 있습니다.\n\n" +
                 "• {H}스탬프{/H}: 여러 스탬프가 담긴 이미지는 배경 없이 하나씩 나뉩니다. 각각에 대전 기록용 텍스트를 붙일 수 있습니다.\n" +
@@ -1109,7 +1109,7 @@ namespace CrimeSightRevival.Mods
             "在房间中，{H}“变更游戏设置”{/H}与原版相比有三处变化：\n\n" +
                 "• {H}最大回合数{/H}：原版中被隐藏，现在会显示，可设为1到99（默认10）。适合大地图和自制场景。\n" +
                 "• {H}限制时间{/H}：任何房间都可设为10到999秒（原本公开房间只能设为60到180秒）。\n" +
-                "• {H}显示搭档{/H}：新增设置，与原版一样默认关闭。房主开启后，Sherlock和Watson能在玩家列表中看到彼此的图标。\n\n" +
+                "• {H}显示搭档{/H}：新增设置，与原版一样默认关闭。房主开启后，所有Sherlock和Watson都能在玩家列表中看到整个侦探阵营的图标。\n\n" +
                 "由房主设定，对所有人生效。",
             "在启动器中打开{H}模组{/H}，可以把任何图片变成表情、头像或光标。表情和头像在{H}“表情与头像”{/H}标签页中，各有自己的开关；光标在{H}“设置”{/H}中。\n\n" +
                 "• {H}表情{/H}：包含多个表情的图片会被拆分成单独的表情并去除背景。可为每个表情添加用于对战记录的文字。\n" +
@@ -1218,7 +1218,7 @@ namespace CrimeSightRevival.Mods
             "在房間中，{H}「變更遊戲設定」{/H}與原版相比有三處不同：\n\n" +
                 "• {H}最多回合數{/H}：原版中被隱藏，現在會顯示，可設為1到99（預設10）。適合大地圖與自製場景。\n" +
                 "• {H}限制時間{/H}：任何房間都能設為10到999秒（原本公開房間只能設為60到180秒）。\n" +
-                "• {H}顯示搭檔{/H}：新增設定，與原版一樣預設關閉。房主開啟後，Sherlock與Watson能在玩家列表中看到彼此的圖示。\n\n" +
+                "• {H}顯示搭檔{/H}：新增設定，與原版一樣預設關閉。房主開啟後，所有Sherlock與Watson都能在玩家列表中看到整個偵探陣營的圖示。\n\n" +
                 "由房主設定，套用到所有人。",
             "在啟動器中開啟{H}模組{/H}，就能把任何圖片做成貼圖、頭像或游標。貼圖與頭像在{H}「貼圖與頭像」{/H}分頁中，各有自己的開關；游標在{H}「設定」{/H}中。\n\n" +
                 "• {H}貼圖{/H}：含有多張貼圖的圖片會被拆成單張貼圖並去除背景。可為每張貼圖加上用於對戰記錄的文字。\n" +
