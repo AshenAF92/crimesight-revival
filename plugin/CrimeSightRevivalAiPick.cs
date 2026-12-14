@@ -60,6 +60,7 @@ namespace CrimeSightRevival.Mods
         };
         static readonly string[] Title = { "{0}の難易度", "Difficulty for {0}", "Difficulté de {0}", "Difficoltà di {0}",
             "Schwierigkeit von {0}", "Dificultad de {0}", "Dificuldade de {0}", "Сложность: {0}", "{0} 난이도", "{0} 的难度", "{0} 的難度" };
+        static readonly string[] AiWord = { "AI", "AI", "IA", "IA", "KI", "IA", "IA", "ИИ", "AI", "AI", "AI" };     // an AI with no name
         static readonly string[] OnlyThis = { "このAIだけ", "This AI only", "Cette IA seulement", "Solo questa IA", "Nur diese KI",
             "Solo esta IA", "Só esta IA", "Только этот ИИ", "이 AI만", "仅此 AI", "僅此 AI" };
         static readonly string[] AllAis = { "すべてのAI", "All AIs", "Toutes les IA", "Tutte le IA", "Alle KIs",
@@ -83,7 +84,7 @@ namespace CrimeSightRevival.Mods
         static readonly Image[] _diffImgs = new Image[5];
         static RectTransform _allRect, _freeRect, _cancelRect;
         static Image _allImg, _freeImg, _cancelImg;
-        static TextMeshProUGUI _desc, _allLabel, _freeLabel, _cancelLabel;
+        static TextMeshProUGUI _desc, _allLabel;
         static int _hover = -2;
         static int _hot = -1;                  // button under the mouse, for the hover sound (-1: none)
 
@@ -156,7 +157,8 @@ namespace CrimeSightRevival.Mods
                 var dim = UiParts.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
                 string who = BotLabel(name);
-                if (ShowNative(string.Format(Title[_lang], string.IsNullOrEmpty(who) ? "IA" : who)))
+                string title = string.Format(Title[_lang], string.IsNullOrEmpty(who) ? AiWord[_lang] : who);
+                if (ShowNative(title))
                 {
                     UpdateDesc(_current >= 0 ? _current : 1);
                     PopupAnim.Open(_root, _gw, PopupAnim.Kind.Small);     // comes in as Leave Room
@@ -166,7 +168,7 @@ namespace CrimeSightRevival.Mods
                 }
                 var panel = _sk.MakePanel(_root.transform, new Vector2(1120, 490)).transform;
 
-                _sk.MakeText(panel, string.Format(Title[_lang], string.IsNullOrEmpty(who) ? "IA" : who), 38,
+                _sk.MakeText(panel, title, 38,
                              new Vector2(0, 182), new Vector2(1020, 60), true);
                 for (int k = 0; k < 5; k++)
                 {
@@ -179,8 +181,8 @@ namespace CrimeSightRevival.Mods
                 _desc = _sk.MakeText(panel, "", 26, new Vector2(0, -28), new Vector2(1020, 70), false);
                 var bs = new Vector2(300, 64);
                 _allImg = _sk.MakeButton(panel, OnlyThis[_lang], false, new Vector2(-330, -165), bs, 26, out _allRect, out _allLabel);
-                _freeImg = _sk.MakeButton(panel, Free[_lang], false, new Vector2(0, -165), bs, 26, out _freeRect, out _freeLabel);
-                _cancelImg = _sk.MakeButton(panel, Cancel[_lang], false, new Vector2(330, -165), bs, 26, out _cancelRect, out _cancelLabel);
+                _freeImg = _sk.MakeButton(panel, Free[_lang], false, new Vector2(0, -165), bs, 26, out _freeRect, out _);
+                _cancelImg = _sk.MakeButton(panel, Cancel[_lang], false, new Vector2(330, -165), bs, 26, out _cancelRect, out _);
                 _allBase = _allImg.color; _freeBase = _freeImg.color; _cancelBase = _cancelImg.color;
                 UpdateDesc(_current >= 0 ? _current : 1);
                 Sfx(AudioManager.PlayOutGameWindowOpen);
@@ -227,8 +229,8 @@ namespace CrimeSightRevival.Mods
             gw.Body.fontSizeMin = Math.Min(14f, gw.Body.fontSize);
             _desc = gw.Body;
             _allImg = gw.AddBottomButton(OnlyThis[_lang], false, 0, 3, null, out _allRect, out _allLabel);
-            _freeImg = gw.AddBottomButton(Free[_lang], false, 1, 3, null, out _freeRect, out _freeLabel);
-            _cancelImg = gw.AddBottomButton(Cancel[_lang], false, 2, 3, null, out _cancelRect, out _cancelLabel);
+            _freeImg = gw.AddBottomButton(Free[_lang], false, 1, 3, null, out _freeRect, out _);
+            _cancelImg = gw.AddBottomButton(Cancel[_lang], false, 2, 3, null, out _cancelRect, out _);
             _allBase = _allImg != null ? _allImg.color : Color.white;
             _freeBase = _freeImg != null ? _freeImg.color : Color.white;
             _cancelBase = _cancelImg != null ? _cancelImg.color : Color.white;
@@ -327,13 +329,13 @@ namespace CrimeSightRevival.Mods
             {
                 PopupAnim.Close(_root, _gw, PopupAnim.Kind.Small);    // goes as Leave Room, then is destroyed
                 // The room stays "with a window open" from the moment it asks to open the kick one: the game's
-                // buttons
-                // (Confirm and Back) release it this way; otherwise, the room doesn't respond until Options is opened
+                // buttons (Confirm and Back) release it this way; otherwise, the room doesn't respond until Options
+                // is opened
                 try { OutGameManager.ResetAddPhaseRoot(); }
                 catch (Exception e) { Plugin.L.LogWarning("[AI] could not free the seat: " + e.Message); }
             }
             _root = null; _allRect = _freeRect = _cancelRect = null; _allImg = _freeImg = _cancelImg = null;
-            _desc = _allLabel = _freeLabel = _cancelLabel = null;
+            _desc = _allLabel = null;
             _gw = null;
             for (int k = 0; k < 5; k++) { _diffRects[k] = null; _diffImgs[k] = null; }
         }

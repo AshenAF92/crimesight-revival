@@ -146,8 +146,7 @@ namespace CrimeSightRevival.Mods
             _grown.Add((r, r.sizeDelta.y));
         }
 
-        /// <summary>How tall we left an Options piece (or its height, if it isn't one of the ones that
-        /// grow).</summary>
+        /// <summary>How tall we left an Options piece (or its height, if it isn't one of the ones that grow).</summary>
         static float Height(RectTransform r)
         {
             foreach (var g in _grown) if (g.r != null && g.r.Pointer == r.Pointer) return g.set;

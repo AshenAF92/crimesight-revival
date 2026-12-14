@@ -1253,14 +1253,14 @@ namespace CrimeSightRevival.Mods
         {
             "相手側が降参しました。", "The other side surrendered.", "L'autre camp a abandonné.", "L'altra squadra si è arresa.",
             "Die andere Seite hat aufgegeben.", "El otro bando se rindió.", "O outro lado se rendeu.",
-            "Другая сторона сдалась.", "상대편이 항복했습니다.", "对方投降了。", "對方投降了。",
+            "Другая сторона сдалась.", "상대편이 기권했습니다.", "对方投降了。", "對方投降了。",
         };
 
         static readonly string[] YouForfeited =
         {
             "あなたの側が降参しました。", "Your side surrendered.", "Votre camp a abandonné.", "La tua squadra si è arresa.",
             "Deine Seite hat aufgegeben.", "Tu bando se rindió.", "Seu lado se rendeu.", "Ваша сторона сдалась.",
-            "당신 편이 항복했습니다.", "你方投降了。", "你方投降了。",
+            "당신 편이 기권했습니다.", "你方投降了。", "你方投降了。",
         };
     }
 }

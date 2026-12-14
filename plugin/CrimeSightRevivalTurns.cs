@@ -3,8 +3,10 @@
 // The game comes with the setting already made (slider from 6 to 15 turns, with its text in every language), but it
 // hides it when opening the room settings window, and when pressing "Apply" it doesn't send it. Here it is
 // shown again, it starts at the room's value and the choice is added to the settings sent (max_turn).
-// The Revival server already stores it and hands it out to everyone. With custom stages the range opens
-// to 1 to 99 turns (the original was 6 to 15).
+// The Revival server already stores it and hands it out to everyone. The range is 1 to 99 turns (the original was 6 to
+// 15).
+//
+// A new room starts with the game's 10 turns: the turns chosen in another room's window aren't sent with its creation.
 //
 // Time per turn: the game allowed 10 to 999 seconds in private rooms and 60 to 180 in public ones.
 // Now it is always 10 to 999, the private rooms' range, in every room.
@@ -25,6 +27,9 @@ namespace CrimeSightRevival.Mods
                 h.Patch(m, postfix: Hm(nameof(AfterStart)));
                 h.Patch(AccessTools.Method(typeof(OutGameRoomPopupRoomSetting), "OnTurnSliderValueChanged"), postfix: Hm(nameof(AfterSlider)));
                 h.Patch(AccessTools.Method(typeof(RoomSettings), nameof(RoomSettings.GetParam)), postfix: Hm(nameof(AfterGetParam)));
+                h.Patch(AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.CreateRoom),
+                    new[] { typeof(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>), typeof(Il2CppSystem.Action),
+                            typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) }), prefix: Hm(nameof(BeforeCreateRoom)));
                 var init = AccessTools.Method(typeof(OutGameRoomPopupRoomSetting), "InitializeSettingValue");
                 if (init != null) h.Patch(init, prefix: Hm(nameof(BeforeInit)), postfix: Hm(nameof(AfterInit)));
                 else Plugin.L.LogWarning("[Turns] cannot find the time setting");
@@ -132,6 +137,13 @@ namespace CrimeSightRevival.Mods
                 else __result.Add("max_turn", boxed);
             }
             catch (Exception e) { Plugin.L.LogWarning("[Turns] " + e.Message); }
+        }
+
+        /// <summary>A new room: the turns chosen in an earlier room's window stay with that room.</summary>
+        static void BeforeCreateRoom(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object> __0)
+        {
+            _chosen = 0;
+            try { __0?.Remove("max_turn"); } catch (Exception e) { Plugin.L.LogWarning("[Turns] new room: " + e.Message); }
         }
 
         static void AfterStart(OutGameRoomPopupRoomSetting __instance)

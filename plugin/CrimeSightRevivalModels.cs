@@ -14,11 +14,10 @@
 // model's own skeleton, which copies the character's pose every frame by bone name (every human in the game has the
 // same bones, ROOT_c_hum/SKL_000_WAIST/..., but not all as long: each model keeps its build), like the custom models.
 // The bones only the other model has (capes, coat tails, collars) stay at rest.
-// The meshes go on the same objects as the originals when they match (the body, _00); the ones the
-// character doesn't have (Sherlock's and Moriarty's separate eyes, eyebrows and mouth) are created next to them. The
-// character's own
-// extra meshes are switched off. If the skeleton doesn't fit (e.g. an animal), it isn't touched.
-// Only whoever has it set sees it. The 2D portraits (cards, results) don't change.
+// The meshes go on the same objects as the originals when they match (the body, _00); the ones the character doesn't
+// have (Sherlock's and Moriarty's separate eyes, eyebrows and mouth) are created next to them. The character's own
+// extra meshes are switched off. If the skeleton doesn't fit (e.g. an animal), it isn't touched. Only whoever has it
+// set sees it. The 2D portraits (cards, results) don't change.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -75,7 +74,7 @@ namespace CrimeSightRevival.Mods
         public static void Frame()
         {
             if (Time.unscaledTime < _next) return;
-            _next = Time.unscaledTime + 1f;
+            _next = Time.unscaledTime + (Replays.LookOn ? 0.1f : 1f);    // a replay: its models on as soon as its characters appear
             try
             {
                 ReadConfig();
@@ -85,12 +84,26 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Warn("frame", "[Models] " + e.Message); }
         }
 
+        /// <summary>A replay is starting: its models are read and prepared now, and put on its characters as soon as
+        /// they appear (not up to a second later, with the game's ones already seen).</summary>
+        internal static void Now()
+        {
+            try
+            {
+                ReadConfig();
+                foreach (var v in _swaps.Values) if (v.StartsWith(CustomPrefix)) Prefetch(v.Substring(CustomPrefix.Length));
+            }
+            catch (Exception e) { Warn("now", "[Models] " + e.Message); }
+            _next = 0f;
+        }
+
         // ------------------------------------------------------------ config
         static void ReadConfig()
         {
+            string held = Replays.Held("models.json");     // a replay: its match's
             string sig = "";
-            try { var fi = new FileInfo(File_); if (fi.Exists) sig = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks; } catch { }
-            if (Replays.Watching) sig = "";                // a replay is seen with the game's own models and animations
+            if (held != null) sig = "held:" + held.Length + ":" + held.GetHashCode();
+            else try { var fi = new FileInfo(File_); if (fi.Exists) sig = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks; } catch { }
             string json = sig;
             sig += CustomSigs(_swaps) + AnimSigs(_anims);  // a .glb changed with the game open is reloaded too
             if (sig == _sig) return;
@@ -99,7 +112,7 @@ namespace CrimeSightRevival.Mods
             if (json != "")
                 try
                 {
-                    var c = JsonSerializer.Deserialize<Config>(File.ReadAllText(File_));
+                    var c = JsonSerializer.Deserialize<Config>(held ?? File.ReadAllText(File_));
                     if (c?.swaps != null)
                         foreach (var kv in c.swaps)
                             if (!string.IsNullOrEmpty(kv.Value) && kv.Value != kv.Key) swaps[kv.Key] = kv.Value;
@@ -391,8 +404,7 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>The bone with that name in the character; if it doesn't have it (cape, coat tail...), it is
-        /// created hanging from the
-        /// same parent as in the other model and in the same rest pose.</summary>
+        /// created hanging from the same parent as in the other model and in the same rest pose.</summary>
         static Transform Bone(Transform tb, Dictionary<string, Transform> bones, Dictionary<string, Transform> tplBones,
                               Transform root, Applied a)
         {

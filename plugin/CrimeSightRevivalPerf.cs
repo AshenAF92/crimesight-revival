@@ -1,9 +1,8 @@
 // CRIMESIGHT Revival - stutter meter.
 //
-// Measures how long each part of the plugin takes every frame and logs ("[Perf] ...") the ones that
-// take more than 25 ms, and the frames that take more than 150 ms (with how long the plugin took in them): that way
-// you know
-// whether a stutter comes from the plugin (and which part) or from the game itself.
+// Measures how long each part of the plugin takes every frame and logs ("[Perf] ...") the ones that take more than 25
+// ms, and the frames that take more than 150 ms (with how long the plugin took in them): that way you know whether a
+// stutter comes from the plugin (and which part) or from the game itself.
 using System.Collections.Generic;
 using System.Diagnostics;
 using UnityEngine;

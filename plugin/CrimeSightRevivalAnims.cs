@@ -36,7 +36,7 @@ namespace CrimeSightRevival.Mods
         static readonly Dictionary<int, Driver> _drivers = new();
         static readonly List<(string game, double[] q)> _rot = new();
 
-        static string AnimPath(string name) => Path.Combine(LiveMods.LiveDir, "anims", name + ".glb");
+        static string AnimPath(string name) => Replays.LivePath("anims/" + name + ".glb");   // a replay: its own copy
 
         static string FileSig(string path)
         {
@@ -99,7 +99,6 @@ namespace CrimeSightRevival.Mods
 
         static void HandleAnim(GameObject owner, string key)
         {
-            if (Replays.Watching) return;
             if (!_anims.ContainsKey(key)) return;
             for (var t = owner.transform; t != null; t = t.parent) if (t.name.StartsWith("CSR_Preview_")) return;   // previews: the game's idle
             var root = ModelRoot(owner);

@@ -1,4 +1,4 @@
-// CRIMESIGHT Revival - "Character Selector" in the waiting room.
+// CRIMESIGHT Revival - "Character Selection" in the waiting room.
 //
 // A button (a person's silhouette with "Character Selection" below) opens a window with every character
 // that can appear in the room: the original ones and the new ones each player brings. Each one has its image, its
@@ -7,8 +7,7 @@
 // traitor are drawn at random among the ticked ones (with the same probability), so there must be at least 6
 // characters and 1 traitor ticked. The traitors only show in Project Winter rooms (the others have wild dogs).
 // The host decides: their choice goes to csr_live/roster_select.json, the launcher passes it to the server and it
-// applies
-// to their room (and next time). The others see the window without being able to change it.
+// applies to their room (and next time). The others see the window without being able to change it.
 // The launcher writes the list in csr_live/roster_pool.json; without that file (without a new launcher) there is no
 // button.
 using System;
@@ -168,10 +167,9 @@ namespace CrimeSightRevival.Mods
             try { return _menu.IsOverlaySomeUI(); } catch { return true; }
         }
 
-        /// <summary>With the room covered the button takes no clicks and looks exactly like the manual one next to
-        /// it: they are
-        /// in the same place, so anything the game darkens affects both, and on top of that what the manual one has
-        /// is copied (its transparency and whether it is disabled).</summary>
+        /// <summary>With the room covered the button takes no clicks and looks exactly like the manual one next to it:
+        /// they are in the same place, so anything the game darkens affects both, and on top of that what the manual
+        /// one has is copied (its transparency and whether it is disabled).</summary>
         static void FadeButton(bool faded)
         {
             _btnFaded = faded;
@@ -550,8 +548,8 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Plugin.L.LogWarning("[Selector] colour face of " + key + ": " + e.Message); return null; }
         }
 
-        // photos taken from the model (the original traitor; new characters without an image): kept while the game
-        // runs
+        // photos taken from the model (the original traitor; new characters without an image): kept while the
+        // game runs
         static readonly Dictionary<string, Texture2D> _autoPics = new();
         static readonly HashSet<string> _asked = new();
         static bool _picsChanged;

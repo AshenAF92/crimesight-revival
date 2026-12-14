@@ -7,8 +7,7 @@
 //   2. Each arm and leg is rotated to the game's pose (T), even if the model comes in A or with the elbows
 //      bent. It is like "apply pose" in Blender: each vertex follows its bones with its weights.
 //   3. Each piece is taken to where its bone is in the game (in case it has other proportions) and its weights move
-//      to
-//      the game's bones. What isn't recognised (hair, skirt, twists, helpers...) goes with the nearest recognised
+//      to the game's bones. What isn't recognised (hair, skirt, twists, helpers...) goes with the nearest recognised
 //      bone above (hair with the head, skirt with the hips).
 // The result is a Glb.Model with the game's names that CrimeSightRevivalModelsGlb.cs sets up like a custom-made one.
 using System;
@@ -106,10 +105,8 @@ namespace CrimeSightRevival.Mods
         };
 
         /// <summary>(role without side, side "L"/"R"/"") or null. The roles: hips, spine, neck, head, eye, shoulder,
-        /// upperarm,
-        /// lowerarm, hand, upperleg, lowerleg, leg? (leg without knowing whether thigh or shin), foot, toes, and the
-        /// fingers as
-        /// "finger:thumb" (its phalanx is decided by the order in the chain).</summary>
+        /// upperarm, lowerarm, hand, upperleg, lowerleg, leg? (leg without knowing whether thigh or shin), foot, toes,
+        /// and the fingers as "finger:thumb" (its phalanx is decided by the order in the chain).</summary>
         internal static (string role, string side)? Classify(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
@@ -212,8 +209,7 @@ namespace CrimeSightRevival.Mods
             return side.Length > 0 ? (r, side) : null;
         }
 
-        /// <summary>What is known of a humanoid skeleton compared to the game's: role of each bone, rotation and
-        /// scale
+        /// <summary>What is known of a humanoid skeleton compared to the game's: role of each bone, rotation and scale
         /// to stand it up like the game's, and each bone's rotation to the game's T pose.</summary>
         internal class Fit
         {
@@ -296,8 +292,8 @@ namespace CrimeSightRevival.Mods
                     f = Fingers[d];
                 }
                 var chain = kv.Value.Where(x => Depth(x) >= 0).OrderBy(Depth).ToList();
-                // if they come from two different chains (thumb from the palm and another bone), the one with more
-                // weight
+                // if they come from two different chains (thumb from the palm and another bone), the one with
+                // more weight
                 for (int k = 0; k < 3 && k < chain.Count; k++) role.TryAdd($"{f}{k + 1}.{s}", chain[k]);
             }
             if (!role.ContainsKey("hips") && role.TryGetValue("upperleg.L", out var ll) && role.TryGetValue("upperleg.R", out var lr))

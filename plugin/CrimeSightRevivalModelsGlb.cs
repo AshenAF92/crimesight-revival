@@ -7,8 +7,7 @@
 //     the game's names). A bone the game doesn't have is swapped for its closest parent that it does have.
 //   - The meshes are re-placed over the game's skeleton at rest, bone by bone: it doesn't matter if in Blender the
 //     armature was moved, it was exported in centimetres or the model was made for another character (it adjusts to
-//     its
-//     proportions). Only where each bone is counts, not where it points, because Blender changes the bones'
+//     its proportions). Only where each bone is counts, not where it points, because Blender changes the bones'
 //     axes when importing them.
 //   - The materials are copies of the character's own material (the game's shading) with the .glb's colour
 //     texture (or its colour, if it has no texture).
@@ -26,7 +25,7 @@ namespace CrimeSightRevival.Mods
 {
     static partial class Models
     {
-        const string CustomPrefix = "custom:";
+        internal const string CustomPrefix = "custom:";
 
         class Custom
         {
@@ -38,7 +37,7 @@ namespace CrimeSightRevival.Mods
         static readonly Dictionary<string, Custom> _custom = new();
         static readonly HashSet<string> _customFailed = new();               // "id|signature" that couldn't be read
 
-        static string CustomPath(string id) => Path.Combine(LiveMods.LiveDir, "models", id + ".glb");
+        static string CustomPath(string id) => Replays.LivePath("models/" + id + ".glb");     // a replay: its own copy
 
         /// <summary>Signature of a custom model's file (size and date), so as not to retry one that failed.</summary>
         static string CustomSig(string target)
@@ -328,7 +327,6 @@ namespace CrimeSightRevival.Mods
         /// <summary>After the animations: the custom skeletons copy the pose of the game's.</summary>
         public static void Late()
         {
-            if (Replays.Watching) return;                  // a replay: the game's own models and animations
             LateBorrow();
             LateLinks();
             LateHeld();
@@ -674,7 +672,7 @@ namespace CrimeSightRevival.Mods
                 }
                 if (written > 0) Plugin.L.LogInfo($"[Models] skeletons for Blender: {written} in {dir}" + (missing > 0 ? $" ({missing} missing, once the game loads them)" : ""));
             }
-            catch (Exception e) { Warn("skel", "[Models] esqueletos: " + e.Message); _skeletonsDone = true; }
+            catch (Exception e) { Warn("skel", "[Models] skeletons: " + e.Message); _skeletonsDone = true; }
         }
 
         /// <summary>The bones the model's meshes use (and their parents), in parent-to-child order.</summary>

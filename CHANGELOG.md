@@ -7,6 +7,22 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Replays as they were played / Repeticiones tal como se jugaron
+
+### English
+
+- **Replays as they were played**: every replay now shows its match with the 3D models, animations and new characters (names, lines and portraits) it had, from the Replays list and from the Results screen. Before, replays showed the game's original characters. Replays saved before this update show the mods you have on now.
+- **Replays take less space**: replays of matches with the same mods share their files, and deleting replays also deletes the files no other replay needs.
+- **New rooms start fresh**: a room you create now always starts with 10 turns and Reveal Partner off. Before, it could keep the turns and Reveal Partner of a room whose settings you had opened earlier.
+- **Text fixes**: a few lines in other languages now use the game's own words, and Irene's forfeit and leave notices use the right form in Italian and Russian.
+
+### Español
+
+- **Repeticiones tal como se jugaron**: cada repetición muestra ahora su partida con los modelos 3D, las animaciones y los personajes nuevos (nombres, frases y retratos) que tenía, desde la lista de Repeticiones y desde la pantalla de resultados. Antes, las repeticiones mostraban los personajes originales del juego. Las guardadas antes de esta actualización usan los mods que tengas puestos ahora.
+- **Las repeticiones ocupan menos**: las repeticiones de partidas con los mismos mods comparten sus archivos, y al borrar repeticiones también se borran los archivos que ya no necesita ninguna otra.
+- **Las salas nuevas empiezan de cero**: una sala que crees ahora siempre empieza con 10 turnos y con Revelar compañero desactivado. Antes podía quedarse con los turnos y el Revelar compañero de una sala cuyos ajustes hubieras abierto antes.
+- **Textos corregidos**: algunas frases en otros idiomas ahora usan las palabras del propio juego, y los avisos de Irene al rendirse o salir usan la forma correcta en italiano y ruso.
+
 ## 1.5 (update / actualización) · Each room keeps its own mods / Cada sala con sus propios mods
 
 ### English

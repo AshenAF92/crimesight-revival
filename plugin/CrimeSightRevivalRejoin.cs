@@ -580,7 +580,7 @@ namespace CrimeSightRevival.Mods
             "Du hast ein Spiel verlassen, das noch läuft. Möchtest du wieder beitreten?\nSonst zählt es als abgebrochen.",
             "Saliste de una partida que sigue en marcha. ¿Quieres volver a ella?\nSi no, contará como abandonada.",
             "Você saiu de uma partida que ainda está em andamento. Quer voltar?\nSe não voltar, ela contará como abandonada.",
-            "Вы покинули партию, которая ещё идёт. Хотите вернуться?\nИначе он будет засчитан как покинутый.",
+            "Вы покинули партию, которая ещё идёт. Хотите вернуться?\nИначе она будет засчитана как покинутая.",
             "아직 진행 중인 대전에서 나갔습니다. 다시 참가하시겠습니까?\n참가하지 않으면 포기로 처리됩니다.",
             "你离开了一场仍在进行的对战。要重新加入吗？\n如果不加入，将视为放弃。",
             "你離開了一場仍在進行的對戰。要重新加入嗎？\n如果不加入，將視為放棄。",

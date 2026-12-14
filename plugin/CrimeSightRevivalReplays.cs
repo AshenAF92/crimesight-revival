@@ -5,11 +5,12 @@
 // original game could only watch the match just played.
 //
 // Here, each match's replay is saved on the PC as soon as the game has it all (ReplayManager.SuccessGetUserReplay),
-// in %APPDATA%/CrimeSightRevival/replays, the newest 10, plus any the player keeps (the lock: "_fav" at the end of the file name; kept
-// ones don't count in the 10 and are never removed on their own). A "Replays" button in the Play menu, a copy of "Search
-// room by ID" beside it, lists them with who played; each has a lock toggle and, unless locked, a Delete button (asks first). Picking one
-// puts it back into ReplayManager and starts the game's own viewer (ReplayManager.BootReplay),
-// the same way the Results screen's Replay button does. Leaving the viewer comes back home, without the Results screen.
+// in %APPDATA%/CrimeSightRevival/replays: the newest 10, plus any the player keeps (the lock: "_fav" at the end of the
+// file name; kept ones don't count in the 10 and are never removed on their own). A "Replays" button in the Play menu,
+// a copy of "Search room by ID" beside it, lists them with who played; each has a lock toggle and, unless locked, a
+// Delete button (asks first). Picking one puts it back into ReplayManager and starts the game's own viewer
+// (ReplayManager.BootReplay), the same way the Results screen's Replay button does. Leaving the viewer comes back home,
+// without the Results screen. Each replay is seen with the mods of its match (CrimeSightRevivalReplayLook.cs).
 //
 // The viewer sets the match up with the match counts the game has NOW (MatchSettings: fuse boxes, passage plans, wild
 // dogs, gas leaks). A real match copies them from its room settings when it starts (GameStartRegister.OnStart); a replay
@@ -33,7 +34,7 @@ using UnityEngine.UI;
 
 namespace CrimeSightRevival.Mods
 {
-    static class Replays
+    static partial class Replays
     {
         const int Keep = 10;
         const string HelpId = "csr_replays_help";
@@ -42,17 +43,17 @@ namespace CrimeSightRevival.Mods
         static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CrimeSightRevival", "replays");
 
         // game languages (TextManager.GetLangType): ja, en, fr, it, de, es, pt, ru, ko, zh-cn, zh-tw
-        static readonly string[] Help = { "最近10試合と、保存したリプレイを見る。", "Watch your last 10 matches again, and the ones you keep.",
+        static readonly string[] Help = { "最近の10対戦と、保存したリプレイを見る。", "Watch your last 10 matches again, and the ones you keep.",
             "Revoir vos 10 dernières parties, et celles que vous gardez.", "Rivedi le tue ultime 10 partite e quelle che conservi.",
             "Sieh dir deine letzten 10 Spiele und die behaltenen noch einmal an.",
             "Vuelve a ver tus últimas 10 partidas y las que guardes.", "Reveja suas últimas 10 partidas e as que você guardar.",
-            "Посмотреть последние 10 матчей и сохранённые.", "최근 10경기와 보관한 경기를 다시 봅니다.",
+            "Посмотреть последние 10 партий и сохранённые.", "최근 대전 10개와 보관한 대전을 다시 봅니다.",
             "重看最近 10 场对战和你保留的对战。", "重看最近 10 場對戰和你保留的對戰。" };
-        static readonly string[] Empty = { "リプレイはまだありません。試合を終えるとここに保存されます。",
+        static readonly string[] Empty = { "リプレイはまだありません。対戦を終えるとここに保存されます。",
             "No replays yet. Each match you finish is saved here.", "Aucune rediffusion pour l'instant. Chaque partie terminée est enregistrée ici.",
             "Nessun replay per ora. Ogni partita conclusa viene salvata qui.", "Noch keine Wiederholungen. Jedes beendete Spiel wird hier gespeichert.",
             "Aún no hay repeticiones. Cada partida que termines se guarda aquí.", "Ainda não há replays. Cada partida concluída é salva aqui.",
-            "Повторов пока нет. Каждый завершённый матч сохраняется здесь.", "아직 리플레이가 없습니다. 끝낸 경기가 여기에 저장됩니다.",
+            "Повторов пока нет. Каждая завершённая партия сохраняется здесь.", "아직 리플레이가 없습니다. 끝낸 대전이 여기에 저장됩니다.",
             "还没有回放。每场结束的对战都会保存在这里。", "還沒有重播。每場結束的對戰都會保存在這裡。" };
 
         static int Lang()
@@ -84,16 +85,13 @@ namespace CrimeSightRevival.Mods
             Patch(h, typeof(ReplayManager), "SuccessGetUserReplay", post: nameof(AfterReplayFromServer));
             Patch(h, typeof(OutGameSelectGameMenu), "Start", post: nameof(AfterMenuStart));
             Patch(h, typeof(OutGameManager), "ReplayResult", pre: nameof(BeforeReplayResult));
+            Patch(h, typeof(ReplayManager), "BootReplay", pre: nameof(BeforeBootReplay), fin: nameof(BootReplayFailed));
+            Patch(h, typeof(OutGameManager), "SetRootPhase", post: nameof(AfterRootPhase));
+            Patch(h, typeof(GameStartRegister), "OnStart", pre: nameof(BeforeRealMatch));
             Patch(h, typeof(ItemManager), "CreateMatchItemList", pre: nameof(BeforeItemList));
-            Patch(h, typeof(ReplayManager), "QuitReplay", pre: nameof(BeforeQuitReplay));
-            foreach (var m in typeof(CursorAvatar).GetMethods())          // IsDisplay() and IsDisplay(isOwn)
-                if (m.Name == "IsDisplay" && m.ReturnType == typeof(bool))
-                    try { h.Patch(m, postfix: new HarmonyMethod(typeof(Replays).GetMethod(nameof(AfterIsDisplay),
-                              System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic))); }
-                    catch (Exception e) { Plugin.L.LogWarning("[Replays] CursorAvatar.IsDisplay: " + e.Message); }
         }
 
-        static void Patch(Harmony h, Type t, string method, string pre = null, string post = null)
+        static void Patch(Harmony h, Type t, string method, string pre = null, string post = null, string fin = null)
         {
             try
             {
@@ -101,7 +99,7 @@ namespace CrimeSightRevival.Mods
                 if (m == null) { Plugin.L.LogWarning("[Replays] cannot find " + t.Name + "." + method); return; }
                 HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(Replays).GetMethod(n,
                     System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                h.Patch(m, prefix: Hm(pre), postfix: Hm(post));
+                h.Patch(m, prefix: Hm(pre), postfix: Hm(post), finalizer: Hm(fin));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Replays] " + t.Name + "." + method + ": " + e.Message); }
         }
@@ -115,17 +113,20 @@ namespace CrimeSightRevival.Mods
                 _who = Who(dict);
                 var rm = ReplayManager.Instance;
                 if (rm == null || rm.isReplay || string.IsNullOrEmpty(rm.replayStageName) || !Whole()) return;
+                Hold(rm.replayRandomSeed);
                 Directory.CreateDirectory(Dir);
                 string tag = "_" + rm.replayRandomSeed.ToString(CultureInfo.InvariantCulture);
                 // already saved (the Results screen asked again), kept or not
                 if (Directory.GetFiles(Dir, "*" + tag + ".json").Length + Directory.GetFiles(Dir, "*" + tag + Fav + ".json").Length > 0) return;
                 string path = Path.Combine(Dir, DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + tag + ".json");
-                File.WriteAllBytes(path, Write(rm));
+                var look = Store();                                // the match's mods, with their files
+                File.WriteAllBytes(path, Write(rm, look));
                 int n = 0;
                 foreach (var e in Saved(read: false))
                     if (!e.kept && ++n > Keep) try { File.Delete(e.path); } catch { }
+                Sweep();                                           // the files only the deleted ones used
                 Plugin.L.LogInfo("[Replays] saved " + Path.GetFileName(path) + " (" + rm.registReplayData.Count + " entries, " +
-                                 rm.replayMaxTurn + " turns)");
+                                 rm.replayMaxTurn + " turns, " + (look?.files.Count ?? 0) + " mod file(s))");
             }
             catch (Exception e) { Plugin.L.LogWarning("[Replays] could not save the replay: " + e); }
         }
@@ -168,7 +169,7 @@ namespace CrimeSightRevival.Mods
             catch { return ""; }
         }
 
-        static byte[] Write(ReplayManager rm)
+        static byte[] Write(ReplayManager rm, Look look)
         {
             using var ms = new MemoryStream();
             using (var w = new Utf8JsonWriter(ms))
@@ -233,6 +234,7 @@ namespace CrimeSightRevival.Mods
                     w.WriteEndArray();
                 }
                 w.WriteEndArray();
+                WriteLook(w, look);
                 w.WriteEndObject();
             }
             return ms.ToArray();
@@ -296,6 +298,7 @@ namespace CrimeSightRevival.Mods
 
         // ================================================================ watching one
         static bool _ours;          // the replay running was started from the list (not from the Results screen)
+        static bool _fromList;      // the next BootReplay is the list's (set right before it, taken by it)
 
         static void Boot(string path)
         {
@@ -370,11 +373,12 @@ namespace CrimeSightRevival.Mods
                     return;
                 }
                 UseCountsOf(r, items);
-                _ours = true;
+                _bootLook = ReadLook(r);
+                _fromList = true;
                 Plugin.L.LogInfo("[Replays] watching " + Path.GetFileName(path) + " (" + data.Count + " entries, " + rm.replayMaxTurn + " turns)");
                 ReplayManager.BootReplay();
             }
-            catch (Exception e) { _ours = false; _wantItems = -1; Plugin.L.LogWarning("[Replays] could not start the replay: " + e); }
+            catch (Exception e) { _fromList = false; _bootLook = null; _wantItems = -1; Plugin.L.LogWarning("[Replays] could not start the replay: " + e); }
         }
 
         // the saved replay being started: its counts and how many items it has, until the game makes its item list
@@ -438,15 +442,9 @@ namespace CrimeSightRevival.Mods
         }
 
         // Leaving the viewer, the game goes back to the Results screen it came from: one from the list goes home.
-        // Quit ends the replay at once (ClearReplay) and only then fades out of it: until the game is back out of it
-        // (OutGameManager.ReplayResult), it still counts as watching, so nothing turned off comes back meanwhile
-        static float _leavingUntil = -1f;
-
-        static void BeforeQuitReplay() { _leavingUntil = Time.unscaledTime + 30f; }
-
         static bool BeforeReplayResult()
         {
-            _leavingUntil = -1f;
+            EndLook();
             _wantItems = -1;            // never into a real match
             if (!_ours) return true;
             _ours = false;
@@ -619,24 +617,6 @@ namespace CrimeSightRevival.Mods
             return RectTransformUtility.RectangleContainsScreenPoint(rt, Input.mousePosition, cam);
         }
 
-        /// <summary>A replay is playing (from the list or the Results screen), or the game is leaving it: no mods in
-        /// it, the game's own look.</summary>
-        internal static bool Watching
-        {
-            get
-            {
-                if (Time.unscaledTime < _leavingUntil) return true;
-                try { return ReplayManager.IsReplay(); } catch { return false; }
-            }
-        }
-
-        /// <summary>The game asks each cursor avatar every frame whether it shows (IsDisplay) and hides it itself
-        /// when not, as in the menus: in a replay the answer is no, so yours never turns on.</summary>
-        static void AfterIsDisplay(ref bool __result)
-        {
-            if (__result && Watching) __result = false;
-        }
-
         public static void Frame()
         {
             if (_list != null) ListFrame();
@@ -757,6 +737,7 @@ namespace CrimeSightRevival.Mods
         static void ShowList(float scrollTo = 0f)
         {
             CloseList();
+            Sweep();                    // the files no replay uses (after a Delete, or left over)
             try
             {
                 // every saved one: an unlocked replay past the newest 10 stays until the next match is saved

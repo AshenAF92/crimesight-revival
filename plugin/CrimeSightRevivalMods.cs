@@ -22,9 +22,12 @@ using Il2CppInterop.Runtime.Attributes;
 using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 
+// The plugin only runs inside the game, a Windows program (also under Proton on Linux / Steam Deck)
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
+
 namespace CrimeSightRevival.Mods
 {
-    [BepInPlugin("com.amras95.crimesightrevival.mods", "CRIMESIGHT Revival - Mods", "1.3.0")]
+    [BepInPlugin("com.amras95.crimesightrevival.mods", "CRIMESIGHT Revival - Mods", "1.5.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource L;
@@ -59,7 +62,7 @@ namespace CrimeSightRevival.Mods
             BackInput.Init(h);
             HandItems.Init(h);
             TraitorLines.Init(h);
-            L.LogInfo("Hot-reload mods on. Folder: " + LiveMods.LiveDir);
+            L.LogInfo("[Mods] hot reload on, folder: " + LiveMods.LiveDir);
         }
     }
 
@@ -268,7 +271,7 @@ namespace CrimeSightRevival.Mods
             try { PopupAnim.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Windows] " + e.Message); }
             try { BackInput.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Back] " + e.Message); }
             { long t0 = Perf.T(); try { AiPicker.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[AI] " + e.Message); } Perf.Done("AiPicker.Frame", t0); }
-            { long t0 = Perf.T(); try { Guide.Frame(false); } catch (Exception e) { Plugin.L.LogWarning("[Guide] " + e.Message); } Perf.Done("Guide.Frame(false)", t0); }
+            { long t0 = Perf.T(); try { Guide.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Guide] " + e.Message); } Perf.Done("Guide.Frame", t0); }
             { long t0 = Perf.T(); try { RevivalCredits.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Credits] " + e.Message); } Perf.Done("RevivalCredits.Frame", t0); }
             { long t0 = Perf.T(); try { Models.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Models] " + e.Message); } Perf.Done("Models.Frame", t0); }
             { long t0 = Perf.T(); try { Roster.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Characters] " + e.Message); } Perf.Done("Roster.Frame", t0); }
@@ -288,7 +291,7 @@ namespace CrimeSightRevival.Mods
 
         void LateUpdate()
         {
-            { long t0 = Perf.T(); try { Guide.Frame(true); } catch { } Perf.Done("Guide.Frame(true)", t0); }
+            { long t0 = Perf.T(); try { Guide.Frame(); } catch { } Perf.Done("Guide.Frame (late)", t0); }
             { long t0 = Perf.T(); try { RevivalCredits.Late(); } catch { } Perf.Done("RevivalCredits.Late", t0); }
             { long t0 = Perf.T(); try { Models.Late(); } catch { } Perf.Done("Models.Late", t0); }
         }
@@ -300,7 +303,7 @@ namespace CrimeSightRevival.Mods
             {
                 if (InGame())
                 {
-                    if (!_waitLogged) Plugin.L.LogInfo("New mods: they apply when the match ends.");
+                    if (!_waitLogged) Plugin.L.LogInfo("[Mods] new mods: they apply when the match ends");
                     _waitLogged = true;
                 }
                 else
@@ -332,7 +335,7 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e)
             {
-                Plugin.L.LogWarning("live.json unreadable (reading it again in a moment): " + e.Message);
+                Plugin.L.LogWarning("[Mods] live.json unreadable (reading it again in a moment): " + e.Message);
                 _seen = DateTime.MinValue;
             }
         }
@@ -422,7 +425,7 @@ namespace CrimeSightRevival.Mods
             _cache.Clear();
             foreach (var kv in next) _cache[kv.Key] = kv.Value;
             RefreshMenus();
-            Plugin.L.LogInfo($"Mods applied: {_stamps.Count} stamps and {_avatars.Count} avatars.");
+            Plugin.L.LogInfo($"[Mods] applied: {_stamps.Count} stamps and {_avatars.Count} avatars");
         }
 
         [HideFromIl2Cpp]
@@ -517,7 +520,7 @@ namespace CrimeSightRevival.Mods
                 menu.RefreshMenuStampReferenceCustom();
                 _menuGen[menu.Pointer] = _stampGen;
             }
-            catch (Exception e) { Plugin.L.LogWarning("Could not refresh the wheel: " + e.Message); }
+            catch (Exception e) { Plugin.L.LogWarning("[Stamps] could not refresh the wheel: " + e.Message); }
         }
 
         // The lists of each wheel page (like in RefreshMenuStampReferenceDefault)

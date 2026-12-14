@@ -12,8 +12,7 @@ namespace CrimeSightRevival.Mods
     static class Px
     {
         /// <summary>A Color32 without calling its constructor (each call to a Unity method from the plugin goes
-        /// through
-        /// Il2Cpp and is costly; in a per-pixel loop, seconds). Same with Mathf: in the loops, C# maths.</summary>
+        /// through Il2Cpp and is costly; in a per-pixel loop, seconds). Same with Mathf: in the loops, C# maths.</summary>
         public static Color32 C(byte r, byte g, byte b, byte a) => new Color32 { r = r, g = g, b = b, a = a };
 
         public static unsafe Color32[] Get(Texture2D t)

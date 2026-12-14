@@ -1363,12 +1363,11 @@ def set_anim_swap(slot, kind, name):
 
 
 # ---------------------------------------------------------------- new characters (slots)
-# A new character doesn't replace anyone: it joins each match's draw (Character Selection). It has its
-# model and, if you want, its animations, its name, its image and its lines; whatever it lacks comes from the
-# character
-# whose slot it takes (also its way of playing). A new traitor (role "traitor") joins the draw for the traitor instead:
-# only its model and animations show in matches; its name and image only label it in the launcher and the Character
-# Selection, and it has no lines (the traitor doesn't speak).
+# A new character doesn't replace anyone: it joins each match's draw (Character Selection). It has its model and, if you
+# want, its animations, its name, its image and its lines; whatever it lacks comes from the character whose slot it
+# takes (also its way of playing). A new traitor (role "traitor") joins the draw for the traitor instead: only its model
+# and animations show in matches; its name and image only label it in the launcher and the Character Selection, and it
+# has no lines (the traitor doesn't speak).
 IMAGE_DIR = "images"
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 TALK_KEYS = ("cannotGetAnything", "damagedByGasRoom", "dangerHasInvaded", "destroySwitchboard", "discoverBypass",
@@ -1564,10 +1563,9 @@ def install_models(game_dir):
 
 
 # ---------------------------------------------------------------- room models (like the stamps)
-# The host shares their models and animations with their room, and the guests' ones fill the
-# free characters. Whoever joins downloads them (only the files they don't have, by their sha256) to models_room,
-# which
-# is deleted at the end; meanwhile the game sees the room's and yours come back on leaving.
+# The host shares their models and animations with their room, and the guests' ones fill the free characters. Whoever
+# joins downloads them (only the files they don't have, by their sha256) to models_room, which is deleted at the end;
+# meanwhile the game sees the room's and yours come back on leaving.
 room_models = None          # None: yours. Otherwise: {"hash", "swaps", "anims", "chars", "files": {sha: {"kind", "path"}}}
 room_roster = None          # character draw of the ongoing match (from the server) or None
 room_disabled = []          # characters turned off in the room's Character Selection

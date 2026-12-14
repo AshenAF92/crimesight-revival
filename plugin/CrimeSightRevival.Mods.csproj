@@ -21,7 +21,9 @@
     <Optimize>true</Optimize>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS0618;CS0162;CS0168;CS0219;CS0649;CS0414;CS8632</NoWarn>
+    <!-- The game's dotnet and BepInEx\core folders also hold native DLLs (coreclr, dobby...): referencing them by
+         folder is harmless, so MSBuild's "not a .NET assembly" note isn't shown as a warning -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3246</MSBuildWarningsAsMessages>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <!-- No NuGet packages: it builds against the .NET 6 that BepInEx ships (game's dotnet folder) -->
     <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>

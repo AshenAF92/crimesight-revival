@@ -469,8 +469,8 @@ def convert(path, notes=None):
             tl, tr = _arr(o.node, "TransformLink"), _arr(o.node, "Transform")
             if tl is not None and len(tl) == 16:
                 bind[bone.id] = [float(x) for x in tl]
-            # "Transform" is the mesh seen from the bone when binding it: the mesh in the world is TransformLink *
-            # Transform
+            # "Transform" is the mesh seen from the bone when binding it: the mesh in the world is
+            # TransformLink * Transform
             mesh_bind = None
             if tr is not None and len(tr) == 16 and tl is not None and len(tl) == 16:
                 mesh_bind = mat_mul([float(x) for x in tl], [float(x) for x in tr])
