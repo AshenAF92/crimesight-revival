@@ -10,7 +10,8 @@
 // a copy of "Search room by ID" beside it, lists them with who played; each has a lock toggle and, unless locked, a
 // Delete button (asks first). Picking one puts it back into ReplayManager and starts the game's own viewer
 // (ReplayManager.BootReplay), the same way the Results screen's Replay button does. Leaving the viewer comes back home,
-// without the Results screen. Each replay is seen with the mods of its match (CrimeSightRevivalReplayLook.cs).
+// without the Results screen. Each replay is one file that carries the mods of its match, and is seen with them
+// (CrimeSightRevivalReplayLook.cs).
 //
 // The viewer sets the match up with the match counts the game has NOW (MatchSettings: fuse boxes, passage plans, wild
 // dogs, gas leaks). A real match copies them from its room settings when it starts (GameStartRegister.OnStart); a replay
@@ -83,6 +84,7 @@ namespace CrimeSightRevival.Mods
         public static void Init(Harmony h)
         {
             Patch(h, typeof(ReplayManager), "SuccessGetUserReplay", post: nameof(AfterReplayFromServer));
+            DropOld();
             Patch(h, typeof(OutGameSelectGameMenu), "Start", post: nameof(AfterMenuStart));
             Patch(h, typeof(OutGameManager), "ReplayResult", pre: nameof(BeforeReplayResult));
             Patch(h, typeof(ReplayManager), "BootReplay", pre: nameof(BeforeBootReplay), fin: nameof(BootReplayFailed));
@@ -117,14 +119,13 @@ namespace CrimeSightRevival.Mods
                 Directory.CreateDirectory(Dir);
                 string tag = "_" + rm.replayRandomSeed.ToString(CultureInfo.InvariantCulture);
                 // already saved (the Results screen asked again), kept or not
-                if (Directory.GetFiles(Dir, "*" + tag + ".json").Length + Directory.GetFiles(Dir, "*" + tag + Fav + ".json").Length > 0) return;
-                string path = Path.Combine(Dir, DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + tag + ".json");
-                var look = Store();                                // the match's mods, with their files
-                File.WriteAllBytes(path, Write(rm, look));
+                if (Directory.GetFiles(Dir, "*" + tag + Ext).Length + Directory.GetFiles(Dir, "*" + tag + Fav + Ext).Length > 0) return;
+                string path = Path.Combine(Dir, DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + tag + Ext);
+                var look = ToSave();                               // the match's mods, with the files it carries
+                SaveFile(path, Write(rm, look), look);
                 int n = 0;
                 foreach (var e in Saved(read: false))
                     if (!e.kept && ++n > Keep) try { File.Delete(e.path); } catch { }
-                Sweep();                                           // the files only the deleted ones used
                 Plugin.L.LogInfo("[Replays] saved " + Path.GetFileName(path) + " (" + rm.registReplayData.Count + " entries, " +
                                  rm.replayMaxTurn + " turns, " + (look?.files.Count ?? 0) + " mod file(s))");
             }
@@ -264,7 +265,7 @@ namespace CrimeSightRevival.Mods
         {
             var list = new List<Entry>();
             if (!Directory.Exists(Dir)) return list;
-            var files = Directory.GetFiles(Dir, "*.json");
+            var files = Directory.GetFiles(Dir, "*" + Ext);
             Array.Sort(files, StringComparer.Ordinal);
             Array.Reverse(files);
             foreach (var f in files)
@@ -278,7 +279,7 @@ namespace CrimeSightRevival.Mods
                 if (read)
                     try
                     {
-                        using var doc = JsonDocument.Parse(File.ReadAllBytes(f));
+                        using var doc = JsonDocument.Parse(ReadJson(f));
                         var r = doc.RootElement;
                         e.stage = r.GetProperty("stage").GetString() ?? "";
                         e.result = r.TryGetProperty("result", out var res) ? res.GetString() ?? "" : "";
@@ -306,7 +307,7 @@ namespace CrimeSightRevival.Mods
             {
                 var rm = ReplayManager.Instance;
                 if (rm == null || rm.isReplay) return;
-                using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+                using var doc = JsonDocument.Parse(ReadJson(path));
                 var r = doc.RootElement;
                 var data = new Il2CppSystem.Collections.Generic.List<ReplayData>();
                 foreach (var a in r.GetProperty("data").EnumerateArray())
@@ -373,7 +374,7 @@ namespace CrimeSightRevival.Mods
                     return;
                 }
                 UseCountsOf(r, items);
-                _bootLook = ReadLook(r);
+                _bootLook = ReadLook(r, path);
                 _fromList = true;
                 Plugin.L.LogInfo("[Replays] watching " + Path.GetFileName(path) + " (" + data.Count + " entries, " + rm.replayMaxTurn + " turns)");
                 ReplayManager.BootReplay();
@@ -737,7 +738,6 @@ namespace CrimeSightRevival.Mods
         static void ShowList(float scrollTo = 0f)
         {
             CloseList();
-            Sweep();                    // the files no replay uses (after a Delete, or left over)
             try
             {
                 // every saved one: an unlocked replay past the newest 10 stays until the next match is saved
@@ -1100,7 +1100,7 @@ namespace CrimeSightRevival.Mods
         {
             var e = _rows[i].e;
             string name = Path.GetFileNameWithoutExtension(e.path);
-            string to = Path.Combine(Dir, (e.kept ? name.Substring(0, name.Length - Fav.Length) : name + Fav) + ".json");
+            string to = Path.Combine(Dir, (e.kept ? name.Substring(0, name.Length - Fav.Length) : name + Fav) + Ext);
             try
             {
                 File.Move(e.path, to);

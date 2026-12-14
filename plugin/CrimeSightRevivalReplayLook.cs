@@ -3,20 +3,16 @@
 // The 3D models, animations and new characters (name, lines, portraits) of a match come from the launcher's files in
 // csr_live: models.json, roster.json and the models/, anims/ and images/ files they point at. They change with the room
 // (and pressing Replay on the Results screen takes the game out of it), so the Results screen keeps a copy of the two
-// .json files, as it finds them, and the replay saved for that match gets them ("look") together with the files they
-// point at. Those go in replays/files, named by their content, so replays of matches with the same mods share them.
+// .json files, as it finds them, and the replay saved for that match gets them ("look"). The files they point at go
+// inside the replay's own file (a zip: replay.json plus those files), so a replay can be shared as one file.
 //
 // While any replay plays (from the list or the Results screen), Models and Roster read its .json files from here
-// (Held) and every file through LivePath, which gives the replay's copy. A replay saved before this has no look: it
-// is seen with the mods loaded now.
-//
-// Whenever replays are deleted (the Delete button, or the oldest beyond the newest 10) and when the list opens, the
-// files no replay uses any more are deleted too (Sweep).
+// (Held) and every file through LivePath, which gives the replay's copy, unpacked into replays/playing when it starts.
 
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Security.Cryptography;
+using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 
@@ -27,12 +23,15 @@ namespace CrimeSightRevival.Mods
         class Look
         {
             public int seed;
+            public string path;                                         // the replay's file (null: not saved)
             public readonly Dictionary<string, string> json = new();   // "models.json" / "roster.json" -> their text
-            public readonly Dictionary<string, string> files = new();  // a file they point at ("models/rm_x.glb") -> its copy
+            public readonly HashSet<string> files = new(StringComparer.Ordinal);   // the files it carries ("models/rm_x.glb")
         }
 
         static readonly string[] LookFiles = { "models.json", "roster.json" };
-        static string FilesDir => Path.Combine(Dir, "files");
+        const string Ext = ".replay";                   // a replay's file (a zip)
+        const string JsonEntry = "replay.json";
+        static string PlayingDir => Path.Combine(Dir, "playing");
 
         static Look _matchLook;     // the last match's, from its Results screen
         static Look _bootLook;      // the one of the replay being started from the list (null: it has none)
@@ -76,9 +75,9 @@ namespace CrimeSightRevival.Mods
         /// <summary>A file in csr_live ("models/x.glb", "images/y.png"): while a replay plays, its own copy if it has one.</summary>
         internal static string LivePath(string rel)
         {
-            if (Current is Look l && l.files.TryGetValue(Rel(rel), out var copy))
+            if (Current is Look l && l.files.Contains(Rel(rel)))
             {
-                string p = Path.Combine(FilesDir, copy);
+                string p = Path.Combine(PlayingDir, rel);
                 if (File.Exists(p)) return p;
             }
             return Path.Combine(LiveMods.LiveDir, rel);
@@ -102,28 +101,76 @@ namespace CrimeSightRevival.Mods
             _matchLook = look;
         }
 
-        /// <summary>The match's files, copied to replays/files (the ones already there are kept). Returns its look as saved.</summary>
-        static Look Store()
+        /// <summary>The match's look, with the files it will carry (those that exist in csr_live).</summary>
+        static Look ToSave()
         {
             var look = _matchLook;
             if (look == null) return null;
-            Directory.CreateDirectory(FilesDir);
+            look.files.Clear();
             foreach (var rel in Pointed(look))
-                try
-                {
-                    string src = Path.Combine(LiveMods.LiveDir, rel);
-                    if (!File.Exists(src)) continue;
-                    string copy = ContentName(src);
-                    string dst = Path.Combine(FilesDir, copy);
-                    if (!File.Exists(dst))
-                    {
-                        File.Copy(src, dst + ".part", true);
-                        File.Move(dst + ".part", dst);
-                    }
-                    look.files[rel] = copy;
-                }
-                catch (Exception e) { Plugin.L.LogWarning("[Replays] could not keep " + rel + ": " + e.Message); }
+                if (Safe(rel) && File.Exists(Path.Combine(LiveMods.LiveDir, rel))) look.files.Add(rel);
             return look;
+        }
+
+        /// <summary>A relative path that stays inside the folder it's put in (a shared replay's list can say anything).</summary>
+        static bool Safe(string rel)
+        {
+            if (string.IsNullOrEmpty(rel) || Path.IsPathRooted(rel)) return false;
+            string root = Path.GetFullPath(PlayingDir) + Path.DirectorySeparatorChar;
+            return Path.GetFullPath(Path.Combine(PlayingDir, rel)).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>Writes the replay's file: replay.json and the files its look carries.</summary>
+        static void SaveFile(string path, byte[] json, Look look)
+        {
+            string part = path + ".part";
+            using (var zip = ZipFile.Open(part, ZipArchiveMode.Create))
+            {
+                using (var s = zip.CreateEntry(JsonEntry, CompressionLevel.Optimal).Open()) s.Write(json, 0, json.Length);
+                if (look != null)
+                    foreach (var rel in look.files)
+                        try { zip.CreateEntryFromFile(Path.Combine(LiveMods.LiveDir, rel), rel, CompressionLevel.Fastest); }
+                        catch (Exception e) { Plugin.L.LogWarning("[Replays] could not keep " + rel + ": " + e.Message); }
+            }
+            File.Move(part, path, true);
+            if (look != null) look.path = path;
+        }
+
+        /// <summary>A replay file's replay.json.</summary>
+        static byte[] ReadJson(string path)
+        {
+            using var zip = ZipFile.OpenRead(path);
+            var entry = zip.GetEntry(JsonEntry) ?? throw new InvalidDataException("no " + JsonEntry);
+            using var s = entry.Open();
+            using var ms = new MemoryStream();
+            s.CopyTo(ms);
+            return ms.ToArray();
+        }
+
+        /// <summary>Puts the playing replay's files in replays/playing (emptied first).</summary>
+        static void Unpack(Look look)
+        {
+            ClearPlaying();
+            if (look?.path == null || look.files.Count == 0) return;
+            try
+            {
+                using var zip = ZipFile.OpenRead(look.path);
+                foreach (var rel in look.files)
+                {
+                    var entry = zip.GetEntry(rel);
+                    if (entry == null || !Safe(rel)) continue;
+                    string to = Path.Combine(PlayingDir, rel);
+                    Directory.CreateDirectory(Path.GetDirectoryName(to));
+                    entry.ExtractToFile(to, true);
+                }
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Replays] the replay's files: " + e.Message); }
+        }
+
+        static void ClearPlaying()
+        {
+            try { if (Directory.Exists(PlayingDir)) Directory.Delete(PlayingDir, true); }
+            catch (Exception e) { Plugin.L.LogWarning("[Replays] could not empty " + PlayingDir + ": " + e.Message); }
         }
 
         /// <summary>The files a look's .json files point at, as paths in csr_live.</summary>
@@ -173,20 +220,6 @@ namespace CrimeSightRevival.Mods
             return set;
         }
 
-        // a copy's name: its content's SHA-256 (first 32 hex digits) and the extension. Worked out once per file version.
-        static readonly Dictionary<string, string> _names = new();
-
-        static string ContentName(string path)
-        {
-            var fi = new FileInfo(path);
-            string key = path + "|" + fi.Length + "|" + fi.LastWriteTimeUtc.Ticks;
-            if (_names.TryGetValue(key, out var name)) return name;
-            using (var sha = SHA256.Create())
-            using (var f = File.OpenRead(path))
-                name = Convert.ToHexString(sha.ComputeHash(f)).Substring(0, 32).ToLowerInvariant() + Path.GetExtension(path).ToLowerInvariant();
-            return _names[key] = name;
-        }
-
         // ------------------------------------------------------------ in the replay's file
         static void WriteLook(Utf8JsonWriter w, Look look)
         {
@@ -195,20 +228,20 @@ namespace CrimeSightRevival.Mods
             w.WriteStartObject("json");
             foreach (var kv in look.json) w.WriteString(kv.Key, kv.Value);
             w.WriteEndObject();
-            w.WriteStartObject("files");
-            foreach (var kv in look.files) w.WriteString(kv.Key, kv.Value);
-            w.WriteEndObject();
+            w.WriteStartArray("files");
+            foreach (var rel in look.files) w.WriteStringValue(rel);
+            w.WriteEndArray();
             w.WriteEndObject();
         }
 
-        static Look ReadLook(JsonElement replay)
+        static Look ReadLook(JsonElement replay, string path)
         {
             if (!replay.TryGetProperty("look", out var l) || l.ValueKind != JsonValueKind.Object) return null;
-            var look = new Look();
+            var look = new Look { path = path };
             if (l.TryGetProperty("json", out var j) && j.ValueKind == JsonValueKind.Object)
                 foreach (var p in j.EnumerateObject()) if (p.Value.ValueKind == JsonValueKind.String) look.json[p.Name] = p.Value.GetString();
-            if (l.TryGetProperty("files", out var f) && f.ValueKind == JsonValueKind.Object)
-                foreach (var p in f.EnumerateObject()) if (p.Value.ValueKind == JsonValueKind.String) look.files[p.Name] = p.Value.GetString();
+            if (l.TryGetProperty("files", out var f) && f.ValueKind == JsonValueKind.Array)
+                foreach (var p in f.EnumerateArray()) if (p.ValueKind == JsonValueKind.String) look.files.Add(p.GetString());
             return look;
         }
 
@@ -220,6 +253,7 @@ namespace CrimeSightRevival.Mods
             _look = _ours ? _bootLook : _matchLook;
             _bootLook = null;
             _seenPlaying = false;
+            Unpack(_look);
             Roster.Now();                       // the replay's characters and models, before they are seen
             Models.Now();
             Plugin.L.LogInfo("[Replays] " + (_ours ? "replay from the list" : "replay from the Results screen") + ": " +
@@ -246,30 +280,25 @@ namespace CrimeSightRevival.Mods
             if (_look != null) Plugin.L.LogInfo("[Replays] out of the replay: the mods loaded now");
             _look = null;
             _seenPlaying = false;
+            ClearPlaying();
         }
 
         // ------------------------------------------------------------ cleaning up
-        /// <summary>Deletes the copies no saved replay uses any more (none plays meanwhile: it runs from the menus). If a
-        /// replay can't be read, nothing is deleted.</summary>
-        static void Sweep()
+        /// <summary>Replays saved before 1.5.5 (.json files, their mod files shared in replays/files) are deleted:
+        /// they can't carry their files. Also a save cut short and the files of a replay playing when the game
+        /// closed.</summary>
+        static void DropOld()
         {
             try
             {
-                if (!Directory.Exists(FilesDir)) return;
-                var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var f in Directory.GetFiles(Dir, "*.json"))
-                    try
-                    {
-                        using var doc = JsonDocument.Parse(File.ReadAllBytes(f));
-                        var look = ReadLook(doc.RootElement);
-                        if (look != null) used.UnionWith(look.files.Values);
-                    }
-                    catch (Exception e) { Plugin.L.LogWarning("[Replays] cleaning up: " + Path.GetFileName(f) + ": " + e.Message); return; }
+                if (!Directory.Exists(Dir)) return;
                 int n = 0;
-                foreach (var f in Directory.GetFiles(FilesDir))
-                    if (!used.Contains(Path.GetFileName(f)))
-                        try { File.Delete(f); n++; } catch { }
-                if (n > 0) Plugin.L.LogInfo("[Replays] deleted " + n + " file(s) no replay uses");
+                foreach (var f in Directory.GetFiles(Dir, "*.json")) try { File.Delete(f); n++; } catch { }
+                foreach (var f in Directory.GetFiles(Dir, "*.part")) try { File.Delete(f); } catch { }   // a save cut short
+                string files = Path.Combine(Dir, "files");
+                if (Directory.Exists(files)) Directory.Delete(files, true);
+                ClearPlaying();
+                if (n > 0) Plugin.L.LogInfo("[Replays] deleted " + n + " replay(s) from before 1.5.5");
             }
             catch (Exception e) { Plugin.L.LogWarning("[Replays] cleaning up: " + e.Message); }
         }
