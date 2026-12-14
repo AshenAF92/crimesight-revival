@@ -41,10 +41,9 @@ namespace CrimeSightRevival.Mods
         }
 
         // ---------------------------------------------------------------- game scenes (Timeline)
-        // The scenes (attacking someone, the ending...) are Timelines that move the character with its
-        // seat's animations, coordinated with the others and with the camera. While a scene moves a character,
-        // nothing is
-        // put on top (neither the borrowed animations nor the custom ones): the scene rules.
+        // The scenes (attacking someone, the ending...) are Timelines that move the character with its seat's
+        // animations, coordinated with the others and with the camera. While a scene moves a character, nothing is put
+        // on top (neither the borrowed animations nor the custom ones): the scene rules.
         static readonly List<Transform> _sceneBound = new();
         static float _sceneNext;
         static string _sceneNames = "";
@@ -133,7 +132,6 @@ namespace CrimeSightRevival.Mods
 
         static void HandleBorrow(GameObject owner, string key)
         {
-            if (Replays.Watching) return;
             if (!_borrowMap.TryGetValue(key, out var from) || from == key) return;
             var root = ModelRoot(owner);
             if (root == null) return;

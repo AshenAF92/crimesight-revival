@@ -1,4 +1,4 @@
-// CRIMESIGHT Revival - new characters in the match (the Character Selector's cast).
+// CRIMESIGHT Revival - new characters in the match (the Character Selection's cast).
 //
 // When the countdown starts, the server draws which characters appear (original and new) and the launcher writes
 // csr_live/roster.json with what each seat (A..F) has in this match:
@@ -40,7 +40,6 @@ namespace CrimeSightRevival.Mods
         static string File_ => Path.Combine(LiveMods.LiveDir, "roster.json");
         static string _sig = "";
         static State _state;
-        static State _cur => Replays.Watching ? null : _state;   // a replay: the original characters, at once
         static float _next, _nextSprites, _nextTalk;
 
         // ------------------------------------------------------------ a single line in the introduction
@@ -71,23 +70,21 @@ namespace CrimeSightRevival.Mods
         {
             try
             {
-                if (_cur == null || __args == null || __args.Length == 0) return true;
+                if (_state == null || __args == null || __args.Length == 0) return true;
                 var d = (__args[0] as Il2CppSystem.Object)?.TryCast<HintTalkData>() ?? __args[0] as HintTalkData;
                 if (d == null) return true;
                 string name = d.name ?? "";
                 var m = TalkKey.Match(name);
                 if (!m.Success || BaseSituation(m.Groups[2].Value) != "pawnGameStart") return true;
                 int i = m.Groups[1].Value[0] - '1';
-                if (_cur.pos[i] == null) return true;
-                string k = _cur.id + "|" + i;
-                // All the lines are requested at the start and the game queues them; when one closes, it takes out
-                // the next
-                // by calling THIS same function AGAIN. That is why the chosen line must always be able to open, and
-                // the
-                // rest aren't let into the queue (so the queue never gets to ask for them).
+                if (_state.pos[i] == null) return true;
+                string k = _state.id + "|" + i;
+                // All the lines are requested at the start and the game queues them; when one closes, it takes out the
+                // next by calling THIS same function AGAIN. That is why the chosen line must always be able to open,
+                // and the rest aren't let into the queue (so the queue never gets to ask for them).
                 if (!_introLine.TryGetValue(k, out var chosen)) { _introLine[k] = name; return true; }
                 if (chosen == name) return true;
-                Plugin.L.LogInfo("[Characters] introduction: " + (_cur.pos[i].name ?? Pawns[i]) + " already speaks in " + chosen + ", removing " + name);
+                Plugin.L.LogInfo("[Characters] introduction: " + (_state.pos[i].name ?? Pawns[i]) + " already speaks in " + chosen + ", removing " + name);
                 __result = true;
                 return false;
             }
@@ -114,19 +111,28 @@ namespace CrimeSightRevival.Mods
         static readonly HashSet<string> _warned = new();
         static void Warn(string k, string m) { if (_warned.Add(k)) Plugin.L.LogWarning(m); }
 
+        /// <summary>A replay is starting: its characters are read now (their models prepared), and put on as soon as
+        /// the match appears.</summary>
+        internal static void Now()
+        {
+            try { Read(); } catch (Exception e) { Warn("now", "[Characters] " + e.Message); }
+            _next = _nextSprites = _nextTalk = 0f;
+        }
+
         // ------------------------------------------------------------ roster.json
         static void Read()
         {
+            string held = Replays.Held("roster.json");     // a replay: its match's
             string sig = "";
-            try { var fi = new FileInfo(File_); if (fi.Exists) sig = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks; } catch { }
-            if (Replays.Watching) sig = "";                // a replay is seen with the original characters
+            if (held != null) sig = "held:" + held.Length + ":" + held.GetHashCode();
+            else try { var fi = new FileInfo(File_); if (fi.Exists) sig = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks; } catch { }
             if (sig == _sig) return;
             _sig = sig;
             State st = null;
             if (sig != "")
                 try
                 {
-                    using var doc = JsonDocument.Parse(File.ReadAllText(File_, Encoding.UTF8));
+                    using var doc = JsonDocument.Parse(held ?? File.ReadAllText(File_, Encoding.UTF8));
                     var r = doc.RootElement;
                     st = new State { id = Str(r, "id") ?? "" };
                     if (r.TryGetProperty("positions", out var pos) && pos.ValueKind == JsonValueKind.Object)
@@ -176,10 +182,10 @@ namespace CrimeSightRevival.Mods
         static void ApplyBorrow()
         {
             var map = new Dictionary<string, string>();
-            if (_cur != null)
+            if (_state != null)
                 for (int i = 0; i < 6; i++)
                 {
-                    var e = _cur.pos[i];
+                    var e = _state.pos[i];
                     if (e?.animFrom != null && Array.IndexOf(Pawns, e.animFrom) >= 0 && e.animFrom != Pawns[i]) map[Pawns[i]] = e.animFrom;
                 }
             var sb = new StringBuilder();
@@ -199,7 +205,7 @@ namespace CrimeSightRevival.Mods
         /// <summary>Seat i (0-5) has a new character with its own line for this situation (e.g. "dangerHasInvaded").</summary>
         internal static bool OwnLine(int i, string situation)
         {
-            var cur = _cur;
+            var cur = _state;
             var e = cur != null && i >= 0 && i < 6 ? cur.pos[i] : null;
             return e != null && e.talk.ContainsKey(situation);
         }
@@ -249,7 +255,7 @@ namespace CrimeSightRevival.Mods
             var lt = tm != null ? tm.LangText : null;
             if (lt == null) return;
             bool fresh = lt.Pointer != _textDict || !lt.ContainsKey(Mark);    // another language: the game reloaded the texts
-            string want = TextSig(_cur);
+            string want = TextSig(_state);
             if (!fresh && want == _textSig) return;
             if (fresh) { _savedText.Clear(); _textDict = lt.Pointer; }
             else
@@ -265,7 +271,7 @@ namespace CrimeSightRevival.Mods
             var newName = new string[6];
             for (int i = 0; i < 6; i++)
             {
-                var e = _cur.pos[i];
+                var e = _state.pos[i];
                 if (e?.name == null) continue;
                 string k = "ctg_name_pawn0" + (i + 1);
                 string orig = lt.ContainsKey(k) ? lt[k] : DefaultNames[i];
@@ -298,7 +304,7 @@ namespace CrimeSightRevival.Mods
                 if (m != null && m.Success)
                 {
                     int i = m.Groups[1].Value[0] - '1';
-                    var e = _cur.pos[i];
+                    var e = _state.pos[i];
                     if (e != null && e.talk.Count > 0 && e.talk.TryGetValue(BaseSituation(m.Groups[2].Value), out var line)) { nv = line; talks++; }
                 }
                 if (nv == null)
@@ -397,14 +403,14 @@ namespace CrimeSightRevival.Mods
 
         static void ApplySprites()
         {
-            if (_cur == null) return;
+            if (_state == null) return;
             bool pending = false;
-            for (int i = 0; i < 6; i++) if (_cur.pos[i] != null) pending = true;
+            for (int i = 0; i < 6; i++) if (_state.pos[i] != null) pending = true;
             if (!pending) return;
             var data = FindPawnData();
             for (int i = 0; i < 6; i++)
             {
-                var e = _cur.pos[i];
+                var e = _state.pos[i];
                 if (e == null || !data.TryGetValue(Pawns[i], out var d)) continue;
                 if (!_swapped.TryGetValue(d.Pointer, out var sw)) _swapped[d.Pointer] = sw = new Swapped { d = d, key = Pawns[i] };
                 if (!sw.sprites && sw.todo == null)
@@ -412,7 +418,7 @@ namespace CrimeSightRevival.Mods
                     // its image, fitted into the shape of each original portrait; without an image, a silhouette in
                     // that shape.
                     // A few are made per frame (SpriteJobs) so the match start doesn't stutter.
-                    sw.img = !string.IsNullOrEmpty(e.image) ? LoadImage(Path.Combine(LiveMods.LiveDir, e.image)) : null;
+                    sw.img = !string.IsNullOrEmpty(e.image) ? LoadImage(Replays.LivePath(e.image)) : null;
                     sw.who = e.name ?? e.id;
                     sw.todo = new Queue<(string, int)>();
                     foreach (var ft in SpriteFields) if (GetSp(d, ft.name) != null) sw.todo.Enqueue(ft);
@@ -439,8 +445,7 @@ namespace CrimeSightRevival.Mods
         // ------------------------------------------------------------ dialogue portraits
         // Each character's lines (HintTalkData) carry their portrait (talk_chara_pawn0N, _impatient, _killer,
         // talk_chara_2way_pawn0N). With a new character in that seat, its dialogues carry its image (or the
-        // silhouette),
-        // in the shape of the original portrait, like the other portraits.
+        // silhouette), in the shape of the original portrait, like the other portraits.
         static readonly Dictionary<IntPtr, (HintTalkData d, Sprite orig)> _talkSwapped = new();
         static readonly Dictionary<string, Sprite> _talkMade = new();      // "original sprite|image" -> portrait
         static readonly List<UnityEngine.Object> _talkObjs = new();
@@ -450,7 +455,7 @@ namespace CrimeSightRevival.Mods
         static void ApplyTalkPics()
         {
             bool any = false;
-            if (_cur != null) foreach (var e in _cur.pos) any |= e != null;
+            if (_state != null) foreach (var e in _state.pos) any |= e != null;
             if (!any) { RestoreTalkPics(); return; }
             try { Apply2way(CharaTalkDialogue2way.Instance); } catch (Exception ex) { Warn("2way", "[Characters] conversation: " + ex.Message); }
             var all = Resources.FindObjectsOfTypeAll(Il2CppType.Of<HintTalkData>());
@@ -465,13 +470,13 @@ namespace CrimeSightRevival.Mods
                 if (sp == null) continue;
                 var m = TalkSprite.Match(sp.name);
                 if (!m.Success) continue;
-                var e = _cur.pos[m.Groups[1].Value[0] - '1'];
+                var e = _state.pos[m.Groups[1].Value[0] - '1'];
                 if (e == null) continue;
                 string path = TalkImageOf(e, d.name);
                 string mk = sp.Pointer + "|" + path;
                 if (!_talkMade.TryGetValue(mk, out var ns))
                 {
-                    var img = path != null ? LoadImage(Path.Combine(LiveMods.LiveDir, path)) : null;
+                    var img = path != null ? LoadImage(Replays.LivePath(path)) : null;
                     try { ns = img != null ? FitContain(img, sp, _talkObjs) : Fitted(null, sp, 0, _talkObjs); }
                     catch (Exception ex) { Warn("talkfit", "[Characters] dialogue: " + ex.Message); ns = null; }
                     _talkMade[mk] = ns;
@@ -501,9 +506,8 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>Dialogue portrait: the whole image (without the transparent area around it), as big as fits in
-        /// the game's, resting at the bottom and centred; without cutting it to the original's shape. At the bottom
-        /// it fades like
-        /// the game's (which blend into the text box, which stays in front).</summary>
+        /// the game's, resting at the bottom and centred; without cutting it to the original's shape. At the bottom it
+        /// fades like the game's (which blend into the text box, which stays in front).</summary>
         static Sprite FitContain(Texture2D img, Sprite orig, List<UnityEngine.Object> made)
         {
             var r = orig.rect;
@@ -536,8 +540,8 @@ namespace CrimeSightRevival.Mods
                     rowMax[y] = m / 255f;
                     if (rowMax[y] > top) top = rowMax[y];
                 }
-                // from the bottom up, the curve only rises (the gaps in the figure don't count): the bottom part that
-                // fades
+                // from the bottom up, the curve only rises (the gaps in the figure don't count): the bottom part
+                // that fades
                 float run = 0;
                 for (int y = 0; y < h; y++)
                 {
@@ -606,7 +610,7 @@ namespace CrimeSightRevival.Mods
             int n = 0;
             for (int i = 0; i < 6; i++)
             {
-                var e = _cur?.pos[i];
+                var e = _state?.pos[i];
                 if (e == null)
                 {
                     if (_2wayOrig[i] != null) { Set2way(d, i, _2wayOrig[i]); if (i == 1 && _2wayRevOrig != null) d.RevCharaImagePawnB = _2wayRevOrig; }
@@ -618,7 +622,7 @@ namespace CrimeSightRevival.Mods
                 string mk = orig.Pointer + "|" + path;
                 if (!_2wayMade.TryGetValue(mk, out var ns))
                 {
-                    var img = path != null ? LoadImage(Path.Combine(LiveMods.LiveDir, path)) : null;
+                    var img = path != null ? LoadImage(Replays.LivePath(path)) : null;
                     try { ns = img != null ? FitContain(img, orig, _2wayObjs) : Fitted(null, orig, 0, _2wayObjs); }
                     catch (Exception ex) { Warn("2wayfit", "[Characters] conversation: " + ex.Message); ns = null; }
                     _2wayMade[mk] = ns;
@@ -640,7 +644,7 @@ namespace CrimeSightRevival.Mods
 
         static void BeforeSetCharaImage(CharaTalkDialogue2way __instance)
         {
-            try { if (_cur != null) Apply2way(__instance); } catch (Exception ex) { Warn("2wayset", "[Characters] conversation: " + ex.Message); }
+            try { if (_state != null) Apply2way(__instance); } catch (Exception ex) { Warn("2wayset", "[Characters] conversation: " + ex.Message); }
         }
 
         static void Restore2way()
@@ -800,16 +804,12 @@ namespace CrimeSightRevival.Mods
 
         // ------------------------------------------------------------ background of the result photos
         // Result_SSKiller_* / Result_SSTarget_* are the character's figure over a background: grey gradient with the
-        // spider
-        // (killer) or the bullseye (target) on the right. For a new character that background is rebuilt with nobody,
-        // from
-        // the game's six photos (in each one the character covers a different part):
+        // spider (killer) or the bullseye (target) on the right. For a new character that background is rebuilt with
+        // nobody, from the game's six photos (in each one the character covers a different part):
         //   - the gradient comes from the first columns (free in all of them);
         //   - the drawing is what has its colour and not the background's in at least 2 photos, in big pieces that
-        //     show
-        //     clearly in almost all; what the characters cover is completed with its symmetry (the spider is
-        //     symmetric
-        //     left to right; the bullseye also top to bottom).
+        //     show clearly in almost all; what the characters cover is completed with its symmetry (the spider is
+        //     symmetric left to right; the bullseye also top to bottom).
         // Saved in csr_live/cache/bg_<field>.png (only on this PC).
         static readonly Dictionary<string, Color32[]> _under = new();
 
@@ -1005,9 +1005,8 @@ namespace CrimeSightRevival.Mods
             Color32[] src = null; int sw = 0, sh = 0; float scale = 1, x0 = 0, y0 = 0;
             if (img != null)
             {
-                // the figure is framed (without the transparent area around it) from the top, centred on the head:
-                // that way the
-                // face always shows; in square or landscape portraits, from the head to mid-body
+                // the figure is framed (without the transparent area around it) from the top, centred on the head: that
+                // way the face always shows; in square or landscape portraits, from the head to mid-body
                 src = Pixels(img); sw = img.width; sh = img.height;
                 var fg0 = Figure(img, src);
                 float A = (float)w / h, bw = fg0.x1 - fg0.x0 + 1, bh = fg0.y1 - fg0.y0 + 1;
@@ -1300,8 +1299,7 @@ namespace CrimeSightRevival.Mods
         static Rig _snapRig;
 
         /// <summary>Takes a photo of content (which becomes ours and is destroyed afterwards). frac: top part of the
-        /// model
-        /// that fits in (1 = whole); -1 = orthographic camera that frames a text.</summary>
+        /// model that fits in (1 = whole); -1 = orthographic camera that frames a text.</summary>
         internal static void Snap(GameObject content, List<UnityEngine.Object> made, int w, int h, float frac, Color bg, Action<Texture2D> done, Action cleanup = null)
         {
             content.SetActive(false);
@@ -1462,8 +1460,7 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>What it takes up: the bones of the skinned meshes (their "bounds" aren't valid until they are
-        /// painted
-        /// once) and the boxes of the rest. Only what is visible.</summary>
+        /// painted once) and the boxes of the rest. Only what is visible.</summary>
         public static Bounds Measure(GameObject content)
         {
             var b = new Bounds();

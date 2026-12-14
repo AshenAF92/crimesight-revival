@@ -109,7 +109,7 @@ namespace CrimeSightRevival.Mods
                 "• Elige una para verla, o {H}«Eliminar»{/H} para borrarla.\n" +
                 "• {H}El candado{/H} la guarda para siempre: no cuenta entre las 10 y nunca se borra sola. Mientras tenga candado no se puede eliminar. Púlsalo otra vez para quitarlo.\n" +
                 "• Mientras la ves, las flechas cambian de turno y {H}«Abandonar»{/H} vuelve.\n\n" +
-                "Las repeticiones muestran el juego original, sin mods.",
+                "Las repeticiones se ven tal como fue la partida, con sus modelos 3D, animaciones y personajes nuevos. Las guardadas antes de esto se ven con los mods que tienes puestos ahora.",
             "Las partidas públicas en curso se pueden ver, con hasta {H}4 espectadores{/H}.\n\n" +
                 "• {H}Ver{/H}: en {H}Selección de sala{/H}, haz clic en una partida con {H}«Ver partida»{/H}.\n" +
                 "• Ves la partida como {H}Sherlock{/H}, pero no puedes jugar.\n" +
@@ -192,7 +192,7 @@ namespace CrimeSightRevival.Mods
                 "• Pick one to watch it, or {H}\"Delete\"{/H} to remove it.\n" +
                 "• {H}The lock{/H} keeps it for good: it doesn't count in the 10 and is never removed on its own. While locked it can't be deleted. Click it again to unlock it.\n" +
                 "• While watching, the arrows change the turn and {H}\"Quit\"{/H} goes back.\n\n" +
-                "Replays show the original game, without mods.",
+                "Replays show each match as it was played, with its 3D models, animations and new characters. Replays saved before this show the mods you have on now.",
             "Public matches in progress can be watched, by up to {H}4 spectators{/H}.\n\n" +
                 "• {H}Watch{/H}: in {H}Room Selection{/H}, click a match marked {H}\"Watch\"{/H}.\n" +
                 "• You see the match as {H}Sherlock{/H} does, but you can't play.\n" +
@@ -337,7 +337,7 @@ namespace CrimeSightRevival.Mods
                 "• 選ぶと再生、{H}「削除」{/H}で消せます。\n" +
                 "• {H}鍵{/H}を押すとずっと保存されます。10件には数えず、自動では消えません。鍵がかかっている間は削除できません。もう一度押すと解除します。\n" +
                 "• 再生中は矢印でターンを切り替え、{H}「終了」{/H}で戻ります。\n\n" +
-                "リプレイはMODなしの本来のゲームで再生されます。",
+                "リプレイは、3Dモデル・アニメーション・新キャラクターも含めて、対戦のときのとおりに表示されます。この機能より前に保存されたリプレイは、今使っているMODで表示されます。",
             "進行中の公開対戦は観戦できます（{H}4人まで{/H}）。\n\n" +
                 "• {H}観戦{/H}：{H}ルーム選択{/H}で{H}「観戦」{/H}と出ている対戦をクリック。\n" +
                 "• {H}Sherlock{/H}の視点で見られますが、プレイはできません。\n" +
@@ -446,7 +446,7 @@ namespace CrimeSightRevival.Mods
                 "• Choisissez-en une pour la regarder, ou {H}\"Supprimer\"{/H} pour l'effacer.\n" +
                 "• {H}Le cadenas{/H} la garde pour de bon : elle ne compte pas dans les 10 et n'est jamais effacée d'elle-même. Tant qu'elle est verrouillée, elle ne peut pas être supprimée. Cliquez à nouveau pour la déverrouiller.\n" +
                 "• Pendant la rediffusion, les flèches changent de tour et {H}\"Quitter\"{/H} revient.\n\n" +
-                "Les rediffusions montrent le jeu d'origine, sans mods.",
+                "Les rediffusions montrent chaque partie telle qu'elle a été jouée, avec ses modèles 3D, ses animations et ses nouveaux personnages. Celles enregistrées avant cela utilisent les mods que vous avez maintenant.",
             "Les parties publiques en cours peuvent être regardées, par {H}4 spectateurs{/H} au maximum.\n\n" +
                 "• {H}Regarder{/H} : dans le {H}choix du salon{/H}, cliquez sur une partie marquée {H}\"Regarder\"{/H}.\n" +
                 "• Vous voyez la partie comme {H}Sherlock{/H}, mais vous ne pouvez pas jouer.\n" +
@@ -555,7 +555,7 @@ namespace CrimeSightRevival.Mods
                 "• Scegline uno per guardarlo, oppure {H}\"Elimina\"{/H} per cancellarlo.\n" +
                 "• {H}Il lucchetto{/H} lo conserva per sempre: non conta nei 10 e non viene mai cancellato da solo. Finché è bloccato non si può eliminare. Cliccalo di nuovo per sbloccarlo.\n" +
                 "• Durante il replay, le frecce cambiano turno ed {H}\"Esci\"{/H} torna indietro.\n\n" +
-                "I replay mostrano il gioco originale, senza mod.",
+                "I replay mostrano ogni partita così come è stata giocata, con i suoi modelli 3D, animazioni e nuovi personaggi. Quelli salvati prima di questo usano le mod che hai attive ora.",
             "Le partite pubbliche in corso si possono guardare, fino a {H}4 spettatori{/H}.\n\n" +
                 "• {H}Guardare{/H}: in {H}Selezione stanza{/H}, clicca una partita con {H}\"Guarda\"{/H}.\n" +
                 "• Vedi la partita come {H}Sherlock{/H}, ma non puoi giocare.\n" +
@@ -664,7 +664,7 @@ namespace CrimeSightRevival.Mods
                 "• Wähle eine aus, um sie anzusehen, oder {H}„Löschen“{/H}, um sie zu entfernen.\n" +
                 "• {H}Das Schloss{/H} behält sie dauerhaft: Sie zählt nicht zu den 10 und wird nie von selbst entfernt. Solange sie gesperrt ist, lässt sie sich nicht löschen. Erneut klicken gibt sie wieder frei.\n" +
                 "• Beim Ansehen wechseln die Pfeile die Runde, und {H}„Beenden“{/H} geht zurück.\n\n" +
-                "Wiederholungen zeigen das Originalspiel, ohne Mods.",
+                "Wiederholungen zeigen jedes Spiel so, wie es gespielt wurde, mit seinen 3D-Modellen, Animationen und neuen Charakteren. Davor gespeicherte nutzen die Mods, die du jetzt eingestellt hast.",
             "Laufenden öffentlichen Spielen kann man zuschauen, mit bis zu {H}4 Zuschauern{/H}.\n\n" +
                 "• {H}Zuschauen{/H}: Klicke unter {H}„Raum wählen“{/H} auf ein Spiel mit {H}„Zuschauen“{/H}.\n" +
                 "• Du siehst das Spiel wie {H}Sherlock{/H}, kannst aber nicht spielen.\n" +
@@ -773,7 +773,7 @@ namespace CrimeSightRevival.Mods
                 "• Escolha um para assistir, ou {H}\"Excluir\"{/H} para apagá-lo.\n" +
                 "• {H}O cadeado{/H} guarda-o para sempre: não conta entre os 10 e nunca é apagado sozinho. Enquanto estiver trancado, não pode ser excluído. Clique de novo para destrancá-lo.\n" +
                 "• Durante o replay, as setas mudam a rodada e {H}\"Sair\"{/H} volta.\n\n" +
-                "Os replays mostram o jogo original, sem mods.",
+                "Os replays mostram cada partida como foi jogada, com seus modelos 3D, animações e personagens novos. Os salvos antes disso usam os mods que você usa agora.",
             "As partidas públicas em andamento podem ser assistidas, por até {H}4 espectadores{/H}.\n\n" +
                 "• {H}Assistir{/H}: na {H}Seleção de sala{/H}, clique em uma partida com {H}\"Assistir\"{/H}.\n" +
                 "• Você vê a partida como {H}Sherlock{/H}, mas não pode jogar.\n" +
@@ -882,7 +882,7 @@ namespace CrimeSightRevival.Mods
                 "• Выберите повтор, чтобы посмотреть его, или {H}«Удалить»{/H}, чтобы стереть.\n" +
                 "• {H}Замок{/H} сохраняет повтор навсегда: он не входит в 10 и сам не удаляется. Пока он под замком, его нельзя удалить. Нажмите ещё раз, чтобы снять замок.\n" +
                 "• Во время просмотра стрелки меняют ход, а {H}«Выйти»{/H} возвращает назад.\n\n" +
-                "Повторы показывают оригинальную игру, без модов.",
+                "Повторы показывают каждую партию такой, какой она была сыграна, с её 3D-моделями, анимациями и новыми персонажами. Сохранённые раньше показываются с модами, которые включены у вас сейчас.",
             "Идущие публичные партии можно смотреть, до {H}4 зрителей{/H}.\n\n" +
                 "• {H}Смотреть{/H}: в {H}«Выберите комнату»{/H} нажмите на партию с пометкой {H}«Смотреть»{/H}.\n" +
                 "• Вы видите партию так же, как {H}Sherlock{/H}, но играть не можете.\n" +
@@ -991,7 +991,7 @@ namespace CrimeSightRevival.Mods
                 "• 하나를 골라 보거나, {H}'삭제'{/H}로 지웁니다.\n" +
                 "• {H}자물쇠{/H}를 누르면 계속 보관됩니다. 10개에 포함되지 않고 자동으로 지워지지 않습니다. 잠겨 있는 동안은 삭제할 수 없습니다. 다시 누르면 해제됩니다.\n" +
                 "• 보는 중에는 화살표로 턴을 바꾸고, {H}'종료'{/H}로 돌아갑니다.\n\n" +
-                "리플레이는 모드 없이 원래 게임으로 재생됩니다.",
+                "리플레이는 3D 모델, 애니메이션, 새 캐릭터까지 대전 당시 그대로 나옵니다. 이 기능 전에 저장된 리플레이는 지금 쓰고 있는 모드로 나옵니다.",
             "진행 중인 공개 대전은 관전할 수 있습니다({H}4명까지{/H}).\n\n" +
                 "• {H}관전{/H}: {H}방 선택{/H}에서 {H}'관전'{/H}이 뜬 대전을 클릭하세요.\n" +
                 "• {H}Sherlock{/H}의 시점으로 보지만, 플레이는 할 수 없습니다.\n" +
@@ -1100,7 +1100,7 @@ namespace CrimeSightRevival.Mods
                 "• 选择一场即可观看，{H}“删除”{/H}可将其删除。\n" +
                 "• {H}锁{/H}可永久保留：不计入 10 场，也不会被自动删除。锁定期间无法删除。再点一次即可解锁。\n" +
                 "• 观看时，箭头切换回合，{H}“结束”{/H}返回。\n\n" +
-                "回放显示的是原版游戏，不含模组。",
+                "回放会按对战当时的样子显示，包括 3D 模型、动画和新角色。在此之前保存的回放使用你现在启用的模组。",
             "进行中的公开对战可以观战，最多{H}4人{/H}。\n\n" +
                 "• {H}观战{/H}：在{H}选择房间{/H}中，点击标有{H}“观战”{/H}的对战。\n" +
                 "• 你会以{H}Sherlock{/H}的视角观看，但无法游玩。\n" +
@@ -1209,7 +1209,7 @@ namespace CrimeSightRevival.Mods
                 "• 選擇一場即可觀看，{H}「刪除」{/H}可將其刪除。\n" +
                 "• {H}鎖{/H}可永久保留：不計入 10 場，也不會被自動刪除。鎖定期間無法刪除。再點一次即可解鎖。\n" +
                 "• 觀看時，箭頭切換回合，{H}「結束」{/H}返回。\n\n" +
-                "重播顯示的是原版遊戲，不含模組。",
+                "重播會按對戰當時的樣子顯示，包括 3D 模型、動畫和新角色。在此之前儲存的重播使用你現在啟用的模組。",
             "進行中的公開對戰可以觀戰，最多{H}4人{/H}。\n\n" +
                 "• {H}觀戰{/H}：在{H}選擇房間{/H}中，點擊標有{H}「觀戰」{/H}的對戰。\n" +
                 "• 你會以{H}Sherlock{/H}的視角觀看，但無法遊玩。\n" +
