@@ -509,10 +509,10 @@ async def handle_info(request):
             "async": request.app["hub"].async_enabled}     # async matches (the launcher tells the plugin)
     if request.app["hub"].discord is not None:
         info["discord"] = request.app["hub"].discord.client_id      # the launcher's Link Discord button
-    rs = request.app["room"].rs
+    rs = _room_mods(request)[0]
     if rs["hash"]:
         info["mods"] = modpack.summary(rs)
-    ms = request.app["models"].ms
+    ms = _room_models(request)
     if ms["hash"]:
         info["models"] = modelpack.summary(ms)
     stages = request.app["stages"].summary()
@@ -561,15 +561,53 @@ def _password_ok(request):
     return not pw or hmac.compare_digest(request.headers.get("X-CSR-Password", ""), pw)
 
 
+def _seen_by(request):
+    """Whose mods and models the player asking (?platform_id=) sees: (mods, models, with the server's own), the first
+    two lists of player ids. In a room, or in the one they are about to join (?room=: the game asks before joining,
+    JoinMods in the plugin): its players' ones in the order they came in, then the server's own (on a server someone
+    hosts, the host's). A spectator keeps their own stamps too (the game would take them off their wheel). Outside a
+    room, only their own. None if it doesn't say who asks: everyone's."""
+    platform_id = str(request.query.get("platform_id", ""))
+    if not platform_id.isdigit():
+        return None
+    pid, _ = derived_ids(3, platform_id)
+    hub = request.app["hub"]
+    # their launcher checks every few seconds while its session lasts: their mods stay, also between rooms (when
+    # their game isn't connected)
+    hub.seen[pid] = time.time()
+    room = hub.room_of(pid, request.remote or "")
+    joining = room is None and str(request.query.get("room", "")) in hub.rooms
+    if joining:
+        room = hub.rooms[str(request.query["room"])]
+    if room is None:
+        return [pid], [pid], False
+    people = room.people()
+    return people + [pid], (people + [pid] if joining else people), True
+
+
+def _room_mods(request):
+    """The mods the player asking sees: (their set, a function that gives its pack or None)."""
+    room, seen = request.app["room"], _seen_by(request)
+    if seen is None:
+        return room.rs, room.pack
+    return room.view(seen[0], seen[2])["rs"], lambda: room.view_pack(seen[0], seen[2])
+
+
+def _room_models(request):
+    """The models the player asking sees."""
+    seen = _seen_by(request)
+    return request.app["models"].ms if seen is None else request.app["models"].view(seen[1], seen[2])
+
+
 async def handle_mods(request):
     """Pack with the room's mods (the launcher downloads them on joining and when they change)."""
     if not _password_ok(request):
         return web.json_response({"error": "password"}, status=403)
-    room = request.app["room"]
-    data = room.pack()
+    rs, pack = _room_mods(request)
+    data = pack()
     if not data:
         return web.json_response({"error": "no_mods"}, status=404)
-    return web.Response(body=data, content_type="application/zip", headers={"X-CSR-Mods": room.rs["hash"]})
+    return web.Response(body=data, content_type="application/zip", headers={"X-CSR-Mods": rs["hash"]})
 
 
 def _offer_owner(request):
@@ -590,7 +628,7 @@ def _other_release(request):
 
 
 async def handle_mods_offer(request):
-    """A player offers their mods to the room; the host decides whether to use them."""
+    """A player offers their mods (on a server someone hosts, their launcher takes them if it has hot reload on)."""
     if not _password_ok(request):
         return web.json_response({"error": "password"}, status=403)
     if _other_release(request):                     # its mods would reach the room, and then it couldn't play
@@ -612,7 +650,7 @@ async def handle_models(request):
     """List of the room's models (which character each one is on and the sha256 of each file)."""
     if not _password_ok(request):
         return web.json_response({"error": "password"}, status=403)
-    return web.json_response(request.app["models"].manifest())
+    return web.json_response(modelpack.manifest(_room_models(request)))
 
 
 async def handle_model_file(request):
@@ -626,7 +664,7 @@ async def handle_model_file(request):
 
 
 async def handle_models_offer(request):
-    """A player offers their models (only the list; the files are uploaded if the host accepts)."""
+    """A player offers their models (only the list; the files are uploaded once the offer is taken)."""
     if not _password_ok(request):
         return web.json_response({"error": "password"}, status=403)
     if _other_release(request):
@@ -722,9 +760,6 @@ async def _stage_watch(app):
 
 
 IDLE_RESET = 120      # seconds a player has been gone before a standalone server drops their mods and models
-GUEST_GONE = 60       # seconds without news of a guest (game, or their launcher checking its offer) before the host
-                      # stops being asked about their 3D models. Generous: the launcher sends the offer and only starts
-                      # checking once it has synced, fetched the scenarios and opened the game
 
 
 @web.middleware
@@ -734,14 +769,14 @@ async def _seen(request, handler):
     return await handler(request)
 
 
-def _mods_kept(app, pid, grace=IDLE_RESET):
+def _mods_kept(app, pid):
     """Whether a player's mods and models stay: their game is connected or left less than IDLE_RESET ago, or they
     hold a seat in a match that isn't over (async or not: the others still see their stamps and characters there,
     and they may come back). pid "": an older launcher's offer, with no id; it stays while anyone is around."""
     hub, now = app["hub"], time.time()
     if not pid:
         return bool(hub.sessions) or now - app["last_seen"][0] < IDLE_RESET
-    if any(s.player_id == pid for s in hub.sessions) or now - hub.seen.get(pid, 0) < grace:
+    if any(s.player_id == pid for s in hub.sessions) or now - hub.seen.get(pid, 0) < IDLE_RESET:
         return True
     return any(pid in r.members and not r.members[pid].get("bot") and not r.recorded and r.phase != "ended"
                for r in hub.rooms.values())
@@ -787,7 +822,8 @@ def same_release(a, b):
 def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=None, mods=None,
               mods_dir=None, owner="", player_mods="ask", mod_names=None, stages=None, stages_dir=None,
               idle_reset=False, async_matches=False, discord=None, release=None):
-    """player_mods: "ask" (the host decides from the launcher), "accept" (accepted automatically) or
+    """player_mods: "ask" (offers wait for the host's launcher, which takes them if it has hot reload on), "accept"
+    (accepted automatically) or
     "ignore" (dedicated server with nobody to answer).
     idle_reset: standalone server, drop each player's mods once they are gone.
     async_matches: rooms can be async matches (an always-on server: the launcher's Host / Play solo can't).
@@ -832,11 +868,11 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     log.info("Release %s", app["release"])
     app["room"] = modroom.ModRoom(mods, mods_dir, owner=owner,
                                   offers_dir=None if player_mods == "ignore" else os.path.join(data_dir, "mods_offers"),
-                                  auto_accept=player_mods == "accept", names=mod_names)
+                                  auto_accept=player_mods == "accept", names=mod_names, per_player=idle_reset)
     api.hub.mod_room = app["room"]      # the AIs check which game stamp each mod stamp is equivalent to
     app["models"] = modelroom.ModelRoom(
         offers_dir=None if player_mods == "ignore" else os.path.join(data_dir, "models_offers"),
-        auto_accept=player_mods == "accept")
+        auto_accept=player_mods == "accept", per_player=idle_reset)
     api.hub.model_room = app["models"]  # each match draws which characters appear
     if idle_reset:
         app.cleanup_ctx.append(_mods_cleanup)
@@ -900,14 +936,6 @@ class BackgroundServer:
             return self.app["hub"].kept_info(pid)
         except Exception:  # noqa: BLE001
             return None
-
-    def player_here(self, pid):
-        """Whether that guest is still around: their game is connected, their launcher checked their offer less than
-        GUEST_GONE ago, or they hold a seat in a match that isn't over."""
-        try:
-            return _mods_kept(self.app, pid, GUEST_GONE)
-        except Exception:  # noqa: BLE001
-            return True
 
     @property
     def models(self):

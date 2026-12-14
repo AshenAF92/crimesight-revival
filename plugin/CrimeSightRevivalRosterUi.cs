@@ -305,10 +305,10 @@ namespace CrimeSightRevival.Mods
                     })));
                     try { UIScriptingHelper.SetMouseOverSoundEvent(btn); } catch { }   // the copy loses the game's hover sound
                 }
-                var icon = ModOffer.Box("Icon", rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 28), new Vector2(40, 40));
+                var icon = UiParts.Box("Icon", rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 28), new Vector2(40, 40));
                 var ri = icon.gameObject.AddComponent<RawImage>();
                 ri.texture = Silhouette(); ri.color = ink; ri.raycastTarget = false;
-                var lbl = ModOffer.Label(rt, BtnText(), font, 17, new Vector2(0, -22), new Vector2(BtnSize.x - 56, 56));
+                var lbl = UiParts.Label(rt, BtnText(), font, 17, new Vector2(0, -22), new Vector2(BtnSize.x - 56, 56));
                 if (fontMat != null) lbl.fontSharedMaterial = fontMat;
                 lbl.color = ink;
                 lbl.enableAutoSizing = true; lbl.fontSizeMin = 10; lbl.fontSizeMax = 17;
@@ -369,7 +369,7 @@ namespace CrimeSightRevival.Mods
             _btnRect.anchorMin = _btnRect.anchorMax = new Vector2(1f, 1f);
             _btnRect.anchoredPosition = new Vector2(-720, -78);
             _btnBase = _btnImg.color;
-            var icon = ModOffer.Box("Icon", _btnRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 28), new Vector2(40, 40));
+            var icon = UiParts.Box("Icon", _btnRect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 28), new Vector2(40, 40));
             var ri = icon.gameObject.AddComponent<RawImage>();
             ri.texture = Silhouette(); ri.color = sk.BtnSubText; ri.raycastTarget = false;
             var lbl = sk.MakeText(_btnRect, BtnText(), 17, new Vector2(0, -22), new Vector2(BtnSize.x - 40, 56), false);
@@ -645,7 +645,7 @@ namespace CrimeSightRevival.Mods
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
                 _root.AddComponent<GraphicRaycaster>();
-                var dim = ModOffer.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var dim = UiParts.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
                 _gw = null;
                 if (!BuildNative()) BuildOwn();
@@ -699,13 +699,13 @@ namespace CrimeSightRevival.Mods
             gw.Body.fontSizeMax = fs;
             gw.Body.fontSizeMin = Math.Min(14f, fs);
             _status = gw.Body;
-            _count = ModOffer.Label(box, "", gw.Body.font, fs, new Vector2(cw / 2f - countW / 2f, headY), new Vector2(countW, headH));
+            _count = UiParts.Label(box, "", gw.Body.font, fs, new Vector2(cw / 2f - countW / 2f, headY), new Vector2(countW, headH));
             if (gw.Body.fontSharedMaterial != null) _count.fontSharedMaterial = gw.Body.fontSharedMaterial;
             _count.color = _ink;
             _count.alignment = TextAlignmentOptions.MidlineRight;
             _count.enableWordWrapping = false;
             _count.fontSizeMin = Math.Min(14f, fs);
-            var content = ModOffer.Box("Content", box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            var content = UiParts.Box("Content", box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                                        new Vector2(0f, (top + bottom) / 2f), new Vector2(ContentW, ContentH));
             content.localScale = new Vector3(s, s, 1f);
             BuildContent(content);
@@ -724,7 +724,7 @@ namespace CrimeSightRevival.Mods
             _ink = _sk.Body;
             var panel = _sk.MakePanel(_root.transform, new Vector2(1600, 920)).transform;
             // solid back: the room doesn't show through the window
-            var back = ModOffer.Box("Back", panel, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-28, -28));
+            var back = UiParts.Box("Back", panel, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-28, -28));
             back.gameObject.AddComponent<Image>().color = new Color(0.045f, 0.05f, 0.075f, 0.96f);
             back.SetAsFirstSibling();
             _sk.MakeText(panel, TBtn[_lang], 40, new Vector2(0, 410), new Vector2(1500, 60), true);
@@ -735,7 +735,7 @@ namespace CrimeSightRevival.Mods
             _count = _sk.MakeText(panel, "", 24, new Vector2(519, 358), new Vector2(278, 50), false);
             _count.alignment = TextAlignmentOptions.MidlineRight;
             _count.enableWordWrapping = false;
-            var content = ModOffer.Box("Content", panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(ContentW, ContentH));
+            var content = UiParts.Box("Content", panel, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -10), new Vector2(ContentW, ContentH));
             content.localScale = new Vector3(0.9f, 0.9f, 1f);
             BuildContent(content);
             var bs = new Vector2(250, 64);
@@ -774,7 +774,7 @@ namespace CrimeSightRevival.Mods
                 cd.bg = _sk.MakeButton(content, "", false, pos, cardSize, 18, out cd.rect, out var lbl);
                 UnityEngine.Object.Destroy(lbl.gameObject);
                 cd.baseColor = cd.bg.color;
-                var picR = ModOffer.Box("Image", cd.rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 28), new Vector2(200, 220));
+                var picR = UiParts.Box("Image", cd.rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 28), new Vector2(200, 220));
                 cd.pic = picR.gameObject.AddComponent<RawImage>();
                 cd.pic.raycastTarget = false;
                 cd.name = _sk.MakeText(cd.rect, "", 22, new Vector2(0, -114), new Vector2(216, 40), true);
@@ -783,13 +783,13 @@ namespace CrimeSightRevival.Mods
                 cd.name.color = new Color(0.07f, 0.07f, 0.09f, 1f);        // black: the window background is light
                 cd.tag = _sk.MakeText(cd.rect, "", 16, new Vector2(0, -142), new Vector2(216, 24), false);
                 cd.tag.raycastTarget = false;
-                var boxR = ModOffer.Box("Box", cd.rect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26, -26), new Vector2(40, 40));
+                var boxR = UiParts.Box("Box", cd.rect, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(26, -26), new Vector2(40, 40));
                 cd.box = boxR.gameObject.AddComponent<Image>();
                 cd.box.color = new Color(0.05f, 0.06f, 0.1f, 0.85f);
                 cd.box.raycastTarget = false;
-                var frame = ModOffer.Box("Frame", boxR, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<RawImage>();
+                var frame = UiParts.Box("Frame", boxR, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<RawImage>();
                 frame.texture = BoxTex(); frame.raycastTarget = false;
-                var tickR = ModOffer.Box("Tick", boxR, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var tickR = UiParts.Box("Tick", boxR, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 cd.tick = tickR.gameObject.AddComponent<RawImage>();
                 cd.tick.texture = TickTex();
                 cd.tick.color = GameWindow.Amber;
@@ -815,14 +815,14 @@ namespace CrimeSightRevival.Mods
 
             // 3D view on the right, standing on the window's paper with a soft shadow at its feet (the camera framing
             // leaves the feet about 280 below the centre), the name under it
-            var pv = ModOffer.Box("View", content, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(511, 70), new Vector2(440, 600));
-            var shadow = ModOffer.Box("Shadow", pv, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -272), new Vector2(230, 46)).gameObject.AddComponent<Image>();
+            var pv = UiParts.Box("View", content, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(511, 70), new Vector2(440, 600));
+            var shadow = UiParts.Box("Shadow", pv, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -272), new Vector2(230, 46)).gameObject.AddComponent<Image>();
             shadow.sprite = FloorShadow();
             shadow.color = new Color(0f, 0f, 0f, 0.28f);
             shadow.raycastTarget = false;
-            _previewPic = ModOffer.Box("Portrait", pv, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(360, 400)).gameObject.AddComponent<RawImage>();
+            _previewPic = UiParts.Box("Portrait", pv, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(360, 400)).gameObject.AddComponent<RawImage>();
             _previewPic.raycastTarget = false;
-            _preview = ModOffer.Box("Model", pv, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<RawImage>();
+            _preview = UiParts.Box("Model", pv, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<RawImage>();
             _preview.raycastTarget = false;
             _rig = Rig.Make("CSR_SelectorVista", new Vector3(5000, -6000, 0));
             _rig.Size(440, 600, new Color(0f, 0f, 0f, 0f));       // see-through: only the model

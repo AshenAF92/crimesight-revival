@@ -828,6 +828,10 @@ class Room:
     def bots(self):
         return [pid for pid, m in self.members.items() if m.get("bot")]
 
+    def people(self):
+        """The room's players in the order they came in (also one an AI plays for now), without the AIs."""
+        return [pid for pid, m in self.members.items() if not m.get("bot") or m.get("replaced") or m.get("covering")]
+
     def fill_bots(self):
         cap = int(self.settings.get("capacity", 1))
         self.open_seats = max(0, min(self.open_seats, cap - len(self.humans())))
@@ -2076,7 +2080,7 @@ class Room:
         except Exception:  # noqa: BLE001
             log.exception("Could not read the Character Selection")
         try:
-            r = mr.draw(self.disabled, must)
+            r = mr.draw(self.disabled, must, self.people())
             self.hub.roster_seq = getattr(self.hub, "roster_seq", 0) + 1
             r["id"] = "%s-%d" % (self.id, self.hub.roster_seq)
             self.roster = r

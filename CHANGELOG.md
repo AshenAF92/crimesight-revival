@@ -7,6 +7,28 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Each room keeps its own mods / Cada sala con sus propios mods
+
+### English
+
+- **Each room keeps its own mods**: a room now only uses the stamps, avatars and 3D models of the players in it, plus the host's when someone hosts from the launcher. Before, on a community server everyone's mods mixed, so a match could show the models of someone in another room. When two players in a room change the same character, the one who came into the room first wins. Outside a room you only see your own.
+- **The mods question is in the game**: when you join a room that uses stamps, avatars or 3D models you don't have (from the room list, an invite, its room ID or Quick Match), the game asks first: **Download and join** or **Don't join**. The launcher no longer asks when you connect to a server, and the game opens with only your own mods.
+- **Hosting asks nothing**: when you host from the launcher with hot reload on, the 3D models a player brings are added to the room by themselves, like their stamps and avatars. The **Guests' mods** setting is gone.
+- **Search by Room ID works**: room IDs are now 6 capital letters, like in the original game. Before they were numbers, which the search box doesn't take.
+- **Other players' stamps show right**: in a room, a stamp someone sends could show as one of yours. Mod stamps now keep the same places in everyone's list, grouped by player.
+- **Clearer mods messages in the launcher**: its lines about mods now say plainly whether your stamps, avatars and 3D models reached the server, and a new one tells you when your 3D models didn't.
+- **More players with mods**: a community server now keeps the mods of up to 64 players at once, up from 16.
+
+### Español
+
+- **Cada sala con sus propios mods**: una sala ahora solo usa los stickers, avatares y modelos 3D de los jugadores que están en ella, y los del anfitrión cuando alguien aloja desde el lanzador. Antes, en un servidor de la comunidad se mezclaban los mods de todos, así que una partida podía mostrar los modelos de alguien de otra sala. Si dos jugadores de una sala cambian el mismo personaje, gana el que entró antes en la sala. Fuera de una sala solo ves los tuyos.
+- **La pregunta de los mods está en el juego**: al unirte a una sala que usa stickers, avatares o modelos 3D que no tienes (desde la lista de salas, una invitación, su ID o la partida rápida), el juego pregunta antes: **Descargar y unirme** o **No unirme**. El lanzador ya no pregunta al conectarte a un servidor, y el juego se abre solo con tus mods.
+- **Alojar no pregunta nada**: al alojar desde el lanzador con la recarga en caliente activada, los modelos 3D que trae un jugador se añaden a la sala solos, como sus stickers y avatares. El ajuste **Mods de los invitados** desaparece.
+- **Buscar por ID de sala funciona**: los ID de sala ahora son 6 letras mayúsculas, como en el juego original. Antes eran números, que el cuadro de búsqueda no acepta.
+- **Los stickers de los demás se ven bien**: en una sala, un sticker que mandaba otro podía verse como uno tuyo. Los stickers de los mods ahora ocupan los mismos huecos en la lista de todos, agrupados por jugador.
+- **Mensajes de mods más claros en el lanzador**: sus líneas sobre mods ahora dicen claramente si tus stickers, avatares y modelos 3D llegaron al servidor, y una nueva te avisa cuando tus modelos 3D no llegaron.
+- **Más jugadores con mods**: un servidor de la comunidad ahora guarda los mods de hasta 64 jugadores a la vez, antes 16.
+
 ## 1.5 (update / actualización) · Locked replays and new traitors / Repeticiones con candado y traidores nuevos
 
 ### English

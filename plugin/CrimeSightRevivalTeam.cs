@@ -226,7 +226,7 @@ namespace CrimeSightRevival.Mods
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
                 _vote.AddComponent<GraphicRaycaster>();          // the game behind can't be clicked while it's open
-                var dim = ModOffer.Box("Dim", _vote.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var dim = UiParts.Box("Dim", _vote.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
                 var sk = new Skin { Font = Skin.WindowFont() };     // plain dark look (fresh: not the room's), the windows' font
                 var panel = sk.MakePanel(_vote.transform, new Vector2(860, 440)).transform;
@@ -515,14 +515,14 @@ namespace CrimeSightRevival.Mods
                 _toastGroup = _toast.AddComponent<CanvasGroup>();
                 _toastGroup.blocksRaycasts = false;                          // never gets in the way of clicks
                 _toastGroup.interactable = false;
-                var panel = ModOffer.Box("Panel", _toast.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                var panel = UiParts.Box("Panel", _toast.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                     new Vector2(0f, -130f), new Vector2(980f, 100f));
                 var bg = panel.gameObject.AddComponent<Image>();
                 bg.color = new Color(0.04f, 0.05f, 0.09f, 0.88f);
                 bg.raycastTarget = false;
-                // the game windows' font on every screen (ModOffer.GameFont takes the first text it finds, which differs
+                // the game windows' font on every screen (UiParts.GameFont takes the first text it finds, which differs
                 // from screen to screen)
-                ModOffer.Label(panel, text, Skin.WindowFont(), 30f, Vector2.zero, new Vector2(940f, 88f));
+                UiParts.Label(panel, text, Skin.WindowFont(), 30f, Vector2.zero, new Vector2(940f, 88f));
                 _toastUntil = Time.unscaledTime + 6f;
             }
             catch (Exception e) { Plugin.L.LogWarning("[Team] notice: " + e.Message); HideToast(); }

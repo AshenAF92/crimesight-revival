@@ -94,6 +94,26 @@ namespace CrimeSightRevival.Mods
         [HarmonyPrefix, HarmonyPatch(typeof(CursorAvatarManager), nameof(CursorAvatarManager.GetMyCursorAvatarData))]
         static void BeforeMyAvatar() => LiveMods.Instance?.Sync();
 
+        // Every way into a room (the room list, an invite, the room ID search, Quick Match) ends here: asked first if
+        // that room has mods you don't have (JoinMods). Going back to a match (comeback) and watching one aren't.
+        [HarmonyPrefix, HarmonyPatch(typeof(NetworkManager), nameof(NetworkManager.EnterRoom))]
+        static bool BeforeEnterRoom(NetworkManager __instance, string __0, bool __1, bool __2, Il2CppSystem.Action __3,
+            Il2CppSystem.Action<string, NetworkManager.ErrorCode> __4)
+        {
+            try
+            {
+                if (__1 || __instance.IsComeback) return true;
+                var nm = __instance;
+                string room = __0;
+                bool quick = __2;
+                var ok = __3;
+                var fail = __4;
+                return JoinMods.Allow(room, () => nm.EnterRoom(room, false, quick, ok, fail),
+                    () => fail?.Invoke("", NetworkManager.ErrorCode.ErrorOther));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[JoinMods] " + e.Message); return true; }
+        }
+
         // A mod stamp without a message writes nothing in the match log: neither "Player: ..."
         // when sending it, nor the line for answering a ping with it.
         [HarmonyPrefix, HarmonyPatch(typeof(StampManager), nameof(StampManager.CallStampInGameLog))]
@@ -247,7 +267,6 @@ namespace CrimeSightRevival.Mods
             { long t0 = Perf.T(); try { CustomCursor.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Cursor] " + e.Message); } Perf.Done("CustomCursor.Frame", t0); }
             try { PopupAnim.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Windows] " + e.Message); }
             try { BackInput.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Back] " + e.Message); }
-            { long t0 = Perf.T(); try { ModOffer.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Mods] " + e.Message); } Perf.Done("ModOffer.Frame", t0); }
             { long t0 = Perf.T(); try { AiPicker.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[AI] " + e.Message); } Perf.Done("AiPicker.Frame", t0); }
             { long t0 = Perf.T(); try { Guide.Frame(false); } catch (Exception e) { Plugin.L.LogWarning("[Guide] " + e.Message); } Perf.Done("Guide.Frame(false)", t0); }
             { long t0 = Perf.T(); try { RevivalCredits.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Credits] " + e.Message); } Perf.Done("RevivalCredits.Frame", t0); }
@@ -258,6 +277,7 @@ namespace CrimeSightRevival.Mods
             try { Invite.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Invite] " + e.Message); }
             try { Team.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
             try { AsyncMatch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Async] " + e.Message); }
+            try { JoinMods.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[JoinMods] " + e.Message); }
             try { Watch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Watch] " + e.Message); }
             try { Replays.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Replays] " + e.Message); }
             { long t0 = Perf.T(); try { RosterUi.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Selector] " + e.Message); } Perf.Done("RosterUi.Frame", t0); }

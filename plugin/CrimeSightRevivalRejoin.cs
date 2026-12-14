@@ -206,7 +206,7 @@ namespace CrimeSightRevival.Mods
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
                 _root.AddComponent<GraphicRaycaster>();     // blocks clicks to the game while it is open
-                var dim = ModOffer.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var dim = UiParts.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
 
                 _gw = GameWindow.Create(_root.transform);
@@ -351,14 +351,14 @@ namespace CrimeSightRevival.Mods
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
                 _cover.AddComponent<GraphicRaycaster>();
-                var dim = ModOffer.Box("Dim", _cover.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var dim = UiParts.Box("Dim", _cover.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 var img = dim.gameObject.AddComponent<Image>();
                 img.color = new Color(0f, 0f, 0f, 0.35f);
                 img.raycastTarget = true;           // takes every click
-                var band = ModOffer.Box("Band", _cover.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
+                var band = UiParts.Box("Band", _cover.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
                     new Vector2(0f, 90f), new Vector2(0f, 110f));
                 band.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.12f, 0.85f);
-                ModOffer.Label(band, Text(CatchUp), Skin.WindowFont(), 38, Vector2.zero, new Vector2(1600f, 90f));
+                UiParts.Label(band, Text(CatchUp), Skin.WindowFont(), 38, Vector2.zero, new Vector2(1600f, 90f));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Rejoin] catch-up cover: " + e.Message); }
         }

@@ -169,24 +169,6 @@ class App:
                     self.refresh_header()
                 elif kind == "error":
                     messagebox.showerror(TITLE, val)
-                elif kind == "offer":
-                    info, box, ev = val
-                    names = "\n".join(f"· {m['name']} — " + (m.get("text") or t("mods_count", stamps=m["stamps"],
-                                                                                     avatars=m["avatars"]))
-                                      for m in info.get("mods", []))
-                    box.append(messagebox.askyesno(t("models_offer_title", player=info["player"]),
-                                                   info["text"] +
-                                                   "\n\n" + names))
-                    ev.set()
-                elif kind == "confirm":
-                    info, box, ev = val
-                    names = "\n".join(f"· {m['name']} — " + (m.get("text") or t("mods_count", stamps=m["stamps"],
-                                                                                     avatars=m["avatars"]))
-                                      for m in info.get("mods", []))
-                    box.append(messagebox.askyesno(t("mods_confirm_title"),
-                                                   t("mods_confirm_text") + "\n\n" + names + "\n\n" +
-                                                   t("mods_confirm_yes") + "?"))
-                    ev.set()
         except queue.Empty:
             pass
         self.root.after(200, self.pump)
@@ -339,23 +321,6 @@ class App:
 
     def cancelled(self):
         return self.cancel
-
-    def confirm_offer(self, info, gone=None):
-        """(gone: unused here, this simple window can't close its question by itself.)"""
-        box, ev = [], threading.Event()
-        self.q.put(("offer", (info, box, ev)))
-        while not ev.wait(0.3):
-            if self.cancel:
-                return False
-        return bool(box and box[0])
-
-    def confirm_mods(self, info):
-        box, ev = [], threading.Event()
-        self.q.put(("confirm", (info, box, ev)))
-        while not ev.wait(0.3):
-            if self.cancel:
-                return False
-        return bool(box and box[0])
 
     def do_solo(self, gd):
         sessions.solo(self, self.cfg)

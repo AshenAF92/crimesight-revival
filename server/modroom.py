@@ -7,27 +7,32 @@ accept, the mods become part of the room and reach everyone (hot-loaded with the
 is temporary: it is deleted when the server closes.
 
 On a dedicated server (no host to answer) the players' mods are ignored, unless it is started with
---accept-player-mods.
+--accept-player-mods. Each room only uses its own players' mods (view); a standalone server (per_player) also
+keeps each player's offer apart, without the host's say.
 """
 import hashlib, logging, os, shutil, threading
 
 import modpack
 
 log = logging.getLogger("crimesight")
-MAX_OFFERS = 16
+MAX_OFFERS = 64          # players with mods at once (one offer each; up to 24 MB each on disk)
 
 
 class ModRoom:
-    def __init__(self, folders=None, mods_dir=None, owner="", offers_dir=None, auto_accept=False, names=None):
+    def __init__(self, folders=None, mods_dir=None, owner="", offers_dir=None, auto_accept=False, names=None,
+                 per_player=False):
         self.lock = threading.Lock()
         self.names = dict(names or {})       # folder -> name to show (e.g. "Main folder")
         self.owner = owner or ""
         self.base = list(folders or []) + modpack.list_folders(mods_dir)
         self.offers_dir = offers_dir
         self.auto_accept = auto_accept
-        self.pending = {}        # id -> {"player", "folders", "summary"}
-        self.accepted = {}       # id -> {"player", "folders"}
+        self.per_player = per_player
+        self.pending = {}        # id -> {"player", "pid", "uids", "mods", "summary"}
+        self.accepted = {}       # id -> the same (the host took them)
         self._pack = None
+        self._views = {}         # ((offer ids), with the server's own) -> {"rs", "pack"}
+        self._base = []
         if offers_dir:
             shutil.rmtree(offers_dir, ignore_errors=True)
         self.rs = self._build()
@@ -42,10 +47,12 @@ class ModRoom:
             for err in m["errors"]:
                 log.warning("Mod %s: %s", m["name"], err)
             loaded.append(m)
+        self._base = list(loaded)
         for off in self.accepted.values():
-            loaded += [modpack.load_mod(f) for f in off["folders"]]
+            loaded += off["mods"]
         rs = modpack.room_set(loaded)
         self._pack = None
+        self._views = {}
         if rs["hash"]:
             log.info("Room mods: %d stamps and %d avatars (%s)", len(rs["stamps"]), len(rs["avatars"]),
                      ", ".join(m["name"] for m in rs["mods"]))
@@ -66,13 +73,32 @@ class ModRoom:
                 self._pack = modpack.pack(self.rs)
             return self._pack
 
+    def view(self, pids, base=True):
+        """The mods these players see: those of the players given, and the server's own (the host's) if base.
+        Returns {"rs", "pack"}; the pack is made the first time it is asked for (view_pack)."""
+        with self.lock:
+            oids = tuple(sorted(k for k, v in self.accepted.items() if v["pid"] in pids))
+            got = self._views.get((oids, base))
+            if got is None:
+                mods = (self._base if base else []) + [m for k in oids for m in self.accepted[k]["mods"]]
+                got = self._views[(oids, base)] = {"rs": modpack.room_set(mods), "pack": None}
+            return got
+
+    def view_pack(self, pids, base=True):
+        got = self.view(pids, base)
+        with self.lock:
+            if got["pack"] is None and got["rs"]["hash"]:
+                got["pack"] = modpack.pack(got["rs"])
+            return got["pack"]
+
     # ------------------------------------------------------------ the players' mods
     def offer(self, data, player, pid=""):
         """A player offers their mods. Returns 'pending', 'accepted', 'known' or 'ignored'.
         pid: their player id (empty from an older launcher). A new offer replaces the one they made before."""
         if not self.offers_dir:
             return "ignored"
-        oid = hashlib.sha1(data).hexdigest()[:12]
+        # per_player: the same mods from two players are two offers (each one goes to its own player's rooms)
+        oid = hashlib.sha1((pid.encode() if self.per_player else b"") + data).hexdigest()[:12]
         player = str(player or "?")[:40]
         with self.lock:
             if oid in self.accepted:
@@ -88,7 +114,10 @@ class ModRoom:
         mods = [modpack.load_mod(f) for f in folders]
         with self.lock:
             old_p, old_a = self._mine(self.pending, player, pid), self._mine(self.accepted, player, pid)
-            have = {m["uid"] for m in self.rs["mods"]} - {u for k in old_a for u in self.accepted[k]["uids"]}
+            if self.per_player:                  # what others bring doesn't count: they may be in another room
+                have = {m["uid"] for m in self._base}
+            else:
+                have = {m["uid"] for m in self.rs["mods"]} - {u for k in old_a for u in self.accepted[k]["uids"]}
             mods = [m for m in mods if m["uid"] not in have and (m["stamps"] or m["avatars"])]
             self._drop(old_p + old_a)
             if not mods:
@@ -97,8 +126,7 @@ class ModRoom:
                     self.rs = self._build()
                 return "known"
             summary = modpack.summary(modpack.room_set(mods))
-            entry = {"player": player, "pid": pid, "folders": [m["folder"] for m in mods],
-                     "uids": [m["uid"] for m in mods], "summary": summary}
+            entry = {"player": player, "pid": pid, "uids": [m["uid"] for m in mods], "mods": mods, "summary": summary}
             if self.auto_accept or old_a:        # the host accepted what they brought before: this replaces it
                 self.accepted[oid] = entry
                 self.rs = self._build()

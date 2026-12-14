@@ -11,7 +11,7 @@ Each player's progress lives on THEIR PC (the launcher's data folder). Other peo
 only borrow it: it is uploaded on joining, the new matches are brought back on leaving, and the
 two copies are merged by adding up matches (each one has a unique id, they are never duplicated).
 """
-import hashlib, json, logging, os, re, shutil, socket, subprocess, sys, threading, time, urllib.error, urllib.request
+import hashlib, json, logging, os, re, shutil, socket, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 from i18n import t
 import netssl
@@ -707,10 +707,6 @@ class LocalServer:
     @property
     def models(self):
         return self.bg.models
-
-    def player_here(self, pid):
-        """Whether the player with that id is still around (a guest who left isn't asked about)."""
-        return self.bg.player_here(pid)
 
     def kept(self, steam_id):
         """Seat this server keeps for you after your game closed mid-match: (room, seconds left, AI covers you) or None."""
@@ -1568,7 +1564,7 @@ def install_models(game_dir):
 
 
 # ---------------------------------------------------------------- room models (like the stamps)
-# The host shares their models and animations with their room, and the guests' ones they accept fill the
+# The host shares their models and animations with their room, and the guests' ones fill the
 # free characters. Whoever joins downloads them (only the files they don't have, by their sha256) to models_room,
 # which
 # is deleted at the end; meanwhile the game sees the room's and yours come back on leaving.
@@ -1827,11 +1823,19 @@ def _http(url, password, data=None, method=None, headers=None, timeout=60):
     return urllib.request.urlopen(urllib.request.Request(url, data=data, method=method, headers=h), timeout=timeout)
 
 
-def room_model_list(url, password, expected_hash):
+def _asking(steam_id, room=""):
+    """Who asks for the room's mods and models (each room has its own players' ones; outside a room, only yours), and
+    room: the one they are about to join (the game asks first, sessions._join_check)."""
+    if not str(steam_id or "").isdigit():
+        return ""
+    return "?platform_id=" + str(steam_id) + ("&room=" + urllib.parse.quote(str(room)) if room else "")
+
+
+def room_model_list(url, password, expected_hash, steam_id="", room=""):
     """The room's models: the list of their files (by sha256), before downloading any."""
     import modelpack
     try:
-        with _http(url + "/revival/models", password, timeout=20) as r:
+        with _http(url + "/revival/models" + _asking(steam_id, room), password, timeout=20) as r:
             man = json.loads(r.read(4 * 1024 * 1024))
     except urllib.error.HTTPError as e:
         raise ValueError(t("need_password") if e.code == 403 else t("models_download_failed", err=e.code))
@@ -1869,12 +1873,12 @@ def models_missing(ms):
     return missing
 
 
-def download_models(url, password, expected_hash, progress=None, ms=None):
+def download_models(url, password, expected_hash, progress=None, ms=None, steam_id="", room=""):
     """Downloads the room's models (only the files you don't have yet) and returns the local model set.
     ms: the room's list if room_model_list already gave it."""
     import modelpack
     if ms is None:
-        ms = room_model_list(url, password, expected_hash)
+        ms = room_model_list(url, password, expected_hash, steam_id, room)
     d = temp_models_dir()
     missing = models_missing(ms)
     if missing and progress:
@@ -2236,35 +2240,44 @@ def write_live(rs, game_dir):
     return True
 
 
-def offer_prompt(game_dir, oid, title, body, yes, no, always=""):
-    """Notice inside the game about a guest's mods: the plugin shows it with two buttons and writes
-    the answer in offer_answer.json (the host is usually in the game, not in the launcher)."""
-    d = live_dir(game_dir)
-    if not os.path.isdir(d):
-        return False
+def join_request(game_dir):
+    """The room the game wants to join ({"id", "room"}), waiting for the launcher's word
+    (JoinMods in the plugin), or None."""
     try:
-        os.remove(os.path.join(d, "offer_answer.json"))
-    except OSError:
-        pass
-    _write_json(os.path.join(d, "offer.json"), {"id": oid, "title": title, "body": body, "yes": yes, "no": no,
-                                                "always": always})
-    return True
+        with open(os.path.join(live_dir(game_dir), "join_check.json"), encoding="utf-8") as f:
+            req = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return req if isinstance(req, dict) and req.get("id") and req.get("room") else None
 
 
-def offer_answer(game_dir, oid):
-    """True/False ("always" if they chose to always accept) if it was answered from the game; None if not yet."""
+def join_reply(game_dir, rid, state, title="", body="", yes="", no=""):
+    """The launcher's word on joining that room: "go" (the game joins it), "ask" (the question, with Yes and No),
+    "wait" (downloading, no buttons) or "fail" (why it can't, with one button: no)."""
+    _write_json(os.path.join(live_dir(game_dir), "join_reply.json"),
+                {"id": rid, "state": state, "title": title, "body": body, "yes": yes, "no": no})
+
+
+def join_answer(game_dir, rid):
+    """True/False once the question about that room was answered in the game; None if not yet."""
     try:
-        with open(os.path.join(live_dir(game_dir), "offer_answer.json"), encoding="utf-8") as f:
+        with open(os.path.join(live_dir(game_dir), "join_answer.json"), encoding="utf-8") as f:
             a = json.load(f)
     except (OSError, ValueError):
         return None
-    if a.get("id") != oid:
-        return None
-    return "always" if a.get("always") else bool(a.get("accept"))
+    return bool(a.get("accept")) if a.get("id") == rid else None
 
 
-def offer_clear(game_dir):
-    for name in ("offer.json", "offer_answer.json"):
+def join_start(game_dir):
+    """From now on the game asks the launcher before joining a room (until join_clear)."""
+    d = live_dir(game_dir)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "join_on"), "w", encoding="utf-8"):
+        pass
+
+
+def join_clear(game_dir):
+    for name in ("join_on", "join_check.json", "join_reply.json", "join_answer.json"):
         try:
             os.remove(os.path.join(live_dir(game_dir), name))
         except OSError:
@@ -2277,10 +2290,11 @@ def clear_live(game_dir):
         shutil.rmtree(d, ignore_errors=True)
 
 
-def download_mods(url, password, expected_hash, timeout=60):
+def download_mods(url, password, expected_hash, timeout=60, steam_id="", room=""):
     """Downloads a server's mod pack and saves it as temporary mods."""
     import modpack
-    req = urllib.request.Request(url + "/revival/mods", headers={"X-CSR-Password": password or ""})
+    req = urllib.request.Request(url + "/revival/mods" + _asking(steam_id, room),
+                                 headers={"X-CSR-Password": password or ""})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             got = r.headers.get("X-CSR-Mods", "")
@@ -2427,9 +2441,10 @@ def release_error(theirs):
     return t("err_release_host", mine=VERSION, theirs=theirs or "?")
 
 
-def server_info(url, timeout=6):
+def server_info(url, timeout=6, steam_id="", room=""):
+    """steam_id, room: the room's mods and models are the ones that player sees (_asking)."""
     try:
-        with urllib.request.urlopen(url + "/revival/info", timeout=timeout) as r:
+        with urllib.request.urlopen(url + "/revival/info" + _asking(steam_id, room), timeout=timeout) as r:
             info = json.load(r)
         if info.get("server") != "crimesight-revival":
             raise ValueError(t("err_not_revival"))

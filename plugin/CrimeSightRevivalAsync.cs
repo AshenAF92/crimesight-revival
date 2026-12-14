@@ -350,7 +350,8 @@ namespace CrimeSightRevival.Mods
                     return !Rejoin.GoBack(null, __0.Id);
                 }
                 var status = Status(__0);
-                if (status == null || status == Lobby) return true;      // a room waiting for players: joined as usual
+                // a room waiting for players: joined as usual (its mods are asked about on the way in, JoinMods)
+                if (status == null || status == Lobby) return true;
                 Plugin.L.LogInfo("[Async] back to async match " + __0.Id);
                 try { __instance.CloseSelectRoom(); } catch (Exception e) { Plugin.L.LogWarning("[Async] closing the list: " + e.Message); }
                 return !Rejoin.GoBack(null, __0.Id);
@@ -524,14 +525,14 @@ namespace CrimeSightRevival.Mods
                 var rootRt = _panel.GetComponent<RectTransform>();
                 Canvas.ForceUpdateCanvases();
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRt, topRight, null, out var local);
-                var box = ModOffer.Box("Panel", _panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w, h));
+                var box = UiParts.Box("Panel", _panel.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w, h));
                 box.pivot = new Vector2(0f, 1f);
                 float maxX = rootRt.rect.width / 2f - w - 10f;          // never off the screen's right edge
                 box.anchoredPosition = new Vector2(Math.Min(local.x + 16f, maxX), local.y);
                 var bg = box.gameObject.AddComponent<Image>();
                 bg.color = new Color(0.04f, 0.05f, 0.09f, 0.92f);
                 bg.raycastTarget = false;
-                var t = ModOffer.Label(box, string.Join("\n", lines), Skin.WindowFont(), 26f, Vector2.zero, new Vector2(w - 32f, h - 20f));
+                var t = UiParts.Label(box, string.Join("\n", lines), Skin.WindowFont(), 26f, Vector2.zero, new Vector2(w - 32f, h - 20f));
                 t.alignment = TextAlignmentOptions.TopLeft;
                 t.enableWordWrapping = false;
                 t.lineSpacing = 12f;
@@ -680,6 +681,7 @@ namespace CrimeSightRevival.Mods
 
         static bool BeforeErrorWindow(ref bool __result)
         {
+            if (JoinMods.SkipErrorWindow()) { __result = true; return false; }
             if (Time.unscaledTime >= _quietUntil) return true;
             _quietUntil = 0f;
             _noticeAt = Time.unscaledTime + 1.5f;      // the match screen is still being taken down
@@ -781,7 +783,7 @@ namespace CrimeSightRevival.Mods
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
                 _ask.AddComponent<GraphicRaycaster>();      // blocks clicks to the list while it is open
-                var dim = ModOffer.Box("Dim", _ask.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var dim = UiParts.Box("Dim", _ask.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
                 _askGw = GameWindow.Create(_ask.transform);
                 if (_askGw == null) { HideAsk(); return; }
