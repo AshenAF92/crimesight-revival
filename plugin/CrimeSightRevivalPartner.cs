@@ -11,7 +11,7 @@
 // The setting travels with the room settings as "partner_icons" (RoomSettings.GetParam). The Revival server keeps it
 // and tells every game in the room with "CsrPartnerIcons" (Team.cs), when someone enters, when the settings change
 // and when a match starts. The row in the window is a copy of the "Increase Action Speed" row (Off / On), with
-// Sherlock's diamond icon.
+// Sherlock's diamond icon. A new room starts with it off: the choice made in another room isn't sent with its creation.
 //
 // The furniture map for the AI Watson: every turn the game sends the server a summary of the match
 // (GameManager.CreateServerReferenceData), but furniture only shows on the squares each character can reach.
@@ -133,6 +133,9 @@ namespace CrimeSightRevival.Mods
                 var def = AccessTools.Method(t, "ClickDefault");
                 if (def != null) h.Patch(def, postfix: Hm(nameof(AfterDefault)));
                 h.Patch(AccessTools.Method(typeof(RoomSettings), nameof(RoomSettings.GetParam)), postfix: Hm(nameof(AfterGetParam)));
+                h.Patch(AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.CreateRoom),
+                    new[] { typeof(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>), typeof(Il2CppSystem.Action),
+                            typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) }), prefix: Hm(nameof(BeforeCreateRoom)));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Watson] setting: " + e.Message); }
         }
@@ -373,6 +376,13 @@ namespace CrimeSightRevival.Mods
         static void AfterDefault(OutGameRoomPopupRoomSetting __instance)
         {
             try { if (__instance == _win) Choose(false); } catch { }
+        }
+
+        /// <summary>A new room: the choice made in an earlier room's window stays with that room.</summary>
+        static void BeforeCreateRoom(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object> __0)
+        {
+            _chosen = false;
+            try { __0?.Remove("partner_icons"); } catch (Exception e) { Plugin.L.LogWarning("[Watson] new room: " + e.Message); }
         }
 
         static void AfterGetParam(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object> __result)
