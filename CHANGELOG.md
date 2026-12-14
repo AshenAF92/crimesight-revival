@@ -7,6 +7,22 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Hotfix: old replays left alone / Corrección: las repeticiones antiguas se respetan
+
+### English
+
+A hotfix for an oversight in the last update:
+
+- **Old replays aren't deleted any more**: the last update deleted replays saved before it when the game started. Now they're left where they are; they just don't show in the list.
+- **Revival Guide**: the Reveal Partner line now says every Sherlock and Watson sees the whole detective team's icons.
+
+### Español
+
+Una corrección rápida de un descuido de la última actualización:
+
+- **Las repeticiones antiguas ya no se borran**: la última actualización borraba al abrir el juego las repeticiones guardadas antes de ella. Ahora se quedan donde están; simplemente no aparecen en la lista.
+- **Guía de Revival**: la línea de Revelar compañero ahora dice que cada Sherlock y Watson ve los iconos de todo el equipo detective.
+
 ## 1.5 (update / actualización) · Replays to share / Repeticiones para compartir
 
 ### English
