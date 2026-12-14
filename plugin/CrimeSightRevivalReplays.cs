@@ -84,7 +84,7 @@ namespace CrimeSightRevival.Mods
         public static void Init(Harmony h)
         {
             Patch(h, typeof(ReplayManager), "SuccessGetUserReplay", post: nameof(AfterReplayFromServer));
-            DropOld();
+            CleanUp();
             Patch(h, typeof(OutGameSelectGameMenu), "Start", post: nameof(AfterMenuStart));
             Patch(h, typeof(OutGameManager), "ReplayResult", pre: nameof(BeforeReplayResult));
             Patch(h, typeof(ReplayManager), "BootReplay", pre: nameof(BeforeBootReplay), fin: nameof(BootReplayFailed));
