@@ -1841,9 +1841,9 @@ class Room:
         await self.send_partner_icons()
 
     async def send_partner_icons(self, pids=None):
-        """Room setting "Reveal Partner (Detective Team)" (off by default, as in the original game): the plugin shows it in
-        the Match Settings window and, when it is on, adds Watson's icon for Sherlock and Sherlock's for Watson in
-        the player list. Games without the plugin ignore it."""
+        """Room setting "Reveal Partner" (off by default, as in the original game): the plugin shows it in
+        the Match Settings window and, when it is on, every Sherlock and Watson sees the whole detective team's icons
+        in the player list. Games without the plugin ignore it."""
         on = self.settings.get("partner_icons")
         on = on.strip().lower() in ("1", "true") if isinstance(on, str) else bool(on)
         data = {"Show": "1" if on else "0"}       # as text: the plugin reads every value as text

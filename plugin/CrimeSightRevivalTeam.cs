@@ -18,7 +18,7 @@
 // Async matches: nobody's role goes to an AI. The server sends "CsrAway" when a player steps away and "CsrRejoined" when
 // they're back and caught up: the same notices and sounds, with a line saying the match waits for them.
 //
-// The server also sends "CsrPartnerIcons" here (the room's "Reveal Partner (Detective Team)" setting, see CrimeSightRevivalPartner.cs).
+// The server also sends "CsrPartnerIcons" here (the room's "Reveal Partner" setting, see CrimeSightRevivalPartner.cs).
 //
 // Spectators (CrimeSightRevivalWatch.cs): "CsrWatch" starts and ends watching, and the player list shows the watched
 // seat's player in place of this game's own name; "CsrWatchers" is how many people watch the match.

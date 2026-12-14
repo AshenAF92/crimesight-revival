@@ -146,6 +146,83 @@ namespace CrimeSightRevival.Mods
             try { __0?.Remove("max_turn"); } catch (Exception e) { Plugin.L.LogWarning("[Turns] new room: " + e.Message); }
         }
 
+        /// <summary>The Max. Turns row goes right under Time Limit (the game has it after action speed) and looks like
+        /// it: the list stacks its rows itself (VerticalLayoutGroup), so only the order changes; the slider, number box
+        /// and range text get Time Limit's sizes (the game's slider is shorter).</summary>
+        static void LikeTimeLimit(OutGameRoomPopupRoomSetting w)
+        {
+            try
+            {
+                Transform turns = w.TurnTitleTMP?.transform, time = w.TimeLimitTitleTMP?.transform;
+                while (turns != null && time != null && turns.parent != null && !time.IsChildOf(turns.parent)) turns = turns.parent;
+                while (time != null && turns != null && time.parent != turns.parent) time = time.parent;
+                if (turns == null || time == null || turns.parent == null || turns.parent.GetComponent<UnityEngine.UI.VerticalLayoutGroup>() == null)
+                {
+                    Plugin.L.LogWarning("[Turns] the Max. Turns row wasn't moved: the list isn't as expected");
+                    return;
+                }
+                int to = time.GetSiblingIndex() + 1;
+                if (turns.GetSiblingIndex() > to) turns.SetSiblingIndex(to);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Turns] moving the row: " + e.Message); }
+            // the slider, the number box and the range text as long and as placed as Time Limit's
+            try
+            {
+                Component[] from = { w.SecondsSlider, w.SecondsInputField, w.SecondsAdditionalTMP };
+                Component[] to = { w.TurnSlider, w.TurnInputField, w.TurnAdditionalTMP };
+                if (Array.Exists(from, c => c == null) || Array.Exists(to, c => c == null)) return;
+                var setFrom = from[0].transform.parent;
+                var setTo = to[0].transform.parent;
+                Copy(setFrom, setTo);
+                for (int i = 0; i < from.Length; i++) Copy(from[i].transform, to[i].transform);
+                CopyInside(from[0].transform, to[0].transform);     // the slider's bar, fill and handle area
+                if (setTo.GetComponent<UnityEngine.UI.HorizontalOrVerticalLayoutGroup>() is var lt && lt != null &&
+                    setFrom.GetComponent<UnityEngine.UI.HorizontalOrVerticalLayoutGroup>() is var lf && lf != null)
+                {
+                    lt.spacing = lf.spacing;
+                    lt.padding = lf.padding;
+                }
+                UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(setTo.GetComponent<RectTransform>());
+                var slider = w.TurnSlider;
+                float v = slider.value;                             // the fill and the handle back where the value is
+                slider.SetValueWithoutNotify(slider.minValue == v ? slider.maxValue : slider.minValue);
+                slider.SetValueWithoutNotify(v);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Turns] row length: " + e.Message); }
+        }
+
+        /// <summary>The pieces inside, matched by their order (the two sliders are built alike). The slider moves the
+        /// fill and the handle itself when its size changes.</summary>
+        static void CopyInside(Transform from, Transform to)
+        {
+            if (from.childCount != to.childCount) return;
+            for (int i = 0; i < from.childCount; i++)
+            {
+                var a = from.GetChild(i).GetComponent<RectTransform>();
+                var b = to.GetChild(i).GetComponent<RectTransform>();
+                if (a == null || b == null) continue;
+                b.anchorMin = a.anchorMin; b.anchorMax = a.anchorMax; b.pivot = a.pivot;
+                b.sizeDelta = a.sizeDelta; b.anchoredPosition = a.anchoredPosition;
+                CopyInside(a, b);
+            }
+        }
+
+        /// <summary>One piece of the Max. Turns row gets the size and place of its Time Limit twin.</summary>
+        static void Copy(Transform from, Transform to)
+        {
+            var a = from.GetComponent<RectTransform>();
+            var b = to.GetComponent<RectTransform>();
+            if (a == null || b == null) return;
+            b.anchorMin = a.anchorMin; b.anchorMax = a.anchorMax; b.pivot = a.pivot;
+            b.sizeDelta = a.sizeDelta; b.anchoredPosition = new Vector2(a.anchoredPosition.x, b.anchoredPosition.y);
+            var ea = from.GetComponent<UnityEngine.UI.LayoutElement>();
+            var eb = to.GetComponent<UnityEngine.UI.LayoutElement>();
+            if (ea != null && eb != null)
+            {
+                eb.minWidth = ea.minWidth; eb.preferredWidth = ea.preferredWidth; eb.flexibleWidth = ea.flexibleWidth;
+            }
+        }
+
         static void AfterStart(OutGameRoomPopupRoomSetting __instance)
         {
             try
@@ -166,6 +243,7 @@ namespace CrimeSightRevival.Mods
                     __instance.SetText();
                 }
                 catch (Exception e) { Plugin.L.LogWarning("[Turns] range: " + e.Message); }
+                LikeTimeLimit(__instance);
                 // the turns box also works for typing them
                 try
                 {
