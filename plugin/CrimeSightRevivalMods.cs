@@ -138,12 +138,12 @@ namespace CrimeSightRevival.Mods
 
     // ---------------------------------------------------------------- stamps from other players
     // A stamp message says which stamp it is twice: its type, and its place in the sender's stamp list
-    // (setId/dataIndex). The game shows the one at that place in ITS OWN list. Mod stamps all go into set 0 (see
-    // Ensure), sorted by type, so if two games' lists differ (different mods loaded at that moment), the place
-    // points at another stamp, e.g. one of yours instead of theirs. Just before the game shows a received mod
-    // stamp, its place is worked out again from its type in this game's set 0. If this game doesn't have that
-    // stamp at all (the sender's mods were declined or aren't loaded yet), the game's first default stamp is
-    // shown instead. (The network message itself can't be fixed: stamps don't come through there.)
+    // (setId/dataIndex). A received stamp is rebuilt from the place alone: the game shows the one at that place in
+    // ITS OWN list. So mod stamps all go at the end of set 0, in the order the room's set lists them (Ensure):
+    // everyone in a room gets the room's same set, so they have them in the same places. (The message
+    // itself can't be changed before the game reads it: patching RecvStamp breaks it.) For a stamp that still
+    // comes with its type, the place is worked out again from the type; if this game doesn't have that stamp at
+    // all (the sender's mods aren't loaded yet), the game's first default stamp is shown instead.
     static class StampPlace
     {
         static readonly HashSet<int> _logged = new();
@@ -548,17 +548,20 @@ namespace CrimeSightRevival.Mods
                     if (set == null || set.SetId != 0 || set.registStampData == null) continue;
                     var list = set.registStampData;
                     bool changed = false;
-                    var present = new HashSet<IntPtr>();
-                    for (int i = list.Count - 1; i >= 0; i--)
+                    // ours, at the end and in the room's order (each player's together, the same for everyone):
+                    // the same places in every game in the room, whatever order they were loaded in
+                    var want = _stamps;
+                    int first = list.Count;
+                    for (int i = 0; i < list.Count; i++) if (Ours(list[i])) { first = i; break; }
+                    if (list.Count - first != want.Count) changed = true;
+                    for (int i = 0; !changed && i < want.Count; i++)
+                        if (list[first + i] == null || list[first + i].Pointer != want[i].Pointer) changed = true;
+                    if (changed)
                     {
-                        var d = list[i];
-                        if (!Ours(d)) continue;
-                        if (_stamps.Exists(x => x.Pointer == d.Pointer)) present.Add(d.Pointer);
-                        else { list.RemoveAt(i); changed = true; }
+                        for (int i = list.Count - 1; i >= 0; i--) if (Ours(list[i])) list.RemoveAt(i);
+                        foreach (var d in want) list.Add(d);
+                        RefreshMenus();
                     }
-                    foreach (var d in _stamps)
-                        if (!present.Contains(d.Pointer)) { list.Add(d); changed = true; }
-                    if (changed) { set.Sort(); RefreshMenus(); }
                 }
 
             var cm = CursorAvatarManager.Instance;
