@@ -168,6 +168,8 @@ namespace CrimeSightRevival.Mods
         {
             try
             {
+                // "Reset to default" picks Random, like a new room (the game's default is the first stage)
+                __instance.DefaultStage = "Random";
                 EnsureTexts();
                 var list = __instance.UseStageList;
                 if (list == null) return;

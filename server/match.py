@@ -715,7 +715,7 @@ class Room:
         self.disabled = None       # this room's Character Selection (None: the server's own choice)
         self.members = {}          # player_id -> {"name", "role"}
         self.sessions = {}         # player_id -> Session
-        self.settings = {"capacity": 1, "private": True, "stage": "", "time_limit": 180, "max_turn": 10}
+        self.settings = {"capacity": 1, "private": True, "stage": "", "time_limit": 90, "max_turn": 10}
         self.current_stage = None     # real stage of the ongoing match (if "Random" was chosen)
         self.vars = {"random_seed": random.randint(1, 2**31 - 1)}
         self.phase = "lobby"
@@ -1804,9 +1804,9 @@ class Room:
             self.settings["max_turn"] = 10
         # Time per turn: from 10 to 999 seconds in every room (the original: 10-999 in private rooms, 60-180 in public ones)
         try:
-            self.settings["time_limit"] = max(10, min(999, int(self.settings.get("time_limit", 180))))
+            self.settings["time_limit"] = max(10, min(999, int(self.settings.get("time_limit", 90))))
         except (TypeError, ValueError):
-            self.settings["time_limit"] = 180
+            self.settings["time_limit"] = 90
 
     def match_state(self, pid):
         """For a guest's launcher: if they are in the middle of a match, with which role."""
@@ -1863,8 +1863,11 @@ class Room:
         self.settings.setdefault("campaign_id", 0)
         if not self.settings.get("stage"):
             self.settings["stage"] = "Random"   # the game sends none: new rooms start on "Random"
-        self.settings.setdefault("time_limit", 180)
-        self.settings.setdefault("max_turn", 10)
+        # the rest as the game's "Reset to default" (OutGameRoomPopupRoomSetting.Default*): the room's settings window
+        # shows these values before anyone changes them, so the match must use them too
+        for k, v in (("time_limit", 90), ("max_turn", 10), ("switchboard_count", 2), ("gaspipe_count", 1),
+                     ("fast_action", False)):
+            self.settings.setdefault(k, v)
         self.clamp_turns()
         self.fill_bots()
         if "killer" in p:
