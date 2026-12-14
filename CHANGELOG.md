@@ -7,6 +7,20 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Clearer room settings / Ajustes de sala más claros
+
+### English
+
+- **Async rooms say so**: in the waiting room, Room Info now reads "Public · Async match" (or Private) in an async room.
+- **Turns and Reveal Partner in the room**: the waiting room's Match Settings now also shows the room's Max. Turns and Reveal Partner, next to the Stage.
+- **Original defaults**: new rooms now start with the original game's settings: 90 seconds per turn (before 180), 10 turns, 2 fuse boxes and 1 gas leak, with the stage on Random. **Reset to Default** gives the same values and now also turns Reveal Partner off.
+
+### Español
+
+- **Las salas asíncronas lo dicen**: en la sala de espera, la Información de sala ahora dice «Pública · Partida asíncrona» (o Privada) en una sala asíncrona.
+- **Turnos y Revelar compañero en la sala**: los Ajustes del juego de la sala de espera ahora también muestran el Máximo de turnos y Revelar compañero de la sala, junto al Escenario.
+- **Valores originales**: las salas nuevas ahora empiezan con los ajustes del juego original: 90 segundos por turno (antes 180), 10 turnos, 2 cajas de fusibles y 1 fuga de gas, con el escenario en Aleatorio. **Restablecer valores predeterminados** da los mismos valores y ahora también desactiva Revelar compañero.
+
 ## 1.5 (update / actualización) · Replays as they were played / Repeticiones tal como se jugaron
 
 ### English
