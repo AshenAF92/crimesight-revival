@@ -13,7 +13,7 @@ actualización.
 
 A hotfix for an oversight in the last update:
 
-- **Old replays aren't deleted any more**: the last update deleted replays saved before it when the game started. Now they're left where they are; they just don't show in the list.
+- **Old replays aren't deleted anymore**: the last update deleted replays saved before it when the game started. Now they're left where they are; they just don't show in the list.
 - **Revival Guide**: the Reveal Partner line now says every Sherlock and Watson sees the whole detective team's icons.
 
 ### Español
@@ -395,7 +395,383 @@ Una corrección rápida de un descuido de la última actualización:
 - **Selección de personajes**: los modelos sin esqueleto ya se ven bien en la vista previa (antes la cámara quedaba dentro del modelo).
 - **Perfil**: los puntos totales de Watson quedan alineados como los de los demás papeles.
 
-## 1.3 (update / actualización) · New characters and Character selector / Personajes nuevos y Selector de personajes
+## 1.3.27
+
+### English
+
+- **Online points**: online matches where someone disconnects and doesn't come back before the end now give online match points (before, they counted as against the AI: 800 instead of 1000 for a win, 400 instead of 500 for a loss or draw).
+- **Healing**: the point only counts if the injured character is really on the square. Before, it counted even if they wandered off on their own, and didn't count if they wandered onto it.
+- **Match records**: they explain every action point, whether it was earned or why not (the villain wasn't in the sprayed room, nobody injured on that square, the gas leak is still there, the dog didn't die, never reached the passage, the light didn't come back…).
+- **AI difficulty window**: it has the game's button sounds (opening, hovering, choosing, ticking "All AIs" and cancelling).
+
+### Español
+
+- **Puntos online**: las partidas online en las que alguien se desconecta y no vuelve antes del final dan los puntos de partida online (antes contaban como contra la IA: 800 en vez de 1000 al ganar, 400 en vez de 500 al perder o empatar).
+- **Curar**: el punto solo cuenta si el herido está de verdad en la casilla. Antes contaba aunque se fuera por su cuenta, y no contaba si llegaba por su cuenta.
+- **Registro de partidas**: explica cada punto de acción, si se consiguió o por qué no (el asesino no estaba en la sala del spray, no había nadie herido en esa casilla, la fuga de gas sigue ahí, el perro no murió, no llegó al pasadizo, la luz no volvió…).
+- **Ventana de dificultad de la IA**: tiene los sonidos de los botones del juego (al abrir, al pasar el ratón, al elegir, al marcar «Todas las IA» y al cancelar).
+
+## 1.3.26
+
+### English
+
+- **Rejoin a match**: if you disconnect mid-match (without surrendering), your seat is kept for 15 minutes. Pressing Play asks whether to rejoin or abandon.
+- **While you're away**: an AI plays your role if there are other players; if you're playing alone, the match waits.
+- **Coming back**: the match catches up in fast-forward (no dialogue, no input) and you get control back at the next command phase.
+- **Result**: if you leave and don't come back, it counts as an abandon. If you come back and finish, the real result counts.
+- **Notices**: a notice with sound plays when a player leaves or comes back to the match.
+- **"Reopen game"**: with Host or Play solo, if the game closes mid-match, the launcher keeps the server running and shows this button.
+- **Ending the session**: if you end it while your seat is kept, the match ends as if you left, and everyone else gets their result.
+- **Guests**: they get each match's result in their profile as soon as it ends, and can reconnect when the host hosts again, without restarting the launcher.
+
+### Español
+
+- **Volver a una partida**: si te desconectas a mitad de partida (sin rendirte), tu sitio se guarda 15 minutos. Al pulsar Jugar, te pregunta si quieres volver o abandonar.
+- **Mientras no estás**: una IA lleva tu papel si hay más jugadores; si juegas solo, la partida espera.
+- **Al volver**: la partida se pone al día a cámara rápida (sin diálogos ni controles) y recuperas el control en la siguiente fase de órdenes.
+- **Resultado**: si te vas y no vuelves, cuenta como abandono. Si vuelves y terminas, cuenta el resultado real.
+- **Avisos**: suena un aviso cuando un jugador sale o vuelve a la partida.
+- **«Reabrir juego»**: con Host o Jugar solo, si el juego se cierra a mitad de partida, el lanzador mantiene el servidor y muestra este botón.
+- **Terminar la sesión**: si la terminas mientras se guarda tu sitio, la partida acaba como si te hubieras ido, y los demás reciben su resultado.
+- **Invitados**: reciben el resultado en su perfil en cuanto acaba cada partida, y pueden volver a conectarse cuando el anfitrión vuelve a abrir la sala, sin reiniciar el lanzador.
+
+## 1.3.25
+
+### English
+
+- **Role buttons**: they no longer fade when the match starts; they stay locked during the countdown.
+- **New characters**: the ones you add start unticked in Character Selection.
+- **Tutorial**: opening it right after closing the Revival Guide no longer shows the guide.
+- **Vanishing items**: items no longer vanish when two characters search the same furniture, or pick up the same item from the floor, in the same turn.
+- **Quick Match "No preference"**: fills the room with AI, in a random mode.
+
+### Español
+
+- **Botones de papel**: ya no se oscurecen al empezar la partida; siguen bloqueados durante la cuenta atrás.
+- **Personajes nuevos**: los que añades empiezan desmarcados en la Selección de personajes.
+- **Tutorial**: abrirlo justo después de cerrar la Guía Revival ya no muestra la guía.
+- **Objetos que desaparecían**: ya no desaparecen cuando dos personajes registran el mismo mueble, o recogen el mismo objeto del suelo, en el mismo turno.
+- **Partida rápida «Sin preferencia»**: llena la sala con IA, en un modo al azar.
+
+## 1.3.24
+
+### English
+
+- **Sherlock's commands in 2v2**: he has 3 commands, like in the original game.
+- **Locked roles**: roles lock properly after clicking "Start Match".
+- **2v2 results**: every name shows properly on the Results screen.
+- **Model mods**: they're turned on by default when you add them in the launcher, and start unticked in Character Selection the first time.
+- **Reveal Partner**: it also reveals the other Sherlocks in 2v1 and 3v1 modes.
+
+Known issues:
+
+- If two characters search the same furniture, or pick up the same item from the floor, in the same turn, the item can vanish.
+- On a Quick Match rematch, the room only shows the background.
+
+### Español
+
+- **Órdenes de Sherlock en 2 contra 2**: tiene 3 órdenes, como en el juego original.
+- **Papeles bloqueados**: los papeles se bloquean bien después de pulsar «Iniciar partida».
+- **Resultados en 2 contra 2**: todos los nombres se ven bien en la pantalla de resultados.
+- **Mods de modelos**: se activan por defecto al añadirlos en el lanzador, y salen desmarcados en la Selección de personajes la primera vez.
+- **Revelar compañero**: también revela a los otros Sherlock en los modos 2 contra 1 y 3 contra 1.
+
+Problemas conocidos:
+
+- Si dos personajes registran el mismo mueble, o recogen el mismo objeto del suelo, en el mismo turno, el objeto puede desaparecer.
+- En la revancha de una partida rápida, la sala solo muestra el fondo.
+
+## 1.3.23
+
+### English
+
+- **Turning models off**: model mods can be turned off without removing them.
+- **Notes**: they reveal a random point of interest, like in the original game.
+- **Villain and target models**: fixed a bug with model mods when two of them are the villain and the target.
+
+Known issues:
+
+- In 2v2 mode, Sherlock shows 3 commands in the room, but only has 2 in the match.
+- After pressing "Start Match" in 2v2 mode, if someone changes role during the countdown, there's a duplicated role.
+- If two characters search the same furniture, or pick up the same item from the floor, in the same turn, the item can vanish.
+- The Detective Team icon setting has no sound when turned on or hovered.
+- After turning on the Detective Team icon and clicking "Apply", you can't click "Apply" again after turning it off without closing the settings.
+- On a Quick Match rematch, the room only shows the background.
+- On the 2v2 Results screen, the last role in the list shows no name.
+- Model mods are ticked by default in Character Selection.
+
+### Español
+
+- **Desactivar modelos**: los mods de modelos se pueden desactivar sin tener que eliminarlos.
+- **Notas**: revelan un punto de interés al azar, como en el juego original.
+- **Modelos del asesino y el objetivo**: arreglado un fallo con los mods de modelos cuando dos de ellos son el asesino y el objetivo.
+
+Problemas conocidos:
+
+- En el modo 2 contra 2, Sherlock muestra 3 órdenes en la sala, pero en la partida solo tiene 2.
+- Después de pulsar «Iniciar partida» en el modo 2 contra 2, si alguien cambia de papel durante la cuenta atrás, hay un papel repetido.
+- Si dos personajes registran el mismo mueble, o recogen el mismo objeto del suelo, en el mismo turno, el objeto puede desaparecer.
+- El ajuste del icono del equipo detective no tiene sonido al activarlo ni al pasar el ratón.
+- Después de activar el icono del equipo detective y pulsar «Aplicar», no se puede volver a pulsar «Aplicar» tras desactivarlo sin cerrar los ajustes.
+- En la revancha de una partida rápida, la sala solo muestra el fondo.
+- En la pantalla de resultados del modo 2 contra 2, el último papel de la lista no muestra el nombre.
+- Los mods de modelos salen marcados por defecto en la Selección de personajes.
+
+## 1.3.22
+
+### English
+
+- **Reveal Partner** (new room setting, "Reveal Partner (Detective Team)"): off by default, as in the original game. If the host turns it on, Sherlock and Watson see each other's icon in the player list.
+
+### Español
+
+- **Revelar compañero** (ajuste nuevo de la sala, «Revelar compañero (equipo detective)»): desactivado por defecto, como en el juego original. Si el anfitrión lo activa, Sherlock y Watson ven el icono del otro en la lista de jugadores.
+
+## 1.3.21
+
+### English
+
+- **Character Selection on the central server**: the room's creator can now change it right away.
+
+### Español
+
+- **Selección de personajes en el servidor central**: quien crea la sala ya puede cambiarla desde el principio.
+
+## 1.3.20
+
+### English
+
+- **Character Selection on a standalone server**: whoever creates the room picks it, and each room has its own.
+- **Mods on a standalone server**: players' mods are removed once nobody is connected anymore.
+- **Community server**: it now appears already saved under "Custom server".
+
+### Español
+
+- **Selección de personajes en un servidor propio**: quien crea la sala la elige, y cada sala tiene la suya.
+- **Mods en un servidor propio**: se quitan los mods de los jugadores cuando ya no queda nadie conectado.
+- **Servidor de la comunidad**: aparece ya guardado en «Servidor personalizado».
+
+## 1.3.19
+
+### English
+
+- **Revival Guide**: fixed the room settings page and polished the translations.
+
+### Español
+
+- **Guía Revival**: corregida la página de ajustes de la sala y pulidas las traducciones.
+
+## 1.3.18
+
+### English
+
+- **Revival Guide in your language**: now available in all 11 of the game's languages.
+- **Forfeiting and leaving**: the Revival Guide explains the new rules for forfeiting and leaving a match.
+
+### Español
+
+- **Guía Revival en tu idioma**: ya está disponible en los 11 idiomas del juego.
+- **Rendirse y salir**: la Guía Revival explica las nuevas reglas para rendirse y salir de una partida.
+
+## 1.3.17
+
+### English
+
+- **"Case 01: The First Killer" training**: it no longer gets stuck.
+
+### Español
+
+- **Entrenamiento «Caso 01: El primer asesino»**: ya no se queda bloqueado.
+
+## 1.3.16
+
+### English
+
+- **Turning off a custom character**: it no longer leaves its name or portrait on another character.
+
+### Español
+
+- **Desactivar un personaje personalizado**: ya no deja su nombre ni su retrato en otro personaje.
+
+## 1.3.15
+
+### English
+
+- **AI Watson's food ping**: back to how it was before the previous update.
+
+### Español
+
+- **Ping de comida de Watson IA**: vuelve a verse como antes de la actualización anterior.
+
+## 1.3.14
+
+### English
+
+- **AI Watson's food ping**: the ping and its replies are now only seen by Sherlock's side.
+
+### Español
+
+- **Ping de comida de Watson IA**: el ping y sus respuestas ya solo los ve el bando de Sherlock.
+
+## 1.3.13
+
+### English
+
+- **Removing a custom character**: the game character in its spot no longer keeps its name or a white portrait.
+- **AI Watson**: only discovers and pings one piece of furniture with food per turn, even when he changes plans because you take one of his characters.
+
+### Español
+
+- **Quitar un personaje personalizado**: el personaje del juego que ocupaba su sitio ya no se queda con su nombre ni con un retrato en blanco.
+- **Watson IA**: solo descubre y señala un mueble con comida por turno, aunque cambie de plan porque controlas uno de sus personajes.
+
+## 1.3.12
+
+### English
+
+- **Private pings**: only Moriarty's and Irene's four top-row pings ("Command", "Move", "Search" and "Here is your villain!") and replies to them are private. Only the two of them see them, including when an AI sends them.
+- **AI pings**: all the others, like AI Watson's and AI Sherlock's, are now seen by every player, like a person's.
+
+### Español
+
+- **Pings privados**: solo son privados los cuatro pings de la fila de arriba de Moriarty e Irene («Orden», «Moverse», «Buscar» y «¡Aquí tienes a tu asesino!») y las respuestas a ellos. Solo los ven ellos dos, también cuando los manda una IA.
+- **Pings de las IA**: todos los demás, como los de Watson IA y Sherlock IA, ya los ven todos los jugadores, como los de una persona.
+
+## 1.3.11
+
+### English
+
+- **Custom characters**: the ones you add in the launcher no longer disappear when you launch the game.
+
+### Español
+
+- **Personajes personalizados**: los que añades en el lanzador ya no desaparecen al abrir el juego.
+
+## 1.3.10
+
+### English
+
+- **Moriarty's side's private pings**: replies to them (such as replies to AI Moriarty's notices to Irene) are now only seen by that side.
+- **Other players' stamps**: they no longer show as one of your stamps. If you don't have their mods (declined or not loaded yet), one of the game's default stamps is shown instead.
+
+### Español
+
+- **Pings privados del bando de Moriarty**: las respuestas a ellos (como a los avisos de Moriarty IA a Irene) ya solo las ve ese bando.
+- **Stickers de otros jugadores**: ya no se muestran como uno de tus stickers. Si no tienes sus mods (rechazados o aún sin cargar), se muestra un sticker por defecto del juego.
+
+## 1.3.9
+
+### English
+
+- **Moriarty and Irene's private channel**: replies to their messages are now only seen by them.
+
+### Español
+
+- **Canal privado de Moriarty e Irene**: las respuestas a sus mensajes ya solo las ven ellos.
+
+## 1.3.8
+
+### English
+
+- **Different accusations**: if Sherlock and Watson accuse different people, only the one who's right wins; the other gets a draw, as the game's end screen shows.
+- **Other players' stamps**: another fix so they don't show up as one of yours right after they join the room.
+- **Custom characters**: after a match with one, the character it replaced no longer keeps its name or a white portrait in later matches.
+
+### Español
+
+- **Acusaciones distintas**: si Sherlock y Watson acusan a personas distintas, solo gana quien acierta; el otro empata, como en la pantalla final del juego.
+- **Stickers de otros jugadores**: otro arreglo para que no se vean como uno de los tuyos justo después de que entren en la sala.
+- **Personajes personalizados**: después de una partida con uno, el personaje al que reemplazó ya no se queda con su nombre ni con un retrato en blanco en las partidas siguientes.
+
+## 1.3.7
+
+### English
+
+- **An AI replaces whoever leaves**: if a player leaves a match while other people are still playing, an AI takes their place under their name with "(AI)", and the match goes on. The AI plays on Hard, or Expert if another AI is on Expert or Nightmare. The player who left still gets the loss, and everyone sees a notice.
+- **Forfeit for everyone**: every role can Forfeit from the first turn (command phase only). If another person is on your team, they have to agree in a vote.
+- **Other players' stamps**: they no longer show up as one of yours right after they join the room.
+
+### Español
+
+- **Una IA sustituye a quien abandona**: si un jugador abandona la partida y quedan otras personas, una IA ocupa su lugar con su nombre y «(IA)», y la partida sigue. La IA juega en Difícil, o en Experto si hay otra IA en Experto o Pesadilla. Quien abandona se lleva la derrota y todos ven un aviso en pantalla.
+- **«Penalización» para todos**: todos los papeles pueden usarla desde el primer turno (solo en la fase de órdenes). Si hay otra persona en tu equipo, tiene que aceptarlo en una votación.
+- **Stickers de otros jugadores**: ya no se ven como uno de los tuyos justo después de que entren en la sala.
+
+## 1.3.6
+
+### English
+
+- **Images in new characters' dialogues**: their dialogues show their image, whole and fitted to the frame. You can set one image for when they're worried and another for when they're attacked (the faces the game uses in those lines), or one for any single line.
+
+### Español
+
+- **Imágenes en los diálogos de los personajes nuevos**: sus diálogos llevan su imagen, entera y ajustada al recuadro. Puedes poner una imagen para cuando está preocupado y otra para cuando le atacan (las caras que pone el juego en esas frases), o una para cualquier frase.
+
+## 1.3.5
+
+### English
+
+- **Sherlock's icon**: now shows when playing as Watson.
+- **Readme**: updated all README files.
+
+### Español
+
+- **Icono de Sherlock**: ya se ve al jugar como Watson.
+- **Léeme**: actualizados todos los archivos README.
+
+## 1.3.4
+
+### English
+
+- **Character Selection**: the window uses the style of the game's windows, with bigger characters, a ticked counter, the game's sounds, page changes with the mouse wheel and clearer explanations.
+- **Button name**: "Character Selector" is now called "Character Selection" and no longer shows up in the Settings window.
+- **Ticked characters**: removing a ticked new character no longer leaves only 5 ticked.
+- **Revival Guide button**: plays the game's hover sound.
+- **Title screen**: now includes "Contributions by Ashen".
+
+### Español
+
+- **Selección de personajes**: la ventana tiene el estilo de las ventanas del juego, con personajes más grandes, un contador de marcados, los sonidos del juego, cambio de página con la rueda del ratón y explicaciones más claras.
+- **Nombre del botón**: «Selector de personajes» ahora se llama «Selección de personajes» y ya no aparece en la ventana de Opciones.
+- **Personajes marcados**: al quitar un personaje nuevo marcado, ya no quedan solo 5 marcados.
+- **Botón de la Guía Revival**: tiene el sonido del juego al pasar el ratón.
+- **Pantalla de título**: incluye «Contribuciones de Ashen».
+
+## 1.3.3
+
+### English
+
+- **Simpler mods folder**: stamps and avatars go directly in the `mods` folder (no more "My mod" folder or "New mod" button), and the `models`, `cursor` and `stages` folders go inside `mods`.
+- **Model folders in English**: `skeletons`, `animations` and `images`, and the skeletons are named Traitor and Victim.
+- **Character selector**: its button no longer disappears when a window opens in the room.
+- **Stamps and Avatars tabs**: each one has its own, clearer explanation.
+- **Launcher text**: better English wording, and the BepInEx description is shorter and no longer calls it the "official" loader.
+- **New character editor**: the line situations are translated into every language.
+
+### Español
+
+- **Carpeta de mods más simple**: los stickers y avatares van directamente en la carpeta `mods` (ya no hay carpeta «My mod» ni botón «Nuevo mod»), y las carpetas `models`, `cursor` y `stages` van dentro de `mods`.
+- **Carpetas de modelos en inglés**: `skeletons`, `animations` e `images`, y los esqueletos se llaman Traitor y Victim.
+- **Selector de personajes**: su botón ya no desaparece al abrir una ventana en la sala.
+- **Pestañas de stickers y avatares**: cada una tiene su propia explicación, más clara.
+- **Textos del lanzador**: mejor redacción en inglés, y la descripción de BepInEx es más corta y ya no dice que es el cargador «oficial».
+- **Editor de personajes nuevos**: las situaciones de las frases están traducidas a todos los idiomas.
+
+## 1.3.2
+
+### English
+
+- **Secret passages**: opening one only gives points if your character actually reaches it.
+- **Healing**: only gives points if it treats a real injury (hunger can't be healed).
+- **AI Watson**: pings each new food spot he finds with a Search ping, using his own lines from the game.
+
+### Español
+
+- **Pasadizos secretos**: abrir uno solo da puntos si tu personaje llega hasta él.
+- **Curar**: solo da puntos si cura una herida de verdad (el hambre no se cura).
+- **Watson IA**: marca con un ping de «Registrar» cada nuevo sitio con comida que descubre, con sus propias frases del juego.
+
+## 1.3.1
 
 ### English
 
@@ -405,37 +781,29 @@ Una corrección rápida de un descuido de la última actualización:
   - To have a model always replace a character (a skin), the usual list is still there.
 - **Character selector**: a new button in the game's waiting room. You see every character in the room with its image, its name and its 3D model spinning, and tick who can appear (at least 6). The host decides for their room and it's saved for next time; everyone else sees it without being able to change it.
 - **New characters in the room**: they're shared with the room just like models.
-- **Images in dialogues**: their dialogues show their image, whole and fitted to the frame. You can set one image for when they're worried and another for when they're attacked (the faces the game uses in those lines), or one for any single line.
-- **Skipping dialogue**: skipping a dialogue in a scene (like the end-of-match ones) now plays the rest of the scene at once instead of sitting a few seconds on a black screen.
-
-### Español
-
-- **Cada modelo puede ser un personaje nuevo** (Mods > Modelos > Personajes nuevos), en vez de sustituir siempre a uno:
-  - Entra en el sorteo de cada partida con la misma probabilidad que los originales: cada partida salen 6 de los personajes activados, en cualquier combinación. Así varios mods ya no se pisan entre ellos.
-  - Le pones nombre, imagen (para los retratos, dentro de la forma de los del juego; sin imagen, una silueta), frases para cada situación y de qué personaje del juego toma las animaciones («Animaciones de»), o las tuyas propias. Juega como el personaje cuyo sitio ocupa.
-  - Para que un modelo sustituya siempre a un personaje (una skin), sigue estando la lista de siempre.
-- **Selector de personajes**: botón nuevo en la sala de espera del juego. Ves a todos los personajes de la sala con su imagen, su nombre y su modelo 3D girando, y marcas quién puede salir (mínimo 6). Lo decide el anfitrión para su sala y se guarda para la próxima vez; los demás lo ven sin poder cambiarlo.
-- **Personajes nuevos en la sala**: se comparten con la sala igual que los modelos.
-- **Imágenes en los diálogos**: sus diálogos llevan su imagen, entera y ajustada al recuadro. Puedes poner una imagen para cuando está preocupado y otra para cuando le atacan (las caras que pone el juego en esas frases), o una para cualquier frase.
-- **Saltar diálogos**: al omitir un diálogo de una escena (como las del final de la partida), el resto de la escena pasa al momento en vez de quedarse unos segundos en negro.
-
-## 1.3 (update / actualización) · Shared 3D models in the room / Modelos 3D compartidos en la sala
-
-### English
-
 - **3D models and animations are shared with the room, like stamps**:
   - **Host**: whatever you've set in Mods > Models is seen by everyone in your room, and changes reach players already inside without restarting.
   - **Guests**: when you join, the room's models are downloaded (only the files you don't have) and your own models are set aside meanwhile; when you leave, yours come back and the downloads are deleted.
   - **Guest models**: they're offered to the host, who gets the prompt inside the game (with "Always accept"). If they accept, the files are sent and the whole room sees them on the characters the host hasn't changed (if they clash, the host wins). If the host answers late, they show up by themselves with the game already open.
   - **Safe files**: every file is fully checked before use (a real model, everything embedded, within size limits), so nobody can slip in a broken or huge file.
+- **Skipping dialogue**: skipping a dialogue in a scene (like the end-of-match ones) now plays the rest of the scene at once instead of sitting a few seconds on a black screen.
+- **Frozen room**: picking an option in a created room no longer freezes the screen.
 
 ### Español
 
+- **Cada modelo puede ser un personaje nuevo** (Mods > Modelos > Personajes nuevos), en vez de sustituir siempre a uno:
+  - Entra en el sorteo de cada partida con la misma probabilidad que los originales: en cada partida salen 6 de los personajes activados, en cualquier combinación. Así varios mods ya no se pisan entre ellos.
+  - Le pones nombre, imagen (para los retratos, dentro de la forma de los del juego; sin imagen, una silueta), frases para cada situación y de qué personaje del juego toma las animaciones («Animaciones de»), o las tuyas propias. Juega como el personaje cuyo sitio ocupa.
+  - Para que un modelo sustituya siempre a un personaje (una skin), sigue estando la lista de siempre.
+- **Selector de personajes**: botón nuevo en la sala de espera del juego. Ves a todos los personajes de la sala con su imagen, su nombre y su modelo 3D girando, y marcas quién puede salir (mínimo 6). Lo decide el anfitrión para su sala y se guarda para la próxima vez; los demás lo ven sin poder cambiarlo.
+- **Personajes nuevos en la sala**: se comparten con la sala igual que los modelos.
 - **Los modelos 3D y las animaciones se comparten con la sala, como los stickers**:
   - **Anfitrión**: lo que tengas puesto en Mods > Modelos lo ve todo el mundo en tu sala, y los cambios llegan en caliente a quien ya esté dentro.
   - **Invitados**: al unirte se descargan los modelos de la sala (solo los archivos que no tengas) y tus propios modelos se apartan mientras dure; al salir vuelven los tuyos y lo descargado se borra.
   - **Modelos del invitado**: se ofrecen al anfitrión, al que le sale el aviso dentro del juego (con «Aceptar siempre»). Si acepta, se le envían y los ve toda la sala en los personajes que el anfitrión no haya cambiado (si chocan, manda el anfitrión). Si contesta tarde, aparecen solos con el juego ya abierto.
   - **Archivos seguros**: cada archivo se comprueba entero antes de usarlo (que sea un modelo de verdad, con todo dentro y sin pasarse de tamaño), así que nadie puede colar un archivo roto o gigante.
+- **Saltar diálogos**: al omitir un diálogo de una escena (como las del final de la partida), el resto de la escena pasa al momento en vez de quedarse unos segundos en negro.
+- **Sala bloqueada**: elegir una opción en una sala creada ya no congela la pantalla.
 
 ## 1.3 · Your own 3D models and animations / Modelos 3D y animaciones propios
 
@@ -460,6 +828,336 @@ Una corrección rápida de un descuido de la última actualización:
   - **Esqueletos de referencia**: para que encaje perfecto, el juego deja en la carpeta `esqueletos` el esqueleto de cada personaje (solo los huesos) para hacer el modelo encima en Blender. El `README.txt` de la carpeta lo explica.
   - **Límites**: los animales, los bustos y los modelos sin esqueleto no se pueden poner (a una malla sin esqueleto se le puede poner gratis en Mixamo). El pelo y las faldas van rígidos.
 - **Animaciones propias**: en la misma pestaña, cambia el reposo, el andar o el correr de cada personaje por una animación tuya (`.fbx` o `.glb`, por ejemplo de Mixamo con «Without Skin» e «In Place») de la carpeta `animaciones`. Se adapta sola a su esqueleto y funciona con los modelos del juego y con los tuyos.
+
+## 1.2.27
+
+### English
+
+- **Rumble in scenes**: the controller rumbles in time with the scenes, with a pulse for each wave when Sherlock detects, and a strong hit when the screen shatters at the murder or when Sherlock stops it.
+- **Controller**: selecting with the controller works better.
+
+### Español
+
+- **Vibración en las escenas**: el mando vibra al ritmo de las escenas, con un pulso con cada onda cuando Sherlock detecta, y un golpe fuerte cuando la pantalla se rompe en el asesinato o cuando Sherlock lo detiene.
+- **Mando**: elegir con el mando funciona mejor.
+
+## 1.2.26
+
+### English
+
+- **Watson's icon**: Sherlock now sees Watson's icon in the player list. Moriarty and Irene still don't.
+
+### Español
+
+- **Icono de Watson**: Sherlock ve el icono de Watson en la lista de jugadores. Moriarty e Irene siguen sin verlo.
+
+## 1.2.25
+
+### English
+
+- **Watson**: earns the same deduction points as Sherlock, and his correct accusation now counts as a win.
+- **Irene**: knows the same as Sherlock (2 food spots, no weapons), and her action list no longer shows Assail and fuse box sabotage, which she can't do.
+- **The AI knows just enough**: AIs only know what a player in their role would know.
+- **AI Moriarty**: on Hard and up it no longer wastes orders, and on Expert and Nightmare it goes for the target at the end when it can reach it.
+- **Action points**:
+  - Ruling out a character as villain or target between turns now counts.
+  - Finding a fuse box is always detected.
+  - "A pawn other than the villain was in a critical state" now counts when that character becomes critical.
+  - Shutting off or restoring the electricity and repairing a gas leak only count when they actually work.
+  - New: "Found a fuse box before Moriarty" (Sherlock and Watson), plus two for Moriarty when his orders clash with Sherlock's.
+  - Removed the +100 Sherlock's side got whenever Moriarty's Assail failed.
+- **Profile**: it's the same everywhere; when you join someone's server, your copy of your matches replaces theirs.
+- **Match records**: they save more detail (search results, the end of each turn, actions earned and who gave each order).
+
+### Español
+
+- **Watson**: gana los mismos puntos de deducción que Sherlock, y su acusación correcta ya cuenta como victoria.
+- **Irene**: sabe lo mismo que Sherlock (2 sitios con comida, ninguna arma), y su lista de acciones ya no muestra el Asalto ni el sabotaje del cuadro eléctrico, que no puede hacer.
+- **La IA sabe lo justo**: las IA solo saben lo que sabría un jugador en su papel.
+- **Moriarty IA**: en Difícil o superior ya no malgasta órdenes, y en Experto y Pesadilla va a por el objetivo al final si puede llegar.
+- **Puntos de acción**:
+  - Descartar a un personaje como asesino u objetivo entre turnos ya cuenta.
+  - Encontrar un cuadro eléctrico se detecta siempre.
+  - «Un peón que no era el asesino estaba en estado crítico» ya cuenta cuando ese personaje queda en estado crítico.
+  - Cortar o devolver la luz y arreglar una fuga de gas solo cuentan cuando funcionan de verdad.
+  - Nuevos: «Encontrar un cuadro eléctrico antes que Moriarty» (Sherlock y Watson), y dos para Moriarty cuando sus órdenes chocan con las de Sherlock.
+  - Se quitaron los +100 que ganaba el bando de Sherlock cada vez que fallaba el Asalto de Moriarty.
+- **Perfil**: es el mismo en todas partes; al unirte al servidor de otro, tu copia de las partidas sustituye a la suya.
+- **Registro de partidas**: guarda más detalle (lo que se encuentra al registrar, el final de cada turno, las acciones conseguidas y quién dio cada orden).
+
+## 1.2.24
+
+### English
+
+- **Irene**: now knows the same as Sherlock about where the food is, and her AI only knows what a player in her role would.
+
+### Español
+
+- **Irene**: ahora sabe lo mismo que Sherlock sobre dónde está la comida, y su IA solo sabe lo que sabría un jugador en su papel.
+
+## 1.2.23
+
+### English
+
+- **Action points**: tasks with points are detected more reliably.
+
+### Español
+
+- **Puntos de acción**: se detectan mejor las tareas con puntos.
+
+## 1.2.22
+
+### English
+
+- **Credits**: the launcher now credits Ashen's contributions, and the game's Options menu has "Revival Credits".
+
+### Español
+
+- **Créditos**: el lanzador incluye los créditos de las contribuciones de Ashen, y el menú Opciones del juego tiene «Créditos de Revival».
+
+## 1.2.21
+
+### English
+
+- **BepInEx on by default**: the launcher installs hot reload by itself when it opens. You can still remove it in Mods.
+- **BepInEx download**: a progress box now shows.
+- **First start with BepInEx**: shows "Setting up BepInEx…" until the game is actually running.
+- **Stamps without a message**: custom ones no longer show "Hello" when hovered with BepInEx off.
+
+### Español
+
+- **BepInEx, activado por defecto**: el lanzador instala la recarga en caliente él solo al abrirse. Se puede quitar en Mods.
+- **Descarga de BepInEx**: sale una ventana con el progreso.
+- **Primer arranque con BepInEx**: enseña «Preparando BepInEx…» hasta que el juego está abierto de verdad.
+- **Stickers sin mensaje**: los personalizados ya no enseñan «Hola» al pasar el ratón con BepInEx desactivado.
+
+## 1.2.20
+
+### English
+
+- **Final vote**: the final deduction waits for everyone to reach it, so a player a few seconds behind no longer misses the vote. If someone never gets there, it starts anyway.
+
+### Español
+
+- **Votación final**: la deducción final espera a que todos lleguen a ella, así que el jugador que iba unos segundos por detrás ya no se queda sin votar. Si alguien no llega, empieza igual.
+
+## 1.2.19
+
+### English
+
+- **Private messages**: AIs no longer reply to Irene and Moriarty's private pings and stamps unless they're on the same side.
+- **AI replies**: they make sense for each stamp, and work the same for every character's version.
+- **Mod stamps**: AIs no longer reply to them, unless you set which game stamp they count as in the Messages window.
+- **Answering with a stamp**: AIs no longer reply when you answer a ping with a stamp.
+
+### Español
+
+- **Mensajes privados**: las IA ya no contestan a los pings y stickers privados de Irene y Moriarty, salvo que sean de su bando.
+- **Respuestas de la IA**: tienen sentido para cada sticker y funcionan igual con la versión de cualquier personaje.
+- **Stickers de mods**: las IA ya no contestan a ellos, salvo que elijas en la ventana Mensajes a qué sticker del juego equivalen.
+- **Responder con un sticker**: las IA ya no contestan cuando respondes a un ping con un sticker.
+
+## 1.2.18
+
+### English
+
+- **Custom stamps**: they stay silent when no message is set.
+
+### Español
+
+- **Stickers personalizados**: ya no dicen nada si no les has puesto mensaje.
+
+## 1.2.17
+
+### English
+
+- **Controller prompts in the room**: when a window opens over the waiting room (settings, confirmations…), the room's button icons stay, dimmed, instead of vanishing all at once.
+
+### Español
+
+- **Iconos del mando en la sala**: cuando se abre una ventana sobre la sala de espera (ajustes, confirmaciones…), los iconos de los botones de la sala se quedan, más claros, en vez de desaparecer de golpe.
+
+## 1.2.16
+
+### English
+
+- **Revival Guide, controller**: page 2 groups the controls by screen (Menus, Room, Settings and profile, Match, Speed), with clearer wording and more spacing.
+
+### Español
+
+- **Guía Revival, mando**: la segunda página agrupa los controles por pantalla (Menús, Sala, Ajustes y perfil, Partida, Velocidad), con textos más claros y más espacio.
+
+## 1.2.15
+
+### English
+
+- **Controller**: you can now switch characters and pick options in windows with the controller.
+- **Revival Guide**: the controller page has a controller diagram with your controller's icons over each button.
+
+### Español
+
+- **Mando**: ya puedes cambiar de personaje y elegir opciones de las ventanas con el mando.
+- **Guía Revival**: la página del mando tiene un diagrama del mando con los iconos de tu mando encima de cada botón.
+
+## 1.2.14
+
+### English
+
+- **Closing the game**: the launcher always ends the session, and much faster, after you close the game.
+- **Launcher message**: updated the message shown while the game is running.
+- **Stamps when joining a room with mods**: new players no longer get the same stamp in every slot of their wheel.
+- **Missing stamps**: a saved stamp that's missing (mod turned off, another player's mod) shows that slot's default stamp instead.
+- **Number of turns**: typing it in the room settings now works; the box only accepts numbers, like the timer box.
+- **Dogs and gas leaks**: now scale with the number of turns in the match.
+
+### Español
+
+- **Cerrar el juego**: el lanzador termina la sesión siempre y mucho más rápido después de cerrar el juego.
+- **Mensaje del lanzador**: actualizado el aviso que sale mientras el juego está abierto.
+- **Stickers al unirse a una sala con mods**: los jugadores nuevos ya no tienen el mismo sticker en todos los huecos de la rueda.
+- **Stickers que faltan**: si falta un sticker guardado (mod desactivado o de otro jugador), se ve el sticker por defecto de ese hueco.
+- **Número de turnos**: ya se puede escribir en los ajustes de la sala; la casilla solo acepta números, como la del tiempo.
+- **Perros y fugas de gas**: ahora se ajustan al número de turnos de la partida.
+
+## 1.2.13
+
+### English
+
+- **Action points**: the tasks with points (breaking the fuse box, fixing the gas, using a secret passage, getting rid of dogs, healing…) are now counted.
+
+### Español
+
+- **Puntos de acción**: las tareas con puntos (romper el cuadro eléctrico, arreglar el gas, usar un pasadizo, acabar con los perros, curar…) ya se cuentan.
+
+## 1.2.12
+
+### English
+
+- **Profile**: the stats show again, with the original game's rows of points by match result.
+
+### Español
+
+- **Perfil**: las estadísticas vuelven a verse, con las filas de «Puntos por resultado de la partida» del juego original.
+
+## 1.2.11
+
+### English
+
+- **Revival Guide**: Watson's page now shows the right stamps.
+
+### Español
+
+- **Guía Revival**: la página de Watson ya enseña los stickers correctos.
+
+## 1.2.10
+
+### English
+
+- **Revival Guide, fewer and clearer pages** (14 → 10 topics): the launcher, AI difficulty and Irene's orders now have one page each, and stamps, avatars, mods in a room and the custom cursor are together in "Mods: stamps, avatars and cursor".
+- **Forfeiting**: its page uses the real button names ("Forfeit"), separates playing against the AI or in training from playing with other people, and notes that it only works during the command phase.
+- **Irene and Watson**: the stamp orders work whenever your partner is the AI, not only when you're alone in the room.
+- **Every page reviewed** (EN and ES): quotes only for on-screen text, "player" instead of "person", "click" for mouse buttons, and less repeated or unclear wording.
+
+### Español
+
+- **Guía Revival, menos páginas y más claras** (de 14 a 10 temas): el lanzador, la dificultad de la IA y las órdenes de Irene tienen ahora una página cada uno, y stickers, avatares, mods en la sala y cursor propio van juntos en «Mods: stickers, avatares y cursor».
+- **Rendirse**: su página usa los nombres reales de los botones («Penalización»), separa jugar contra la IA o en el entrenamiento de jugar con otras personas, y aclara que solo funciona en la fase de órdenes.
+- **Irene y Watson**: las órdenes con stickers funcionan siempre que tu compañero sea la IA, no solo cuando estás solo en la sala.
+- **Repaso de todas las páginas** (ES y EN): comillas solo para el texto de pantalla, «jugador» en vez de «persona», y menos frases repetidas o confusas.
+
+## 1.2.9
+
+### English
+
+- **Revival Guide, controller page**: the two controller pages are now one "Controller" page, with the button diagram, a clearer explanation of cursor and camera speed, and controller compatibility.
+- **Revival Guide, text**: controller symbols are always called "button icons", and the "needs hot reload" notes that added nothing are gone (only the custom scenarios page still mentions it, with the exact switch: Mods → "Hot reload").
+
+### Español
+
+- **Guía Revival, página del mando**: las dos páginas del mando ahora son una sola, «Mando», con el diagrama de los botones, una explicación más clara de la velocidad del cursor y de la cámara, y los mandos compatibles.
+- **Guía Revival, textos**: los símbolos del mando se llaman siempre «iconos de botón», y se quitaron los avisos de «necesita la recarga en caliente» que no aportaban nada (solo queda en escenarios personalizados, con el interruptor exacto: Mods → «Recarga en caliente»).
+
+## 1.2.8
+
+### English
+
+- **Revival Guide**: further improvements to its pages and pictures.
+
+### Español
+
+- **Guía Revival**: más mejoras en sus páginas e imágenes.
+
+## 1.2.7
+
+### English
+
+- **Linux / Steam Deck**: the launcher also finds Steam when it's installed as a Flatpak or Snap, detects your account properly and opens the game and the server without errors in the packaged version.
+
+### Español
+
+- **Linux / Steam Deck**: el lanzador encuentra Steam también si está instalado como Flatpak o Snap, detecta bien tu cuenta y abre el juego y el servidor sin errores en la versión empaquetada.
+
+## 1.2.6
+
+### English
+
+- **Revival Guide**: clearer, more consistent text, with grammar fixes.
+
+### Español
+
+- **Guía Revival**: textos más claros y coherentes, con la gramática corregida.
+
+## 1.2.5
+
+### English
+
+- **Change a character's look** (Mods > Models): make a character use another game character's model. Only you see it.
+
+### Español
+
+- **Cambiar el aspecto de un personaje** (Mods > Modelos): haz que un personaje se vea con el modelo de otro personaje del juego. Solo lo ves tú.
+
+## 1.2.4
+
+### English
+
+- **Mods window**: now organised in tabs, with thumbnails of each mod's stamps.
+
+### Español
+
+- **Ventana de Mods**: ahora va por pestañas, con miniaturas de los stickers de cada mod.
+
+## 1.2.3
+
+### English
+
+- **Revival Guide**: fixed its size and position on screen.
+
+### Español
+
+- **Guía Revival**: corregidos su tamaño y su posición en pantalla.
+
+## 1.2.2
+
+### English
+
+- **Revival Guide**: now includes screenshots of the launcher.
+- **Tutorial**: the Tutorial button no longer opens the Revival Guide.
+
+### Español
+
+- **Guía Revival**: ahora incluye capturas del lanzador.
+- **Tutorial**: el botón Tutorial ya no abre la Guía Revival.
+
+## 1.2.1
+
+### English
+
+- **Revival Guide**: improved the controller page and fixed a typo.
+
+### Español
+
+- **Guía Revival**: mejorada la página del mando y corregida una errata.
 
 ## 1.2 · Expert and Nightmare AI / IA Experto y Pesadilla
 
@@ -497,7 +1195,123 @@ Una corrección rápida de un descuido de la última actualización:
 - **Registro de partidas**: el servidor guarda lo que pasa en cada partida (quién llevaba cada papel, las órdenes de cada turno, el asesinato y las acusaciones) en la carpeta de datos, en `match_logs`. Solo se queda en el PC de quien hace de servidor y es de donde aprende la dificultad Pesadilla.
 - **El servidor ya no se cierra solo al acabar una partida**: el lanzador comprobaba si el juego seguía abierto y, si Windows tardaba en responder (pasa con el PC cargado), lo daba por cerrado y terminaba la sesión. Ahora vuelve a mirar antes de cerrar nada.
 
-## 1.1 (update / actualización) · Irene, training and leaving matches / Irene, entrenamiento y salir de partidas
+## 1.1.36
+
+### English
+
+- **Opening the game**: the session no longer closes by itself on some PCs when the game opens. The launcher waits if Steam reopens the game, and if the antivirus is scanning a file, it retries for a few seconds instead of failing with "Access denied".
+
+### Español
+
+- **Abrir el juego**: la sesión ya no se cierra sola en algunos PC al abrir el juego. El lanzador espera si Steam lo vuelve a abrir, y si el antivirus está revisando un archivo, lo reintenta unos segundos en vez de fallar con «Acceso denegado».
+
+## 1.1.35
+
+### English
+
+- **"Access denied" when starting a session**: if the game's files were marked read-only (it happens when copying or restoring the game folder), the launcher clears that before touching them. If Windows still refuses, it tells you what to check instead of just closing the server.
+
+### Español
+
+- **«Acceso denegado» al empezar una sesión**: si los archivos del juego estaban marcados como de solo lectura (pasa al copiar o restaurar la carpeta del juego), el lanzador les quita esa marca antes de tocarlos. Si Windows sigue sin dejar, te explica qué revisar en vez de cerrar el servidor sin más.
+
+## 1.1.34
+
+### English
+
+- **Controller: smoother camera**: the right stick moves the camera without stutter, in the stick's exact direction and faster the more you tilt it, just like the cursor. It eases in and out, and you can still change its speed (R3).
+- **"Always accept" guests' mods**: from the prompt or in Mods → "Guests' mods", so they're added without asking every time.
+- **Update notice with the launcher open**: it checks for a new version every half hour and, if there is one, a bell appears at the top. Click it to see what's new and update right away; if the game, a session or another launcher is open, it warns you and closes them first.
+- **The server no longer closes on start if the game was already open**: it now tells you to close the game (the launcher opens it already connected). The credits line on the title screen can't bring the session down either if Windows won't let it touch the file.
+
+### Español
+
+- **Mando: cámara más suave**: el stick derecho mueve la cámara sin tirones, en la dirección exacta del stick y más rápido cuanto más lo inclinas, igual que el cursor. Arranca y frena con suavidad, y la velocidad (R3) se sigue pudiendo cambiar.
+- **«Aceptar siempre» los mods de los invitados**: en el aviso o en Mods → «Mods de los invitados». Así se añaden sin preguntar cada vez.
+- **Aviso de actualización con el lanzador abierto**: cada media hora mira si hay versión nueva y, si la hay, aparece una campana arriba. Al pulsarla ves las novedades y puedes actualizar al momento; si el juego, una sesión u otro lanzador están abiertos, te avisa y los cierra antes de actualizar.
+- **El servidor ya no se cierra al empezar si el juego estaba abierto**: ahora te dice que cierres el juego (el lanzador lo abre ya conectado). La línea de créditos de la pantalla de título tampoco puede tumbar la sesión si Windows no deja tocar el archivo.
+
+## 1.1.33
+
+### English
+
+- **Guests' mods in the game**: when someone joins your room with their own stamps or avatars, the prompt to download them also shows up inside the game (before it was only in the launcher and went unnoticed). You can answer in either.
+
+### Español
+
+- **Mods de los invitados en el juego**: cuando alguien entra en tu sala con sus stickers o avatares, el aviso para descargarlos sale también dentro del juego (antes solo en el lanzador y pasaba desapercibido). Puedes contestar en cualquiera de los dos.
+
+## 1.1.32
+
+### English
+
+- **Mods in the room**: they sync properly again; the "Surrender" update had broken them.
+
+### Español
+
+- **Mods en la sala**: vuelven a sincronizarse bien; se habían roto con la actualización de «Rendirse».
+
+## 1.1.31
+
+### English
+
+- **Choosing the game**: the "Change game folder" button is now "Change game executable", and the launcher opens the game directly instead of through a Steam link.
+
+### Español
+
+- **Elegir el juego**: el botón «Cambiar carpeta del juego» ahora es «Cambiar ejecutable del juego», y el lanzador abre el juego directamente en vez de pasar por un enlace de Steam.
+
+## 1.1.30
+
+### English
+
+- **Leaving mid-match counts as a loss**: if someone closes the game, disconnects or surrenders, their side loses and the other one wins; the game shows the ending to everyone else. If the one who disappears is the host (closes the launcher or loses connection), the guests get the win recorded on their PC, as long as they still have internet.
+- **Max. Turns**: the room settings have the original game's hidden option back, now from 1 to 99 turns (10 by default). Handy with custom scenarios and on big maps, where you need more time to explore.
+- **Turn time**: now goes from **60 to 999 seconds** in any room (public rooms used to stop at 180), for anyone who wants to take it slow.
+- **Custom cursor**: in the launcher, Mods → "Custom cursor": choose an image and it becomes the game's cursor (it's fitted to 32×32 and its background removed if it has no transparency). You can choose where it clicks (tip or centre), turn it on or off, and see which one you have. Only you see it and it needs the BepInEx plugin.
+- **Controller: smoother cursor**: the left stick no longer moves the cursor in a "grid". The direction is exactly your thumb's (circles and fine diagonals work), with a round dead zone, and Windows mouse acceleration no longer bends it.
+
+### Español
+
+- **Salir a mitad de partida cuenta como derrota**: si alguien cierra el juego, se desconecta o se rinde, pierde su bando y gana el otro; a los demás el juego les enseña el final. Si el que desaparece es el anfitrión (cierra el lanzador o se queda sin conexión), los invitados se apuntan la victoria en su PC, siempre que ellos sí tengan internet.
+- **Máximo de turnos**: en los ajustes de la sala vuelve a estar el ajuste escondido del juego original, ahora de 1 a 99 turnos (por defecto 10). Útil con escenarios propios y en mapas grandes, donde hace falta más tiempo para explorar.
+- **Tiempo por turno**: ahora va de **60 a 999 segundos** en cualquier sala (antes, en las públicas, el máximo era 180), por si quieres jugar con calma.
+- **Cursor propio**: en el lanzador, Mods → «Cursor propio»: eliges una imagen y será el cursor del juego (se ajusta sola a 32×32 y se le quita el fondo si no tiene transparencia). Puedes elegir dónde hace clic (punta o centro), activarlo o desactivarlo, y ver cuál tienes puesto. Solo lo ves tú y necesita el plugin de BepInEx.
+- **Mando: cursor más suave**: el stick izquierdo ya no mueve el cursor «a cuadros». La dirección es exactamente la del dedo (se pueden hacer círculos y diagonales finas), con una zona muerta redonda, y la aceleración del ratón de Windows ya no lo tuerce.
+
+## 1.1.29
+
+### English
+
+- **Final vote**: the game no longer closes when it gets the same player's answer twice (it happened with an AI Sherlock and a human Watson or Irene).
+- **Update notices**: they now show only what's new in each version, not the whole changelog.
+
+### Español
+
+- **Votación final**: el juego ya no se cierra cuando le llega dos veces la respuesta de un jugador (pasaba con Sherlock IA y Watson o Irene humanos).
+- **Avisos de actualización**: ahora enseñan solo lo nuevo de cada versión, no todo el registro de cambios.
+
+## 1.1.28
+
+### English
+
+- **Guests' stamps**: stamps cut from a sheet with a long file name got different ids in the room than on your PC and didn't show up. Now they do.
+
+### Español
+
+- **Stickers de los invitados**: los stickers sacados de una lámina con nombre largo recibían en la sala otros ids que en tu PC y no salían. Ya salen.
+
+## 1.1.27
+
+### English
+
+- **Guests' stamps**: when you join a room with your own stamps, the launcher waits for the host to accept them before opening the game. Before, the game started without them, removed them from your wheel and you only saw the host's.
+
+### Español
+
+- **Stickers de los invitados**: al unirte a una sala con tus propios stickers, el lanzador espera a que el anfitrión los acepte antes de abrir el juego. Antes el juego arrancaba sin ellos, los quitaba de tu rueda y solo veías los del anfitrión.
+
+## 1.1.26
 
 ### English
 
@@ -514,21 +1328,7 @@ Una corrección rápida de un descuido de la última actualización:
 - **Reply stamps**: the AIs answer your stamp with the same one ("Hello" → "Hello"). If it's a paid or modded one, with a random free one.
 - **Solo training** (game menu): the game no longer closes when you start it, and Moriarty now moves the villain and kills, like in the original (nothing happened during the whole match before).
 - **Leaving a match**: if you're the only person in the room (against AIs or in training), the match settings (the wrench) always have the **"Surrender"** button, with any role and from the first turn. It takes you to the results and back to the room (counts as a loss). With more people in the room it stays as in the original game: Moriarty only, from turn 4.
-- **Avatars**: no more gaps in any frame. If the image is cut off on one side (like a bust's clothes), it's continued to the edge of the frame without distorting the face. Images no longer get holes when the "background" is removed. No need to add your avatars again.
-- **Guests' stamps**: when you join a room with your own stamps, the launcher waits for the host to accept them before opening the game. Also, stamps cut from a sheet with a long file name got different ids in the room than on your PC and didn't show up. Before, you only saw the host's.
-- **Leaving mid-match counts as a loss**: if someone closes the game, disconnects or surrenders, their side loses and the other one wins; the game shows the ending to everyone else. If the one who disappears is the host (closes the launcher or loses connection), the guests get the win recorded on their PC, as long as they still have internet.
-- **Max. Turns**: the room settings have the original game's hidden option back, now from 1 to 99 turns (10 by default). Handy with custom scenarios and on big maps, where you need more time to explore.
-- **Turn time**: now goes from **60 to 999 seconds** in any room (public rooms used to stop at 180), for anyone who wants to take it slow.
-- **Custom cursor**: in the launcher, Mods → "Custom cursor": choose an image and it becomes the game's cursor (it's fitted to 32×32 and its background removed if it has no transparency). You can choose where it clicks (tip or centre), turn it on or off, and see which one you have. Only you see it and it needs the BepInEx plugin.
-- **Controller: smoother cursor**: the left stick no longer moves the cursor in a "grid". The direction is exactly your thumb's (circles and fine diagonals work), with a round dead zone, and Windows mouse acceleration no longer bends it.
-- **Controller: smoother camera**: the right stick moves the camera without stutter, in the stick's exact direction and faster the more you tilt it, just like the cursor. It eases in and out, and you can still change its speed (R3).
-- **Guests' mods in the game**: when someone joins your room with their own stamps or avatars, the prompt to download them also shows up inside the game (before it was only in the launcher and went unnoticed). You can answer in either.
-- **"Always accept" guests' mods**: from the prompt or in Mods → "Guests' mods", so they're added without asking every time.
-- **Update notice with the launcher open**: it checks for a new version every half hour and, if there is one, a bell appears at the top. Click it to see what's new and update right away; if the game, a session or another launcher is open, it warns you and closes them first.
-- **The server no longer closes on start if the game was already open**: it now tells you to close the game (the launcher opens it already connected). The credits line on the title screen can't bring the session down either if Windows won't let it touch the file.
-- **"Access denied" when starting a session**: if the game's files were marked read-only (it happens when copying or restoring the game folder), the launcher clears that before touching them. If Windows still refuses, it tells you what to check instead of just closing the server.
-- **Final vote**: the game no longer closes when it gets the same player's answer twice (it happened with an AI Sherlock and a human Watson or Irene).
-- **Update notices**: they now show only what's new in each version, not the whole changelog.
+- **Avatars**: no more gaps in any frame. If the image is cut off on one side (like a bust's clothes), it's continued to the edge of the frame without distorting the face. No need to add your avatars again.
 - **Controller**:
   - The help bar shows the controller icons (it kept showing the keys before), with no repeated icons or odd colours.
   - With Steam Input, PlayStation and Switch controllers get their own icons: Revival asks Steam which controller it really is.
@@ -550,28 +1350,102 @@ Una corrección rápida de un descuido de la última actualización:
 - **Stickers de respuesta**: las IA contestan a tu sticker con el mismo («Hola» → «Hola»). Si es uno de pago o de un mod, con uno gratuito al azar.
 - **Entrenamiento en solitario** (menú del juego): ya no se cierra el juego al empezarlo, y Moriarty mueve al asesino y mata, como en el original (antes no pasaba nada en toda la partida).
 - **Salir de una partida**: si eres la única persona de la sala (contra IAs o en el entrenamiento), en los ajustes de la partida (la llave inglesa) está siempre el botón **«Rendirse»**, con cualquier papel y desde el primer turno. Te lleva a los resultados y de vuelta a la sala (cuenta como derrota). Con más personas en la sala sigue como en el juego original: solo Moriarty y desde el turno 4.
-- **Avatares**: ya no quedan huecos en ningún marco. Si la imagen se corta por un lado (como la ropa de un busto), se continúa hasta el borde del marco sin deformar la cara. Las imágenes ya no se agujerean al quitar el «fondo». No hace falta volver a añadir los avatares.
-- **Stickers de los invitados**: al unirte a una sala con tus propios stickers, el lanzador espera a que el anfitrión los acepte antes de abrir el juego. Además, los stickers sacados de una lámina con nombre largo recibían en la sala otros ids que en tu PC y no salían. Antes solo veías los del anfitrión.
-- **Salir a mitad de partida cuenta como derrota**: si alguien cierra el juego, se desconecta o se rinde, pierde su bando y gana el otro; a los demás el juego les enseña el final. Si el que desaparece es el anfitrión (cierra el lanzador o se queda sin conexión), los invitados se apuntan la victoria en su PC, siempre que ellos sí tengan internet.
-- **Máximo de turnos**: en los ajustes de la sala vuelve a estar el ajuste escondido del juego original, ahora de 1 a 99 turnos (por defecto 10). Útil con escenarios propios y en mapas grandes, donde hace falta más tiempo para explorar.
-- **Tiempo por turno**: ahora va de **60 a 999 segundos** en cualquier sala (antes, en las públicas, el máximo era 180), por si quieres jugar con calma.
-- **Cursor propio**: en el lanzador, Mods → «Cursor propio»: eliges una imagen y será el cursor del juego (se ajusta sola a 32×32 y se le quita el fondo si no tiene transparencia). Puedes elegir dónde hace clic (punta o centro), activarlo o desactivarlo, y ver cuál tienes puesto. Solo lo ves tú y necesita el plugin de BepInEx.
-- **Mando: cursor más suave**: el stick izquierdo ya no mueve el cursor «a cuadros». La dirección es exactamente la del dedo (se pueden hacer círculos y diagonales finas), con una zona muerta redonda, y la aceleración del ratón de Windows ya no lo tuerce.
-- **Mando: cámara más suave**: el stick derecho mueve la cámara sin tirones, en la dirección exacta del stick y más rápido cuanto más lo inclinas, igual que el cursor. Arranca y frena con suavidad, y la velocidad (R3) se sigue pudiendo cambiar.
-- **Mods de los invitados en el juego**: cuando alguien entra en tu sala con sus stickers o avatares, el aviso para descargarlos sale también dentro del juego (antes solo en el lanzador y pasaba desapercibido). Puedes contestar en cualquiera de los dos.
-- **«Aceptar siempre» los mods de los invitados**: en el aviso o en Mods → «Mods de los invitados». Así se añaden sin preguntar cada vez.
-- **Aviso de actualización con el lanzador abierto**: cada media hora mira si hay versión nueva y, si la hay, aparece una campana arriba. Al pulsarla ves las novedades y puedes actualizar al momento; si el juego, una sesión u otro lanzador están abiertos, te avisa y los cierra antes de actualizar.
-- **El servidor ya no se cierra al empezar si el juego estaba abierto**: ahora te dice que cierres el juego (el lanzador lo abre ya conectado). La línea de créditos de la pantalla de título tampoco puede tumbar la sesión si Windows no deja tocar el archivo.
-- **«Acceso denegado» al empezar una sesión**: si los archivos del juego estaban marcados como de solo lectura (pasa al copiar o restaurar la carpeta del juego), el lanzador les quita esa marca antes de tocarlos. Si Windows sigue sin dejar, te explica qué revisar en vez de cerrar el servidor sin más.
-- **Votación final**: el juego ya no se cierra cuando le llega dos veces la respuesta de un jugador (pasaba con Sherlock IA y Watson o Irene humanos).
-- **Avisos de actualización**: ahora enseñan solo lo nuevo de cada versión, no todo el registro de cambios.
+- **Avatares**: ya no quedan huecos en ningún marco. Si la imagen se corta por un lado (como la ropa de un busto), se continúa hasta el borde del marco sin deformar la cara. No hace falta volver a añadir los avatares.
 - **Mando**:
   - La barra de ayuda enseña los iconos del mando (antes seguía enseñando las teclas), sin iconos repetidos ni colores raros.
   - Con Steam Input, los mandos de PlayStation y Switch salen con sus propios iconos: Revival le pregunta a Steam qué mando es de verdad.
   - Start (Options / +) pulsa «Finalizar turno» de verdad.
   - El stick derecho desplaza las listas en los menús, en los ajustes de la sala y en el Registro.
 
-## 1.1 · Scenario creator / Creador de escenarios
+## 1.1.25
+
+### English
+
+- **Avatars**: images that reach the edges no longer get holes when the "background" is removed, and the image is centred in the area the game shows (a tall one sits a little higher, where the face usually is).
+
+### Español
+
+- **Avatares**: las imágenes que llegan a los bordes ya no se agujerean al quitar el «fondo», y la imagen se centra en la zona que enseña el juego (si es alta, un poco más arriba, donde suele estar la cara).
+
+## 1.1.24
+
+### English
+
+- **Maintenance**: internal changes, nothing new for players.
+
+### Español
+
+- **Mantenimiento**: cambios internos, nada nuevo para jugadores.
+
+## 1.1.23
+
+### English
+
+- **Your controller's buttons**: the help bar shows your controller's buttons (Xbox, PlayStation or Switch).
+- **Rumble**: the controller rumbles when you select a character and give an order, beats like a heart when the villain and someone else are left alone (until they talk, or until the blow if it's an execution), and rumbles when Sherlock makes his deduction. Needs hot reload.
+
+### Español
+
+- **Botones de tu mando**: la barra de ayuda muestra los botones de tu mando (Xbox, PlayStation o Switch).
+- **Vibración**: el mando vibra al elegir un personaje y al darle una orden, late cuando el asesino y otro personaje se quedan a solas (hasta que hablan, o hasta el golpe si hay ejecución) y vibra cuando Sherlock hace su deducción. Necesita la recarga en caliente.
+
+## 1.1.22
+
+### English
+
+- **You can play with a controller** (Xbox, DualSense, DualShock, Switch, Steam Deck…): left stick for the cursor, A/B to click, right stick, triggers and bumpers for the camera, and Start to commit your turn.
+
+### Español
+
+- **Se puede jugar con mando** (Xbox, DualSense, DualShock, Switch, Steam Deck…): stick izquierdo para el cursor, A/B para hacer clic, stick derecho, gatillos y bumpers para la cámara, y Start para finalizar el turno.
+
+## 1.1.21
+
+### English
+
+- **Pings from your AI teammates**: they ping which characters they're going to move each turn.
+- **Irene**: sees where all the food is from the start, as she says at the beginning.
+- **Solo with Irene or Watson** (you against AIs): your AI teammate plays on "Hard" and you can direct it:
+  - Irene: "Here is your villain!" on a character, then a ping on the floor ("Move") = Moriarty takes that character there (up to two per turn). If it's the armed villain and you send it to the target's tile, it attacks.
+  - Watson: "I suspect they are the villain" on someone = Sherlock moves everyone in their room away from them; "I don't think they are the villain" = forgets it.
+
+### Español
+
+- **Pings de tus compañeros IA**: te avisan con un ping de qué personajes van a mover cada turno.
+- **Irene**: ve dónde está toda la comida desde el principio, como dice ella al empezar.
+- **En solitario con Irene o Watson** (tú contra IAs): tu compañero IA juega en «Difícil» y puedes dirigirlo:
+  - Irene: «¡Aquí tienes a tu asesino!» sobre un personaje y luego un ping en el suelo («Moverse») = Moriarty lleva a ese personaje allí (hasta dos por turno). Si es el asesino armado y lo mandas a la casilla del objetivo, ataca.
+  - Watson: «Sospecho que es el asesino» sobre alguien = Sherlock aparta de él a quien esté en su habitación; «No creo que sea el asesino» = lo olvida.
+
+## 1.1.20
+
+### English
+
+- **Custom avatars**: the whole image fits in the area the game shows; if it's nearly square, it fills it with no gaps.
+
+### Español
+
+- **Avatares personalizados**: la imagen entera cabe en la zona que enseña el juego; si es casi cuadrada, la llena sin huecos.
+
+## 1.1.19
+
+### English
+
+- **Custom avatars**: they're no longer cut into a circle; they fill the frame and take the shape of the frame you pick in the game. Avatars you had already imported need to be added again.
+- **Watson**: now discovers a piece of furniture with food every turn, like in the original game.
+- **"I'll control…"**: if you ping that you're taking a character, the AI on your side leaves it to you and answers "Understood". Irene can now play with an AI Moriarty without it overriding her orders.
+- **Walking through the void**: after playing a custom scenario, characters can no longer walk through the void in the next one.
+- **Frozen turn**: fixed a bug in the game itself that sometimes left the villain walking endlessly and froze the turn.
+
+### Español
+
+- **Avatares personalizados**: ya no se recortan en un círculo; llenan el cuadro y toman la forma del marco que elijas en el juego. Los que ya tenías importados hay que volver a añadirlos.
+- **Watson**: ya descubre cada turno un mueble con comida, como en el juego original.
+- **«Yo controlaré a…»**: si avisas con un ping de que llevas un personaje, la IA de tu bando lo deja y te contesta «Entendido». Irene ya puede jugar con un Moriarty IA sin que le pise las órdenes.
+- **Andar por el vacío**: tras jugar un escenario personalizado, en el siguiente los personajes ya no pueden andar por el vacío.
+- **Turno colgado**: arreglado un fallo del propio juego que a veces dejaba al asesino andando sin parar y colgaba el turno.
+
+## 1.1.18
 
 ### English
 
@@ -579,17 +1453,6 @@ Una corrección rápida de un descuido de la última actualización:
 - **Sharing scenarios**: export and import scenarios as `.csrstage` files, and turn on or off the ones you want (up to 20 at once).
 - **Scenarios in the room**: everyone gets the host's scenarios. The match doesn't start until everyone has the selected one.
 - **AI replies**: the AI players answer your stamps with a random one.
-- **You can play with a controller** (Xbox, DualSense, DualShock, Switch, Steam Deck…): left stick for the cursor, A/B to click, right stick, triggers and bumpers for the camera, and Start to commit your turn. The help bar shows your controller's buttons (Xbox, PlayStation or Switch). With rumble: when you select a character and give an order, a heartbeat when the villain and someone else are left alone (until they talk, or until the blow if it's an execution) and when Sherlock makes his deduction. Needs hot reload.
-- **Custom avatars**: they're no longer cut into a circle; they fill the frame and take the shape of the frame you pick in the game. Avatars you had already imported need to be added again.
-- **Watson**: now discovers a piece of furniture with food every turn, like in the original game.
-- **"I'll control…"**: if you ping that you're taking a character, the AI on your side leaves it to you and answers "Understood". Irene can now play with an AI Moriarty without it overriding her orders.
-- **Pings from your AI teammates**: they ping which characters they're going to move each turn.
-- **Irene**: sees where all the food is from the start, as she says at the beginning.
-- **Solo with Irene or Watson** (you against AIs): your AI teammate plays on "Hard" and you can direct it:
-  - Irene: "Here is your villain!" on a character, then a ping on the floor ("Move") = Moriarty takes that character there (up to two per turn). If it's the armed villain and you send it to the target's tile, it attacks.
-  - Watson: "I suspect they are the villain" on someone = Sherlock moves everyone in their room away from them; "I don't think they are the villain" = forgets it.
-- **Walking through the void**: after playing a custom scenario, characters can no longer walk through the void in the next one.
-- **Frozen turn**: fixed a bug in the game itself that sometimes left the villain walking endlessly and froze the turn.
 - **Updates**: the launcher no longer updates by itself; it shows you what's new and you decide when.
 
 ### Español
@@ -598,25 +1461,192 @@ Una corrección rápida de un descuido de la última actualización:
 - **Compartir escenarios**: exporta e importa escenarios como archivos `.csrstage`, y activa o desactiva los que quieras (hasta 20 a la vez).
 - **Escenarios en la sala**: todos reciben los escenarios del anfitrión. La partida no empieza hasta que todos tienen el escenario elegido.
 - **Respuestas de la IA**: las IA contestan a tus stickers con otro al azar.
-- **Se puede jugar con mando** (Xbox, DualSense, DualShock, Switch, Steam Deck…): stick izquierdo para el cursor, A/B para hacer clic, stick derecho, gatillos y bumpers para la cámara, y Start para finalizar el turno. La barra de ayuda muestra los botones de tu mando (Xbox, PlayStation o Switch). Con vibración: al elegir un personaje y darle una orden, un latido cuando el asesino y otro personaje se quedan a solas (hasta que hablan, o hasta el golpe si hay ejecución) y cuando Sherlock hace su deducción. Necesita la recarga en caliente.
-- **Avatares personalizados**: ya no se recortan en un círculo; llenan el cuadro y toman la forma del marco que elijas en el juego. Los que ya tenías importados hay que volver a añadirlos.
-- **Watson**: ya descubre cada turno un mueble con comida, como en el juego original.
-- **«Yo controlaré a…»**: si avisas con un ping de que llevas un personaje, la IA de tu bando lo deja y te contesta «Entendido». Irene ya puede jugar con un Moriarty IA sin que le pise las órdenes.
-- **Pings de tus compañeros IA**: te avisan con un ping de qué personajes van a mover cada turno.
-- **Irene**: ve dónde está toda la comida desde el principio, como dice ella al empezar.
-- **En solitario con Irene o Watson** (tú contra IAs): tu compañero IA juega en «Difícil» y puedes dirigirlo:
-  - Irene: «¡Aquí tienes a tu asesino!» sobre un personaje y luego un ping en el suelo («Moverse») = Moriarty lleva a ese personaje allí (hasta dos por turno). Si es el asesino armado y lo mandas a la casilla del objetivo, ataca.
-  - Watson: «Sospecho que es el asesino» sobre alguien = Sherlock aparta de él a quien esté en su habitación; «No creo que sea el asesino» = lo olvida.
-- **Andar por el vacío**: tras jugar un escenario personalizado, en el siguiente los personajes ya no pueden andar por el vacío.
-- **Turno colgado**: arreglado un fallo del propio juego que a veces dejaba al asesino andando sin parar y colgaba el turno.
 - **Actualizaciones**: el lanzador ya no se actualiza solo; te enseña las novedades y tú decides cuándo.
+
+## 1.0.17
+
+### English
+
+- **Test stage**: a new "Test stage (CSR)" in the list, a copy of Lauriston Gardens for trying out the upcoming scenario creator. Everyone in the room needs the plugin.
+
+### Español
+
+- **Escenario de pruebas**: nuevo escenario «Escenario de pruebas (CSR)» en la lista, una copia de Lauriston Gardens para probar el futuro creador de escenarios. Todos en la sala necesitan el plugin.
+
+## 1.0.16
+
+### English
+
+- **Maintenance**: internal changes, nothing new for players.
+
+### Español
+
+- **Mantenimiento**: cambios internos, nada nuevo para jugadores.
+
+## 1.0.15
+
+### English
+
+- **Maintenance**: internal changes, nothing new for players.
+
+### Español
+
+- **Mantenimiento**: cambios internos, nada nuevo para jugadores.
+
+## 1.0.14
+
+### English
+
+- **"Random" scenario**: picking it no longer leaves the match on a black screen. The server draws a real scenario at the start, like the official server did.
+
+### Español
+
+- **Escenario «Aleatorio»**: elegirlo ya no deja la partida en negro. El servidor sortea un escenario real al empezar, como hacía el servidor oficial.
+
+## 1.0.13
+
+### English
+
+- **Linux and Steam Deck**: a new launcher version for Linux. Its interface opens in the browser.
+
+### Español
+
+- **Linux y Steam Deck**: nueva versión del lanzador para Linux. Su interfaz se abre en el navegador.
+
+## 1.0.12
+
+### English
+
+- **Swapped stamps**: when another player's mods arrive, your stamp wheel no longer shows stamps that aren't yours, and you keep the avatar you had picked.
+
+### Español
+
+- **Stickers cambiados**: cuando llegan los mods de otro jugador, tu rueda de stickers ya no muestra stickers que no son los tuyos, y no pierdes el avatar que tenías elegido.
+
+## 1.0.11
+
+### English
+
+- **Mods in rooms**: when you join a room, your mods are offered to the host; if they accept, everyone sees them. Whatever is downloaded from other players is deleted when you finish.
+- **Hot reload when playing solo**: if you change images or turn a mod on or off while playing, the game gets it right away.
+
+### Español
+
+- **Mods en las salas**: al unirte a una sala, tus mods se ofrecen al anfitrión; si los acepta, todos los veis. Lo que se descarga de otros jugadores se borra al terminar.
+- **Recarga en caliente en solitario**: si cambias imágenes o activas y desactivas un mod mientras juegas, el juego lo recibe al momento.
+
+## 1.0.10
+
+### English
+
+- **Installing BepInEx**: the download no longer fails on PCs missing security certificates.
+
+### Español
+
+- **Instalar BepInEx**: la descarga ya no falla en los PC a los que les faltan certificados de seguridad.
+
+## 1.0.9
+
+### English
+
+- **Stamp and avatar mods** (the launcher's Mods button): each mod is a folder of images for stamps and avatars. The first time, an example mod with instructions is created.
+- **Hot reload** (optional): with BepInEx, changes to your mods reach the game without restarting it. The launcher downloads it from BepInEx's GitHub only if you turn it on.
+
+### Español
+
+- **Mods de stickers y avatares** (botón Mods del lanzador): cada mod es una carpeta con imágenes para stickers y avatares. La primera vez se crea un mod de ejemplo con instrucciones.
+- **Recarga en caliente** (opcional): con BepInEx, los cambios en tus mods llegan al juego sin reiniciarlo. El lanzador lo descarga desde el GitHub de BepInEx solo si lo activas.
+
+## 1.0.8
+
+### English
+
+- **Smarter AI Moriarty**: arms itself with the weapon it knows about, eats first when hungry, keeps spare food and stalks the target without being seen.
+- **Black screen at the end**: online matches now finish properly instead of sitting on a black screen waiting for the result.
+
+### Español
+
+- **Moriarty IA, más listo**: se arma con el arma que conoce, come antes de seguir si tiene hambre, guarda comida de reserva y acecha al objetivo sin dejarse ver.
+- **Pantalla en negro al final**: las partidas online ya terminan bien, en vez de quedarse en negro esperando el resultado.
+
+## 1.0.7
+
+### English
+
+- **AI difficulties reworked**: Easy, Normal and Hard are more different from each other. Easy Moriarty makes mistakes an attentive Sherlock can catch, and Easy Sherlock gives almost random orders. Normal takes part of what Hard does, and Hard only uses what a player would see, without cheating.
+- **Points by level**: a win gives 200 points against Easy AI, 400 against Normal, 800 against Hard and 1000 against people. A draw or a loss gives half.
+- **Action points**: the original game's actions with points are counted in every match.
+
+### Español
+
+- **Dificultades de la IA, rehechas**: Fácil, Normal y Difícil se diferencian más. Moriarty Fácil comete errores que un Sherlock atento puede pillar, y Sherlock Fácil da órdenes casi al azar. Normal toma parte de lo que hace Difícil, y Difícil solo usa lo que vería un jugador, sin trampas.
+- **Puntos por nivel**: ganar da 200 puntos contra la IA Fácil, 400 contra Normal, 800 contra Difícil y 1000 contra personas. Empatar o perder da la mitad.
+- **Puntos de acción**: las acciones con puntos del juego original se cuentan en cada partida.
+
+## 1.0.6
+
+### English
+
+- **Launcher artwork**: the game's illustrations now show in the launcher; they were missing from the `.exe` version.
+- **Launcher log**: warnings and errors are saved to `launcher.log`, in the data folder, to help diagnose problems.
+
+### Español
+
+- **Ilustraciones del lanzador**: las ilustraciones del juego ya se ven en el lanzador; en la versión `.exe` faltaban.
+- **Registro del lanzador**: los avisos y errores se guardan en `launcher.log`, en la carpeta de datos, para poder diagnosticar problemas.
+
+## 1.0.5
+
+### English
+
+- **Role draw**: two players can no longer end up with the same role. What each person asks for comes first, and anyone who picks "random" gets one of the remaining seats.
+
+### Español
+
+- **Reparto de papeles**: dos jugadores ya no pueden acabar con el mismo papel. Primero se respeta lo que pide cada persona, y quien elige «aleatorio» recibe una de las plazas que quedan.
+
+## 1.0.4
+
+### English
+
+- **After updating**: the game opens and connects properly again right after the launcher updates.
+
+### Español
+
+- **Después de actualizar**: el juego vuelve a abrirse y a conectarse bien justo después de que el lanzador se actualice.
+
+## 1.0.3
+
+### English
+
+- **Logging in**: fixed error 100010 when logging in, which left the server unable to understand the game.
+
+### Español
+
+- **Iniciar sesión**: arreglado el error 100010 al entrar, que hacía que el servidor no entendiera al juego.
+
+## 1.0.2
+
+### English
+
+- **Your progress** (new launcher button): export your progress to a file, merge it with another PC's without duplicating matches, or turn on an automatic backup to a OneDrive, Google Drive or Dropbox folder.
+- **What each role knows**: at the start, Moriarty knows every weapon and all the food; everyone else knows only a few food spots, like in the original game.
+- **AI Moriarty**: uses what it knows about weapons and food to set up the murder.
+- **Characters without orders**: search something nearby or move a little on their own, like in the original game.
+
+### Español
+
+- **Tu progreso** (botón nuevo en el lanzador): exporta tu progreso a un archivo, júntalo con el de otro PC sin duplicar partidas, o activa una copia automática en una carpeta de OneDrive, Google Drive o Dropbox.
+- **Lo que sabe cada papel**: al empezar, Moriarty conoce todas las armas y toda la comida; los demás solo conocen unos pocos sitios con comida, como en el juego original.
+- **Moriarty IA**: usa lo que sabe de las armas y la comida para preparar el asesinato.
+- **Personajes sin órdenes**: registran algo cercano o se mueven un poco por su cuenta, como en el juego original.
 
 ## 1.0 · First public version / Primera versión pública
 
 ### English
 
-- **First public version**: matches solo or with friends, AI for all four roles, local progress, and stamp and avatar mods.
+- **First public version**: matches solo or with friends, with AI for all four roles, and your progress saved on your PC.
 
 ### Español
 
-- **Primera versión pública**: partidas en solitario y con amigos, IA para los cuatro papeles, progreso local y mods de stickers y avatares.
+- **Primera versión pública**: partidas en solitario y con amigos, con IA para los cuatro papeles, y tu progreso guardado en tu PC.
