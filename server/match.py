@@ -679,8 +679,9 @@ class Hub:
         return rc({"unsubscribed": {topic: sid}} if sid is not None else {})
 
     def _new_room_id(self):
+        """6 capital letters, like the original game's (its Search by Room ID only takes those)."""
         while True:
-            rid = f"{random.randint(0, 999999):06d}"
+            rid = "".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(6))
             if rid not in self.rooms:
                 return rid
 
