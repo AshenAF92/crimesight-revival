@@ -124,7 +124,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Stickers{/H}: una lámina con varios stickers se separa en stickers sueltos, sin fondo. Puedes añadir a cada uno un texto para el registro de la partida.\n" +
                 "• {H}Avatares{/H}: la imagen llena el marco que elijas, sin huecos.\n" +
                 "• {H}Cursor{/H}: elige si hace clic con la punta o con el centro. Solo lo ves tú.\n" +
-                "• {H}En una sala{/H}: todos reciben los mods del anfitrión. Si un invitado trae los suyos, el anfitrión elige {H}«Descargar»{/H}, {H}«Aceptar siempre»{/H} o {H}«No, gracias»{/H}.\n\n" +
+                "• {H}En una sala{/H}: todos ven los mods de todos los que están en ella. Si al unirte a una sala te faltan sus mods, el juego te pregunta antes: con {H}«Descargar y unirme»{/H} se descargan y entras.\n\n" +
                 "Los mods nunca modifican los stickers ni avatares originales del juego, tampoco los de pago.",
             "Activa la {H}«Recarga en caliente»{/H} en {H}Mods → «Ajustes»{/H} y abre la pestaña {H}«Modelos»{/H}:\n\n" +
                 "• {H}Skins{/H}: dale a un personaje otro modelo 3D, del juego o tuyo ({H}.fbx{/H} o {H}.glb{/H}). Solo cambia su aspecto.\n" +
@@ -207,7 +207,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Stamps{/H}: a sheet of several stamps is split into separate stamps, with the background removed. You can add a caption to each one for the match log.\n" +
                 "• {H}Avatars{/H}: the image fills the frame you choose, with no gaps.\n" +
                 "• {H}Cursor{/H}: choose whether it clicks at the tip or the centre. Only you see it.\n" +
-                "• {H}In a room{/H}: everyone gets the host's mods. If a guest brings their own, the host chooses {H}\"Download\"{/H}, {H}\"Always accept\"{/H} or {H}\"No thanks\"{/H}.\n\n" +
+                "• {H}In a room{/H}: everyone sees the mods of everyone in it. If you join a room whose mods you don't have, the game asks first: with {H}\"Download and join\"{/H} they're downloaded and you join.\n\n" +
                 "Mods never change the game's original stamps or avatars, including paid ones.",
             "Turn on {H}\"Hot reload\"{/H} in {H}Mods → \"Settings\"{/H}, then open the {H}\"Models\"{/H} tab:\n\n" +
                 "• {H}Skins{/H}: give a character another 3D model, from the game or your own ({H}.fbx{/H} or {H}.glb{/H}). Only its look changes.\n" +
@@ -352,7 +352,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}スタンプ{/H}：複数のスタンプが並んだ画像は、背景を消して1つずつに分けられます。それぞれに対戦ログ用のテキストを付けられます。\n" +
                 "• {H}アバター{/H}：選んだ枠いっぱいに、すき間なく画像が入ります。\n" +
                 "• {H}カーソル{/H}：先端と中央のどちらでクリックするか選べます。見えるのはあなただけです。\n" +
-                "• {H}ルームでは{/H}：全員がオーナーのMODを受け取ります。ゲストが自分のMODを持っていれば、オーナーは{H}「ダウンロード」{/H}、{H}「常に受け入れる」{/H}、{H}「いいえ」{/H}から選びます。\n\n" +
+                "• {H}ルームでは{/H}：ルームにいる全員のMODが全員に表示されます。持っていないMODがあるルームに参加しようとすると、先にゲームが確認します。{H}「ダウンロードして参加」{/H}でダウンロードして参加します。\n\n" +
                 "MODがゲーム本来のスタンプやアバター（有料のものも含む）を変えることはありません。",
             "{H}MOD →「設定」{/H}で{H}「ホットリロード」{/H}をオンにして、{H}「モデル」{/H}タブを開きます：\n\n" +
                 "• {H}スキン{/H}：キャラに別の3Dモデルを付けます。ゲームのものでも自作（{H}.fbx{/H}か{H}.glb{/H}）でも使えます。見た目だけが変わります。\n" +
@@ -461,7 +461,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Stickers{/H} : une planche de plusieurs stickers est découpée en stickers séparés, sans fond. Vous pouvez ajouter à chacun un texte pour le journal de la partie.\n" +
                 "• {H}Avatars{/H} : l'image remplit le cadre choisi, sans vide.\n" +
                 "• {H}Curseur{/H} : choisissez s'il clique avec la pointe ou le centre. Vous seul le voyez.\n" +
-                "• {H}Dans un salon{/H} : tout le monde reçoit les mods de l'hôte. Si un invité apporte les siens, l'hôte choisit {H}\"Télécharger\"{/H}, {H}\"Toujours accepter\"{/H} ou {H}\"Non merci\"{/H}.\n\n" +
+                "• {H}Dans un salon{/H} : tout le monde voit les mods de tous ceux qui y sont. Si vous rejoignez un salon dont il vous manque les mods, le jeu vous le demande d'abord : avec {H}\"Télécharger et rejoindre\"{/H}, ils sont téléchargés et vous entrez.\n\n" +
                 "Les mods ne modifient jamais les stickers ni les avatars d'origine du jeu, payants compris.",
             "Activez le {H}\"Rechargement à chaud\"{/H} dans {H}Mods → \"Paramètres\"{/H}, puis ouvrez l'onglet {H}\"Modèles\"{/H} :\n\n" +
                 "• {H}Skins{/H} : donnez à un personnage un autre modèle 3D, du jeu ou le vôtre ({H}.fbx{/H} ou {H}.glb{/H}). Seule son apparence change.\n" +
@@ -570,7 +570,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Sticker{/H}: un foglio con più sticker viene diviso in sticker singoli, senza sfondo. A ognuno puoi aggiungere un testo per il registro della partita.\n" +
                 "• {H}Avatar{/H}: l'immagine riempie la cornice che scegli, senza spazi vuoti.\n" +
                 "• {H}Cursore{/H}: scegli se clicca con la punta o con il centro. Lo vedi solo tu.\n" +
-                "• {H}In una stanza{/H}: tutti ricevono le mod dell'host. Se un ospite porta le sue, l'host sceglie {H}\"Scarica\"{/H}, {H}\"Accetta sempre\"{/H} o {H}\"No, grazie\"{/H}.\n\n" +
+                "• {H}In una stanza{/H}: tutti vedono le mod di tutti quelli che ci sono. Se entri in una stanza di cui ti mancano le mod, il gioco te lo chiede prima: con {H}\"Scarica ed entra\"{/H} vengono scaricate ed entri.\n\n" +
                 "Le mod non cambiano mai gli sticker e gli avatar originali del gioco, nemmeno quelli a pagamento.",
             "Attiva la {H}\"Ricarica a caldo\"{/H} in {H}Mod → \"Impostazioni\"{/H}, poi apri la scheda {H}\"Modelli\"{/H}:\n\n" +
                 "• {H}Skin{/H}: dai a un personaggio un altro modello 3D, del gioco o tuo ({H}.fbx{/H} o {H}.glb{/H}). Cambia solo l'aspetto.\n" +
@@ -679,7 +679,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Sticker{/H}: Ein Bogen mit mehreren Stickern wird in einzelne Sticker ohne Hintergrund zerlegt. Zu jedem kannst du einen Text für das Spielprotokoll hinzufügen.\n" +
                 "• {H}Avatare{/H}: Das Bild füllt den gewählten Rahmen ohne Lücken.\n" +
                 "• {H}Cursor{/H}: Wähle, ob er mit der Spitze oder der Mitte klickt. Nur du siehst ihn.\n" +
-                "• {H}In einem Raum{/H}: Alle bekommen die Mods des Hosts. Bringt ein Gast eigene mit, wählt der Host {H}„Herunterladen“{/H}, {H}„Immer annehmen“{/H} oder {H}„Nein, danke“{/H}.\n\n" +
+                "• {H}In einem Raum{/H}: Alle sehen die Mods aller, die drin sind. Trittst du einem Raum bei, dessen Mods dir fehlen, fragt das Spiel zuerst: Mit {H}„Herunterladen und beitreten“{/H} werden sie heruntergeladen und du trittst bei.\n\n" +
                 "Mods ändern nie die Original-Sticker oder -Avatare des Spiels, auch nicht die kostenpflichtigen.",
             "Schalte unter {H}Mods → „Einstellungen“{/H} den {H}„Hot Reload“{/H} ein und öffne den Tab {H}„Modelle“{/H}:\n\n" +
                 "• {H}Skins{/H}: Gib einer Figur ein anderes 3D-Modell, aus dem Spiel oder dein eigenes ({H}.fbx{/H} oder {H}.glb{/H}). Nur das Aussehen ändert sich.\n" +
@@ -788,7 +788,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Emojis{/H}: uma folha com vários emojis é separada em emojis avulsos, sem fundo. Você pode adicionar a cada um deles um texto para o registro da partida.\n" +
                 "• {H}Avatares{/H}: a imagem preenche a moldura escolhida, sem espaços vazios.\n" +
                 "• {H}Cursor{/H}: escolha se ele clica com a ponta ou com o centro. Só você o vê.\n" +
-                "• {H}Em uma sala{/H}: todos recebem os mods do host. Se um convidado trouxer os seus, o host escolhe {H}\"Baixar\"{/H}, {H}\"Aceitar sempre\"{/H} ou {H}\"Não, obrigado\"{/H}.\n\n" +
+                "• {H}Em uma sala{/H}: todos veem os mods de todos que estão nela. Se você entrar em uma sala cujos mods você não tem, o jogo pergunta antes: com {H}\"Baixar e entrar\"{/H} eles são baixados e você entra.\n\n" +
                 "Os mods nunca alteram os emojis nem os avatares originais do jogo, nem mesmo os pagos.",
             "Ative a {H}\"Recarga instantânea\"{/H} em {H}Mods → \"Configurações\"{/H} e abra a aba {H}\"Modelos\"{/H}:\n\n" +
                 "• {H}Skins{/H}: dê a um personagem outro modelo 3D, do jogo ou seu ({H}.fbx{/H} ou {H}.glb{/H}). Só a aparência muda.\n" +
@@ -897,7 +897,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}Шаблоны{/H}: лист с несколькими шаблонами делится на отдельные шаблоны без фона. К каждому можно добавить текст для журнала партии.\n" +
                 "• {H}Аватары{/H}: изображение заполняет выбранную рамку без пустых мест.\n" +
                 "• {H}Курсор{/H}: выберите, чем он нажимает — кончиком или центром. Его видите только вы.\n" +
-                "• {H}В комнате{/H}: все получают моды организатора. Если гость приносит свои, организатор выбирает {H}«Скачать»{/H}, {H}«Всегда принимать»{/H} или {H}«Нет, спасибо»{/H}.\n\n" +
+                "• {H}В комнате{/H}: все видят моды всех, кто в ней находится. Если у вас нет модов комнаты, в которую вы входите, игра сначала спросит: с {H}«Скачать и войти»{/H} они скачаются, и вы войдёте.\n\n" +
                 "Моды никогда не меняют оригинальные шаблоны и аватары игры, в том числе платные.",
             "Включите {H}«Горячую перезагрузку»{/H} в {H}Моды → «Настройки»{/H} и откройте вкладку {H}«Модели»{/H}:\n\n" +
                 "• {H}Скины{/H}: дайте персонажу другую 3D-модель, из игры или свою ({H}.fbx{/H} или {H}.glb{/H}). Меняется только внешний вид.\n" +
@@ -1006,7 +1006,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}스탬프{/H}: 여러 스탬프가 담긴 이미지는 배경 없이 하나씩 나뉩니다. 각각에 대전 기록용 텍스트를 붙일 수 있습니다.\n" +
                 "• {H}아바타{/H}: 이미지가 고른 틀을 빈틈없이 채웁니다.\n" +
                 "• {H}커서{/H}: 끝으로 클릭할지 가운데로 클릭할지 고릅니다. 나에게만 보입니다.\n" +
-                "• {H}방에서는{/H}: 모두가 방장의 모드를 받습니다. 게스트가 자기 모드를 가져오면 방장이 {H}'내려받기'{/H}, {H}'항상 수락'{/H}, {H}'괜찮습니다'{/H} 중에서 고릅니다.\n\n" +
+                "• {H}방에서는{/H}: 방에 있는 모두의 모드가 모두에게 보입니다. 없는 모드가 있는 방에 들어가려고 하면 게임이 먼저 묻습니다. {H}'내려받고 참가'{/H}를 누르면 내려받고 들어갑니다.\n\n" +
                 "모드는 게임의 원래 스탬프나 아바타(유료 포함)를 절대 바꾸지 않습니다.",
             "{H}모드 → '설정'{/H}에서 {H}'실시간 반영'{/H}을 켜고 {H}'모델'{/H} 탭을 여세요:\n\n" +
                 "• {H}스킨{/H}: 캐릭터에 다른 3D 모델을 입힙니다. 게임의 모델이나 직접 만든 모델({H}.fbx{/H} 또는 {H}.glb{/H})을 쓸 수 있습니다. 모습만 바뀝니다.\n" +
@@ -1115,7 +1115,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}表情{/H}：包含多个表情的图片会被拆分成单独的表情并去除背景。可为每个表情添加用于对战记录的文字。\n" +
                 "• {H}头像{/H}：图片会填满你选择的边框，不留空隙。\n" +
                 "• {H}光标{/H}：选择用尖端还是中心点击。只有你能看到。\n" +
-                "• {H}在房间中{/H}：所有人都会收到房主的模组。若客人带了自己的模组，房主可选择{H}“下载”{/H}、{H}“总是接受”{/H}或{H}“不用了”{/H}。\n\n" +
+                "• {H}在房间中{/H}：房间里所有人的模组大家都能看到。加入一个你缺少其模组的房间时，游戏会先询问：选择{H}“下载并加入”{/H}即可下载并进入。\n\n" +
                 "模组绝不会更改游戏原有的表情和头像，包括付费的。",
             "在{H}模组 → “设置”{/H}中开启{H}“热重载”{/H}，再打开{H}“模型”{/H}标签页：\n\n" +
                 "• {H}皮肤{/H}：给角色换上另一个3D模型，游戏中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）均可。只改变外观。\n" +
@@ -1224,7 +1224,7 @@ namespace CrimeSightRevival.Mods
                 "• {H}貼圖{/H}：含有多張貼圖的圖片會被拆成單張貼圖並去除背景。可為每張貼圖加上用於對戰記錄的文字。\n" +
                 "• {H}頭像{/H}：圖片會填滿你選擇的框，不留空隙。\n" +
                 "• {H}游標{/H}：選擇用尖端還是中心點擊。只有你看得到。\n" +
-                "• {H}在房間中{/H}：所有人都會收到房主的模組。若客人帶了自己的模組，房主可選擇{H}「下載」{/H}、{H}「總是接受」{/H}或{H}「不用了」{/H}。\n\n" +
+                "• {H}在房間中{/H}：房間裡所有人的模組大家都看得到。加入一個你缺少其模組的房間時，遊戲會先詢問：選擇{H}「下載並加入」{/H}即可下載並進入。\n\n" +
                 "模組絕不會更改遊戲原本的貼圖和頭像，包括付費的。",
             "在{H}模組 →「設定」{/H}中開啟{H}「熱重載」{/H}，再開啟{H}「模型」{/H}分頁：\n\n" +
                 "• {H}外觀{/H}：替角色換上另一個3D模型，遊戲中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）皆可。只改變外觀。\n" +

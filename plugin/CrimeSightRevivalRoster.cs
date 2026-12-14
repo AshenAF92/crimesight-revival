@@ -1106,7 +1106,7 @@ namespace CrimeSightRevival.Mods
             var go = new GameObject("CSR_NamePlate");
             go.layer = Rig.Layer;
             var t = go.AddComponent<TextMeshPro>();
-            var font = ModOffer.GameFont();
+            var font = UiParts.GameFont();
             if (font != null) t.font = font;
             t.text = name;
             t.alignment = TextAlignmentOptions.Center;

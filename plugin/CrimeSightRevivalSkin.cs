@@ -1,4 +1,4 @@
-// CRIMESIGHT Revival - look of the plugin's windows (mods notice, AI difficulty).
+// CRIMESIGHT Revival - look of the plugin's windows (room's mods question, AI difficulty).
 //
 // To make them look like the game's, the look of one of its windows is taken: the room's "Kick" one, which
 // is always loaded in the room even when not shown. From it are copied the window background, the buttons
@@ -46,7 +46,7 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e) { Plugin.L.LogWarning("[Windows] font: " + e.Message); }
             if (_windowFont != null) Plugin.L.LogInfo("[Windows] window font: " + _windowFont.name);
-            return _windowFont ?? ModOffer.GameFont();
+            return _windowFont ?? UiParts.GameFont();
         }
 
         public static Skin Get()
@@ -110,7 +110,7 @@ namespace CrimeSightRevival.Mods
 
         public Image MakePanel(Transform parent, Vector2 size)
         {
-            var rt = ModOffer.Box("Panel", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
+            var rt = UiParts.Box("Panel", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
             var img = rt.gameObject.AddComponent<Image>();
             Fit(img, Panel);
             img.color = PanelColor;
@@ -119,7 +119,7 @@ namespace CrimeSightRevival.Mods
 
         public TextMeshProUGUI MakeText(Transform parent, string text, float size, Vector2 pos, Vector2 box, bool title)
         {
-            var t = ModOffer.Label(parent, text, Font, size, pos, box);
+            var t = UiParts.Label(parent, text, Font, size, pos, box);
             if (FontMat != null) t.fontSharedMaterial = FontMat;
             t.color = title ? Title : Body;
             return t;
@@ -128,11 +128,11 @@ namespace CrimeSightRevival.Mods
         public Image MakeButton(Transform parent, string text, bool main, Vector2 pos, Vector2 size, float fontSize,
                                 out RectTransform rt, out TextMeshProUGUI label)
         {
-            rt = ModOffer.Box("Button", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
+            rt = UiParts.Box("Button", parent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
             var img = rt.gameObject.AddComponent<Image>();
             Fit(img, main ? BtnMain : BtnSub);
             img.color = main ? BtnMainColor : BtnSubColor;
-            label = ModOffer.Label(rt, text, Font, fontSize, Vector2.zero, size - new Vector2(16, 8));
+            label = UiParts.Label(rt, text, Font, fontSize, Vector2.zero, size - new Vector2(16, 8));
             if (FontMat != null) label.fontSharedMaterial = FontMat;
             label.color = main ? BtnMainText : BtnSubText;
             return img;

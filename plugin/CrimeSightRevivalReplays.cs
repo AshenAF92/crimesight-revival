@@ -738,7 +738,7 @@ namespace CrimeSightRevival.Mods
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = 0.5f;
             _list.AddComponent<GraphicRaycaster>();
-            var dim = ModOffer.Box("Dim", _list.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var dim = UiParts.Box("Dim", _list.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
             _gw = GameWindow.Create(_list.transform);
             if (_gw != null) _gw.SetText(_gw.Title, Label());
@@ -781,10 +781,10 @@ namespace CrimeSightRevival.Mods
                 {
                     gw.SetText(gw.Body, "");
                     float viewH = visible * step;
-                    _view = ModOffer.Box("Rows", box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                    _view = UiParts.Box("Rows", box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
                                          new Vector2(box.rect.width, viewH));
                     _view.gameObject.AddComponent<RectMask2D>();
-                    _content = ModOffer.Box("Content", _view, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                    _content = UiParts.Box("Content", _view, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
                                             new Vector2(box.rect.width, viewH));
                     float top = (visible - 1) * step / 2f;
                     for (int i = 0; i < saved.Count; i++)
@@ -817,10 +817,10 @@ namespace CrimeSightRevival.Mods
                     {
                         // a thin scroll bar in the box's right margin
                         float x = box.rect.width / 2f - (box.rect.width - bw) / 4f;
-                        var track = ModOffer.Box("Track", box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                        var track = UiParts.Box("Track", box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                                                  new Vector2(x, 0f), new Vector2(6f, viewH));
                         track.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.12f);
-                        _thumb = ModOffer.Box("Thumb", track, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero,
+                        _thumb = UiParts.Box("Thumb", track, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero,
                                               new Vector2(6f, viewH * visible / saved.Count));
                         _thumb.pivot = new Vector2(0.5f, 1f);
                         _thumb.gameObject.AddComponent<Image>().color = new Color(0.33f, 0.32f, 0.30f, 0.8f);
@@ -977,7 +977,7 @@ namespace CrimeSightRevival.Mods
 
         static Image Picture(Transform parent, string name, Sprite sp, Vector2 pos, Vector2 size, Color color)
         {
-            var rt = ModOffer.Box(name, parent, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), pos, size);
+            var rt = UiParts.Box(name, parent, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), pos, size);
             var img = rt.gameObject.AddComponent<Image>();
             img.sprite = sp;
             img.preserveAspect = true;
@@ -1046,7 +1046,7 @@ namespace CrimeSightRevival.Mods
 
             if (e.who.Count == 0) return;
             // a thin line, then who played: two per line, each with their role's emblem in the role's colour
-            var line = ModOffer.Box("Line", row, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(sep, 0f),
+            var line = UiParts.Box("Line", row, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(sep, 0f),
                                     new Vector2(2f, drawn * 0.7f));
             var li = line.gameObject.AddComponent<Image>();
             li.color = new Color(0.43f, 0.41f, 0.37f, 0.35f);
@@ -1140,7 +1140,7 @@ namespace CrimeSightRevival.Mods
             var sp = GameSprite(LockSprite);
             if (sp == null) return;
             float side = h * 0.34f;
-            var icon = ModOffer.Box("Lock", button, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(side, side));
+            var icon = UiParts.Box("Lock", button, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(side, side));
             var img = icon.gameObject.AddComponent<Image>();
             img.sprite = sp;
             img.preserveAspect = true;

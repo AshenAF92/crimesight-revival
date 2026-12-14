@@ -647,12 +647,12 @@ namespace CrimeSightRevival.Mods
                 scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
-                var band = ModOffer.Box("Band", _band.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
+                var band = UiParts.Box("Band", _band.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
                     new Vector2(0f, 36f), new Vector2(0f, 72f));
                 var bg = band.gameObject.AddComponent<Image>();
                 bg.color = new Color(0.05f, 0.06f, 0.12f, 0.85f);
                 bg.raycastTarget = false;
-                ModOffer.Label(band, Text(WatchingText), Skin.WindowFont(), 32, Vector2.zero, new Vector2(1200f, 64f));
+                UiParts.Label(band, Text(WatchingText), Skin.WindowFont(), 32, Vector2.zero, new Vector2(1200f, 64f));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Watch] band: " + e.Message); HideBand(); }
         }

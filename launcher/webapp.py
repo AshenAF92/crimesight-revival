@@ -52,14 +52,11 @@ class Api:
         self._busy = False
         self._cancel = False
         self._reopen = False
-        self._mods_answer = None
-        self._mods_event = threading.Event()
         self._update = None
         self._bep_lock = threading.Lock()
         self._bep_thread = None
         self._discord_busy = False
         self._session_url = None        # the server of the session going on (Join a friend / a server)
-        self._invited = False           # this session follows a Discord invite: the room's mods are downloaded unasked
 
     # ---------------------------------------------------------------- state
     def init(self):
@@ -217,7 +214,6 @@ class Api:
         if mode in ("join", "server") and not (args.get("address") or "").strip():
             return {"error": t("err_no_address")}
         self._busy, self._cancel = True, False
-        self._invited = bool(args.get("invited"))
         js("busy", True, t("title_" + mode))
         threading.Thread(target=self._run, args=(mode, args), daemon=True).start()
         return {"ok": True}
@@ -244,7 +240,6 @@ class Api:
             self._busy = False
             self._mode = None
             self._session_url = None
-            self._invited = False
             self._auto_backup()
             self._update_lang()          # the game may have changed language during the match
             js("state", self._state(with_art=False))
@@ -273,7 +268,7 @@ class Api:
             return
         if gd:
             core.set_invite(gd, inv)
-        r = self.start("join", {"address": address, "password": inv["password"], "invited": True})
+        r = self.start("join", {"address": address, "password": inv["password"]})
         if r.get("error"):
             if gd:
                 core.set_invite(gd, None)
@@ -882,80 +877,12 @@ class Api:
             return {"error": t("err_unexpected", err=e)}
         return {"ok": True, "layouts": self._stage_layouts()}
 
-    def answer_mods(self, ok):
-        if ok == "always":                      # "Always accept" in the notice
-            self._set_guest_models("always")
-            ok = True
-        self._mods_answer = bool(ok)
-        self._mods_event.set()
-
-    def _set_guest_models(self, mode):
-        self._cfg["guest_models"] = mode
-        self._cfg.pop("guest_mods_always", None)        # the setting's old name (only "always" or not)
-        core.save_config(self._cfg)
-
-    def guest_mods(self, mode=None):
-        """Host: what to do when a guest brings 3D models ("ask", "always" or "never")."""
-        if mode in ("ask", "always", "never"):
-            self._set_guest_models(mode)
-        return {"mode": self._cfg.get("guest_models", "ask")}
-
     def discord_presence(self, on=None):
         """Your Discord Rich Presence while you play (on by default): sessions.py reads it on every check."""
         if on is not None:
             self._cfg["discord_presence"] = bool(on)
             core.save_config(self._cfg)
         return {"on": self._cfg.get("discord_presence", True)}
-
-    # sessions.py context: joining a room with mods / a player brings mods to your room
-    def _ask(self, fn, info, poll=None):
-        self._mods_answer = None
-        self._mods_event.clear()
-        js(fn, info)
-        while not self._mods_event.wait(0.3):
-            if self._cancel:
-                return False
-            got = poll() if poll else None
-            if got is not None:                 # answered from the game
-                js("closeOffer")
-                return got
-        return bool(self._mods_answer)
-
-    def confirm_mods(self, info):
-        if self._invited:                   # accepting the invite is joining that room: its mods come with it
-            return True
-        return self._ask("confirmMods", info)
-
-    def confirm_offer(self, info, gone=None):
-        """A guest brings 3D models: asked in the launcher and also inside the game (with the plugin). gone(): True once
-        the guest has left; the question then closes by itself and the answer is None."""
-        gd = self._cfg.get("game_dir") or ""
-        # each question its own id: the game doesn't show again one it has answered, and the same offer can come
-        # back (offered again after a "No thanks")
-        oid = "%s-%d" % (info.get("id", ""), time.time_ns())
-        shown = False
-        try:
-            body = info["text"] + "\n\n" + "\n".join(m.get("text", "") for m in info.get("mods", []))
-            shown = bool(gd) and core.offer_prompt(gd, oid, t("models_offer_title", player=info.get("player", "?")),
-                                                   body, t("mods_offer_yes"), t("mods_offer_no"),
-                                                   t("mods_offer_always"))
-        except (OSError, ValueError, KeyError):
-            logging.getLogger("crimesight").warning("Could not send the mods notice to the game", exc_info=True)
-        try:
-            def poll():
-                if gone and gone():
-                    return "gone"
-                return core.offer_answer(gd, oid) if shown else None
-            got = self._ask("confirmOffer", info, poll=poll)
-            if got == "gone":
-                return None
-            if got == "always":                 # "Always accept" from the game
-                self._set_guest_models("always")
-                return True
-            return bool(got)
-        finally:
-            if shown:
-                core.offer_clear(gd)
 
     # ---------------------------------------------------------------- Discord pings (Custom server)
     def discord_state(self, address, password):

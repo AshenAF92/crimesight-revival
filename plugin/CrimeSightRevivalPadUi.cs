@@ -31,7 +31,6 @@
 //   Quit game (Options):     Start  Quit                 B  Back
 //   Room Selection:          Y  Forfeit the async match pointed at; its question: Start  Yes   B  No
 //   Back to a match (Rejoin), a teammate's forfeit vote (Team):  Start  Yes   B  No
-//   A guest's mods (ModOffer):          Start  Download  Y  Always   B  No thanks
 //   Character Selection (RosterUi):     Start  Save (host)   B  Cancel   LB / RB  previous / next page
 //
 // In the match B is "Cancel" (Esc; if the stamp window is open, it closes it), Start "End turn",
@@ -72,10 +71,10 @@ namespace CrimeSightRevival.Mods
         static bool _uiPicker;                                   // an AI's difficulty window (AiPicker)
         static bool _uiReplays;                                  // the saved replays list (Replays)
         static bool _uiReplayView;                               // the game's replay viewer (its arrows: no D-pad icons)
-        static bool _uiOffer;                                    // a guest's mods offer (ModOffer): Start yes, Y always, B no
         static bool _uiRoster;                                   // the Character Selector (RosterUi): Start save, B close, LB / RB pages
         static bool _uiVote;                                     // a teammate's surrender vote (Team): Start yes, B no
         static bool _uiForfeit;                                  // forfeit an async match from the room list: Start yes, B no
+        static bool _uiJoinMods;                                 // a room's mods before joining it (JoinMods): Start yes, B no
         static bool _uiRejoin;                                   // the rejoin window (Rejoin): Start rejoins, B abandons
         static float _uiNext;
 
@@ -164,9 +163,9 @@ namespace CrimeSightRevival.Mods
             _uiTalkClose = null;
             _uiPicker = _uiReplays = _uiReplayView = false;
             _uiRejoin = false;
-            _uiForfeit = false;
+            _uiForfeit = _uiJoinMods = false;
             _uiVote = false;
-            _uiOffer = _uiRoster = false;
+            _uiRoster = false;
             _bgRoom = false;
             _bgStart = _bgBack = _bgKick = _bgPlus = _bgMinus = null;
             string where = "";
@@ -187,9 +186,9 @@ namespace CrimeSightRevival.Mods
             if (Team.VoteOpen) { _uiVote = true; return "surrender vote"; }
             if (Rejoin.Asking) { _uiRejoin = true; return "back to the match"; }
             if (AsyncMatch.Asking) { _uiForfeit = true; return "forfeit async match"; }
+            if (JoinMods.IsOpen) { _uiJoinMods = true; return "room's mods"; }
             if (AiPicker.IsOpen) { _uiPicker = true; return "AI difficulty"; }
             if (Replays.IsOpen) { _uiReplays = true; return "replays"; }
-            if (ModOffer.IsOpen) { _uiOffer = true; return "mods offer"; }
             if (RosterUi.IsOpen) { _uiRoster = true; return "character selector"; }
             if (RevivalCredits.IsOpen && RevivalCredits.CloseButton != null) { _uiB = RevivalCredits.CloseButton; _uiStart = RevivalCredits.JoinButton; return "revival credits"; }
             var kick = Find<OutGameRoomPopupKickConfirm>();
@@ -773,13 +772,6 @@ namespace CrimeSightRevival.Mods
                 if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(BACK)) backDone = true;
             }
-            else if (_uiOffer)
-            {
-                if (Pressed(START)) { ModOffer.PadAnswer(true); startDone = true; _uiNext = 0; }
-                if (Pressed(Y)) { ModOffer.PadAnswer(true, true); _yTaken = true; _uiNext = 0; }
-                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
-                if (Pressed(BACK)) backDone = true;
-            }
             else if (_uiRoster)
             {
                 if (Pressed(START)) { RosterUi.PadSave(); startDone = true; _uiNext = 0; }
@@ -791,6 +783,12 @@ namespace CrimeSightRevival.Mods
             else if (_uiVote)
             {
                 if (Pressed(START)) { Team.PadAnswer(true); startDone = true; _uiNext = 0; }
+                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
+                if (Pressed(BACK)) backDone = true;
+            }
+            else if (_uiJoinMods)
+            {
+                if (Pressed(START)) { JoinMods.PadAnswer(true); startDone = true; _uiNext = 0; }
                 if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(BACK)) backDone = true;
             }

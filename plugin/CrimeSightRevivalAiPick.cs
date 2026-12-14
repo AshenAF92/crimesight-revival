@@ -153,7 +153,7 @@ namespace CrimeSightRevival.Mods
                 scaler.referenceResolution = new Vector2(1920, 1080);
                 scaler.matchWidthOrHeight = 0.5f;
                 _root.AddComponent<GraphicRaycaster>();
-                var dim = ModOffer.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var dim = UiParts.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
                 string who = BotLabel(name);
                 if (ShowNative(string.Format(Title[_lang], string.IsNullOrEmpty(who) ? "IA" : who)))

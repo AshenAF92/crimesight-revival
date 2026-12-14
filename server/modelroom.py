@@ -1,26 +1,29 @@
 """
-CRIMESIGHT Revival - a room's 3D models and animations: the host's + the ones they accept from each player.
+CRIMESIGHT Revival - a room's 3D models and animations: the host's + each player's.
 
 It works like the stamps (modroom.py), with one difference: models are heavy, so the guest doesn't
-upload them when offering them. First it sends the list (POST /revival/models/offer); the host gets the notice and, if they
-accept, the guest uploads only the missing files (PUT /revival/models/upload/<offer>/<sha>). When they are
+upload them when offering them. First it sends the list (POST /revival/models/offer); once the offer is accepted (the
+host's launcher accepts it by itself when it has hot reload on), the guest uploads only the missing files (PUT /revival/models/upload/<offer>/<sha>). When they are
 all there, they move into the room and each one downloads them (only the ones they don't have). The host's rule: the
 guest's only fill the characters the host hasn't changed. Everything is temporary: when the server closes
-it is deleted.
+it is deleted. Each room only uses its own players' models, the first one in the room first (view); a standalone
+server (per_player) also keeps each player's offer apart.
 """
 import hashlib, json, logging, os, random, shutil, threading
 
 import modelpack
 
 log = logging.getLogger("crimesight")
-MAX_OFFERS = 16
+MAX_OFFERS = 64          # players with models at once (one offer each; up to 256 MB each on disk)
 
 
 class ModelRoom:
-    def __init__(self, offers_dir=None, auto_accept=False):
+    def __init__(self, offers_dir=None, auto_accept=False, per_player=False):
         self.lock = threading.Lock()
         self.offers_dir = offers_dir
         self.auto_accept = auto_accept
+        self.per_player = per_player
+        self._views = {}                       # ((offer ids), with the host's) -> model set
         self.base = modelpack.empty()          # the host's (with each file's path)
         self.pending = {}                      # id -> {"player", "ms"}
         self.accepted = {}                     # id -> {"player", "ms", "have": {sha: path}} (in order)
@@ -42,14 +45,19 @@ class ModelRoom:
                     self.disabled.add(cid)
         return ms
 
-    def _merge(self):
-        parts = [self.base]
-        for off in self.accepted.values():
+    def _parts(self, oids, base=True):
+        parts = [self.base] if base else []
+        for k in oids:
+            off = self.accepted[k]
             if all(s in off["have"] for s in off["ms"]["files"]):          # only when all have arrived
                 ms = dict(off["ms"])
                 ms["files"] = {s: dict(f, path=off["have"][s]) for s, f in ms["files"].items()}
                 parts.append(ms)
-        ms = modelpack.merge(parts)
+        return parts
+
+    def _merge(self):
+        self._views = {}
+        ms = modelpack.merge(self._parts(list(self.accepted)))
         if ms["hash"]:
             s = modelpack.summary(ms)
             log.info("Room models: %d model(s) and %d animation(s), %.1f MB", s["models"], s["anims"], s["bytes"] / 1e6)
@@ -64,13 +72,21 @@ class ModelRoom:
             return self.ms
 
     def path_of(self, sha):
+        """Any file of the server's (also one that only some room uses)."""
         with self.lock:
-            f = self.ms["files"].get(sha)
-            return f.get("path") if f else None
+            f = self.base["files"].get(sha) or self.ms["files"].get(sha)
+            if f and f.get("path"):
+                return f["path"]
+            return next((off["have"][sha] for off in self.accepted.values() if sha in off["have"]), None)
 
-    def manifest(self):
+    def view(self, pids, base=True):
+        """The models these players see, each one's only filling the characters the ones before haven't changed (pids
+        in the order they came into the room), after the host's if base."""
         with self.lock:
-            return modelpack.manifest(self.ms)
+            oids = tuple(k for p in dict.fromkeys(pids) for k, v in self.accepted.items() if v["pid"] == p)
+            if (oids, base) not in self._views:
+                self._views[(oids, base)] = modelpack.merge(self._parts(oids, base))
+            return self._views[(oids, base)]
 
     def local(self):
         """The room's model set with this PC's paths (for the host's game)."""
@@ -89,7 +105,9 @@ class ModelRoom:
         ms = modelpack.clean(meta)
         if not ms["hash"]:
             return "known", "", []
-        oid = hashlib.sha1(json.dumps(modelpack.manifest(ms), sort_keys=True).encode()).hexdigest()[:12]
+        # per_player: the same models from two players are two offers (each one goes to its own player's rooms)
+        oid = hashlib.sha1(((pid + "/") if self.per_player else "").encode() +
+                           json.dumps(modelpack.manifest(ms), sort_keys=True).encode()).hexdigest()[:12]
         player = str(player or "?")[:40]
         with self.lock:
             if oid in self.accepted:
@@ -111,7 +129,8 @@ class ModelRoom:
                 log.info("%s updates their models (already accepted)", player)
                 return "accepted", oid, self._need(oid)
             # nothing to contribute: what they bring is already in the room or the characters are already changed
-            if not self._adds(ms):
+            # (per_player: it always counts, in the rooms they play in)
+            if not self.per_player and not self._adds(ms):
                 return "known", oid, []
             if len(self.pending) + len(self.accepted) >= MAX_OFFERS:
                 return "ignored", "", []
@@ -229,11 +248,12 @@ class ModelRoom:
                     out.append({"id": cid, "role": "traitor", "name": c.get("name", ""), "enabled": cid not in self.disabled})
             return modelpack.fill_enabled(out)
 
-    def draw(self, disabled=None, must=()):
+    def draw(self, disabled=None, must=(), pids=None):
         """Cast of a new match (the room asks for it when the countdown starts).
-        disabled: the room's own Character Selection (None: the server's)."""
+        disabled: the room's own Character Selection (None: the server's). pids: the room's players."""
+        ms = self.view(pids) if pids is not None else None
         with self.lock:
-            return modelpack.draw(self.ms, self.disabled if disabled is None else disabled, self.rng, must)
+            return modelpack.draw(ms or self.ms, self.disabled if disabled is None else disabled, self.rng, must)
 
     def owners(self):
         """The player ids whose models are in the room or waiting for the host ("" for an older launcher's)."""

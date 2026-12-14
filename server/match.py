@@ -679,8 +679,9 @@ class Hub:
         return rc({"unsubscribed": {topic: sid}} if sid is not None else {})
 
     def _new_room_id(self):
+        """6 capital letters, like the original game's (its Search by Room ID only takes those)."""
         while True:
-            rid = f"{random.randint(0, 999999):06d}"
+            rid = "".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(6))
             if rid not in self.rooms:
                 return rid
 
@@ -827,6 +828,10 @@ class Room:
     # ---- AI players (IA_1, IA_2...): they fill the free seats so the match is "normal"
     def bots(self):
         return [pid for pid, m in self.members.items() if m.get("bot")]
+
+    def people(self):
+        """The room's players in the order they came in (also one an AI plays for now), without the AIs."""
+        return [pid for pid, m in self.members.items() if not m.get("bot") or m.get("replaced") or m.get("covering")]
 
     def fill_bots(self):
         cap = int(self.settings.get("capacity", 1))
@@ -2076,7 +2081,7 @@ class Room:
         except Exception:  # noqa: BLE001
             log.exception("Could not read the Character Selection")
         try:
-            r = mr.draw(self.disabled, must)
+            r = mr.draw(self.disabled, must, self.people())
             self.hub.roster_seq = getattr(self.hub, "roster_seq", 0) + 1
             r["id"] = "%s-%d" % (self.id, self.hub.roster_seq)
             self.roster = r

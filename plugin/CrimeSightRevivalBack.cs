@@ -32,9 +32,9 @@ namespace CrimeSightRevival.Mods
             new Window("surrender vote", () => Team.VoteOpen, () => Team.PadAnswer(false)),
             new Window("rejoin", () => Rejoin.Asking, () => Rejoin.PadAnswer(false)),
             new Window("forfeit async match", () => AsyncMatch.Asking, () => AsyncMatch.PadAnswer(false)),
+            new Window("room's mods", () => JoinMods.IsOpen, () => JoinMods.PadAnswer(false)),
             new Window("AI difficulty", () => AiPicker.IsOpen, AiPicker.PadCancel),
             new Window("replays", () => Replays.IsOpen, Replays.CancelList),
-            new Window("mods offer", () => ModOffer.IsOpen, () => ModOffer.PadAnswer(false)),
             new Window("character selector", () => RosterUi.IsOpen, RosterUi.PadClose),
             new Window("revival credits", () => RevivalCredits.IsOpen, RevivalCredits.Close),
         };

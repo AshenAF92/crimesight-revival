@@ -94,6 +94,26 @@ namespace CrimeSightRevival.Mods
         [HarmonyPrefix, HarmonyPatch(typeof(CursorAvatarManager), nameof(CursorAvatarManager.GetMyCursorAvatarData))]
         static void BeforeMyAvatar() => LiveMods.Instance?.Sync();
 
+        // Every way into a room (the room list, an invite, the room ID search, Quick Match) ends here: asked first if
+        // that room has mods you don't have (JoinMods). Going back to a match (comeback) and watching one aren't.
+        [HarmonyPrefix, HarmonyPatch(typeof(NetworkManager), nameof(NetworkManager.EnterRoom))]
+        static bool BeforeEnterRoom(NetworkManager __instance, string __0, bool __1, bool __2, Il2CppSystem.Action __3,
+            Il2CppSystem.Action<string, NetworkManager.ErrorCode> __4)
+        {
+            try
+            {
+                if (__1 || __instance.IsComeback) return true;
+                var nm = __instance;
+                string room = __0;
+                bool quick = __2;
+                var ok = __3;
+                var fail = __4;
+                return JoinMods.Allow(room, () => nm.EnterRoom(room, false, quick, ok, fail),
+                    () => fail?.Invoke("", NetworkManager.ErrorCode.ErrorOther));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[JoinMods] " + e.Message); return true; }
+        }
+
         // A mod stamp without a message writes nothing in the match log: neither "Player: ..."
         // when sending it, nor the line for answering a ping with it.
         [HarmonyPrefix, HarmonyPatch(typeof(StampManager), nameof(StampManager.CallStampInGameLog))]
@@ -118,12 +138,12 @@ namespace CrimeSightRevival.Mods
 
     // ---------------------------------------------------------------- stamps from other players
     // A stamp message says which stamp it is twice: its type, and its place in the sender's stamp list
-    // (setId/dataIndex). The game shows the one at that place in ITS OWN list. Mod stamps all go into set 0 (see
-    // Ensure), sorted by type, so if two games' lists differ (different mods loaded at that moment), the place
-    // points at another stamp, e.g. one of yours instead of theirs. Just before the game shows a received mod
-    // stamp, its place is worked out again from its type in this game's set 0. If this game doesn't have that
-    // stamp at all (the sender's mods were declined or aren't loaded yet), the game's first default stamp is
-    // shown instead. (The network message itself can't be fixed: stamps don't come through there.)
+    // (setId/dataIndex). A received stamp is rebuilt from the place alone: the game shows the one at that place in
+    // ITS OWN list. So mod stamps all go at the end of set 0, in the order the room's set lists them (Ensure):
+    // everyone in a room gets the room's same set, so they have them in the same places. (The message
+    // itself can't be changed before the game reads it: patching RecvStamp breaks it.) For a stamp that still
+    // comes with its type, the place is worked out again from the type; if this game doesn't have that stamp at
+    // all (the sender's mods aren't loaded yet), the game's first default stamp is shown instead.
     static class StampPlace
     {
         static readonly HashSet<int> _logged = new();
@@ -247,7 +267,6 @@ namespace CrimeSightRevival.Mods
             { long t0 = Perf.T(); try { CustomCursor.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Cursor] " + e.Message); } Perf.Done("CustomCursor.Frame", t0); }
             try { PopupAnim.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Windows] " + e.Message); }
             try { BackInput.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Back] " + e.Message); }
-            { long t0 = Perf.T(); try { ModOffer.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Mods] " + e.Message); } Perf.Done("ModOffer.Frame", t0); }
             { long t0 = Perf.T(); try { AiPicker.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[AI] " + e.Message); } Perf.Done("AiPicker.Frame", t0); }
             { long t0 = Perf.T(); try { Guide.Frame(false); } catch (Exception e) { Plugin.L.LogWarning("[Guide] " + e.Message); } Perf.Done("Guide.Frame(false)", t0); }
             { long t0 = Perf.T(); try { RevivalCredits.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Credits] " + e.Message); } Perf.Done("RevivalCredits.Frame", t0); }
@@ -258,6 +277,7 @@ namespace CrimeSightRevival.Mods
             try { Invite.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Invite] " + e.Message); }
             try { Team.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
             try { AsyncMatch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Async] " + e.Message); }
+            try { JoinMods.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[JoinMods] " + e.Message); }
             try { Watch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Watch] " + e.Message); }
             try { Replays.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Replays] " + e.Message); }
             { long t0 = Perf.T(); try { RosterUi.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Selector] " + e.Message); } Perf.Done("RosterUi.Frame", t0); }
@@ -528,17 +548,20 @@ namespace CrimeSightRevival.Mods
                     if (set == null || set.SetId != 0 || set.registStampData == null) continue;
                     var list = set.registStampData;
                     bool changed = false;
-                    var present = new HashSet<IntPtr>();
-                    for (int i = list.Count - 1; i >= 0; i--)
+                    // ours, at the end and in the room's order (each player's together, the same for everyone):
+                    // the same places in every game in the room, whatever order they were loaded in
+                    var want = _stamps;
+                    int first = list.Count;
+                    for (int i = 0; i < list.Count; i++) if (Ours(list[i])) { first = i; break; }
+                    if (list.Count - first != want.Count) changed = true;
+                    for (int i = 0; !changed && i < want.Count; i++)
+                        if (list[first + i] == null || list[first + i].Pointer != want[i].Pointer) changed = true;
+                    if (changed)
                     {
-                        var d = list[i];
-                        if (!Ours(d)) continue;
-                        if (_stamps.Exists(x => x.Pointer == d.Pointer)) present.Add(d.Pointer);
-                        else { list.RemoveAt(i); changed = true; }
+                        for (int i = list.Count - 1; i >= 0; i--) if (Ours(list[i])) list.RemoveAt(i);
+                        foreach (var d in want) list.Add(d);
+                        RefreshMenus();
                     }
-                    foreach (var d in _stamps)
-                        if (!present.Contains(d.Pointer)) { list.Add(d); changed = true; }
-                    if (changed) { set.Sort(); RefreshMenus(); }
                 }
 
             var cm = CursorAvatarManager.Instance;
