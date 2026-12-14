@@ -7,6 +7,22 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Replays to share / Repeticiones para compartir
+
+### English
+
+- **Replays to share**: each replay is now a single `.replay` file that carries its match's 3D models, animations and portraits. Send it to a friend, put it in their replays folder, and it plays as it was played. Replays saved before this update are deleted.
+- **Tidier Match Settings**: in the waiting room, Stage, Time Limit and Max. Turns are on top and the rest below; Max. Turns reads "10 turns" and Reveal Partner has its own icon. In the Match Settings window, Max. Turns now sits right under Time Limit, with a slider as long.
+- **Reveal Partner**: the setting's name is now just "Reveal Partner".
+- **Launcher log**: match events (start, results, threats, gas leaks) show their messages again instead of codes like "ev_start".
+
+### Español
+
+- **Repeticiones para compartir**: cada repetición es ahora un solo archivo `.replay` que lleva los modelos 3D, animaciones y retratos de su partida. Mándasela a un amigo, que la ponga en su carpeta de repeticiones, y se ve tal como se jugó. Las repeticiones guardadas antes de esta actualización se borran.
+- **Ajustes del juego más ordenados**: en la sala de espera, Escenario, Límite de tiempo y Máximo de turnos van arriba y el resto abajo; el Máximo de turnos dice «10 turnos» y Revelar compañero tiene su propio icono. En la ventana de Ajustes del juego, el Máximo de turnos va ahora justo debajo del Límite de tiempo, con un deslizador igual de largo.
+- **Revelar compañero**: el ajuste se llama ahora solo «Revelar compañero».
+- **Registro del lanzador**: los sucesos de la partida (inicio, resultados, amenazas, escapes de gas) vuelven a mostrar sus mensajes en vez de códigos como «ev_start».
+
 ## 1.5 (update / actualización) · Clearer room settings / Ajustes de sala más claros
 
 ### English
