@@ -2176,9 +2176,6 @@ def uninstall_bepinex(game_dir):
             shutil.rmtree(p, ignore_errors=True)
         elif os.path.isfile(p):
             os.remove(p)
-    old = os.path.join(app_dir(), "mods_live")          # old place (earlier versions)
-    if os.path.isdir(old):
-        shutil.rmtree(old, ignore_errors=True)
     return True
 
 

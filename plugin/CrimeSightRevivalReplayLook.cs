@@ -284,21 +284,15 @@ namespace CrimeSightRevival.Mods
         }
 
         // ------------------------------------------------------------ cleaning up
-        /// <summary>Replays saved before 1.5.5 (.json files, their mod files shared in replays/files) are deleted:
-        /// they can't carry their files. Also a save cut short and the files of a replay playing when the game
-        /// closed.</summary>
-        static void DropOld()
+        /// <summary>At startup: a save cut short (.part) and the files of a replay that was playing when the game
+        /// closed. Files of older versions (.json replays, replays/files) are left alone: they are never read.</summary>
+        static void CleanUp()
         {
             try
             {
                 if (!Directory.Exists(Dir)) return;
-                int n = 0;
-                foreach (var f in Directory.GetFiles(Dir, "*.json")) try { File.Delete(f); n++; } catch { }
-                foreach (var f in Directory.GetFiles(Dir, "*.part")) try { File.Delete(f); } catch { }   // a save cut short
-                string files = Path.Combine(Dir, "files");
-                if (Directory.Exists(files)) Directory.Delete(files, true);
+                foreach (var f in Directory.GetFiles(Dir, "*.part")) try { File.Delete(f); } catch { }
                 ClearPlaying();
-                if (n > 0) Plugin.L.LogInfo("[Replays] deleted " + n + " replay(s) from before 1.5.5");
             }
             catch (Exception e) { Plugin.L.LogWarning("[Replays] cleaning up: " + e.Message); }
         }
