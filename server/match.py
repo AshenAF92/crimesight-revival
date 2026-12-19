@@ -1792,7 +1792,8 @@ class Room:
         room_stages = getattr(self.hub.api, "stages", None)
         if room_stages is None:
             return {p: missing for p in humans}
-        states = {p: room_stages.state(stage, p) for p in humans}
+        people = self.people()          # the room's stage list is its players' (stageroom.StageRoom)
+        states = {p: room_stages.state(stage, p, people) for p in humans}
         return {p: sync if st == "sync" else missing for p, st in states.items() if st != "ok"}
 
     def clamp_turns(self):

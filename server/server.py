@@ -283,7 +283,7 @@ class Api:
             asked = hub.rooms.get(str(p["id"])) if hub else None
             ok = asked is not None and (asked.members.get(pid, {}).get("suspended")
                                         or (asked.phase == "lobby" and asked.has_space())
-                                        or (watch.can_watch(asked, pid) and watch.has_slot(asked)))
+                                        or (watch.can_watch(asked, pid, listing=True) and watch.has_slot(asked)))
             log.debug("Room asked for by id: %s (%s)", p["id"], "given" if ok else "no")
             found = [asked] if ok else []
         else:
@@ -293,7 +293,7 @@ class Api:
                     if r.phase not in ("lobby", "starting") and r.members[pid].get("suspended")]
             found = mine + [r for r in found if r not in mine]
             # public matches in progress come last: anyone can take one of their spectator slots (watch.py)
-            found += [r for r in hub.rooms.values() if watch.can_watch(r, pid)] if hub else []
+            found += [r for r in hub.rooms.values() if watch.can_watch(r, pid, listing=True)] if hub else []
         for r in found[: int(p.get("limit", 50) or 50)]:
             info = r.settings_result()
             info["capacity"] = int(r.settings.get("capacity", 1))
@@ -490,7 +490,7 @@ async def handle_info(request):
     ms = _room_models(request)
     if ms["hash"]:
         info["models"] = modelpack.summary(ms)
-    stages = request.app["stages"].summary()
+    stages = request.app["stages"].summary(_room_stage_pids(request))
     if stages:
         info["stages"] = stages
     return web.json_response(info)
@@ -566,6 +566,12 @@ def _room_mods(request):
     if seen is None:
         return room.rs, room.pack
     return room.view(seen[0], seen[2])["rs"], lambda: room.view_pack(seen[0], seen[2])
+
+
+def _room_stage_pids(request):
+    """Whose stages the player asking sees (None: everyone's)."""
+    seen = _seen_by(request)
+    return None if seen is None else seen[0]
 
 
 def _room_models(request):
@@ -698,14 +704,39 @@ async def handle_models_upload(request):
 
 
 async def handle_stages(request):
-    """Creator stages in the room (the launcher downloads them on joining and when they change)."""
+    """Creator stages the player asking sees (?platform_id=, ?room=: like the mods); the launcher downloads them on
+    joining a room and when they change."""
     if not _password_ok(request):
         return web.json_response({"error": "password"}, status=403)
-    return web.json_response(request.app["stages"].pack())
+    return web.json_response(request.app["stages"].pack(_room_stage_pids(request)))
+
+
+async def handle_stages_offer(request):
+    """A player's launcher sends their active stages: {"platform_id", "stages": [{"id", "name", "layout"}]}. They
+    replace the ones it sent before (an empty list takes them away)."""
+    if not _password_ok(request):
+        return web.json_response({"error": "password"}, status=403)
+    if _other_release(request):
+        return _other_release(request)
+    if (request.content_length or 0) > stageroom.MAX_BYTES:
+        return web.json_response({"error": "too_big"}, status=413)
+    try:
+        body = await request.json()
+        platform_id = str(body.get("platform_id", ""))
+        if not platform_id.isdigit() or not isinstance(body.get("stages"), list):
+            raise ValueError
+    except (ValueError, TypeError, AttributeError):
+        return web.json_response({"error": "bad_request"}, status=400)
+    pid, _ = derived_ids(3, platform_id)
+    request.app["hub"].seen[pid] = time.time()
+    status = request.app["stages"].offer(pid, unquote(request.headers.get("X-CSR-Player", ""))[:40], body["stages"])
+    await request.app["hub"].stage_poll()        # the rooms they are in find out right away
+    return web.json_response({"status": status})
 
 
 async def handle_stages_have(request):
-    """A player's launcher says which stages it has ready: {"platform_id": ..., "have": {id: fingerprint}}."""
+    """A player's launcher says which stages it has ready: {"platform_id": ..., "have": {id: fingerprint}, "seen": the
+    list's key, "live": it can put stages in the game}."""
     if not _password_ok(request):
         return web.json_response({"error": "password"}, status=403)
     if (request.content_length or 0) > stageroom.MAX_BYTES:
@@ -715,7 +746,7 @@ async def handle_stages_have(request):
         pid, _ = derived_ids(int(body.get("platform", 3)), str(body["platform_id"]))
     except (ValueError, KeyError, TypeError):
         return web.json_response({"error": "bad_request"}, status=400)
-    request.app["stages"].report(pid, body.get("have"), body.get("seen"))
+    request.app["stages"].report(pid, body.get("have"), body.get("seen"), bool(body.get("live", True)))
     await request.app["hub"].stage_poll()        # the rooms find out right away
     return web.json_response({"ok": True})
 
@@ -734,7 +765,7 @@ async def _stage_watch(app):
     task.cancel()
 
 
-IDLE_RESET = 120      # seconds a player has been gone before a standalone server drops their mods and models
+IDLE_RESET = 120      # seconds a player has been gone before a standalone server drops their mods, models and stages
 
 
 @web.middleware
@@ -764,11 +795,12 @@ async def _mods_cleanup(app):
         while True:
             await asyncio.sleep(15)
             try:
-                owners = app["room"].owners() | app["models"].owners()
+                owners = app["room"].owners() | app["models"].owners() | app["stages"].owners()
                 gone = {p for p in owners if not _mods_kept(app, p)}
                 if gone:
-                    names = set(app["room"].drop_players(gone)) | set(app["models"].drop_players(gone))
-                    log.info("Players gone, their mods and models removed: %s", ", ".join(sorted(names)))
+                    names = set(app["room"].drop_players(gone)) | set(app["models"].drop_players(gone)) | \
+                        set(app["stages"].drop_players(gone))
+                    log.info("Players gone, their mods, models and stages removed: %s", ", ".join(sorted(names)))
             except Exception:  # noqa: BLE001
                 log.exception("Could not remove the players' mods")
     task = asyncio.ensure_future(loop())
@@ -795,7 +827,7 @@ def same_release(a, b):
 
 
 def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=None, mods=None,
-              mods_dir=None, owner="", player_mods="ask", mod_names=None, stages=None, stages_dir=None,
+              mods_dir=None, owner="", player_mods="ask", mod_names=None, stages_dir=None,
               idle_reset=False, async_matches=False, discord=None, release=None):
     """player_mods: "ask" (offers wait for the host's launcher, which takes them if it has hot reload on), "accept"
     (accepted automatically) or
@@ -835,8 +867,12 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     app.router.add_get("/revival/models/offer/{oid:[0-9a-f]{12}}", handle_models_offer_state)
     app.router.add_put("/revival/models/upload/{oid:[0-9a-f]{12}}/{sha:[0-9a-f]{64}}", handle_models_upload)
     app.router.add_get("/revival/stages", handle_stages)
+    app.router.add_post("/revival/stages/offer", handle_stages_offer)
     app.router.add_post("/revival/stages/have", handle_stages_have)
-    app["stages"] = api.stages = stageroom.StageRoom(list(stages or []) + stageroom.load_dir(stages_dir))
+    # players' stages are taken like their mods: a standalone server only with --accept-player-mods (a launcher's own
+    # server always: Play solo's only has yours)
+    app["stages"] = api.stages = stageroom.StageRoom(stageroom.load_dir(stages_dir),
+                                                     accept=player_mods != "ignore" or not idle_reset)
     app.cleanup_ctx.append(_stage_watch)
     app["password"] = password or ""
     app["release"] = release or git_release()
@@ -917,11 +953,6 @@ class BackgroundServer:
         """The room's 3D models and animations (same as the mods)."""
         return self.app["models"]
 
-    @property
-    def stages(self):
-        """The creator stages in the room."""
-        return self.app["stages"]
-
     def stop(self):
         if self.thread and self.thread.is_alive():
             try:
@@ -950,7 +981,7 @@ def main():
     ap.add_argument("--mods-dir", default=None,
                     help="folder with appearance mods (stamps/ and avatars/, like the launcher's mods folder) offered to players")
     ap.add_argument("--accept-player-mods", action="store_true",
-                    help="use the mods players bring in rooms (ignored without this)")
+                    help="use the mods, models and stages players bring in rooms (ignored without this)")
     ap.add_argument("--stages-dir", default=None,
                     help="folder with Stage Creator stages (.json) offered to players")
     ap.add_argument("--no-async", action="store_true",

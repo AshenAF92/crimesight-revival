@@ -346,9 +346,20 @@ namespace CrimeSightRevival.Mods
                 if (Watchable(__0) != null)
                 {
                     if (!__0.Available) return true;                     // every spectator slot taken: the game's "full"
-                    Plugin.L.LogInfo("[Watch] going to watch match " + __0.Id);
-                    try { __instance.CloseSelectRoom(); } catch (Exception e) { Plugin.L.LogWarning("[Watch] closing the list: " + e.Message); }
-                    return !Rejoin.GoBack(null, __0.Id);
+                    // like joining: the room's mods and custom stage come first (the server only lets you watch a
+                    // custom-stage match once you have it), then in
+                    string id = __0.Id;
+                    var list = __instance;
+                    bool went = false;
+                    void Watch()
+                    {
+                        Plugin.L.LogInfo("[Watch] going to watch match " + id);
+                        try { list.CloseSelectRoom(); } catch (Exception e) { Plugin.L.LogWarning("[Watch] closing the list: " + e.Message); }
+                        went = Rejoin.GoBack(null, id);
+                    }
+                    if (!JoinMods.AllowWatch(id, Watch)) return false;   // the launcher checks first: Watch() once it's done
+                    Watch();
+                    return !went;
                 }
                 var status = Status(__0);
                 // a room waiting for players: joined as usual (its mods are asked about on the way in, JoinMods)

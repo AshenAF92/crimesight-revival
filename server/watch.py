@@ -53,8 +53,10 @@ async def tell_count(room, sessions=None):
         await s.send([match.EVENT, sid, room.hub.next_pub, {}, [], {"Control": {"CsrWatchers": data}}])
 
 
-def can_watch(room, pid=None):
-    """A public match in progress that can be watched (by that player: not one of its own, and with its stage)."""
+def can_watch(room, pid=None, listing=False):
+    """A public match in progress that can be watched (by that player: not one of its own, and with its stage).
+    listing: for the room list, a custom stage only needs their launcher to be able to get it (it does when the game
+    joins, sessions._join_check); to go in, they must have it."""
     import match
     if room.settings.get("private") or room.is_async or room.recorded \
             or room.phase in ("lobby", "starting", "ended") or not room.watch_seat or not room.watch_log:
@@ -65,7 +67,11 @@ def can_watch(room, pid=None):
         stage = room.current_stage or room.settings.get("stage") or ""
         if stage.startswith(match.CUSTOM_STAGE_PREFIX):
             stages = getattr(room.hub.api, "stages", None)
-            if stages is None or stages.state(stage, pid) != "ok":
+            if stages is None:
+                return False
+            if listing:
+                return stages.can_get(pid)
+            if stages.state(stage, pid, room.people()) != "ok":
                 return False
     return True
 

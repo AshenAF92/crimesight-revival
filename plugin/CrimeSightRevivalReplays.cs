@@ -178,7 +178,8 @@ namespace CrimeSightRevival.Mods
                 w.WriteStartObject();
                 w.WriteNumber("v", 1);
                 w.WriteString("result", Result());
-                w.WriteString("stage", rm.replayStageName);
+                // a custom stage's own id (the game has its base's: StageLab loads that one in its place)
+                w.WriteString("stage", look != null && look.json.TryGetValue(StageId, out var custom) ? custom : rm.replayStageName);
                 w.WriteNumber("maxTurn", rm.replayMaxTurn);
                 w.WriteNumber("seed", rm.replayRandomSeed);
                 w.WriteString("killer", rm.replayKillerPawnName ?? "");
@@ -254,7 +255,7 @@ namespace CrimeSightRevival.Mods
 
         class Entry
         {
-            public string path, stage, role, result;
+            public string path, stage, stageName, role, result;
             public DateTime at;
             public bool kept;
             public readonly List<(string role, string name)> who = new();   // Sherlock, Moriarty, Irene, Watson order
@@ -282,6 +283,7 @@ namespace CrimeSightRevival.Mods
                         using var doc = JsonDocument.Parse(ReadJson(f));
                         var r = doc.RootElement;
                         e.stage = r.GetProperty("stage").GetString() ?? "";
+                        e.stageName = StageName(r);
                         e.result = r.TryGetProperty("result", out var res) ? res.GetString() ?? "" : "";
                         e.role = r.GetProperty("isMoriarty").GetBoolean() ? "moriarty" : r.GetProperty("isIrene").GetBoolean() ? "irene"
                                : r.GetProperty("isWatson").GetBoolean() ? "watson" : "sherlock";
@@ -876,7 +878,7 @@ namespace CrimeSightRevival.Mods
         }
 
         static string Sub(string s) => "\n<size=82%>" + s + "</size>";
-        static string Stage(Entry e) => GameText("ctg_name_stageName_" + e.stage, e.stage);
+        static string Stage(Entry e) => e.stageName ?? GameText("ctg_name_stageName_" + e.stage, e.stage);
         static string Result(Entry e) => e.result == "" ? "" : GameText("ctg_name_result_victoryOrDefeat_" + e.result, e.result);
         /// <summary>Who played which role, two per line.</summary>
         static string Who(Entry e)

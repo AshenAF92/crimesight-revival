@@ -796,11 +796,11 @@ class Api:
 
     def _stage_publish(self):
         """Your active stages -> the game's stage list (only with the plugin). True if there is a plugin.
-        It isn't touched in another player's room: the room's stages rule there."""
+        Not during a session: it sends your changes to the server and puts in the game the stages you see there."""
         gd = self._cfg.get("game_dir")
         if not gd or not core.live_mode(gd):
             return False
-        if getattr(self, "_mode", None) in ("join", "server"):
+        if getattr(self, "_mode", None):
             return True
         try:
             core.stage_publish(gd, core.stage_own(self._cfg.get("stages_disabled", [])), self._stage_cat())

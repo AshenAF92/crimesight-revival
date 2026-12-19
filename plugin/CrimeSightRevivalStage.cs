@@ -83,6 +83,7 @@ namespace CrimeSightRevival.Mods
     public static class StageLab
     {
         const string CUSTOM_PREFIX = "Stage_CSR_";          // saved stages: Stage_CSR_<id>
+        internal static string CustomPrefix => CUSTOM_PREFIX;
         const string TITLE_KEY = "csr_stage_title";         // text of the title shown when the match starts
         static string _title = "";
         static StageEntry[] _index = Array.Empty<StageEntry>();
@@ -151,16 +152,20 @@ namespace CrimeSightRevival.Mods
             return _index;
         }
 
-        public static void EnsureTexts()
+        /// <summary>The stage names in the game's texts. True if one was added or changed (a screen already showing
+        /// the stage needs redrawing: a room's stages can arrive just after its screen opens).</summary>
+        public static bool EnsureTexts()
         {
             var tm = TextManager.Instance;
-            if (tm == null || tm.LangText == null) return;
+            if (tm == null || tm.LangText == null) return false;
+            bool changed = false;
             void Put(string key, string text)
             {
-                if (!tm.LangText.ContainsKey(key) || tm.LangText[key] != text) tm.LangText[key] = text;
+                if (!tm.LangText.ContainsKey(key) || tm.LangText[key] != text) { tm.LangText[key] = text; changed = true; }
             }
             foreach (var e in Index()) Put("ctg_name_stageName_" + e.id, string.IsNullOrEmpty(e.name) ? e.id : e.name);
             if (!string.IsNullOrEmpty(_title)) Put(TITLE_KEY, _title);
+            return changed;
         }
 
         // the list in the room settings window: the saved stages, before "Random"
@@ -193,6 +198,9 @@ namespace CrimeSightRevival.Mods
             file = null; title = null;
             if (stageName == null || !stageName.StartsWith(CUSTOM_PREFIX)) return false;
             title = stageName;
+            // a replay plays on the layout its match had (it carries a copy: someone else's stage, or yours as it was)
+            var held = Replays.HeldStage(stageName);
+            if (held != null) { file = held; return true; }
             foreach (var e in Index())
                 if (e.id == stageName) { file = Path.Combine(LiveMods.LiveDir, Path.GetFileName(e.file)); title = string.IsNullOrEmpty(e.name) ? e.id : e.name; }
             return true;
@@ -202,7 +210,7 @@ namespace CrimeSightRevival.Mods
         {
             if (Ours(stageName, out var file, out var title))
             {
-                Arm(file, title);
+                Arm(stageName, file, title);
                 stageName = _base;
             }
             else if (!string.IsNullOrEmpty(stageName) && stageName.StartsWith("Stage_"))
@@ -218,24 +226,31 @@ namespace CrimeSightRevival.Mods
             {
                 if (Ours(__instance.currentStageName, out var file, out var title))
                 {
-                    Arm(file, title);
+                    Arm(__instance.currentStageName, file, title);
                     __instance.currentStageName = _base;
                 }
             }
             catch (Exception e) { Plugin.L.LogError(e); }
         }
 
-        static void Arm(string file, string title)
+        /// <summary>The custom stage being played (its id and layout file's text), for the match's replay; null
+        /// if it's a normal stage.</summary>
+        internal static (string id, string layout) Played => _armed && _cfg != null ? (_playedId, _playedText) : (null, null);
+        static string _playedId, _playedText;
+
+        static void Arm(string id, string file, string title)
         {
             _armed = true; _cfg = null; _base = DEFAULT_BASE; _title = title ?? "";
+            _playedId = id; _playedText = null;
             if (file != null && File.Exists(file))
             {
                 try
                 {
-                    var c = JsonSerializer.Deserialize<StageLayout>(File.ReadAllText(file));
+                    var text = File.ReadAllText(file);
+                    var c = JsonSerializer.Deserialize<StageLayout>(text);
                     if (c != null && c.format == 2 && c.rooms != null && c.rooms.Length > 0 && Array.IndexOf(BASES, c.baseStage) >= 0)
                     {
-                        _cfg = c; _base = c.baseStage;
+                        _cfg = c; _base = c.baseStage; _playedText = text;
                         if (!string.IsNullOrWhiteSpace(c.name)) _title = c.name;
                     }
                     else Warn(Path.GetFileName(file) + " is not a Stage Creator layout: ignored");
