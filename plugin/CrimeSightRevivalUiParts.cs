@@ -4,11 +4,77 @@ using System;
 using Il2CppInterop.Runtime;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace CrimeSightRevival.Mods
 {
     static class UiParts
     {
+        /// <summary>Makes go a full-screen layer over the game, scaled like the game's screens (1920x1080). order: its
+        /// place among the layers (32000 for windows); clicks: it takes the clicks, so the game behind gets none.</summary>
+        internal static void Layer(GameObject go, int order, bool clicks)
+        {
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = order;
+            var scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 0.5f;
+            if (clicks) go.AddComponent<GraphicRaycaster>();
+        }
+
+        /// <summary>
+        /// The veil over the whole screen behind a window: a copy of the game's own (OutGamePopupBg: half black with a
+        /// green glow from the bottom), as behind its Search by ID or Edit Game Settings. (The game's warnings in a room,
+        /// like Leave Room and Kick, add a second one of their own; Revival's windows don't warn.) Where the game's
+        /// isn't loaded (in a match) it is a plain black one, as dark. It takes the clicks meant for the game behind.
+        /// PopupAnim fades it in and out.
+        /// </summary>
+        internal static void Dim(Transform parent)
+        {
+            var dim = Box("Dim", parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var game = GameBackdrop();
+            if (game == null)
+            {
+                var black = Box("Black", dim, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<Image>();
+                black.color = new Color(0f, 0f, 0f, 0.5f);
+                return;
+            }
+            var copy = UnityEngine.Object.Instantiate(game, dim, false);
+            copy.SetActive(true);
+            foreach (var c in copy.GetComponentsInChildren(Il2CppType.Of<Behaviour>(), true))
+            {
+                var bh = c.TryCast<Behaviour>();
+                string tn = bh != null ? bh.GetIl2CppType().Name : "";
+                if (tn == "SimpleAnimation" || tn == "Animator") bh.enabled = false;     // as it shows once opened
+            }
+            // its opening animation sets the colours: these are the ones it shows open (Dot stays off, as there)
+            foreach (var c in copy.GetComponentsInChildren(Il2CppType.Of<Image>(), true))
+            {
+                var img = c.TryCast<Image>();
+                if (img.name == "Base") img.color = new Color(0f, 0f, 0f, 0.5f);
+                else if (img.name == "DotBlurAdd") img.color = new Color(0.162f, 0.425f, 0.359f, 0.5f);
+                else { img.gameObject.SetActive(false); continue; }
+                img.gameObject.SetActive(true);
+                img.canvasRenderer.SetAlpha(1f);
+                img.raycastTarget = true;
+            }
+        }
+
+        /// <summary>The game's popup backdrop (OutGamePopupBg/Canvas_BgSolid_Dot/PosNull/set_bg), or null.</summary>
+        static GameObject GameBackdrop()
+        {
+            foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<RectTransform>()))
+            {
+                var t = o.TryCast<RectTransform>();
+                if (t == null || t.name != "set_bg" || !t.gameObject.scene.IsValid()) continue;
+                var canvas = t.parent?.parent;
+                if (canvas != null && canvas.name == "Canvas_BgSolid_Dot" && canvas.parent?.name == "OutGamePopupBg") return t.gameObject;
+            }
+            return null;
+        }
+
         internal static TMP_FontAsset GameFont()
         {
             try

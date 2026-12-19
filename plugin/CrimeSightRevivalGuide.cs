@@ -93,11 +93,6 @@ namespace CrimeSightRevival.Mods
             h.Patch(m, prefix: Hm(pre), postfix: Hm(post), finalizer: Hm(fin));
         }
 
-        static int Lang()
-        {
-            try { return Math.Max(0, Math.Min(10, (int)TextManager.Instance.GetLangType())); } catch { return 1; }
-        }
-
         // ------------------------------------------------------------ the "Play" menu button
         // The game has a "Tips" button in the same spot as "Tutorial" (one or the other), and turning it on
         // makes the tutorial's disappear. That is why the guide is a copy of the tutorial's diamond, one diamond
@@ -174,7 +169,7 @@ namespace CrimeSightRevival.Mods
                         spc.name = "CSR_GuideSetpos";
                         _setposCopy = spc.transform;
                     }
-                    SetGameText(HelpId, GuideText.Help(Lang()), keep: true);
+                    SetGameText(HelpId, GuideText.Help(GameLang.Index()), keep: true);
                     if (_setposCopy != null) m.SetButtonEnterEvent(b, _setposCopy.gameObject, HelpId);
                 }
                 catch (Exception e) { Plugin.L.LogWarning("[Guide] highlight: " + e.Message); }
@@ -352,7 +347,7 @@ namespace CrimeSightRevival.Mods
                 else want = sr.position + new Vector3(0, -((RectTransform)sr).rect.height * sr.lossyScale.y * 1.1f, 0);
                 if ((root.position - want).sqrMagnitude > 1e-4f) root.position = want;
                 PlaceHelp();
-                if (_label != null) { var txt = ButtonLabel[Lang()]; if (_label.text != txt) _label.text = txt; }
+                if (_label != null) { var txt = ButtonLabel[GameLang.Index()]; if (_label.text != txt) _label.text = txt; }
             }
             catch (Exception e) { Plugin.L.LogWarning("[Guide] button (position): " + e.Message); _menu = null; }
         }
@@ -378,7 +373,7 @@ namespace CrimeSightRevival.Mods
 
         static void AfterMenuText(OutGameSelectGameMenu __instance)
         {
-            try { if (_label != null) _label.text = ButtonLabel[Lang()]; } catch { }
+            try { if (_label != null) _label.text = ButtonLabel[GameLang.Index()]; } catch { }
         }
 
         static void BeforeOpenGuide()
@@ -391,7 +386,7 @@ namespace CrimeSightRevival.Mods
                 return;
             }
             Active = true;
-            _lang = Lang();
+            _lang = GameLang.Index();
             SetGameText(TitleId, GuideText.Title(_lang));
             SetGameText(HeaderId, GuideText.Title(_lang));
             try { File.WriteAllText(SeenFile, DateTime.UtcNow.ToString("o")); } catch { }

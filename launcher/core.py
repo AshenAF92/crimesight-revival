@@ -2366,7 +2366,7 @@ def copy_to_clipboard(text):
 def normalize_address(addr):
     addr = addr.strip().rstrip("/")
     if not addr:
-        raise ValueError(t("err_empty_addr"))
+        raise ValueError(t("err_no_address"))
     if not addr.startswith(("http://", "https://")):
         addr = "http://" + addr
     if not re.search(r"://[^/]+:\d+$", addr) and addr.startswith("http://"):

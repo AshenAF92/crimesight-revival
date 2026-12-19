@@ -15,6 +15,7 @@ from urllib.parse import unquote
 
 from aiohttp import web
 
+import ai
 import cscrypto
 import discordping
 import match
@@ -109,13 +110,11 @@ GAME_TEXTS = {
     "CN": ("此服务器上没有该账号。", "会话已过期。", "社区服务器：没有 Konami 的支持。"),
     "TW": ("此伺服器上沒有該帳號。", "工作階段已過期。", "社群伺服器：沒有 Konami 的支援。"),
 }
-_GAME_LANG_ALIASES = {"JA": "JP", "KR": "KO"}
 
 
 def game_text(lang, i):
     """Text number i of GAME_TEXTS in the game language `lang` (English if unknown)."""
-    code = str(lang or "").upper()
-    return GAME_TEXTS.get(_GAME_LANG_ALIASES.get(code, code), GAME_TEXTS["EN"])[i]
+    return GAME_TEXTS.get(ai.lang_code(lang), GAME_TEXTS["EN"])[i]
 
 
 # ---------------------------------------------------------------- HTTP commands
@@ -729,7 +728,7 @@ async def handle_stages_offer(request):
         return web.json_response({"error": "bad_request"}, status=400)
     pid, _ = derived_ids(3, platform_id)
     request.app["hub"].seen[pid] = time.time()
-    status = request.app["stages"].offer(pid, unquote(request.headers.get("X-CSR-Player", ""))[:40], body["stages"])
+    status = request.app["stages"].offer(body["stages"], unquote(request.headers.get("X-CSR-Player", ""))[:40], pid)
     await request.app["hub"].stage_poll()        # the rooms they are in find out right away
     return web.json_response({"status": status})
 

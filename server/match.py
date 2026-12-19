@@ -127,7 +127,7 @@ CUSTOM_STAGE_PREFIX = "Stage_CSR_"
 # (in the host's language): (their launcher is downloading it, they don't have it and won't get it)
 STAGE_WAIT = {
     "ES": ("cargando escenario…", "sin el escenario"),
-    "EN": ("loading stage…", "stage missing"),
+    "EN": ("loading scenario…", "scenario missing"),
     "FR": ("chargement du scénario…", "scénario manquant"),
     "IT": ("caricamento scenario…", "scenario mancante"),
     "DE": ("Szenario wird geladen…", "Szenario fehlt"),
@@ -712,6 +712,7 @@ class Room:
         self.hub, self.id = hub, rid
         self.topic = f"crimesight.room.{rid}"
         self.owner = owner.player_id
+        self.told_owner = self.owner   # the host the players' games know (leave_info): mid-match it changes quietly
         self.disabled = None       # this room's Character Selection (None: the server's own choice)
         self.members = {}          # player_id -> {"name", "role"}
         self.sessions = {}         # player_id -> Session
@@ -1316,9 +1317,7 @@ class Room:
         if self.phase == "lobby":
             self.fill_bots()
         self.refresh_vars()
-        owner = self.members[self.owner]
-        await self.control("Leave", {"PlayerId": pid, "PlayerName": name,
-                                     "OwnerId": self.owner, "OwnerName": owner["name"]})
+        await self.control("Leave", self.leave_info(pid, name))
         if self.phase not in ("lobby", "ended"):
             await self.check_phase_complete()
 
@@ -1484,7 +1483,7 @@ class Room:
         m = self.members[pid]
         log.info("Room %s: %s leaves mid-match; an AI plays their role", self.id, m["name"])
         self.record_quitter(pid)
-        tag = ai.BOT_NAMES.get(str(self.owner_lang() or "").upper(), ai.BOT_NAMES["EN"])[0]
+        tag = ai.BOT_NAMES.get(ai.lang_code(self.owner_lang()), ai.BOT_NAMES["EN"])[0]
         m["human_name"] = m["name"]
         m["name"] = f"{m['human_name']} ({tag})"       # same word as the AI names in the room ("AI", "IA", "KI"...)
         # Hard, or Expert if another AI in the match is Expert or Nightmare (same rule as the solo partner AI)
@@ -1608,7 +1607,7 @@ class Room:
         someone leaves, but the seat stays theirs: if they come back they get the role again (hand_back)."""
         m = self.members[pid]
         log.info("Room %s: %s disconnects mid-match; an AI plays their role until they come back", self.id, m["name"])
-        tag = ai.BOT_NAMES.get(str(self.owner_lang() or "").upper(), ai.BOT_NAMES["EN"])[0]
+        tag = ai.BOT_NAMES.get(ai.lang_code(self.owner_lang()), ai.BOT_NAMES["EN"])[0]
         m["human_name"] = m["name"]
         m["name"] = f"{m['human_name']} ({tag})"
         m.update({"bot": True, "covering": True, "ready": True, "slot": None, "difficulty": self.support_level()})
@@ -1785,7 +1784,7 @@ class Room:
         stage = self.settings.get("stage") or ""
         if not starting and (self.phase != "lobby" or self.current_stage):
             return {}
-        sync, missing = STAGE_WAIT.get(str(self.owner_lang() or "").upper(), STAGE_WAIT["EN"])
+        sync, missing = STAGE_WAIT.get(ai.lang_code(self.owner_lang()), STAGE_WAIT["EN"])
         humans = self.humans()
         if not stage.startswith(CUSTOM_STAGE_PREFIX):
             return {}
@@ -1961,8 +1960,7 @@ class Room:
             name = self.members.pop(pid)["name"]
             self.open_seats += 1
             self.refresh_vars()
-            await self.control("Leave", {"PlayerId": pid, "PlayerName": name, "OwnerId": self.owner,
-                                         "OwnerName": self.members[self.owner]["name"]})
+            await self.control("Leave", self.leave_info(pid, name))
             return rc({})
         target = self.sessions.get(pid)
         if target and sess.player_id == self.owner:
@@ -1981,8 +1979,7 @@ class Room:
             name = self.members.pop(pid)["name"]
             self.open_seats += 1
             self.refresh_vars()
-            await self.control("Leave", {"PlayerId": pid, "PlayerName": name, "OwnerId": self.owner,
-                                         "OwnerName": self.members[self.owner]["name"]})
+            await self.control("Leave", self.leave_info(pid, name))
             return rc({})
         if diff not in ai.DIFFICULTIES:
             return rc({})
@@ -3692,11 +3689,21 @@ class Room:
         if gone:
             self.fill_bots()
             self.refresh_vars()
-            owner = self.members[self.owner]
             for pid, name in gone.items():
-                await self.control("Leave", {"PlayerId": pid, "PlayerName": name,
-                                             "OwnerId": self.owner, "OwnerName": owner["name"]})
+                await self.control("Leave", self.leave_info(pid, name))
         return rc({})
+
+    def leave_info(self, pid, name):
+        """The game's "Leave" message. The owner's id and name go only when the host the games know (told_owner) is
+        the one leaving and the room has a new one: the game reads them as "the host left" and shows its Host Changed
+        notice, "You are now the host" to the new one. Sent every time, it told the host that every AI or guest
+        leaving was the host. A host who quits mid-match hands the room over quietly (the game keeps them in its
+        list until the rematch): the games hear of it with that player's Leave at the rematch."""
+        info = {"PlayerId": pid, "PlayerName": name}
+        if pid == self.told_owner and self.owner != pid:
+            info.update(OwnerId=self.owner, OwnerName=self.members[self.owner]["name"])
+            self.told_owner = self.owner
+        return info
 
     async def p_PingLog(self, sess, p):
         return rc({})

@@ -77,7 +77,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}Partida{/H}: {B} omite los diálogos.\n" +
                 "{GAP}• {H}Velocidad{/H}: pulsa {LS} para cambiar la velocidad del cursor, o {RS} para la de la cámara: lenta, media o rápida (el mando vibra 1, 2 o 3 veces).\n" +
                 "{GAP}Funciona con mandos de Xbox, PlayStation, Switch y Steam Deck a través de Steam Input.",
-            "En la sala, pulsa {H}«Expulsar»{/H} sobre una IA para elegir su dificultad, aplicarla a {H}todas las IA{/H} o {H}dejar el hueco libre{/H} para otro jugador.\n\n" +
+            "En la sala, pulsa la {H}llave inglesa{/H} junto a una IA para elegir su dificultad, aplicarla a {H}todas las IA{/H} o {H}dejar el hueco libre{/H} para otro jugador.\n\n" +
                 "• {H}Fácil{/H}: comete errores; ideal para aprender.\n" +
                 "• {H}Normal{/H}: juega con cabeza, sin pasarse.\n" +
                 "• {H}Difícil{/H}: como asesino, solo ataca si es seguro; como detective, nunca deja a un personaje solo.\n" +
@@ -160,7 +160,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}Match{/H}: {B} skips dialogue.\n" +
                 "{GAP}• {H}Speed{/H}: press {LS} to change the cursor speed, or {RS} for the camera: slow, medium or fast (the controller vibrates 1, 2 or 3 times).\n" +
                 "{GAP}It works with Xbox, PlayStation, Switch and Steam Deck controllers through Steam Input.",
-            "In the room, click {H}\"Kick\"{/H} on an AI to pick its difficulty, apply it to {H}every AI{/H}, or {H}free the seat{/H} for another player.\n\n" +
+            "In the room, click the {H}wrench{/H} next to an AI to pick its difficulty, apply it to {H}every AI{/H}, or {H}free the seat{/H} for another player.\n\n" +
                 "• {H}Easy{/H}: makes mistakes; good for learning.\n" +
                 "• {H}Normal{/H}: plays sensibly, without going overboard.\n" +
                 "• {H}Hard{/H}: as the villain, only strikes when it's safe; as a detective, never leaves a character alone.\n" +
@@ -305,7 +305,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}対戦{/H}：{B}で会話をスキップ。\n" +
                 "{GAP}• {H}速度{/H}：{LS}を押すとカーソル、{RS}を押すとカメラの速度が変わります：遅い・普通・速い（コントローラーが1・2・3回振動）。\n" +
                 "{GAP}Steam入力を通じて、Xbox、PlayStation、Switch、Steam Deckのコントローラーに対応しています。",
-            "ルームでAIの{H}「キック」{/H}を押すと、難易度を選んだり、{H}すべてのAI{/H}に適用したり、{H}枠を空けて{/H}他のプレイヤーを入れたりできます。\n\n" +
+            "ルームでAIの横の{H}レンチ{/H}を押すと、難易度を選んだり、{H}すべてのAI{/H}に適用したり、{H}枠を空けて{/H}他のプレイヤーを入れたりできます。\n\n" +
                 "• {H}かんたん{/H}：ミスをします。慣れるのに最適です。\n" +
                 "• {H}ふつう{/H}：無理をせず、よく考えて遊びます。\n" +
                 "• {H}むずかしい{/H}：Moriarty側では安全なときだけ襲い、Sherlock側ではキャラを決して1人にしません。\n" +
@@ -384,7 +384,7 @@ namespace CrimeSightRevival.Mods
             "Watson : guider Sherlock",
             "Abandonner et quitter une partie",
             "Parties asynchrones",
-            "Rediffusions",
+            "Replays",
             "Regarder des parties",
             "Paramètres du salon",
             "Mods : stickers, avatars et curseur",
@@ -414,7 +414,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}Partie{/H} : {B} passe les dialogues.\n" +
                 "{GAP}• {H}Vitesse{/H} : appuyez sur {LS} pour la vitesse du curseur, ou sur {RS} pour celle de la caméra : lente, moyenne ou rapide (la manette vibre 1, 2 ou 3 fois).\n" +
                 "{GAP}Compatible avec les manettes Xbox, PlayStation, Switch et Steam Deck via Steam Input.",
-            "Dans le salon, cliquez sur {H}\"Expulser\"{/H} sur une IA pour choisir sa difficulté, l'appliquer à {H}toutes les IA{/H} ou {H}libérer la place{/H} pour un autre joueur.\n\n" +
+            "Dans le salon, cliquez sur la {H}clé à molette{/H} à côté d'une IA pour choisir sa difficulté, l'appliquer à {H}toutes les IA{/H} ou {H}libérer la place{/H} pour un autre joueur.\n\n" +
                 "• {H}Facile{/H} : fait des erreurs ; idéal pour apprendre.\n" +
                 "• {H}Normal{/H} : joue avec bon sens, sans excès.\n" +
                 "• {H}Difficile{/H} : côté Moriarty, n'attaque que sans risque ; côté Sherlock, ne laisse jamais un personnage seul.\n" +
@@ -442,11 +442,11 @@ namespace CrimeSightRevival.Mods
                 "• {H}3 jours par tour{/H}, sinon votre camp abandonne. {H}Jusqu'à 5{/H} parties à la fois.\n" +
                 "• {H}Abandonner depuis la liste{/H} : clic droit sur la partie, ou {Y} (si vous êtes seul dans votre camp).\n" +
                 "• {H}Discord{/H} : {H}\"Lier Discord\"{/H} dans le panneau Serveur privé du lanceur, si le serveur le propose. Il vous prévient quand c'est à vous et quand une partie se termine.",
-            "Vos 10 dernières parties sont enregistrées sur votre PC. Ouvrez-les avec le bouton {H}\"Rediffusions\"{/H} de ce menu.\n\n" +
+            "Vos 10 dernières parties sont enregistrées sur votre PC. Ouvrez-les avec le bouton {H}\"Replays\"{/H} de ce menu.\n\n" +
                 "• Choisissez-en une pour la regarder, ou {H}\"Supprimer\"{/H} pour l'effacer.\n" +
                 "• {H}Le cadenas{/H} la garde pour de bon : elle ne compte pas dans les 10 et n'est jamais effacée d'elle-même. Tant qu'elle est verrouillée, elle ne peut pas être supprimée. Cliquez à nouveau pour la déverrouiller.\n" +
-                "• Pendant la rediffusion, les flèches changent de tour et {H}\"Quitter\"{/H} revient.\n\n" +
-                "Les rediffusions montrent chaque partie telle qu'elle a été jouée, avec ses modèles 3D, ses animations et ses nouveaux personnages, et sur son scénario perso tel qu'il était, s'il en avait un. Celles enregistrées avant cela utilisent les mods que vous avez maintenant.",
+                "• Pendant le replay, les flèches changent de tour et {H}\"Quitter\"{/H} revient.\n\n" +
+                "Les replays montrent chaque partie telle qu'elle a été jouée, avec ses modèles 3D, ses animations et ses nouveaux personnages, et sur son scénario perso tel qu'il était, s'il en avait un. Ceux enregistrés avant cela utilisent les mods que vous avez maintenant.",
             "Les parties publiques en cours peuvent être regardées, par {H}4 spectateurs{/H} au maximum.\n\n" +
                 "• {H}Regarder{/H} : dans le {H}choix du salon{/H}, cliquez sur une partie marquée {H}\"Regarder\"{/H}.\n" +
                 "• Vous voyez la partie comme {H}Sherlock{/H}, mais vous ne pouvez pas jouer.\n" +
@@ -523,7 +523,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}Partita{/H}: {B} salta i dialoghi.\n" +
                 "{GAP}• {H}Velocità{/H}: premi {LS} per la velocità del cursore, o {RS} per quella della telecamera: lenta, media o veloce (il controller vibra 1, 2 o 3 volte).\n" +
                 "{GAP}Funziona con i controller Xbox, PlayStation, Switch e Steam Deck tramite Steam Input.",
-            "Nella stanza, premi {H}\"Espelli\"{/H} su un'IA per sceglierne la difficoltà, applicarla a {H}tutte le IA{/H} o {H}liberare il posto{/H} per un altro giocatore.\n\n" +
+            "Nella stanza, premi la {H}chiave inglese{/H} accanto a un'IA per sceglierne la difficoltà, applicarla a {H}tutte le IA{/H} o {H}liberare il posto{/H} per un altro giocatore.\n\n" +
                 "• {H}Facile{/H}: commette errori; ideale per imparare.\n" +
                 "• {H}Normale{/H}: gioca con criterio, senza esagerare.\n" +
                 "• {H}Difficile{/H}: con Moriarty attacca solo se è sicuro; con Sherlock non lascia mai solo un personaggio.\n" +
@@ -632,7 +632,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}Spiel{/H}: {B} überspringt Dialoge.\n" +
                 "{GAP}• {H}Tempo{/H}: Drücke {LS} für das Cursortempo oder {RS} für das Kameratempo: langsam, mittel oder schnell (der Controller vibriert 1-, 2- oder 3-mal).\n" +
                 "{GAP}Funktioniert mit Xbox-, PlayStation-, Switch- und Steam-Deck-Controllern über Steam Input.",
-            "Klicke im Raum bei einer KI auf {H}„Rauswerfen“{/H}, um ihre Schwierigkeit zu wählen, sie auf {H}alle KIs{/H} anzuwenden oder {H}den Platz freizugeben{/H}.\n\n" +
+            "Klicke im Raum auf den {H}Schraubenschlüssel{/H} neben einer KI, um ihre Schwierigkeit zu wählen, sie auf {H}alle KIs{/H} anzuwenden oder {H}den Platz freizugeben{/H}.\n\n" +
                 "• {H}Leicht{/H}: macht Fehler; ideal zum Lernen.\n" +
                 "• {H}Normal{/H}: spielt mit Verstand, ohne zu übertreiben.\n" +
                 "• {H}Schwer{/H}: auf Moriartys Seite greift sie nur an, wenn es sicher ist; auf Sherlocks Seite lässt sie nie eine Figur allein.\n" +
@@ -741,7 +741,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}Partida{/H}: {B} pula os diálogos.\n" +
                 "{GAP}• {H}Velocidade{/H}: aperte {LS} para mudar a velocidade do cursor, ou {RS} para a da câmera: lenta, média ou rápida (o controle vibra 1, 2 ou 3 vezes).\n" +
                 "{GAP}Funciona com controles de Xbox, PlayStation, Switch e Steam Deck pelo Steam Input.",
-            "Na sala, clique em {H}\"Expulsar\"{/H} em uma IA para escolher a dificuldade, aplicá-la a {H}todas as IAs{/H} ou {H}liberar a vaga{/H} para outro jogador.\n\n" +
+            "Na sala, clique na {H}chave inglesa{/H} ao lado de uma IA para escolher a dificuldade, aplicá-la a {H}todas as IAs{/H} ou {H}liberar a vaga{/H} para outro jogador.\n\n" +
                 "• {H}Fácil{/H}: comete erros; ideal para aprender.\n" +
                 "• {H}Normal{/H}: joga com bom senso, sem exageros.\n" +
                 "• {H}Difícil{/H}: do lado de Moriarty, só ataca quando é seguro; do lado de Sherlock, nunca deixa um personagem sozinho.\n" +
@@ -850,7 +850,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}Партия{/H}: {B} пропускает диалоги.\n" +
                 "{GAP}• {H}Скорость{/H}: нажмите {LS}, чтобы сменить скорость курсора, или {RS} — скорость камеры: медленно, средне или быстро (геймпад вибрирует 1, 2 или 3 раза).\n" +
                 "{GAP}Работает с геймпадами Xbox, PlayStation, Switch и Steam Deck через Steam Input.",
-            "В комнате нажмите {H}«Выгнать»{/H} у ИИ, чтобы выбрать его сложность, применить ее ко {H}всем ИИ{/H} или {H}освободить место{/H} для другого игрока.\n\n" +
+            "В комнате нажмите {H}гаечный ключ{/H} рядом с ИИ, чтобы выбрать его сложность, применить ее ко {H}всем ИИ{/H} или {H}освободить место{/H} для другого игрока.\n\n" +
                 "• {H}Легко{/H}: ошибается; подходит для обучения.\n" +
                 "• {H}Нормально{/H}: играет разумно, без крайностей.\n" +
                 "• {H}Сложно{/H}: за Moriarty нападает, только когда это безопасно; за Sherlock никогда не оставляет персонажа одного.\n" +
@@ -959,7 +959,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}대전{/H}: {B}로 대화 건너뛰기.\n" +
                 "{GAP}• {H}속도{/H}: {LS}를 누르면 커서 속도, {RS}를 누르면 카메라 속도가 바뀝니다: 느림, 보통, 빠름(컨트롤러가 1, 2, 3번 진동).\n" +
                 "{GAP}Steam 입력을 통해 Xbox, PlayStation, Switch, Steam Deck 컨트롤러를 지원합니다.",
-            "방에서 AI의 {H}'추방'{/H}을 누르면 난이도를 고르거나, {H}모든 AI{/H}에 적용하거나, {H}자리를 비워{/H} 다른 플레이어를 받을 수 있습니다.\n\n" +
+            "방에서 AI 옆의 {H}렌치{/H}를 누르면 난이도를 고르거나, {H}모든 AI{/H}에 적용하거나, {H}자리를 비워{/H} 다른 플레이어를 받을 수 있습니다.\n\n" +
                 "• {H}쉬움{/H}: 실수를 합니다. 배우기에 좋습니다.\n" +
                 "• {H}보통{/H}: 무리하지 않고 생각하며 플레이합니다.\n" +
                 "• {H}어려움{/H}: Moriarty 쪽에서는 안전할 때만 공격하고, Sherlock 쪽에서는 캐릭터를 절대 혼자 두지 않습니다.\n" +
@@ -1068,7 +1068,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}对战{/H}：{B}跳过对话。\n" +
                 "{GAP}• {H}速度{/H}：按下{LS}更改光标速度，按下{RS}更改视角速度：慢、中、快（手柄振动1、2或3次）。\n" +
                 "{GAP}通过Steam输入支持Xbox、PlayStation、Switch和Steam Deck手柄。",
-            "在房间中对AI点击{H}“踢出房间”{/H}，可以选择其难度、应用到{H}所有 AI{/H}，或{H}空出位置{/H}给其他玩家。\n\n" +
+            "在房间中点击AI旁的{H}扳手{/H}，可以选择其难度、应用到{H}所有 AI{/H}，或{H}空出位置{/H}给其他玩家。\n\n" +
                 "• {H}简单{/H}：会犯错，适合学习。\n" +
                 "• {H}普通{/H}：认真思考，但不过分。\n" +
                 "• {H}困难{/H}：在Moriarty一方时只在安全时出手；在Sherlock一方时绝不让任何角色落单。\n" +
@@ -1177,7 +1177,7 @@ namespace CrimeSightRevival.Mods
                 "{GAP}• {H}對戰{/H}：{B}略過對話。\n" +
                 "{GAP}• {H}速度{/H}：按下{LS}變更游標速度，按下{RS}變更鏡頭速度：慢、中、快（控制器震動1、2或3次）。\n" +
                 "{GAP}透過Steam輸入支援Xbox、PlayStation、Switch與Steam Deck控制器。",
-            "在房間中對AI點擊{H}「踢出」{/H}，可選擇其難度、套用到{H}所有 AI{/H}，或{H}空出位置{/H}給其他玩家。\n\n" +
+            "在房間中點擊AI旁的{H}扳手{/H}，可選擇其難度、套用到{H}所有 AI{/H}，或{H}空出位置{/H}給其他玩家。\n\n" +
                 "• {H}簡單{/H}：會犯錯，適合學習。\n" +
                 "• {H}普通{/H}：用心思考，但不過頭。\n" +
                 "• {H}困難{/H}：在Moriarty這方時只在安全時出手；在Sherlock這方時絕不讓角色落單。\n" +

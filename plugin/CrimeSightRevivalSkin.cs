@@ -372,6 +372,9 @@ namespace CrimeSightRevival.Mods
                 foreach (var rt in all)
                 {
                     if (rt == null || rt.Pointer == Root.Pointer) continue;
+                    // what is inside the two buttons the plugin copies (their labels) stays as the game placed it in
+                    // them: moved on its own, a label near the window's edge would end up off its button's centre
+                    if (Inside(rt, _light) || Inside(rt, _red)) continue;
                     var r = RectIn(Root, rt);
                     float x0 = Map(r.xMin, F.xMin, F.xMax, mx, dw), x1 = Map(r.xMax, F.xMin, F.xMax, mx, dw);
                     float y0 = Map(r.yMin, F.yMin, F.yMax, my, dh), y1 = Map(r.yMax, F.yMin, F.yMax, my, dh);
@@ -401,6 +404,9 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e) { Plugin.L.LogWarning("[Windows] could not resize the game window: " + e.Message); }
         }
+
+        static bool Inside(Transform t, GameObject button) =>
+            button != null && t.Pointer != button.transform.Pointer && t.IsChildOf(button.transform);
 
         /// <summary>A rect's corners in another rect's space.</summary>
         internal static Rect RectIn(RectTransform space, RectTransform t)

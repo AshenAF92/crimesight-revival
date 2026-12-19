@@ -51,26 +51,11 @@ namespace CrimeSightRevival.Mods
             "Посмотреть последние 10 партий и сохранённые.", "최근 대전 10개와 보관한 대전을 다시 봅니다.",
             "重看最近 10 场对战和你保留的对战。", "重看最近 10 場對戰和你保留的對戰。" };
         static readonly string[] Empty = { "リプレイはまだありません。対戦を終えるとここに保存されます。",
-            "No replays yet. Each match you finish is saved here.", "Aucune rediffusion pour l'instant. Chaque partie terminée est enregistrée ici.",
+            "No replays yet. Each match you finish is saved here.", "Aucun replay pour l'instant. Chaque partie terminée est enregistrée ici.",
             "Nessun replay per ora. Ogni partita conclusa viene salvata qui.", "Noch keine Wiederholungen. Jedes beendete Spiel wird hier gespeichert.",
             "Aún no hay repeticiones. Cada partida que termines se guarda aquí.", "Ainda não há replays. Cada partida concluída é salva aqui.",
             "Повторов пока нет. Каждая завершённая партия сохраняется здесь.", "아직 리플레이가 없습니다. 끝낸 대전이 여기에 저장됩니다.",
             "还没有回放。每场结束的对战都会保存在这里。", "還沒有重播。每場結束的對戰都會保存在這裡。" };
-
-        static int Lang()
-        {
-            try { return Math.Max(0, Math.Min(10, (int)TextManager.Instance.GetLangType())); } catch { return 1; }
-        }
-
-        static string GameText(string id, string fallback)
-        {
-            try
-            {
-                string s = TextManager.Instance.GetLangText(ref id);
-                return string.IsNullOrEmpty(s) || s == id ? fallback : s;
-            }
-            catch { return fallback; }
-        }
 
         static void Sfx(Action play) { try { play(); } catch { } }
 
@@ -481,9 +466,9 @@ namespace CrimeSightRevival.Mods
             _failed = false;
         }
 
-        static readonly string[] Name = { "リプレイ", "Replays", "Rediffusions", "Replay", "Wiederholungen", "Repeticiones",
+        static readonly string[] Name = { "リプレイ", "Replays", "Replays", "Replay", "Wiederholungen", "Repeticiones",
             "Replays", "Повторы", "리플레이", "回放", "重播" };
-        static string Label() => Name[Lang()];
+        static string Label() => Name[GameLang.Index()];
 
         static void CreateButton()
         {
@@ -508,7 +493,7 @@ namespace CrimeSightRevival.Mods
                         _setposCopy = UnityEngine.Object.Instantiate(sp, sp.transform.parent, false);
                         _setposCopy.name = "CSR_ReplaysSetpos";
                         var tm = TextManager.Instance;
-                        if (tm != null && tm.LangText != null) tm.LangText[HelpId] = Help[Lang()];
+                        if (tm != null && tm.LangText != null) tm.LangText[HelpId] = Help[GameLang.Index()];
                         m.SetButtonEnterEvent(b, _setposCopy, HelpId);
                     }
                 }
@@ -695,7 +680,7 @@ namespace CrimeSightRevival.Mods
         static readonly string[] DeleteLabel = { "削除", "Delete", "Supprimer", "Elimina", "Löschen", "Eliminar", "Excluir",
             "Удалить", "삭제", "删除", "刪除" };
         static readonly string[] Ask = { "このリプレイを削除しますか？元に戻せません。", "Delete this replay? This can't be undone.",
-            "Supprimer cette rediffusion ? C'est définitif.", "Eliminare questo replay? Non si può annullare.",
+            "Supprimer ce replay ? C'est définitif.", "Eliminare questo replay? Non si può annullare.",
             "Diese Wiederholung löschen? Das lässt sich nicht rückgängig machen.", "¿Eliminar esta repetición? No se puede deshacer.",
             "Excluir este replay? Não é possível desfazer.", "Удалить этот повтор? Это нельзя отменить.",
             "이 리플레이를 삭제할까요? 되돌릴 수 없습니다.", "删除这个回放？此操作无法撤销。", "刪除這個重播？此操作無法復原。" };
@@ -713,16 +698,8 @@ namespace CrimeSightRevival.Mods
         {
             _list = new GameObject("CSR_Replays");
             UnityEngine.Object.DontDestroyOnLoad(_list);
-            var canvas = _list.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 32000;
-            var scaler = _list.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-            _list.AddComponent<GraphicRaycaster>();
-            var dim = UiParts.Box("Dim", _list.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+            UiParts.Layer(_list, 32000, true);
+            UiParts.Dim(_list.transform);
             _gw = GameWindow.Create(_list.transform);
             if (_gw != null) _gw.SetText(_gw.Title, Label());
             _hot = -1;
@@ -759,7 +736,7 @@ namespace CrimeSightRevival.Mods
                 var box = gw.BodyBox;
                 float bw = box.rect.width * 0.94f;
                 float delW = Math.Min(gw.BtnSize.x * 0.55f, 190f), lockW = rowH * 0.6f, rowW = bw - delW - lockW - 2f * gap;
-                if (saved.Count == 0) gw.SetText(gw.Body, Empty[Lang()]);
+                if (saved.Count == 0) gw.SetText(gw.Body, Empty[GameLang.Index()]);
                 else
                 {
                     gw.SetText(gw.Body, "");
@@ -787,7 +764,7 @@ namespace CrimeSightRevival.Mods
                         if (!saved[i].kept)
                         {
                             float dw = delW * 0.85f;
-                            gw.AddButton(DeleteLabel[Lang()], false, _content, new Vector2(bw / 2f - delW / 2f, y),
+                            gw.AddButton(DeleteLabel[GameLang.Index()], false, _content, new Vector2(bw / 2f - delW / 2f, y),
                                          new Vector2(dw, dh), null, out del, out var dlab);
                             Fill(dlab, dw, dh);
                             if (dlab != null) dlab.color = DeleteRed;
@@ -810,7 +787,7 @@ namespace CrimeSightRevival.Mods
                     }
                     Scroll(scrollTo);
                 }
-                gw.AddBottomButton(GameText("ctg_system_button_text_close", "Close"), false, 0, 1, null, out _closeRect, out _);
+                gw.AddBottomButton(GameLang.Game("ctg_system_button_text_close"), false, 0, 1, null, out _closeRect, out _);
                 Sfx(AudioManager.PlayOutGameWindowOpen);
                 Plugin.L.LogInfo("[Replays] list: " + saved.Count + " saved");
             }
@@ -870,16 +847,16 @@ namespace CrimeSightRevival.Mods
                 br.anchorMin = Vector2.zero; br.anchorMax = Vector2.one; br.pivot = new Vector2(0.5f, 0.5f);
                 br.offsetMin = new Vector2(30f, 20f); br.offsetMax = new Vector2(-30f, -20f);
                 gw.Body.alignment = TextAlignmentOptions.Center;
-                gw.AddBottomButton(GameText("ctg_name_button_text_yes", "Yes"), true, 0, 2, null, out _yesRect, out _);
-                gw.AddBottomButton(GameText("ctg_name_button_text_no", "No"), false, 1, 2, null, out _noRect, out _);
+                gw.AddBottomButton(GameLang.Game("ctg_name_button_text_yes"), true, 0, 2, null, out _yesRect, out _);
+                gw.AddBottomButton(GameLang.Game("ctg_name_button_text_no"), false, 1, 2, null, out _noRect, out _);
                 Sfx(AudioManager.PlayOutGameWindowOpen);
             }
             catch (Exception x) { Plugin.L.LogWarning("[Replays] could not ask: " + x); CloseList(); }
         }
 
         static string Sub(string s) => "\n<size=82%>" + s + "</size>";
-        static string Stage(Entry e) => e.stageName ?? GameText("ctg_name_stageName_" + e.stage, e.stage);
-        static string Result(Entry e) => e.result == "" ? "" : GameText("ctg_name_result_victoryOrDefeat_" + e.result, e.result);
+        static string Stage(Entry e) => e.stageName ?? GameLang.Game("ctg_name_stageName_" + e.stage, e.stage);
+        static string Result(Entry e) => e.result == "" ? "" : GameLang.Game("ctg_name_result_victoryOrDefeat_" + e.result, e.result);
         /// <summary>Who played which role, two per line.</summary>
         static string Who(Entry e)
         {
@@ -887,7 +864,7 @@ namespace CrimeSightRevival.Mods
             for (int i = 0; i < e.who.Count; i++)
             {
                 if (i > 0) sb.Append(i % 2 == 0 ? "\n" : "     ");
-                sb.Append(GameText("ctg_name_" + e.who[i].role, e.who[i].role)).Append(": ").Append(e.who[i].name);
+                sb.Append(GameLang.Game("ctg_name_" + e.who[i].role, e.who[i].role)).Append(": ").Append(e.who[i].name);
             }
             return sb.ToString();
         }
@@ -897,9 +874,9 @@ namespace CrimeSightRevival.Mods
         {
             var parts = new List<string>();
             if (e.at != default) parts.Add(e.at.ToString("g", CultureInfo.CurrentCulture));
-            parts.Add(GameText("ctg_name_" + e.role, e.role));
+            parts.Add(GameLang.Game("ctg_name_" + e.role, e.role));
             if (e.result != "") parts.Add(Result(e));
-            return Ask[Lang()] + "\n\n<color=#55524C>" + Stage(e) + Sub(string.Join("  —  ", parts)) +
+            return Ask[GameLang.Index()] + "\n\n<color=#55524C>" + Stage(e) + Sub(string.Join("  —  ", parts)) +
                    (e.who.Count == 0 ? "" : "\n<size=60%> </size>" + Sub(Who(e))) + "</color>";   // a half line before who played
         }
 
@@ -1070,6 +1047,7 @@ namespace CrimeSightRevival.Mods
         static void ListFrame()
         {
             if (_gw != null) _gw.KeepTexts();
+            if (Pad.Active && _asking != null && _yesRect != null) Pad.Beside(_yesRect, "start");   // B, back, has no icon
             float wheel = Input.mouseScrollDelta.y;
             if (wheel != 0f && _maxScroll > 0f) Scroll((float)Math.Round((_scroll - Math.Sign(wheel) * _step) / _step) * _step);
             int hot = HotAt(Input.mousePosition);
@@ -1159,6 +1137,12 @@ namespace CrimeSightRevival.Mods
             int cols = _rows[i].del != null ? 3 : 2;
             int next = ((col + dir) % cols + cols) % cols;
             return next == 1 ? _rows[i].keep : next == 2 ? _rows[i].del : _rows[i].rt;
+        }
+
+        /// <summary>Gamepad Start: Yes in the "Delete?" window, as in the plugin's other questions.</summary>
+        internal static void PadYes()
+        {
+            if (_asking != null) Delete(_asking);
         }
 
         /// <summary>Esc / right click / B (BackInput): the "Delete?" window goes back to the list, the list closes.</summary>

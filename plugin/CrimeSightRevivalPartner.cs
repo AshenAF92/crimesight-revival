@@ -143,11 +143,6 @@ namespace CrimeSightRevival.Mods
         static HarmonyMethod Hm(string n) => new HarmonyMethod(typeof(PartnerSetting).GetMethod(n,
             System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
 
-        static int Lang()
-        {
-            try { return Math.Max(0, Math.Min(10, (int)TextManager.Instance.GetLangType())); } catch { return 1; }
-        }
-
         static bool Alive() => _win != null && _row != null && _off != null && _on != null;
 
         /// <summary>The server sent the room's value: an open window that wasn't touched shows it.</summary>
@@ -327,7 +322,7 @@ namespace CrimeSightRevival.Mods
                 if (!Alive() || __instance != _win) return;
                 if (_title != null)
                 {
-                    string want = Title[Lang()];
+                    string want = Title[GameLang.Index()];
                     foreach (var t in _title)                                 // the copied title would say "speed" again
                         if (t != null && t.text != want) t.text = want;
                 }

@@ -9,7 +9,11 @@
 // It is sent along the same path as the kick (NetworkManager.Kick) with the choice attached to the id:
 // "bot0001#expert" or "bot0001#expert#all". That way the server knows it comes from the host with nothing else.
 // Without the plugin everything stays as before (the kick cycle).
+//
+// As that button sets an AI up instead of kicking it, next to an AI it shows the game's wrench (its settings button in
+// a match and in replays) instead of the boot; next to a player it stays the boot.
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -67,8 +71,6 @@ namespace CrimeSightRevival.Mods
             "Todas las IA", "Todas as IAs", "Все ИИ", "모든 AI", "所有 AI", "所有 AI" };
         static readonly string[] Free = { "枠を空ける", "Free the seat", "Libérer la place", "Libera il posto", "Platz freigeben",
             "Dejar el hueco libre", "Liberar a vaga", "Освободить место", "자리 비우기", "空出位置", "空出位置" };
-        static readonly string[] Cancel = { "キャンセル", "Cancel", "Annuler", "Annulla", "Abbrechen", "Cancelar", "Cancelar",
-            "Отмена", "취소", "取消", "取消" };
 
         static readonly Color Blood = new Color(0.62f, 0.10f, 0.16f, 1f);    // Nightmare, over the game's button
         static Skin _sk;
@@ -99,8 +101,62 @@ namespace CrimeSightRevival.Mods
                 if (m == null) { Plugin.L.LogWarning("[AI] cannot find the kick window"); return; }
                 h.Patch(m, prefix: new HarmonyMethod(typeof(AiPicker).GetMethod(nameof(BeforeOpen),
                     System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
+                var rows = AccessTools.Method(typeof(OutGameRoomWaitingMenuVer2), "RefreshPlayerInfosUI");
+                if (rows == null) Plugin.L.LogWarning("[AI] cannot find the room's player list");
+                else h.Patch(rows, postfix: new HarmonyMethod(typeof(AiPicker).GetMethod(nameof(AfterPlayerRows),
+                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
             }
             catch (Exception e) { Plugin.L.LogWarning("[AI] " + e.Message); }
+        }
+
+        static Sprite _boot, _wrench;
+
+        /// <summary>The room's rows were refreshed: each kick button shows the wrench next to an AI, the boot otherwise.
+        /// The buttons (KickButtonPlayer1-4) and the rows are both in the room's order, top to bottom (the screen
+        /// may not be laid out yet, so they aren't matched by position).</summary>
+        static void AfterPlayerRows(OutGameRoomWaitingMenuVer2 __instance)
+        {
+            try
+            {
+                var buttons = __instance?.playerKickButtonList;
+                if (buttons == null) return;
+                var rows = new List<string>();
+                foreach (var o in __instance.GetComponentsInChildren(Il2CppInterop.Runtime.Il2CppType.Of<RoomPlayerList>(), true))
+                {
+                    string id = null;
+                    try { id = o.TryCast<RoomPlayerList>()?.GetPlayerID(); } catch { }
+                    rows.Add(id);
+                }
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    var img = buttons[i]?.image;
+                    if (img == null) continue;
+                    if (_boot == null && img.sprite != null && img.sprite.name == "Outgame_BtnUserKick") _boot = img.sprite;
+                    string id = i < rows.Count ? rows[i] : null;
+                    var want = id != null && id.StartsWith("bot", StringComparison.Ordinal) ? Wrench() : _boot;
+                    if (want != null && img.sprite != want) img.sprite = want;
+                }
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[AI] kick icons: " + e.Message); }
+        }
+
+        /// <summary>The game's wrench button (from its replay player, ui/replayplaypanel: the same one as in a match).</summary>
+        static Sprite Wrench()
+        {
+            if (_wrench != null) return _wrench;
+            try
+            {
+                var panel = Resources.Load("ui/replayplaypanel", Il2CppInterop.Runtime.Il2CppType.Of<GameObject>())?.TryCast<GameObject>();
+                if (panel != null)
+                    foreach (var c in panel.GetComponentsInChildren(Il2CppInterop.Runtime.Il2CppType.Of<Image>(), true))
+                    {
+                        var img = c.TryCast<Image>();
+                        if (img != null && img.name == "SystemSettingButton" && img.sprite != null) { _wrench = img.sprite; break; }
+                    }
+                if (_wrench == null) Plugin.L.LogWarning("[AI] the game's wrench button was not found: AIs keep the kick icon");
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[AI] wrench: " + e.Message); }
+            return _wrench;
         }
 
         // Kick on a Revival server AI (ids "bot0001"...): our window instead of the game's
@@ -140,22 +196,14 @@ namespace CrimeSightRevival.Mods
             Close();
             try
             {
-                try { _lang = Math.Max(0, Math.Min(10, (int)TextManager.Instance.GetLangType())); } catch { _lang = 1; }
+                _lang = GameLang.Index();
                 _botId = botId; _current = FromName(name); _all = false; _hover = -2; _hot = -1;
                 _sk = Skin.Get();
                 _gw = null;
                 _root = new GameObject("CSR_AiPicker");
                 UnityEngine.Object.DontDestroyOnLoad(_root);
-                var canvas = _root.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 32000;
-                var scaler = _root.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
-                _root.AddComponent<GraphicRaycaster>();
-                var dim = UiParts.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+                UiParts.Layer(_root, 32000, true);
+                UiParts.Dim(_root.transform);
                 string who = BotLabel(name);
                 string title = string.Format(Title[_lang], string.IsNullOrEmpty(who) ? AiWord[_lang] : who);
                 if (ShowNative(title))
@@ -182,7 +230,7 @@ namespace CrimeSightRevival.Mods
                 var bs = new Vector2(300, 64);
                 _allImg = _sk.MakeButton(panel, OnlyThis[_lang], false, new Vector2(-330, -165), bs, 26, out _allRect, out _allLabel);
                 _freeImg = _sk.MakeButton(panel, Free[_lang], false, new Vector2(0, -165), bs, 26, out _freeRect, out _);
-                _cancelImg = _sk.MakeButton(panel, Cancel[_lang], false, new Vector2(330, -165), bs, 26, out _cancelRect, out _);
+                _cancelImg = _sk.MakeButton(panel, GameLang.Game("ctg_name_button_text_cancel"), false, new Vector2(330, -165), bs, 26, out _cancelRect, out _);
                 _allBase = _allImg.color; _freeBase = _freeImg.color; _cancelBase = _cancelImg.color;
                 UpdateDesc(_current >= 0 ? _current : 1);
                 Sfx(AudioManager.PlayOutGameWindowOpen);
@@ -230,7 +278,7 @@ namespace CrimeSightRevival.Mods
             _desc = gw.Body;
             _allImg = gw.AddBottomButton(OnlyThis[_lang], false, 0, 3, null, out _allRect, out _allLabel);
             _freeImg = gw.AddBottomButton(Free[_lang], false, 1, 3, null, out _freeRect, out _);
-            _cancelImg = gw.AddBottomButton(Cancel[_lang], false, 2, 3, null, out _cancelRect, out _);
+            _cancelImg = gw.AddBottomButton(GameLang.Game("ctg_name_button_text_cancel"), false, 2, 3, null, out _cancelRect, out _);
             _allBase = _allImg != null ? _allImg.color : Color.white;
             _freeBase = _freeImg != null ? _freeImg.color : Color.white;
             _cancelBase = _cancelImg != null ? _cancelImg.color : Color.white;

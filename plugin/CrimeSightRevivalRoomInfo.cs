@@ -91,7 +91,7 @@ namespace CrimeSightRevival.Mods
         {
             var t = _menu.RoomPublicityStatusTMP;
             if (t == null) return;
-            string suffix = " · " + AsyncMatch.Text(AsyncMatch.Toggle_), text = t.text ?? "";
+            string suffix = " · " + GameLang.Pick(AsyncMatch.Toggle_), text = t.text ?? "";
             if (text.EndsWith(suffix)) text = text.Substring(0, text.Length - suffix.Length);
             t.text = _async ? text + suffix : text;
         }
@@ -104,7 +104,7 @@ namespace CrimeSightRevival.Mods
             int turns = 0;
             try { turns = NetworkManager.Instance?.GetCurrentRoom()?.MaxTurn ?? 0; } catch { }
             _turnsValue.text = turns > 0 ? TurnsText(turns) : "";
-            _partnerValue.text = AsyncMatch.GameText(PartnerIcon.RoomValue ? "ctg_system_radioButton_On" : "ctg_system_radioButton_Off");
+            _partnerValue.text = GameLang.Game(PartnerIcon.RoomValue ? "ctg_system_radioButton_On" : "ctg_system_radioButton_Off");
         }
 
         // the game's own word for turns where it has one (Max. Turns: "Runden", "rodadas", "ходов")
@@ -114,8 +114,7 @@ namespace CrimeSightRevival.Mods
         /// <summary>"1 turn", "10 turns", "10ターン" (no space in Japanese, Korean and Chinese).</summary>
         static string TurnsText(int n)
         {
-            int lang = 1;
-            try { lang = Math.Max(0, Math.Min(TurnOne.Length - 1, (int)TextManager.Instance.GetLangType())); } catch { }
+            int lang = GameLang.Index();
             if (lang == 7)                                          // Russian: 1 ход, 2-4 хода, 5+ ходов (11-14: ходов)
                 return n + " " + (n % 10 == 1 && n % 100 != 11 ? "ход" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "хода" : "ходов");
             string word = n == 1 ? TurnOne[lang] : TurnMany[lang];

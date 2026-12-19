@@ -203,7 +203,7 @@ namespace CrimeSightRevival.Mods
                 lgo.transform.localPosition = menu.autoStartTMP.transform.localPosition + step;
                 _label = lgo.GetComponent<TextMeshProUGUI>();
             }
-            if (_label != null) { _label.text = Text(Toggle_); _labelColor = _label.color; }
+            if (_label != null) { _label.text = GameLang.Pick(Toggle_); _labelColor = _label.color; }
             Plugin.L.LogInfo("[Async] toggle added to the room creation window");
         }
 
@@ -320,7 +320,7 @@ namespace CrimeSightRevival.Mods
         static string Duration(int seconds)
         {
             int hours = Math.Max(1, (seconds + 3599) / 3600), d = hours / 24, h = hours % 24;
-            return d > 0 ? string.Format(Text(DaysHours), d, h) : string.Format(Text(HoursOnly), h);
+            return d > 0 ? string.Format(GameLang.Pick(DaysHours), d, h) : string.Format(GameLang.Pick(HoursOnly), h);
         }
 
         /// <summary>A room waiting for players (ordinary or async): the names the room list already carries.</summary>
@@ -382,7 +382,7 @@ namespace CrimeSightRevival.Mods
                 var watch = Watchable(room);
                 if (watch != null)
                 {
-                    Label(tmp, Text(WatchWord) + "\n" + string.Format(Text(TurnOf), Math.Max(1, watch.turn),
+                    Label(tmp, GameLang.Pick(WatchWord) + "\n" + string.Format(GameLang.Pick(TurnOf), Math.Max(1, watch.turn),
                         watch.max > 0 ? watch.max.ToString() : "?") + " · " + Watching(watch));
                     return;
                 }
@@ -394,19 +394,19 @@ namespace CrimeSightRevival.Mods
                 if (status == Lobby)
                 {
                     // waiting for players: marked so nobody joins an async match without knowing
-                    Label(tmp, Text(Toggle_));
+                    Label(tmp, GameLang.Pick(Toggle_));
                     return;
                 }
                 // your match in progress: always marked as async too, so it isn't taken for an ordinary room
-                string where = status == "your_turn" ? Text(YourTurn) : GameText("ctg_outgame_selectRoom_row_roomStatus_standby");
+                string where = status == "your_turn" ? GameLang.Pick(YourTurn) : GameLang.Game("ctg_outgame_selectRoom_row_roomStatus_standby");
                 int turn = 0, max = 0;
                 try { turn = room.Turn; max = room.MaxTurn; } catch { }
                 var info = Info(room);
                 if (info != null && info.left < 86400)
                     where = "<color=#FFB31F>" + where + " (" + Duration(info.left) + ")</color>";   // under a day left
                 if (turn > 0)
-                    where = string.Format(Text(TurnOf), turn, max > 0 ? max.ToString() : "?") + " · " + where;
-                Label(tmp, Text(Toggle_) + "\n" + where);
+                    where = string.Format(GameLang.Pick(TurnOf), turn, max > 0 ? max.ToString() : "?") + " · " + where;
+                Label(tmp, GameLang.Pick(Toggle_) + "\n" + where);
             }
             catch (Exception e) { Plugin.L.LogWarning("[Async] row: " + e.Message); }
         }
@@ -490,24 +490,18 @@ namespace CrimeSightRevival.Mods
             try
             {
                 _panel = new GameObject("CSR_AsyncPlayers");
-                var canvas = _panel.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 31500;
-                var scaler = _panel.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
+                UiParts.Layer(_panel, 31500, false);
                 var group = _panel.AddComponent<CanvasGroup>();
                 group.blocksRaycasts = false;                   // never gets in the way of clicks
                 group.interactable = false;
 
-                var lines = new List<string> { "<b>" + Text(PlayersTitle) + "</b>" };
+                var lines = new List<string> { "<b>" + GameLang.Pick(PlayersTitle) + "</b>" };
                 foreach (var p in players)
                 {
                     string who = (RoleNames.TryGetValue(p.role ?? "", out var r) ? r + ": " : "") + p.name;
-                    if (p.you) who += " " + Text(You);
-                    if (p.owes == "orders") who += "  <color=#FFB31F>" + Text(OwesOrders) + "</color>";
-                    else if (p.owes == "accusation") who += "  <color=#FFB31F>" + Text(OwesVote) + "</color>";
+                    if (p.you) who += " " + GameLang.Pick(You);
+                    if (p.owes == "orders") who += "  <color=#FFB31F>" + GameLang.Pick(OwesOrders) + "</color>";
+                    else if (p.owes == "accusation") who += "  <color=#FFB31F>" + GameLang.Pick(OwesVote) + "</color>";
                     lines.Add(who);
                 }
                 bool canForfeit = CanForfeit(row);
@@ -519,11 +513,11 @@ namespace CrimeSightRevival.Mods
                 if (info != null)         // the 3-day limit (Room.async_expire on the server), apart from the players
                 {
                     lines.Add("");
-                    lines.Add((info.left < 86400 ? "<color=#FFB31F>" : "<color=#8EC5FF>") + GameText("ctg_name_detective_time") +
+                    lines.Add((info.left < 86400 ? "<color=#FFB31F>" : "<color=#8EC5FF>") + GameLang.Game("ctg_name_detective_time") +
                               ": " + Duration(info.left) + "</color>");     // light blue; amber under a day
                 }
                 if (canForfeit)
-                    lines.Add("<color=#9AA3B5><size=80%>" + (Pad.Active ? Pad.Icon("y") + " " + Text(ForfeitWord) : Text(ForfeitHint)) +
+                    lines.Add("<color=#9AA3B5><size=80%>" + (Pad.Active ? Pad.Icon("y") + " " + GameLang.Pick(ForfeitWord) : GameLang.Pick(ForfeitHint)) +
                               "</size></color>");       // the gamepad's own button, or the right click
                 float w = 560f, lineH = 40f, h = 36f + lineH * lines.Count;
 
@@ -638,7 +632,7 @@ namespace CrimeSightRevival.Mods
                     }));
                     HoverSound(go, () => _leave != null && _leave.interactable);
                     var label = go.GetComponentInChildren<TextMeshProUGUI>(true);
-                    if (label != null) label.text = Text(LeaveText);
+                    if (label != null) label.text = GameLang.Pick(LeaveText);
                     // not the look of Forfeit: amber, like the game's "Start match" (the safe choice of the two)
                     var img = _leave.image != null ? _leave.image : go.GetComponent<Image>();
                     if (img != null) img.color = GameWindow.Amber;
@@ -663,7 +657,7 @@ namespace CrimeSightRevival.Mods
             {
                 if (!InMatch || Rejoin.CatchingUp) return;
                 Plugin.L.LogInfo("[Async] leaving the match for now");
-                GoHomeQuietly(string.Format(Text(LeftBody), RoomId()));
+                GoHomeQuietly(string.Format(GameLang.Pick(LeftBody), RoomId()));
                 // the server keeps the seat and sends this game back to the home screen ("Breakup")
                 NetworkManager.Instance?.Abandon("{\"csr_leave\":\"1\"}",
                     Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => { })),
@@ -787,22 +781,14 @@ namespace CrimeSightRevival.Mods
             try
             {
                 _ask = new GameObject("CSR_AsyncForfeit");
-                var canvas = _ask.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 32000;
-                var scaler = _ask.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
-                _ask.AddComponent<GraphicRaycaster>();      // blocks clicks to the list while it is open
-                var dim = UiParts.Box("Dim", _ask.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+                UiParts.Layer(_ask, 32000, true);      // blocks clicks to the list while it is open
+                UiParts.Dim(_ask.transform);
                 _askGw = GameWindow.Create(_ask.transform);
                 if (_askGw == null) { HideAsk(); return; }
-                _askGw.SetText(_askGw.Title, GameText("ctg_system_systemSetting_surrender_title"));
-                _askGw.SetText(_askGw.Body, string.Format(Text(ForfeitBody), _askRoom));
-                _askGw.AddBottomButton(GameText("ctg_name_button_text_yes"), true, 0, 2, null, out _askYes, out _);
-                _askGw.AddBottomButton(GameText("ctg_name_button_text_no"), false, 1, 2, null, out _askNo, out _);
+                _askGw.SetText(_askGw.Title, GameLang.Game("ctg_system_systemSetting_surrender_title"));
+                _askGw.SetText(_askGw.Body, string.Format(GameLang.Pick(ForfeitBody), _askRoom));
+                _askGw.AddBottomButton(GameLang.Game("ctg_name_button_text_yes"), true, 0, 2, null, out _askYes, out _);
+                _askGw.AddBottomButton(GameLang.Game("ctg_name_button_text_no"), false, 1, 2, null, out _askNo, out _);
                 HoverSound(_askYes.gameObject, () => true);         // the game's sound when pointing at a button
                 HoverSound(_askNo.gameObject, () => true);
                 PopupAnim.Open(_ask, _askGw, PopupAnim.Kind.Small);     // comes in as Leave Room
@@ -887,9 +873,9 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e) { Plugin.L.LogWarning("[Async] forfeit: " + e.Message); }
             Plugin.L.LogInfo("[Async] forfeit from the list: " + why);
-            if (why == "ok") Team.Notice(string.Format(Text(ForfeitDone), _forfeiting), true);
-            else if (why == "teammate") Team.Notice(Text(ForfeitTeammate), true);
-            else Team.Notice(Text(ForfeitGone), true);
+            if (why == "ok") Team.Notice(string.Format(GameLang.Pick(ForfeitDone), _forfeiting), true);
+            else if (why == "teammate") Team.Notice(GameLang.Pick(ForfeitTeammate), true);
+            else Team.Notice(GameLang.Pick(ForfeitGone), true);
             try
             {
                 foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<OutGameSelectRoom>()))
@@ -944,9 +930,9 @@ namespace CrimeSightRevival.Mods
                 // matches waiting for you: when the game starts, and again whenever there are more than last time
                 if (news.waiting > 0 && news.waiting > _lastWaiting)
                 {
-                    string t = string.Format(Text(WaitingForYou), news.waiting);
+                    string t = string.Format(GameLang.Pick(WaitingForYou), news.waiting);
                     if (news.left < 86400)
-                        t += " " + GameText("ctg_name_detective_time") + ": " + Duration(news.left);
+                        t += " " + GameLang.Game("ctg_name_detective_time") + ": " + Duration(news.left);
                     _notices.Add((t, Team.SoundNotice));
                 }
                 _lastWaiting = news.waiting;
@@ -957,10 +943,10 @@ namespace CrimeSightRevival.Mods
 
         static string EndedText(Ended e)
         {
-            if (e.outcome == "none") return string.Format(Text(EndedNone), e.room);
-            string ended = string.Format(Text(e.outcome == "win" ? EndedWin : e.outcome == "draw" ? EndedDraw : EndedLose), e.room);
-            string why = e.reason == "deadline" ? Text(e.outcome == "win" ? TheyTimedOut : YouTimedOut)
-                : e.reason == "abandon" ? Text(e.outcome == "win" ? TheyForfeited : YouForfeited) : "";
+            if (e.outcome == "none") return string.Format(GameLang.Pick(EndedNone), e.room);
+            string ended = string.Format(GameLang.Pick(e.outcome == "win" ? EndedWin : e.outcome == "draw" ? EndedDraw : EndedLose), e.room);
+            string why = e.reason == "deadline" ? GameLang.Pick(e.outcome == "win" ? TheyTimedOut : YouTimedOut)
+                : e.reason == "abandon" ? GameLang.Pick(e.outcome == "win" ? TheyForfeited : YouForfeited) : "";
             return ended + (why == "" ? "" : " " + why);
         }
 
@@ -974,30 +960,18 @@ namespace CrimeSightRevival.Mods
                     if (_leave != null) _leave.gameObject.SetActive(InMatch);
                     break;
                 case "CsrAsyncRefused":
-                    Team.Notice(reason == "limit" ? string.Format(Text(Limit), max) : Text(NotHere), true);
+                    Team.Notice(reason == "limit" ? string.Format(GameLang.Pick(Limit), max) : GameLang.Pick(NotHere), true);
                     break;
                 case "CsrOrdersIn":
-                    Team.Notice(Text(OrdersIn), false);
+                    Team.Notice(GameLang.Pick(OrdersIn), false);
                     break;
                 case "CsrAsyncExpired":
-                    GoHomeQuietly(string.Format(Text(EndedNone), RoomId()));     // the server's "Breakup" comes next
+                    GoHomeQuietly(string.Format(GameLang.Pick(EndedNone), RoomId()));     // the server's "Breakup" comes next
                     break;
             }
         }
 
         // ---------------------------------------------------------------- texts
-        internal static string GameText(string id)
-        {
-            try { return TextManager.Instance.GetLangText(ref id); } catch { return id; }
-        }
-
-        internal static string Text(string[] t)
-        {
-            int lang = 1;
-            try { lang = Math.Max(0, Math.Min(t.Length - 1, (int)TextManager.Instance.GetLangType())); } catch { }
-            return t[lang];
-        }
-
         // Game language order: Japanese, English, French, Italian, German, Spanish, Portuguese, Russian, Korean,
         // Simplified Chinese, Traditional Chinese.
         internal static readonly string[] Toggle_ =

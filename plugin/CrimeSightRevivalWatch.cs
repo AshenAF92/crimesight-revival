@@ -212,7 +212,7 @@ namespace CrimeSightRevival.Mods
                 }
             }
             if (_forfeitTab == null) return;
-            var leave = Text(LeaveText);
+            var leave = GameLang.Pick(LeaveText);
             foreach (var t in _forfeitLabels)
                 if (t != null && t.text != leave) t.text = leave;
             if (!_forfeitTab.IsInteractable()) _forfeitTab.SetInteractable(true);
@@ -245,13 +245,13 @@ namespace CrimeSightRevival.Mods
                     }));
                     AsyncMatch.HoverSound(go, () => _leave != null && _leave.interactable);
                     var label = go.GetComponentInChildren<TextMeshProUGUI>(true);
-                    if (label != null) label.text = Text(LeaveText);
+                    if (label != null) label.text = GameLang.Pick(LeaveText);
                 }
                 _leave.gameObject.SetActive(true);
                 _leave.interactable = true;
                 _forfeit = src;
                 src.gameObject.SetActive(false);
-                if (__instance.BodyTMP != null) __instance.BodyTMP.text = Text(LeaveBody);
+                if (__instance.BodyTMP != null) __instance.BodyTMP.text = GameLang.Pick(LeaveBody);
             }
             catch (Exception e) { Plugin.L.LogWarning("[Watch] leave button: " + e.Message); }
         }
@@ -640,19 +640,13 @@ namespace CrimeSightRevival.Mods
             {
                 _band = new GameObject("CSR_Watching");
                 UnityEngine.Object.DontDestroyOnLoad(_band);
-                var canvas = _band.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 31990;
-                var scaler = _band.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
+                UiParts.Layer(_band, 31990, false);
                 var band = UiParts.Box("Band", _band.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
                     new Vector2(0f, 36f), new Vector2(0f, 72f));
                 var bg = band.gameObject.AddComponent<Image>();
                 bg.color = new Color(0.05f, 0.06f, 0.12f, 0.85f);
                 bg.raycastTarget = false;
-                UiParts.Label(band, Text(WatchingText), Skin.WindowFont(), 32, Vector2.zero, new Vector2(1200f, 64f));
+                UiParts.Label(band, GameLang.Pick(WatchingText), Skin.WindowFont(), 32, Vector2.zero, new Vector2(1200f, 64f));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Watch] band: " + e.Message); HideBand(); }
         }
@@ -661,13 +655,6 @@ namespace CrimeSightRevival.Mods
         {
             if (_band != null) UnityEngine.Object.Destroy(_band);
             _band = null;
-        }
-
-        static string Text(string[] t)
-        {
-            int lang = 1;
-            try { lang = Math.Max(0, Math.Min(t.Length - 1, (int)TextManager.Instance.GetLangType())); } catch { }
-            return t[lang];
         }
 
         // Game language order: Japanese, English, French, Italian, German, Spanish, Portuguese, Russian, Korean,
@@ -689,13 +676,13 @@ namespace CrimeSightRevival.Mods
 
         static void AfterLangText(ref string __0, ref string __result)
         {
-            if (Watching && __0 == AssignedLine) __result = Text(WatchingSherlockText);
+            if (Watching && __0 == AssignedLine) __result = GameLang.Pick(WatchingSherlockText);
             else if (_ended)
                 switch (__0)
                 {
                     // the Rematch window after watching
-                    case "ctg_system_dialog_rematch_title": __result = Text(EndTitle); break;
-                    case "ctg_system_dialog_rematch_textBody": __result = Text(LeaveBody); break;
+                    case "ctg_system_dialog_rematch_title": __result = GameLang.Pick(EndTitle); break;
+                    case "ctg_system_dialog_rematch_textBody": __result = GameLang.Pick(LeaveBody); break;
                     case "ctg_system_button_text_rematch":
                         string home = "ctg_system_goTo_HomeScreen";          // the game's "To Home Screen"
                         try { __result = TextManager.Instance.GetLangText(ref home); } catch { }

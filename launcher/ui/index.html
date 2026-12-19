@@ -301,7 +301,7 @@ footer .updpill.on{display:inline-block}
     <h3 data-t="reset_title"></h3>
     <p data-t="reset_text"></p>
     <div class="actions">
-      <button class="btn ghost small" onclick="closeReset()" data-t="reset_no"></button>
+      <button class="btn ghost small" onclick="closeReset()" data-t="cancel"></button>
       <button class="btn small" style="--c:#d9434f" onclick="doReset()" data-t="reset_yes"></button>
     </div>
   </div>
@@ -432,7 +432,7 @@ footer .updpill.on{display:inline-block}
       <div class="sbar">
         <label data-t="stage_base"></label><select id="stbase" onchange="SE.setBase(this.value)"></select>
         <label data-t="stage_name"></label><input id="stname" maxlength="60">
-        <button class="btn small" onclick="SE.save()" data-t="stage_save"></button>
+        <button class="btn small" onclick="SE.save()" data-t="save"></button>
       </div>
     </div>
     <div class="sbody">
@@ -477,12 +477,12 @@ footer .updpill.on{display:inline-block}
     <div class="sload" id="stload"><div class="spinner"></div><div id="stloadmsg"></div></div>
   </div>
 </div>
-<div class="modal" id="stask">
+<div class="modal" id="ask">
   <div class="box">
-    <p id="staskt" style="color:#fff;font-size:14px"></p>
+    <p id="askt" style="color:#fff;font-size:14px"></p>
     <div class="actions">
-      <button class="btn ghost small" id="staskno" data-t="stage_keep"></button>
-      <button class="btn small" style="--c:#d9434f" id="staskyes"></button>
+      <button class="btn ghost small" id="askno"></button>
+      <button class="btn small" style="--c:#d9434f" id="askyes"></button>
     </div>
   </div>
 </div>
@@ -578,7 +578,8 @@ function discordShow(a,st){const d=$('#dline');if(!d||a!==$('#saddr').value)retu
     onclick="${st.linked?'discordUnlink()':'discordLink()'}">${esc(T(st.linked?'discord_unlink':'discord_link'))}</button>`}
 function discordLink(){api('discord_link',$('#saddr').value,$('#spw').value)}
 async function discordUnlink(){const a=$('#saddr').value;discordShow(a,await api('discord_unlink',a,$('#spw').value))}
-async function deleteServer(){const s=await api('delete_server',$('#saved').value);if(s)render(s)}
+async function deleteServer(){const n=$('#saved').value;if(!n||!await ask(T('delete_q',{name:n}),T('delete'),T('cancel')))return;
+  const s=await api('delete_server',n);if(s)render(s)}
 
 function renderBackup(){const d=STATE&&STATE.backup_dir;const e=$('#backupdir');
   e.textContent=d||T('backup_off');e.classList.toggle('off',!d);$('#backupclear').style.display=d?'':'none'}
@@ -589,6 +590,16 @@ async function exportProgress(){done(await api('export_progress'))}
 async function importProgress(){done(await api('import_progress'))}
 function askReset(){$('#resetask').classList.add('on')}
 function closeReset(){$('#resetask').classList.remove('on')}
+/* A yes/no question over everything (the Scenario Creator's too): true for yes; a click outside it is no. */
+function ask(text,yes,no){
+  return new Promise(done=>{
+    const m=$('#ask');$('#askt').textContent=text;$('#askyes').textContent=yes;$('#askno').textContent=no;
+    const end=ok=>{m.classList.remove('on');done(ok)};
+    $('#askyes').onclick=()=>end(true);$('#askno').onclick=()=>end(false);
+    m.onclick=ev=>{if(ev.target===m)end(false)};
+    m.classList.add('on');
+  });
+}
 async function doReset(){closeReset();done(await api('reset_profile'))}
 async function pickBackup(){done(await api('pick_backup'))}
 async function clearBackup(){done(await api('clear_backup'))}
@@ -654,7 +665,7 @@ async function loadChars(){
       <small>${esc(T(c.active?'chars_active_on':'chars_active_off'))}</small></div>
       <button class="btn ghost small" onclick="charActive(${esc(JSON.stringify(c.id))},${!c.active})">${esc(T(c.active?'mods_on':'mods_off'))}</button>
       <button class="btn ghost small" onclick="charEdit(${esc(JSON.stringify(c.id))})">${esc(T('chars_edit'))}</button>
-      <button class="btn ghost small" onclick="charDel(${esc(JSON.stringify(c.id))})">${esc(T('chars_delete'))}</button></div>`;
+      <button class="btn ghost small" onclick="charDel(${esc(JSON.stringify(c.id))})">${esc(T('delete'))}</button></div>`;
   }).join('');
 }
 /* ---- developer mode: chosen killer and target (only in rooms you create) ---- */
@@ -691,7 +702,7 @@ function charEdit(cid){
     <div class="row2 ce-pawn">${reacts}</div><p class="note ce-pawn">${esc(T('chars_img_hint'))}</p>
     <div><small>${esc(T('chars_anims'))}</small><div class="animsel">${anims}</div><p class="note ce-pawn">${esc(T('chars_anims_hint'))}</p><p class="note ce-traitor">${esc(T('chars_traitor_anims'))}</p></div>
     <details class="ce-pawn"><summary>${esc(T('chars_talk'))}</summary><p class="note">${esc(T('chars_talk_hint'))}</p><div class="talks">${talk}</div></details>
-    <div class="curctl"><button class="btn small" onclick="charSave()">${esc(T('chars_save'))}</button><button class="btn ghost small" onclick="charClose()">${esc(T('chars_cancel'))}</button></div>`;
+    <div class="curctl"><button class="btn small" onclick="charSave()">${esc(T('save'))}</button><button class="btn ghost small" onclick="charClose()">${esc(T('cancel'))}</button></div>`;
   e.style.display='block';charRole();e.scrollIntoView({block:'nearest'});
 }
 /* a traitor has no lines, no line images and no "Animations of": only what applies to the chosen role shows */
@@ -711,7 +722,8 @@ async function charSave(){
   const r=await api('chars_save',c);if(r&&r.error){toast(r.error);return}
   charClose();loadChars();
 }
-async function charDel(cid){await api('chars_delete',cid);loadChars()}
+async function charDel(cid){const c=CHARS.chars.find(x=>x.id===cid);if(!c||!await ask(T('delete_q',{name:c.name||c.model||'?'}),T('delete'),T('cancel')))return;
+  await api('chars_delete',cid);loadChars()}
 async function charActive(cid,on){await api('chars_active',cid,on);loadChars()}
 async function setAnim(slot,kind,name){const r=await api('models_anim_set',slot,kind,name);if(r&&r.error){toast(r.error);return}loadModels()}
 async function setModel(slot,target){const r=await api('models_set',slot,target);if(r&&r.error){toast(r.error);return}loadModels()}

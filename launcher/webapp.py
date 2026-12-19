@@ -935,7 +935,7 @@ class Api:
     def save_server(self, name, address, password):
         name = (name or address or "").strip()
         if not name or not (address or "").strip():
-            js("error", t("err_need_address"))
+            js("error", t("err_no_address"))
             return None
         self._cfg["servers"] = [s for s in self._cfg["servers"] if s["name"] != name]
         self._cfg["servers"].append({"name": name, "address": address.strip(), "password": password or ""})

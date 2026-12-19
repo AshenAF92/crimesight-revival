@@ -54,8 +54,6 @@ namespace CrimeSightRevival.Mods
         static readonly string[] TCount = { "選択中 {0} / {1}", "{0} of {1} ticked", "{0} sur {1} cochés", "{0} su {1} spuntati",
             "{0} von {1} angehakt", "{0} de {1} marcados", "{0} de {1} marcados", "Отмечено: {0} из {1}", "{0} / {1} 선택됨", "已勾选 {0} / {1}", "已勾選 {0} / {1}" };
         static readonly string[] TSave = { "保存", "Save", "Enregistrer", "Salva", "Speichern", "Guardar", "Salvar", "Сохранить", "저장", "保存", "儲存" };
-        static readonly string[] TCancel = { "キャンセル", "Cancel", "Annuler", "Annulla", "Abbrechen", "Cancelar", "Cancelar", "Отмена", "취소", "取消", "取消" };
-        static readonly string[] TClose = { "閉じる", "Close", "Fermer", "Chiudi", "Schließen", "Cerrar", "Fechar", "Закрыть", "닫기", "关闭", "關閉" };
         static readonly string[] TTraitor = { "トレイター", "Traitor", "Traître", "Traditore", "Verräter", "Traidor", "Traidor", "Предатель", "배신자", "背叛者", "背叛者" };
         static readonly string[] TNew = { "新キャラ", "New", "Nouveau", "Nuovo", "Neu", "Nuevo", "Novo", "Новый", "새 캐릭터", "新角色", "新角色" };
         static readonly string[] TNoModel = { "3Dモデルは対戦を1回すると表示されます", "The 3D model shows up after your first match",
@@ -250,7 +248,7 @@ namespace CrimeSightRevival.Mods
         {
             if (_btnRoot != null) UnityEngine.Object.Destroy(_btnRoot);
             _btnRoot = null; _btnImg = null; _manual = null;
-            try { _lang = Math.Max(0, Math.Min(10, (int)TextManager.Instance.GetLangType())); } catch { _lang = 1; }
+            _lang = GameLang.Index();
             var manual = FindManual();
             if (manual != null && CloneManual(manual)) return;
             OwnButton();
@@ -354,14 +352,7 @@ namespace CrimeSightRevival.Mods
             var sk = Skin.Get();
             _btnRoot = new GameObject("CSR_SelectorButton");
             UnityEngine.Object.DontDestroyOnLoad(_btnRoot);
-            var canvas = _btnRoot.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 90;
-            var scaler = _btnRoot.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-            _btnRoot.AddComponent<GraphicRaycaster>();
+            UiParts.Layer(_btnRoot, 90, true);
             _btnImg = sk.MakeButton(_btnRoot.transform, "", false, Vector2.zero, BtnSize, 18, out _btnRect, out var empty);
             UnityEngine.Object.Destroy(empty.gameObject);
             _btnRect.anchorMin = _btnRect.anchorMax = new Vector2(1f, 1f);
@@ -630,21 +621,13 @@ namespace CrimeSightRevival.Mods
             _nextPoolLook = Time.unscaledTime + 0.25f;
             try
             {
-                try { _lang = Math.Max(0, Math.Min(10, (int)TextManager.Instance.GetLangType())); } catch { _lang = 1; }
+                _lang = GameLang.Index();
                 _sk = Skin.Get();
                 _page = 0; _hover = -1; _shown = -2; _hot = -1;
                 _root = new GameObject("CSR_Selector");
                 UnityEngine.Object.DontDestroyOnLoad(_root);
-                var canvas = _root.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 32000;
-                var scaler = _root.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
-                _root.AddComponent<GraphicRaycaster>();
-                var dim = UiParts.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
+                UiParts.Layer(_root, 32000, true);
+                UiParts.Dim(_root.transform);
                 _gw = null;
                 if (!BuildNative()) BuildOwn();
                 SetStatus(null);
@@ -710,9 +693,9 @@ namespace CrimeSightRevival.Mods
             if (_host)
             {
                 _saveImg = gw.AddBottomButton(TSave[_lang], false, 0, 2, GameWindow.Amber, out _saveRect, out _);
-                _cancelImg = gw.AddBottomButton(TCancel[_lang], false, 1, 2, null, out _cancelRect, out _);
+                _cancelImg = gw.AddBottomButton(GameLang.Game("ctg_name_button_text_cancel"), false, 1, 2, null, out _cancelRect, out _);
             }
-            else _cancelImg = gw.AddBottomButton(TClose[_lang], false, 0, 1, null, out _cancelRect, out _);
+            else _cancelImg = gw.AddBottomButton(GameLang.Game("ctg_system_button_text_close"), false, 0, 1, null, out _cancelRect, out _);
             return true;
         }
 
@@ -740,9 +723,9 @@ namespace CrimeSightRevival.Mods
             if (_host)
             {
                 _saveImg = _sk.MakeButton(panel, TSave[_lang], true, new Vector2(-135, -395), bs, 26, out _saveRect, out _);
-                _cancelImg = _sk.MakeButton(panel, TCancel[_lang], false, new Vector2(135, -395), bs, 26, out _cancelRect, out _);
+                _cancelImg = _sk.MakeButton(panel, GameLang.Game("ctg_name_button_text_cancel"), false, new Vector2(135, -395), bs, 26, out _cancelRect, out _);
             }
-            else _cancelImg = _sk.MakeButton(panel, TClose[_lang], false, new Vector2(0, -395), bs, 26, out _cancelRect, out _);
+            else _cancelImg = _sk.MakeButton(panel, GameLang.Game("ctg_system_button_text_close"), false, new Vector2(0, -395), bs, 26, out _cancelRect, out _);
             _cancelBase = _cancelImg.color;
             if (_saveImg != null) _saveBase = _saveImg.color;
         }
