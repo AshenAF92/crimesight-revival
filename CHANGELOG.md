@@ -7,6 +7,26 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Custom scenarios in every room / Escenarios personalizados en todas las salas
+
+### English
+
+- **Custom scenarios in every room**: the scenarios you turn on in the Scenario Creator now go with you into any room, on any server, like your mods. A room's scenario list has the scenarios of everyone in it, not only the host's.
+- **Joining a room**: the question about the room's mods now also lists its custom scenarios, and Yes downloads them with the rest. The room's Stage box shows the scenario's name as soon as you're in.
+- **Watching matches**: matches on a custom scenario can be watched too. If a match has mods or a scenario you don't have, the game asks first, like when you join a room.
+- **Replays keep their scenario**: a match on a custom scenario is saved with that scenario as it was, so its replay shows it even after you change it or leave the room it came from. The Replays list shows the scenario's name. Custom-scenario replays saved before this update play on the default map.
+- **Launcher and Revival Guide**: the texts about 3D models, Character Selection and scenarios now say how they work in a room: everyone sees the models of everyone in it, and on other servers the room's creator picks the characters.
+- **Running a server**: with `--accept-player-mods`, a server also takes the custom scenarios players bring.
+
+### Español
+
+- **Escenarios personalizados en todas las salas**: los escenarios que activas en el Creador de escenarios van ahora contigo a cualquier sala, en cualquier servidor, como tus mods. La lista de escenarios de una sala junta los de todos los que están en ella, no solo los del anfitrión.
+- **Entrar en una sala**: la pregunta sobre los mods de la sala ahora también enumera sus escenarios personalizados, y Sí los descarga con lo demás. El recuadro de Escenario de la sala muestra el nombre del escenario en cuanto entras.
+- **Ver partidas**: las partidas en un escenario personalizado también se pueden ver. Si una partida tiene mods o un escenario que no tienes, el juego pregunta antes, como al entrar en una sala.
+- **Las repeticiones guardan su escenario**: una partida en un escenario personalizado se guarda con ese escenario tal como era, así que su repetición lo muestra aunque lo cambies o salgas de la sala de donde vino. La lista de Repeticiones muestra el nombre del escenario. Las repeticiones en escenarios personalizados guardadas antes de esta actualización se ven en el mapa por defecto.
+- **Lanzador y Guía de Revival**: los textos sobre modelos 3D, Selección de personajes y escenarios ahora dicen cómo funcionan en una sala: todos ven los modelos de todos los que están en ella, y en otros servidores elige los personajes quien creó la sala.
+- **Montar un servidor**: con `--accept-player-mods`, un servidor también acepta los escenarios personalizados que traen los jugadores.
+
 ## 1.5 (update / actualización) · Hotfix: old replays left alone / Corrección: las repeticiones antiguas se respetan
 
 ### English
