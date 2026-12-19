@@ -7,6 +7,26 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Windows like the game's / Ventanas como las del juego
+
+### English
+
+- **Windows like the game's**: Revival's windows (Character Selection, AI difficulty, Replays, the room's mods question, Match in progress and the forfeit questions) now have the game's own backdrop, as dark as its Edit Game Settings window. Their Cancel, Close, Yes and No buttons use the game's own words, and button labels near a window's edge are centred again. The Match in progress window and the room's mods question also play the game's sounds now.
+- **Wrench next to an AI**: in a room, the button next to an AI is now the game's wrench, since it opens the AI's settings (its difficulty, every AI, or freeing the seat). Next to a player it's still the kick button. The launcher's Play solo texts and the Revival Guide now say so.
+- **No false "Host Changed" notice**: freeing an AI's seat, or a guest leaving the room, no longer tells the host that the host left and they're now the host. The notice only shows when the host really leaves.
+- **Replays with a gamepad**: Start now answers Yes when a replay asks whether to delete it.
+- **Launcher**: deleting a saved server or a custom character now asks first. Buttons and short notices use the same words everywhere.
+- **Translations**: French now says "replay" instead of "rediffusion". In Japanese and Korean, the AI names and the room's scenario labels are now in the game's language (they were in English). In English, those labels say "scenario" instead of "stage".
+
+### Español
+
+- **Ventanas como las del juego**: las ventanas de Revival (Selección de personajes, dificultad de la IA, Repeticiones, la pregunta sobre los mods de la sala, Partida en curso y las preguntas de rendirse) tienen ahora el fondo propio del juego, igual de oscuro que su ventana de Modificar ajustes del juego. Sus botones de Cancelar, Cerrar, Sí y No usan las palabras del propio juego, y los textos de los botones cerca del borde de una ventana vuelven a estar centrados. La ventana de Partida en curso y la pregunta sobre los mods de la sala también suenan ahora como el juego.
+- **Llave inglesa junto a una IA**: en una sala, el botón junto a una IA es ahora la llave inglesa del juego, porque abre los ajustes de la IA (su dificultad, todas las IA o dejar el hueco libre). Junto a un jugador sigue siendo el botón de expulsar. Los textos de Jugar solo del lanzador y la Guía de Revival ahora lo dicen.
+- **Sin avisos falsos de "El anfitrión ha cambiado"**: dejar libre el hueco de una IA, o que un invitado salga de la sala, ya no le dice al anfitrión que el anfitrión se fue y que ahora lo es él. El aviso solo sale cuando el anfitrión se va de verdad.
+- **Repeticiones con mando**: Start ahora responde Sí cuando una repetición pregunta si eliminarla.
+- **Lanzador**: borrar un servidor guardado o un personaje personalizado ahora pregunta antes. Los botones y los avisos cortos usan las mismas palabras en todas partes.
+- **Traducciones**: el francés ahora dice "replay" en lugar de "rediffusion". En japonés y coreano, los nombres de las IA y las etiquetas del escenario en la sala salen ahora en el idioma del juego (salían en inglés). En inglés, esas etiquetas dicen "scenario" en lugar de "stage".
+
 ## 1.5 (update / actualización) · Custom scenarios in every room / Escenarios personalizados en todas las salas
 
 ### English
