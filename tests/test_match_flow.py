@@ -310,6 +310,47 @@ class Settings(unittest.TestCase):
         self.assertEqual(self.room(max_turn=150)["max_turn"], 99)
 
 
+class LeaveMessage(unittest.TestCase):
+    """The game reads the owner in a "Leave" message as "the host left" (its Host Changed notice): it only goes when
+    the room has a new owner. Sent every time, freeing an AI's seat told the host "AI_1 has left. You are now the host"."""
+
+    def lobby(self):
+        r = M.Room(M.Hub(types.SimpleNamespace(s=FakeStore())), "000001", session("a"))
+        r.owner, r.phase = "a", "lobby"
+        r.members = {"a": {"name": "a", "role": 0}, "b": {"name": "b", "role": 0},
+                     "bot0001": {"name": "AI_1 (Normal)", "role": 0, "bot": True, "slot": 1, "difficulty": "normal"}}
+        r.sessions = {pid: session(pid) for pid in ("a", "b")}
+        sent = []
+
+        async def control(cmd, data=None):
+            sent.append((cmd, data))
+        r.control = control
+        return r, sent
+
+    def test_freeing_an_ai_seat_keeps_the_host(self):
+        r, sent = self.lobby()
+        run(r.set_bot_difficulty(session("a"), "bot0001", "free"))
+        self.assertEqual(sent, [("Leave", {"PlayerId": "bot0001", "PlayerName": "AI_1 (Normal)"})])
+
+    def test_a_guest_leaving_keeps_the_host(self):
+        r, sent = self.lobby()
+        run(r.leave(r.sessions["b"]))
+        self.assertEqual(sent[-1], ("Leave", {"PlayerId": "b", "PlayerName": "b"}))
+        self.assertEqual(r.owner, "a")
+
+    def test_the_host_leaving_names_the_new_one(self):
+        r, sent = self.lobby()
+        run(r.leave(r.sessions["a"]))
+        self.assertEqual(sent[-1], ("Leave", {"PlayerId": "a", "PlayerName": "a", "OwnerId": "b", "OwnerName": "b"}))
+
+    def test_a_host_who_quit_mid_match_is_handed_over_at_the_rematch(self):
+        r, _ = self.lobby()
+        r.owner = "b"                                   # replace_with_ai moved the room on quietly
+        self.assertEqual(r.leave_info("bot0001", "AI_1 (Normal)"), {"PlayerId": "bot0001", "PlayerName": "AI_1 (Normal)"})
+        self.assertEqual(r.leave_info("a", "a"), {"PlayerId": "a", "PlayerName": "a", "OwnerId": "b", "OwnerName": "b"})
+        self.assertEqual(r.leave_info("c", "c"), {"PlayerId": "c", "PlayerName": "c"})      # told once
+
+
 class Rematch(unittest.TestCase):
     """Each player's game asks for the rematch. Only the first one sets the room up again: a late one (a player still on
     the Results screen when the host started) once reset the match that was starting, which ran with no killer and no

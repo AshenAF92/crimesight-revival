@@ -9,7 +9,11 @@
 // It is sent along the same path as the kick (NetworkManager.Kick) with the choice attached to the id:
 // "bot0001#expert" or "bot0001#expert#all". That way the server knows it comes from the host with nothing else.
 // Without the plugin everything stays as before (the kick cycle).
+//
+// As that button sets an AI up instead of kicking it, next to an AI it shows the game's wrench (its settings button in
+// a match and in replays) instead of the boot; next to a player it stays the boot.
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using TMPro;
 using UnityEngine;
@@ -97,8 +101,62 @@ namespace CrimeSightRevival.Mods
                 if (m == null) { Plugin.L.LogWarning("[AI] cannot find the kick window"); return; }
                 h.Patch(m, prefix: new HarmonyMethod(typeof(AiPicker).GetMethod(nameof(BeforeOpen),
                     System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
+                var rows = AccessTools.Method(typeof(OutGameRoomWaitingMenuVer2), "RefreshPlayerInfosUI");
+                if (rows == null) Plugin.L.LogWarning("[AI] cannot find the room's player list");
+                else h.Patch(rows, postfix: new HarmonyMethod(typeof(AiPicker).GetMethod(nameof(AfterPlayerRows),
+                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
             }
             catch (Exception e) { Plugin.L.LogWarning("[AI] " + e.Message); }
+        }
+
+        static Sprite _boot, _wrench;
+
+        /// <summary>The room's rows were refreshed: each kick button shows the wrench next to an AI, the boot otherwise.
+        /// The buttons (KickButtonPlayer1-4) and the rows are both in the room's order, top to bottom (the screen
+        /// may not be laid out yet, so they aren't matched by position).</summary>
+        static void AfterPlayerRows(OutGameRoomWaitingMenuVer2 __instance)
+        {
+            try
+            {
+                var buttons = __instance?.playerKickButtonList;
+                if (buttons == null) return;
+                var rows = new List<string>();
+                foreach (var o in __instance.GetComponentsInChildren(Il2CppInterop.Runtime.Il2CppType.Of<RoomPlayerList>(), true))
+                {
+                    string id = null;
+                    try { id = o.TryCast<RoomPlayerList>()?.GetPlayerID(); } catch { }
+                    rows.Add(id);
+                }
+                for (int i = 0; i < buttons.Count; i++)
+                {
+                    var img = buttons[i]?.image;
+                    if (img == null) continue;
+                    if (_boot == null && img.sprite != null && img.sprite.name == "Outgame_BtnUserKick") _boot = img.sprite;
+                    string id = i < rows.Count ? rows[i] : null;
+                    var want = id != null && id.StartsWith("bot", StringComparison.Ordinal) ? Wrench() : _boot;
+                    if (want != null && img.sprite != want) img.sprite = want;
+                }
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[AI] kick icons: " + e.Message); }
+        }
+
+        /// <summary>The game's wrench button (from its replay player, ui/replayplaypanel: the same one as in a match).</summary>
+        static Sprite Wrench()
+        {
+            if (_wrench != null) return _wrench;
+            try
+            {
+                var panel = Resources.Load("ui/replayplaypanel", Il2CppInterop.Runtime.Il2CppType.Of<GameObject>())?.TryCast<GameObject>();
+                if (panel != null)
+                    foreach (var c in panel.GetComponentsInChildren(Il2CppInterop.Runtime.Il2CppType.Of<Image>(), true))
+                    {
+                        var img = c.TryCast<Image>();
+                        if (img != null && img.name == "SystemSettingButton" && img.sprite != null) { _wrench = img.sprite; break; }
+                    }
+                if (_wrench == null) Plugin.L.LogWarning("[AI] the game's wrench button was not found: AIs keep the kick icon");
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[AI] wrench: " + e.Message); }
+            return _wrench;
         }
 
         // Kick on a Revival server AI (ids "bot0001"...): our window instead of the game's
