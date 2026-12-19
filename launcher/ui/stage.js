@@ -157,7 +157,7 @@ const SE = (() => {
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = l.name; nm.title = l.ok === false ? T('stage_broken') : l.name; nm.onclick = () => load(l.id);
       if (l.ok === false) { const b = document.createElement('i'); b.className = 'warn'; b.textContent = '!'; b.title = T('stage_broken'); row.appendChild(b); }
       const tg = document.createElement('button'); tg.textContent = T(l.enabled ? 'mods_on' : 'mods_off'); tg.onclick = () => toggle(l.id, !l.enabled);
-      const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = T('stage_delete'); x.onclick = () => del(l.id);
+      const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = T('delete'); x.onclick = () => del(l.id);
       row.appendChild(nm); row.appendChild(tg); row.appendChild(x); M.appendChild(row);
     }
     $('#stexp').disabled = !CUR_ID; renderUndo();
@@ -189,16 +189,7 @@ const SE = (() => {
   function fresh() { UNDO = []; REDO = []; SAVED = state(); renderUndo(); }    // a stage just opened or saved
   const state = () => JSON.stringify([Object.assign({}, LAY, {name: ''}), $('#stname').value.trim()]);   // the name: as typed
   const unsaved = () => !!LAY && SAVED !== null && state() !== SAVED;
-  async function discard() { return !unsaved() || await ask(T('stage_unsaved'), T('stage_discard')); }
-  function ask(text, yes) {
-    return new Promise(done => {
-      const m = $('#stask'); $('#staskt').textContent = text; $('#staskyes').textContent = yes;
-      const end = ok => { m.classList.remove('on'); done(ok); };
-      $('#staskyes').onclick = () => end(true); $('#staskno').onclick = () => end(false);
-      m.onclick = ev => { if (ev.target === m) end(false); };
-      m.classList.add('on');
-    });
-  }
+  async function discard() { return !unsaved() || await ask(T('stage_unsaved'), T('stage_discard'), T('stage_keep')); }
   function addRoom(ref) {
     const home = ref.from ? CAT.stages.find(s => s.scene === ref.from) : stage();
     const t = CAT.types[home.rooms[ref.src].type], [minX, maxX, minZ, maxZ] = CAT.grid;
@@ -308,7 +299,7 @@ const SE = (() => {
     DRAG = null; if (d.moved) refresh(); else draw();
   }
   function key(ev) {
-    if (!$('#stage').classList.contains('on') || $('#stask').classList.contains('on') || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
+    if (!$('#stage').classList.contains('on') || $('#ask').classList.contains('on') || /INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
     const k = ev.key.toLowerCase();
     if ((ev.ctrlKey || ev.metaKey) && (k === 'z' || k === 'y')) { ev.preventDefault(); return (k === 'y' || ev.shiftKey) ? redo() : undo(); }
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
@@ -336,7 +327,7 @@ const SE = (() => {
   }
   async function del(id) {                      // the × of a stage in My scenarios
     const l = CAT.layouts.find(x => x.id === id);
-    if (!l || !await ask(T('stage_delete_q', {name: l.name}), T('stage_delete'))) return;
+    if (!l || !await ask(T('delete_q', {name: l.name}), T('delete'), T('cancel'))) return;
     const r = await api('stage_delete', id); if (!r) return; if (r.error) return toast(r.error);
     CAT.layouts = r.layouts;
     if (id === CUR_ID) { CUR_ID = ''; SAVED = null; }  // the open one stays on screen, now unsaved

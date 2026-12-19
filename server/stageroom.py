@@ -11,7 +11,7 @@ Each launcher gets its room's stages ready in its game and reports which it has 
 stage is only played if ALL the players in the room have it exactly the same: if someone is missing it (or doesn't
 have the plugin), the server picks a normal stage instead, just like it does with "Random". That way nobody is left
 with a black screen. While someone is missing the chosen stage, the room doesn't allow starting: the player is marked
-("loading stage..." while their launcher downloads it, "stage missing" if they can't have it).
+("loading scenario..." while their launcher downloads it, "scenario missing" if they can't have it).
 
 A stage is the layout the creator saves (rooms, closed doors, passages, wild dogs, gas and exits): a small JSON. It
 carries nothing from the game.
@@ -135,7 +135,7 @@ class StageRoom:
             return {"hash": key, "stages": list(stages.values())}
 
     # ------------------------------------------------------------ the players' stages
-    def offer(self, pid, player, stages):
+    def offer(self, stages, player, pid=""):
         """A player's active stages (they replace the ones they sent before). Returns 'accepted' or 'ignored'."""
         if not self.accept or not pid:
             return "ignored"

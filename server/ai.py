@@ -72,8 +72,17 @@ BOT_NAMES = {
 }
 
 
+_LANG_ALIASES = {"JA": "JP", "KR": "KO"}
+
+
+def lang_code(lang):
+    """The game's language code as the server's text tables use it (the game also sends JA and KR)."""
+    code = str(lang or "").upper()
+    return _LANG_ALIASES.get(code, code)
+
+
 def bot_name(slot, difficulty, lang=None):
-    prefix, labels = BOT_NAMES.get(str(lang or "").upper(), BOT_NAMES["EN"])
+    prefix, labels = BOT_NAMES.get(lang_code(lang), BOT_NAMES["EN"])
     return f"{prefix}_{slot} ({labels.get(difficulty, difficulty)})"
 
 
