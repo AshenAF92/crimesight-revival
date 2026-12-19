@@ -1330,7 +1330,7 @@ _MODELS_SYNC = {
                models_downloading="Downloading the room's 3D models ({mb} MB)…", models_uploading="Sending your 3D models to the server ({mb} MB)…",
                models_download_failed="Couldn't download the room's 3D models ({err}).", models_upload_failed="Couldn't send your 3D models ({err}).",
                models_live_updated="✓ 3D models updated in the game.",
-               models_desc="Change a character's 3D model and animations to those of another character from the game, or to your own model. In your room, everyone sees your choices (plus the other players' choices, on characters you haven't changed). In someone else's room you see theirs, and yours come back when you leave. The 2D portraits don't change."),
+               models_desc="Change a character's 3D model and animations to those of another character from the game, or to your own model. In a room, everyone sees the choices of everyone in it; if two players change the same character, the one who came in first counts. The 2D portraits don't change."),
     "es": dict(join_mods_done="✓ Los mods de la sala ya están en el juego.",
                models_offer_failed="✗ Tus modelos 3D no han llegado al servidor (puede que el anfitrión tenga la recarga en caliente desactivada): los demás jugadores no los verán.",
                models_room_entry="Modelos 3D y animaciones", models_room_count="{models} modelos · {anims} animaciones · {mb} MB",
@@ -1338,7 +1338,7 @@ _MODELS_SYNC = {
                models_downloading="Descargando los modelos 3D de la sala ({mb} MB)…", models_uploading="Enviando tus modelos 3D al servidor ({mb} MB)…",
                models_download_failed="No he podido descargar los modelos 3D de la sala ({err}).", models_upload_failed="No he podido enviar tus modelos 3D ({err}).",
                models_live_updated="✓ Modelos 3D actualizados en el juego.",
-               models_desc="Cambia el modelo 3D y las animaciones de un personaje: por otro personaje del juego o por un modelo tuyo. En tu sala lo ven todos (y también lo de los demás jugadores, en los personajes que no hayas cambiado); en la sala de otro ves lo suyo, y lo tuyo vuelve al salir. Los retratos 2D no cambian."),
+               models_desc="Cambia el modelo 3D y las animaciones de un personaje: por otro personaje del juego o por un modelo tuyo. En una sala, todos ven lo de todos los que están en ella; si dos cambian el mismo personaje, cuenta el de quien entró antes. Los retratos 2D no cambian."),
     "fr": dict(join_mods_done="✓ Les mods du salon sont dans le jeu.",
                models_offer_failed="✗ Vos modèles 3D ne sont pas arrivés au serveur (l'hôte a peut-être désactivé le rechargement à chaud) : les autres joueurs ne les verront pas.",
                models_room_entry="Modèles 3D et animations", models_room_count="{models} modèles · {anims} animations · {mb} Mo",
@@ -1346,7 +1346,7 @@ _MODELS_SYNC = {
                models_downloading="Téléchargement des modèles 3D du salon ({mb} Mo)…", models_uploading="Envoi de vos modèles 3D au serveur ({mb} Mo)…",
                models_download_failed="Impossible de télécharger les modèles 3D du salon ({err}).", models_upload_failed="Impossible d'envoyer vos modèles 3D ({err}).",
                models_live_updated="✓ Modèles 3D mis à jour dans le jeu.",
-               models_desc="Changez le modèle 3D et les animations d'un personnage : par un autre personnage du jeu ou par votre propre modèle. Dans votre salon, tout le monde voit vos choix (et ceux des autres joueurs, sur les personnages que vous n'avez pas changés) ; dans le salon d'un autre, vous voyez les siens, et les vôtres reviennent en partant. Les portraits 2D ne changent pas."),
+               models_desc="Changez le modèle 3D et les animations d'un personnage : par un autre personnage du jeu ou par votre propre modèle. Dans un salon, tout le monde voit les choix de tous ses joueurs ; si deux joueurs changent le même personnage, celui arrivé en premier l'emporte. Les portraits 2D ne changent pas."),
     "it": dict(join_mods_done="✓ I mod della stanza sono nel gioco.",
                models_offer_failed="✗ I tuoi modelli 3D non sono arrivati al server (forse l'host ha la ricarica a caldo disattivata): gli altri giocatori non li vedranno.",
                models_room_entry="Modelli 3D e animazioni", models_room_count="{models} modelli · {anims} animazioni · {mb} MB",
@@ -1354,7 +1354,7 @@ _MODELS_SYNC = {
                models_downloading="Download dei modelli 3D della stanza ({mb} MB)…", models_uploading="Invio dei tuoi modelli 3D al server ({mb} MB)…",
                models_download_failed="Impossibile scaricare i modelli 3D della stanza ({err}).", models_upload_failed="Impossibile inviare i tuoi modelli 3D ({err}).",
                models_live_updated="✓ Modelli 3D aggiornati nel gioco.",
-               models_desc="Cambia il modello 3D e le animazioni di un personaggio: con un altro personaggio del gioco o con un tuo modello. Nella tua stanza tutti vedono le tue scelte (e quelle degli altri giocatori, sui personaggi che non hai cambiato); nella stanza di un altro vedi le sue, e le tue tornano quando esci. I ritratti 2D non cambiano."),
+               models_desc="Cambia il modello 3D e le animazioni di un personaggio: con un altro personaggio del gioco o con un tuo modello. In una stanza tutti vedono le scelte di tutti i presenti; se due giocatori cambiano lo stesso personaggio, vale quella di chi è entrato prima. I ritratti 2D non cambiano."),
     "de": dict(join_mods_done="✓ Die Mods des Raums sind im Spiel.",
                models_offer_failed="✗ Deine 3D-Modelle sind nicht auf dem Server angekommen (der Host hat Hot Reload vielleicht aus): Die anderen Spieler sehen sie nicht.",
                models_room_entry="3D-Modelle und Animationen", models_room_count="{models} Modelle · {anims} Animationen · {mb} MB",
@@ -1362,7 +1362,7 @@ _MODELS_SYNC = {
                models_downloading="Lade die 3D-Modelle des Raums herunter ({mb} MB)…", models_uploading="Sende deine 3D-Modelle an den Server ({mb} MB)…",
                models_download_failed="Die 3D-Modelle des Raums konnten nicht geladen werden ({err}).", models_upload_failed="Deine 3D-Modelle konnten nicht gesendet werden ({err}).",
                models_live_updated="✓ 3D-Modelle im Spiel aktualisiert.",
-               models_desc="Ändere das 3D-Modell und die Animationen einer Figur: in eine andere Figur des Spiels oder in dein eigenes Modell. In deinem Raum sehen alle deine Auswahl (und die der anderen Spieler, an den Figuren, die du nicht geändert hast); im Raum eines anderen siehst du seine, und deine kommen zurück, wenn du gehst. Die 2D-Porträts ändern sich nicht."),
+               models_desc="Ändere das 3D-Modell und die Animationen einer Figur: in eine andere Figur des Spiels oder in dein eigenes Modell. In einem Raum sehen alle die Auswahl aller Spieler darin; ändern zwei dieselbe Figur, zählt, wer zuerst da war. Die 2D-Porträts ändern sich nicht."),
     "pt": dict(join_mods_done="✓ Os mods da sala estão no jogo.",
                models_offer_failed="✗ Seus modelos 3D não chegaram ao servidor (talvez o host esteja com a recarga instantânea desligada): os outros jogadores não vão vê-los.",
                models_room_entry="Modelos 3D e animações", models_room_count="{models} modelos · {anims} animações · {mb} MB",
@@ -1370,7 +1370,7 @@ _MODELS_SYNC = {
                models_downloading="Baixando os modelos 3D da sala ({mb} MB)…", models_uploading="Enviando seus modelos 3D ao servidor ({mb} MB)…",
                models_download_failed="Não foi possível baixar os modelos 3D da sala ({err}).", models_upload_failed="Não foi possível enviar seus modelos 3D ({err}).",
                models_live_updated="✓ Modelos 3D atualizados no jogo.",
-               models_desc="Mude o modelo 3D e as animações de um personagem: por outro personagem do jogo ou por um modelo seu. Na sua sala todos veem suas escolhas (e as dos outros jogadores, nos personagens que você não mudou); na sala de outro você vê as dele, e as suas voltam ao sair. Os retratos 2D não mudam."),
+               models_desc="Mude o modelo 3D e as animações de um personagem: por outro personagem do jogo ou por um modelo seu. Em uma sala todos veem as escolhas de todos que estão nela; se dois jogadores mudam o mesmo personagem, vale a de quem entrou primeiro. Os retratos 2D não mudam."),
     "ru": dict(join_mods_done="✓ Моды комнаты добавлены в игру.",
                models_offer_failed="✗ Ваши 3D-модели не попали на сервер (возможно, у организатора выключена горячая перезагрузка): другие игроки их не увидят.",
                models_room_entry="3D-модели и анимации", models_room_count="моделей: {models} · анимаций: {anims} · {mb} МБ",
@@ -1378,7 +1378,7 @@ _MODELS_SYNC = {
                models_downloading="Загрузка 3D-моделей комнаты ({mb} МБ)…", models_uploading="Отправка ваших 3D-моделей на сервер ({mb} МБ)…",
                models_download_failed="Не удалось загрузить 3D-модели комнаты ({err}).", models_upload_failed="Не удалось отправить ваши 3D-модели ({err}).",
                models_live_updated="✓ 3D-модели в игре обновлены.",
-               models_desc="Меняйте 3D-модель и анимации персонажа: на другого персонажа игры или на свою модель. В вашей комнате ваш выбор видят все (и выбор других игроков, на персонажах, которых вы не меняли); в чужой комнате вы видите выбор хозяина, а ваш вернётся, когда выйдете. 2D-портреты не меняются."),
+               models_desc="Меняйте 3D-модель и анимации персонажа: на другого персонажа игры или на свою модель. В комнате все видят выбор всех её игроков; если двое меняют одного персонажа, действует выбор того, кто вошёл раньше. 2D-портреты не меняются."),
     "ja": dict(join_mods_done="✓ ルームのMODをゲームに追加しました。",
                models_offer_failed="✗ あなたの3Dモデルがサーバーに届きませんでした（オーナーのホットリロードがオフかもしれません）。ほかのプレイヤーには表示されません。",
                models_room_entry="3Dモデルとアニメーション", models_room_count="モデル {models} 個 · アニメーション {anims} 個 · {mb} MB",
@@ -1386,7 +1386,7 @@ _MODELS_SYNC = {
                models_downloading="ルームの3Dモデルをダウンロード中（{mb} MB）…", models_uploading="あなたの3Dモデルをサーバーに送信中（{mb} MB）…",
                models_download_failed="ルームの3Dモデルをダウンロードできませんでした（{err}）。", models_upload_failed="あなたの3Dモデルを送信できませんでした（{err}）。",
                models_live_updated="✓ ゲーム内の3Dモデルを更新しました。",
-               models_desc="キャラクターの3Dモデルとアニメーションを、ゲームの別のキャラクターや自作モデルに変えます。自分のルームでは全員にあなたの選択が表示されます（ほかのプレイヤーのものも、あなたが変えていないキャラクターに）。他人のルームではその人の選択が表示され、退出するとあなたの選択に戻ります。2D の顔アイコンは変わりません。"),
+               models_desc="キャラクターの3Dモデルとアニメーションを、ゲームの別のキャラクターや自作モデルに変えます。ルームでは、ルームにいる全員の選択が全員に表示されます。同じキャラクターを2人が変えている場合は、先に入った人のものになります。2D の顔アイコンは変わりません。"),
     "ko": dict(join_mods_done="✓ 방의 모드가 게임에 들어갔습니다.",
                models_offer_failed="✗ 내 3D 모델이 서버에 들어가지 못했습니다(방장의 실시간 반영이 꺼져 있을 수 있습니다): 다른 플레이어에게는 보이지 않습니다.",
                models_room_entry="3D 모델과 애니메이션", models_room_count="모델 {models}개 · 애니메이션 {anims}개 · {mb} MB",
@@ -1394,7 +1394,7 @@ _MODELS_SYNC = {
                models_downloading="방의 3D 모델을 내려받는 중({mb} MB)…", models_uploading="내 3D 모델을 서버에 보내는 중({mb} MB)…",
                models_download_failed="방의 3D 모델을 내려받지 못했습니다({err}).", models_upload_failed="내 3D 모델을 보내지 못했습니다({err}).",
                models_live_updated="✓ 게임의 3D 모델을 업데이트했습니다.",
-               models_desc="캐릭터의 3D 모델과 애니메이션을 게임의 다른 캐릭터나 내 모델로 바꿉니다. 내 방에서는 모두가 내 선택을 봅니다(다른 플레이어의 것도, 내가 바꾸지 않은 캐릭터에). 다른 사람의 방에서는 그 사람의 선택이 보이고, 나가면 내 것이 돌아옵니다. 2D 초상화는 바뀌지 않습니다."),
+               models_desc="캐릭터의 3D 모델과 애니메이션을 게임의 다른 캐릭터나 내 모델로 바꿉니다. 방에서는 모두가 방에 있는 모두의 선택을 봅니다. 두 사람이 같은 캐릭터를 바꿨다면 먼저 들어온 사람의 것이 적용됩니다. 2D 초상화는 바뀌지 않습니다."),
     "zh-CN": dict(join_mods_done="✓ 房间的模组已加入游戏。",
                models_offer_failed="✗ 你的 3D 模型没有到达服务器（房主可能关闭了热重载）：其他玩家看不到它们。",
                models_room_entry="3D 模型和动画", models_room_count="{models} 个模型 · {anims} 个动画 · {mb} MB",
@@ -1402,7 +1402,7 @@ _MODELS_SYNC = {
                models_downloading="正在下载房间的 3D 模型（{mb} MB）…", models_uploading="正在把你的 3D 模型发送到服务器（{mb} MB）…",
                models_download_failed="无法下载房间的 3D 模型（{err}）。", models_upload_failed="无法发送你的 3D 模型（{err}）。",
                models_live_updated="✓ 游戏中的 3D 模型已更新。",
-               models_desc="更换角色的 3D 模型和动画：换成游戏里的另一个角色或你自己的模型。在你的房间里所有人都能看到你的选择（以及其他玩家的选择，用在你没改的角色上）；在别人的房间里你看到的是对方的，离开后恢复你的。2D 肖像不会改变。"),
+               models_desc="更换角色的 3D 模型和动画：换成游戏里的另一个角色或你自己的模型。在房间里，所有人都能看到房间里所有人的选择；如果两人改了同一个角色，以先进入的人为准。2D 肖像不会改变。"),
     "zh-TW": dict(join_mods_done="✓ 房間的模組已加入遊戲。",
                models_offer_failed="✗ 你的 3D 模型沒有到達伺服器（房主可能關閉了熱重載）：其他玩家看不到它們。",
                models_room_entry="3D 模型與動畫", models_room_count="{models} 個模型 · {anims} 個動畫 · {mb} MB",
@@ -1410,7 +1410,7 @@ _MODELS_SYNC = {
                models_downloading="正在下載房間的 3D 模型（{mb} MB）…", models_uploading="正在把你的 3D 模型傳送到伺服器（{mb} MB）…",
                models_download_failed="無法下載房間的 3D 模型（{err}）。", models_upload_failed="無法傳送你的 3D 模型（{err}）。",
                models_live_updated="✓ 遊戲中的 3D 模型已更新。",
-               models_desc="更換角色的 3D 模型和動畫：換成遊戲裡的另一個角色或你自己的模型。在你的房間裡所有人都看得到你的選擇（以及其他玩家的選擇，用在你沒改的角色上）；在別人的房間裡你看到的是對方的，離開後恢復你的。2D 肖像不會改變。"),
+               models_desc="更換角色的 3D 模型和動畫：換成遊戲裡的另一個角色或你自己的模型。在房間裡，所有人都看得到房間內所有人的選擇；如果兩人改了同一個角色，以先進入的人為準。2D 肖像不會改變。"),
 }
 for _l, _d in _MODELS_SYNC.items():
     S[_l].update(_d)
@@ -1684,7 +1684,7 @@ S["en"].update(
     stage_l_spawn='Starting area',
     stage_ok='No problems.',
     stage_stats='{rooms} rooms · {doors} doors · {wolves} wild dog entrances · {gas} gas · {byways} passages',
-    stage_only_host="When joining a room, everyone downloads the host's scenarios. Custom scenarios require every player to have hot reload (BepInEx): until everyone has it, the match can't start, and the room shows a note next to the names of the players missing it.",
+    stage_in_room="In a room, like mods: your turned-on scenarios go with you, and the room's list has the scenarios of everyone in it. Custom scenarios require every player to have hot reload (BepInEx): until everyone has the chosen one, the match can't start, and the room shows a note next to the names of the players missing it.",
     stage_p_no_rooms='Add at least one room.',
     stage_p_out_of_bounds='Room {room} is partly off the grid.',
     stage_p_overlap='Rooms {room} and {other} overlap.',
@@ -1700,13 +1700,14 @@ S["en"].update(
     stage_p_no_entrance='There is no entrance hall.',
     stage_saved_live="Saved. It now appears in the game's scenario list under its name.",
     stage_saved_errors="Saved, but it won't show up in the game until you fix the problems marked in red.",
-    stage_room_need_bep="This room has custom scenarios. Without hot reload (BepInEx) you can't play them: the host can't start one while you're in the room.",
+    stage_room_need_bep="This room has custom scenarios. Without hot reload (BepInEx) you can't play them: the match can't start on one of them while you're in the room.",
     stage_room_synced="The room's scenarios are ready in your game: {n}.",
+    join_stages_entry='Custom scenarios',
     stage_room_failed="Couldn't prepare the custom scenarios ({err}). You can still play the normal ones.",
     stage_import_bad="That file isn't a CRIMESIGHT Revival scenario, or it's for another version of the game.",
     stage_imported="Scenario imported. It's already in your list.",
     stage_exported="Scenario saved to {path}. You can send that file to anyone.",
-    stage_too_many="The game's list has room for {n} of your scenarios. Turn one off first.",
+    stage_too_many='You can have {n} scenarios turned on at once. Turn one off first.',
     stage_saved_off="Saved, but turned off: you already have {n} scenarios turned on. Turn one off to use this one.",
     stage_import='Import',
     stage_export='Export',
@@ -1738,7 +1739,7 @@ S["es"].update(
     stage_l_spawn='Área de salida',
     stage_ok='Sin problemas.',
     stage_stats='{rooms} habitaciones · {doors} puertas · {wolves} entradas de perros salvajes · {gas} de gas · {byways} pasadizos',
-    stage_only_host='En una sala, todos se bajan los escenarios del anfitrión al unirse. Un escenario personalizado necesita que todos los jugadores tengan la recarga en caliente (BepInEx): mientras a alguien le falte, la sala no deja empezar la partida y lo indica junto a su nombre.',
+    stage_in_room='En una sala, como los mods: tus escenarios activados van contigo y la lista de la sala junta los de todos los que están en ella. Un escenario personalizado necesita que todos los jugadores tengan la recarga en caliente (BepInEx): mientras a alguien le falte el elegido, la sala no deja empezar la partida y lo indica junto a su nombre.',
     stage_p_no_rooms='Añade al menos una habitación.',
     stage_p_out_of_bounds='La habitación {room} se sale de la cuadrícula.',
     stage_p_overlap='Las habitaciones {room} y {other} se pisan.',
@@ -1754,13 +1755,14 @@ S["es"].update(
     stage_p_no_entrance='No hay recibidor (habitación de entrada).',
     stage_saved_live='Guardado. Ya sale en la lista de escenarios del juego, con su nombre.',
     stage_saved_errors='Guardado, pero no saldrá en el juego hasta que arregles los problemas marcados en rojo.',
-    stage_room_need_bep='Esta sala tiene escenarios personalizados. Sin la recarga en caliente (BepInEx) no puedes jugarlos: el anfitrión no podrá empezar con uno de ellos mientras estés en la sala.',
+    stage_room_need_bep='Esta sala tiene escenarios personalizados. Sin la recarga en caliente (BepInEx) no puedes jugarlos: la partida no podrá empezar con uno de ellos mientras estés en la sala.',
     stage_room_synced='Escenarios de la sala listos en tu juego: {n}.',
+    join_stages_entry='Escenarios personalizados',
     stage_room_failed='No he podido preparar los escenarios personalizados ({err}). Puedes jugar los normales.',
     stage_import_bad='Ese archivo no es un escenario de CRIMESIGHT Revival, o es de otra versión del juego.',
     stage_imported='Escenario importado. Ya está en tu lista.',
     stage_exported='Escenario guardado en {path}. Pásale ese archivo a quien quieras.',
-    stage_too_many='En la lista del juego caben {n} escenarios tuyos. Desactiva antes alguno.',
+    stage_too_many='Puedes tener {n} escenarios activados a la vez. Desactiva antes alguno.',
     stage_saved_off='Guardado, pero desactivado: ya tienes {n} escenarios activos. Desactiva alguno para usar este.',
     stage_import='Importar',
     stage_export='Exportar',
@@ -1792,7 +1794,7 @@ S["fr"].update(
     stage_l_spawn='Zone de départ',
     stage_ok='Aucun problème.',
     stage_stats='{rooms} pièces · {doors} portes · {wolves} entrées de chiens sauvages · {gas} gaz · {byways} passages',
-    stage_only_host="Dans un salon, chacun télécharge les scénarios de l'hôte en rejoignant. Un scénario personnalisé exige que tous les joueurs aient le rechargement à chaud (BepInEx) : tant qu'il manque à quelqu'un, le salon empêche de lancer la partie et l'indique à côté de son nom.",
+    stage_in_room="Dans un salon, comme les mods : vos scénarios activés vous suivent, et la liste du salon réunit ceux de tous ses joueurs. Un scénario personnalisé exige que tous les joueurs aient le rechargement à chaud (BepInEx) : tant qu'il manque à quelqu'un celui choisi, le salon empêche de lancer la partie et l'indique à côté de son nom.",
     stage_p_no_rooms='Ajoutez au moins une pièce.',
     stage_p_out_of_bounds='La pièce {room} dépasse de la grille.',
     stage_p_overlap='Les pièces {room} et {other} se chevauchent.',
@@ -1808,13 +1810,14 @@ S["fr"].update(
     stage_p_no_entrance="Il n'y a pas de hall d'entrée.",
     stage_saved_live='Enregistré. Il est maintenant dans la liste des scénarios du jeu, avec son nom.',
     stage_saved_errors="Enregistré, mais il n'apparaîtra pas en jeu tant que les problèmes signalés en rouge ne sont pas corrigés.",
-    stage_room_need_bep="Ce salon a des scénarios personnalisés. Sans le rechargement à chaud (BepInEx), vous ne pouvez pas y jouer : l'hôte ne pourra pas lancer l'un d'eux tant que vous êtes dans le salon.",
+    stage_room_need_bep="Ce salon a des scénarios personnalisés. Sans le rechargement à chaud (BepInEx), vous ne pouvez pas y jouer : la partie ne pourra pas commencer sur l'un d'eux tant que vous êtes dans le salon.",
     stage_room_synced='Scénarios du salon prêts dans votre jeu : {n}.',
+    join_stages_entry='Scénarios personnalisés',
     stage_room_failed='Impossible de préparer les scénarios personnalisés ({err}). Vous pouvez jouer aux scénarios normaux.',
     stage_import_bad="Ce fichier n'est pas un scénario CRIMESIGHT Revival, ou il est pour une autre version du jeu.",
     stage_imported='Scénario importé. Il est déjà dans votre liste.',
     stage_exported='Scénario enregistré dans {path}. Envoyez ce fichier à qui vous voulez.',
-    stage_too_many="La liste du jeu accepte {n} de vos scénarios. Désactivez-en un d'abord.",
+    stage_too_many="Vous pouvez avoir {n} scénarios activés à la fois. Désactivez-en un d'abord.",
     stage_saved_off='Enregistré, mais désactivé : vous avez déjà {n} scénarios activés. Désactivez-en un pour utiliser celui-ci.',
     stage_import='Importer',
     stage_export='Exporter',
@@ -1846,7 +1849,7 @@ S["it"].update(
     stage_l_spawn='Area iniziale',
     stage_ok='Nessun problema.',
     stage_stats='{rooms} stanze · {doors} porte · {wolves} ingressi dei cani selvatici · {gas} gas · {byways} passaggi',
-    stage_only_host="In una stanza, tutti scaricano gli scenari dell'host quando entrano. Uno scenario personalizzato richiede che tutti i giocatori abbiano la ricarica a caldo (BepInEx): finché a qualcuno manca, la stanza non lascia iniziare la partita e lo indica accanto al suo nome.",
+    stage_in_room="In una stanza, come le mod: i tuoi scenari attivi vengono con te, e l'elenco della stanza riunisce quelli di tutti i presenti. Uno scenario personalizzato richiede che tutti i giocatori abbiano la ricarica a caldo (BepInEx): finché a qualcuno manca quello scelto, la stanza non lascia iniziare la partita e lo indica accanto al suo nome.",
     stage_p_no_rooms='Aggiungi almeno una stanza.',
     stage_p_out_of_bounds='La stanza {room} esce in parte dalla griglia.',
     stage_p_overlap='Le stanze {room} e {other} si sovrappongono.',
@@ -1862,13 +1865,14 @@ S["it"].update(
     stage_p_no_entrance="Manca l'atrio d'ingresso.",
     stage_saved_live="Salvato. Ora è nell'elenco degli scenari del gioco, con il suo nome.",
     stage_saved_errors='Salvato, ma non comparirà nel gioco finché non correggi i problemi segnati in rosso.',
-    stage_room_need_bep="Questa stanza ha scenari personalizzati. Senza la ricarica a caldo (BepInEx) non puoi giocarci: l'host non potrà avviarne uno finché sei nella stanza.",
+    stage_room_need_bep='Questa stanza ha scenari personalizzati. Senza la ricarica a caldo (BepInEx) non puoi giocarci: la partita non potrà iniziare su uno di essi finché sei nella stanza.',
     stage_room_synced='Scenari della stanza pronti nel tuo gioco: {n}.',
+    join_stages_entry='Scenari personalizzati',
     stage_room_failed='Impossibile preparare gli scenari personalizzati ({err}). Puoi giocare a quelli normali.',
     stage_import_bad="Quel file non è uno scenario di CRIMESIGHT Revival, oppure è per un'altra versione del gioco.",
     stage_imported='Scenario importato. È già nel tuo elenco.',
     stage_exported='Scenario salvato in {path}. Manda quel file a chi vuoi.',
-    stage_too_many="Nell'elenco del gioco entrano {n} tuoi scenari. Disattivane prima uno.",
+    stage_too_many='Puoi avere {n} scenari attivi alla volta. Disattivane prima uno.',
     stage_saved_off='Salvato, ma disattivato: hai già {n} scenari attivi. Disattivane uno per usare questo.',
     stage_import='Importa',
     stage_export='Esporta',
@@ -1900,7 +1904,7 @@ S["de"].update(
     stage_l_spawn='Startbereich',
     stage_ok='Keine Probleme.',
     stage_stats='{rooms} Räume · {doors} Türen · {wolves} Eingänge für wilde Hunde · {gas} Gas · {byways} Geheimgänge',
-    stage_only_host="In einem Raum laden alle beim Beitreten die Szenarien des Hosts herunter. Für ein eigenes Szenario brauchen alle Spieler Hot Reload (BepInEx): Solange es jemandem fehlt, lässt der Raum das Spiel nicht starten und zeigt es neben dem Namen an.",
+    stage_in_room='In einem Raum, wie bei Mods: Deine eingeschalteten Szenarien kommen mit, und die Liste des Raums enthält die Szenarien aller Spieler darin. Für ein eigenes Szenario brauchen alle Spieler Hot Reload (BepInEx): Solange jemandem das gewählte fehlt, lässt der Raum das Spiel nicht starten und zeigt es neben dem Namen an.',
     stage_p_no_rooms='Füge mindestens einen Raum hinzu.',
     stage_p_out_of_bounds='Raum {room} ragt über das Raster hinaus.',
     stage_p_overlap='Die Räume {room} und {other} überlappen sich.',
@@ -1916,13 +1920,14 @@ S["de"].update(
     stage_p_no_entrance='Es gibt keine Eingangshalle.',
     stage_saved_live='Gespeichert. Es steht jetzt mit seinem Namen in der Szenarioliste des Spiels.',
     stage_saved_errors='Gespeichert, erscheint aber erst im Spiel, wenn die rot markierten Probleme behoben sind.',
-    stage_room_need_bep='Dieser Raum hat eigene Szenarien. Ohne Hot Reload (BepInEx) kannst du sie nicht spielen: Der Host kann keines davon starten, solange du im Raum bist.',
+    stage_room_need_bep='Dieser Raum hat eigene Szenarien. Ohne Hot Reload (BepInEx) kannst du sie nicht spielen: Solange du im Raum bist, kann keine Partie auf einem davon starten.',
     stage_room_synced='Szenarien des Raums in deinem Spiel bereit: {n}.',
+    join_stages_entry='Eigene Szenarien',
     stage_room_failed='Die eigenen Szenarien konnten nicht vorbereitet werden ({err}). Die normalen kannst du spielen.',
     stage_import_bad='Diese Datei ist kein CRIMESIGHT-Revival-Szenario oder gehört zu einer anderen Spielversion.',
     stage_imported='Szenario importiert. Es steht schon in deiner Liste.',
     stage_exported='Szenario gespeichert unter {path}. Schick die Datei, wem du willst.',
-    stage_too_many='In die Liste des Spiels passen {n} deiner Szenarien. Schalte zuerst eines aus.',
+    stage_too_many='Du kannst {n} Szenarien gleichzeitig eingeschaltet haben. Schalte zuerst eines aus.',
     stage_saved_off='Gespeichert, aber ausgeschaltet: Du hast schon {n} Szenarien an. Schalte eines aus, um dieses zu nutzen.',
     stage_import='Importieren',
     stage_export='Exportieren',
@@ -1954,7 +1959,7 @@ S["pt"].update(
     stage_l_spawn='Área inicial',
     stage_ok='Nenhum problema.',
     stage_stats='{rooms} salas · {doors} portas · {wolves} entradas de cães selvagens · {gas} gás · {byways} passagens',
-    stage_only_host='Em uma sala, todos baixam os cenários do host ao entrar. Um cenário personalizado exige que todos os jogadores tenham a recarga instantânea (BepInEx): enquanto faltar para alguém, a sala não deixa começar a partida e indica isso ao lado do nome.',
+    stage_in_room='Em uma sala, como os mods: seus cenários ativados vão com você, e a lista da sala reúne os de todos que estão nela. Um cenário personalizado exige que todos os jogadores tenham a recarga instantânea (BepInEx): enquanto faltar o escolhido para alguém, a sala não deixa começar a partida e indica isso ao lado do nome.',
     stage_p_no_rooms='Adicione pelo menos uma sala.',
     stage_p_out_of_bounds='A sala {room} está parcialmente fora da grade.',
     stage_p_overlap='As salas {room} e {other} se sobrepõem.',
@@ -1970,13 +1975,14 @@ S["pt"].update(
     stage_p_no_entrance='Não há hall de entrada.',
     stage_saved_live='Salvo. Agora está na lista de cenários do jogo, com o nome dele.',
     stage_saved_errors='Salvo, mas só vai aparecer no jogo quando você corrigir os problemas marcados em vermelho.',
-    stage_room_need_bep='Esta sala tem cenários personalizados. Sem a recarga instantânea (BepInEx) você não pode jogá-los: o host não vai conseguir começar com um deles enquanto você estiver na sala.',
+    stage_room_need_bep='Esta sala tem cenários personalizados. Sem a recarga instantânea (BepInEx) você não pode jogá-los: a partida não vai poder começar com um deles enquanto você estiver na sala.',
     stage_room_synced='Cenários da sala prontos no seu jogo: {n}.',
+    join_stages_entry='Cenários personalizados',
     stage_room_failed='Não foi possível preparar os cenários personalizados ({err}). Você pode jogar os normais.',
     stage_import_bad='Esse arquivo não é um cenário do CRIMESIGHT Revival, ou é de outra versão do jogo.',
     stage_imported='Cenário importado. Já está na sua lista.',
     stage_exported='Cenário salvo em {path}. Mande esse arquivo para quem quiser.',
-    stage_too_many='Na lista do jogo cabem {n} cenários seus. Desative algum antes.',
+    stage_too_many='Você pode ter {n} cenários ativados ao mesmo tempo. Desative algum antes.',
     stage_saved_off='Salvo, mas desativado: você já tem {n} cenários ativos. Desative algum para usar este.',
     stage_import='Importar',
     stage_export='Exportar',
@@ -2008,7 +2014,7 @@ S["ru"].update(
     stage_l_spawn='Стартовая область',
     stage_ok='Проблем нет.',
     stage_stats='Комнат: {rooms} · дверей: {doors} · входов для диких собак: {wolves} · газ: {gas} · ходов: {byways}',
-    stage_only_host='В комнате все скачивают сценарии организатора при входе. Для своего сценария горячая перезагрузка (BepInEx) нужна всем игрокам: пока у кого-то её нет, комната не даёт начать партию и показывает это рядом с именем игрока.',
+    stage_in_room='В комнате, как и моды: ваши включённые сценарии идут с вами, а в списке комнаты есть сценарии всех её игроков. Для своего сценария горячая перезагрузка (BepInEx) нужна всем игрокам: пока у кого-то нет выбранного, комната не даёт начать партию и показывает это рядом с именем игрока.',
     stage_p_no_rooms='Добавьте хотя бы одну комнату.',
     stage_p_out_of_bounds='Комната {room} частично выходит за сетку.',
     stage_p_overlap='Комнаты {room} и {other} пересекаются.',
@@ -2024,13 +2030,14 @@ S["ru"].update(
     stage_p_no_entrance='Нет прихожей.',
     stage_saved_live='Сохранено. Сценарий уже в списке сценариев игры под своим названием.',
     stage_saved_errors='Сохранено, но в игре он не появится, пока не исправлены проблемы, отмеченные красным.',
-    stage_room_need_bep='В этой комнате есть свои сценарии. Без горячей перезагрузки (BepInEx) вы не сможете в них играть: пока вы в комнате, организатор не сможет запустить ни один из них.',
+    stage_room_need_bep='В этой комнате есть свои сценарии. Без горячей перезагрузки (BepInEx) вы не сможете в них играть: пока вы в комнате, партию нельзя начать ни на одном из них.',
     stage_room_synced='Сценарии комнаты готовы в вашей игре: {n}.',
+    join_stages_entry='Свои сценарии',
     stage_room_failed='Не удалось подготовить свои сценарии ({err}). Обычные сценарии доступны.',
     stage_import_bad='Этот файл не является сценарием CRIMESIGHT Revival или предназначен для другой версии игры.',
     stage_imported='Сценарий импортирован. Он уже в вашем списке.',
     stage_exported='Сценарий сохранён в {path}. Отправьте этот файл кому хотите.',
-    stage_too_many='В список игры помещается {n} ваших сценариев. Сначала отключите один.',
+    stage_too_many='Одновременно можно включить {n} сценариев. Сначала отключите один.',
     stage_saved_off='Сохранено, но отключено: у вас уже включено сценариев: {n}. Отключите один, чтобы использовать этот.',
     stage_import='Импорт',
     stage_export='Экспорт',
@@ -2062,7 +2069,7 @@ S["ja"].update(
     stage_l_spawn='スタートエリア',
     stage_ok='問題ありません。',
     stage_stats='部屋 {rooms} · ドア {doors} · 野犬の侵入口 {wolves} · ガス {gas} · 通路 {byways}',
-    stage_only_host='ルームでは、参加時に全員がオーナーのステージをダウンロードします。カスタムステージで遊ぶには全員にホットリロード（BepInEx）が必要です。持っていない人がいる間は対戦を開始できず、その人の名前の横に表示されます。',
+    stage_in_room='ルームではMODと同じく、オンにしたステージがあなたと一緒に入り、ルームの一覧にはルームにいる全員のステージが入ります。カスタムステージで遊ぶには全員にホットリロード（BepInEx）が必要です。選ばれたステージを持っていない人がいる間は対戦を開始できず、その人の名前の横に表示されます。',
     stage_p_no_rooms='部屋を1つ以上追加してください。',
     stage_p_out_of_bounds='部屋{room}がグリッドからはみ出しています。',
     stage_p_overlap='部屋{room}と部屋{other}が重なっています。',
@@ -2078,13 +2085,14 @@ S["ja"].update(
     stage_p_no_entrance='玄関ホールがありません。',
     stage_saved_live='保存しました。ゲームのステージ一覧にその名前で追加されました。',
     stage_saved_errors='保存しましたが、赤で示された問題を修正するまでゲームには表示されません。',
-    stage_room_need_bep='このルームにはカスタムステージがあります。ホットリロード（BepInEx）がないと遊べません。あなたがルームにいる間、オーナーはカスタムステージで開始できません。',
+    stage_room_need_bep='このルームにはカスタムステージがあります。ホットリロード（BepInEx）がないと遊べません。あなたがルームにいる間は、カスタムステージで対戦を開始できません。',
     stage_room_synced='ルームのステージをゲームに用意しました：{n}',
+    join_stages_entry='カスタムステージ',
     stage_room_failed='カスタムステージを準備できませんでした（{err}）。通常のステージは遊べます。',
     stage_import_bad='このファイルは CRIMESIGHT Revival のステージではないか、別のバージョンのゲーム用です。',
     stage_imported='ステージを読み込みました。一覧に追加されています。',
     stage_exported='ステージを {path} に保存しました。このファイルを好きな人に送ってください。',
-    stage_too_many='ゲームの一覧に入れられるマイステージは{n}個までです。先にどれかをオフにしてください。',
+    stage_too_many='同時にオンにできるステージは{n}個までです。先にどれかをオフにしてください。',
     stage_saved_off='保存しましたが、オフになっています。すでに{n}個のステージがオンです。使うにはどれかをオフにしてください。',
     stage_import='読み込む',
     stage_export='書き出す',
@@ -2116,7 +2124,7 @@ S["ko"].update(
     stage_l_spawn='시작 칸',
     stage_ok='문제 없음.',
     stage_stats='방 {rooms} · 문 {doors} · 들개 입구 {wolves} · 가스 {gas} · 통로 {byways}',
-    stage_only_host='방에 참가하면 모두가 방장의 스테이지를 내려받습니다. 커스텀 스테이지는 모든 플레이어에게 실시간 반영(BepInEx)이 있어야 합니다. 없는 사람이 있는 동안에는 게임을 시작할 수 없고, 그 사람 이름 옆에 표시됩니다.',
+    stage_in_room='방에서는 모드처럼 켜 둔 스테이지가 함께 들어가고, 방의 목록에는 방에 있는 모두의 스테이지가 들어갑니다. 커스텀 스테이지는 모든 플레이어에게 실시간 반영(BepInEx)이 있어야 합니다. 선택된 스테이지가 없는 사람이 있는 동안에는 게임을 시작할 수 없고, 그 사람 이름 옆에 표시됩니다.',
     stage_p_no_rooms='방을 하나 이상 추가하세요.',
     stage_p_out_of_bounds='방 {room}이(가) 격자 밖으로 나갔습니다.',
     stage_p_overlap='방 {room}과(와) 방 {other}이(가) 겹칩니다.',
@@ -2132,13 +2140,14 @@ S["ko"].update(
     stage_p_no_entrance='현관 홀이 없습니다.',
     stage_saved_live='저장했습니다. 이제 게임의 스테이지 목록에 그 이름으로 나타납니다.',
     stage_saved_errors='저장했지만, 빨간색으로 표시된 문제를 고치기 전에는 게임에 나타나지 않습니다.',
-    stage_room_need_bep='이 방에는 커스텀 스테이지가 있습니다. 실시간 반영(BepInEx)이 없으면 플레이할 수 없습니다. 당신이 방에 있는 동안 방장은 커스텀 스테이지로 시작할 수 없습니다.',
+    stage_room_need_bep='이 방에는 커스텀 스테이지가 있습니다. 실시간 반영(BepInEx)이 없으면 플레이할 수 없습니다. 당신이 방에 있는 동안에는 커스텀 스테이지로 게임을 시작할 수 없습니다.',
     stage_room_synced='방의 스테이지가 게임에 준비되었습니다: {n}',
+    join_stages_entry='커스텀 스테이지',
     stage_room_failed='커스텀 스테이지를 준비하지 못했습니다({err}). 일반 스테이지는 플레이할 수 있습니다.',
     stage_import_bad='이 파일은 CRIMESIGHT Revival 스테이지가 아니거나 다른 버전의 게임용입니다.',
     stage_imported='스테이지를 가져왔습니다. 이미 목록에 있습니다.',
     stage_exported='스테이지를 {path}에 저장했습니다. 원하는 사람에게 이 파일을 보내세요.',
-    stage_too_many='게임 목록에는 내 스테이지가 {n}개까지 들어갑니다. 먼저 하나를 끄세요.',
+    stage_too_many='스테이지는 한 번에 {n}개까지 켤 수 있습니다. 먼저 하나를 끄세요.',
     stage_saved_off='저장했지만 꺼져 있습니다. 이미 스테이지 {n}개가 켜져 있습니다. 이 스테이지를 쓰려면 하나를 끄세요.',
     stage_import='가져오기',
     stage_export='내보내기',
@@ -2170,7 +2179,7 @@ S["zh-CN"].update(
     stage_l_spawn='起始区域',
     stage_ok='没有问题。',
     stage_stats='{rooms} 个房间 · {doors} 扇门 · {wolves} 个野狗入口 · {gas} 个煤气点 · {byways} 条密道',
-    stage_only_host='在房间里，所有人加入时都会下载主机的场景。自定义场景需要所有玩家都开启热重载（BepInEx）：只要有人没有，房间就不允许开始对战，并在其名字旁标出。',
+    stage_in_room='在房间里，和模组一样：你启用的场景会随你进入，房间的列表包含房间里所有人的场景。自定义场景需要所有玩家都开启热重载（BepInEx）：只要有人没有选中的场景，房间就不允许开始对战，并在其名字旁标出。',
     stage_p_no_rooms='请至少添加一个房间。',
     stage_p_out_of_bounds='房间 {room} 有一部分超出了网格。',
     stage_p_overlap='房间 {room} 和房间 {other} 重叠了。',
@@ -2186,13 +2195,14 @@ S["zh-CN"].update(
     stage_p_no_entrance='没有门厅。',
     stage_saved_live='已保存。它现在以自己的名字出现在游戏的场景列表中。',
     stage_saved_errors='已保存，但在修复标红的问题之前，它不会出现在游戏中。',
-    stage_room_need_bep='这个房间有自定义场景。没有热重载（BepInEx）就无法游玩：只要你在房间里，主机就无法用自定义场景开始。',
+    stage_room_need_bep='这个房间有自定义场景。没有热重载（BepInEx）就无法游玩：只要你在房间里，对战就无法用自定义场景开始。',
     stage_room_synced='房间的场景已在你的游戏中就绪：{n}',
+    join_stages_entry='自定义场景',
     stage_room_failed='无法准备自定义场景（{err}）。你仍可以玩普通场景。',
     stage_import_bad='该文件不是 CRIMESIGHT Revival 场景，或者属于其他版本的游戏。',
     stage_imported='场景已导入，已在你的列表中。',
     stage_exported='场景已保存到 {path}。把这个文件发给任何你想发的人。',
-    stage_too_many='游戏列表最多容纳你的 {n} 个场景。请先停用一个。',
+    stage_too_many='最多可同时启用 {n} 个场景。请先停用一个。',
     stage_saved_off='已保存，但处于停用状态：你已启用 {n} 个场景。停用其中一个才能使用这个。',
     stage_import='导入',
     stage_export='导出',
@@ -2224,7 +2234,7 @@ S["zh-TW"].update(
     stage_l_spawn='起始區塊',
     stage_ok='沒有問題。',
     stage_stats='{rooms} 個房間 · {doors} 扇門 · {wolves} 個野狗入口 · {gas} 個瓦斯點 · {byways} 條密道',
-    stage_only_host='在房間裡，所有人加入時都會下載主機的場景。自訂場景需要所有玩家都開啟熱重載（BepInEx）：只要有人沒有，房間就不允許開始對戰，並在其名字旁標示。',
+    stage_in_room='在房間裡，和模組一樣：你啟用的場景會隨你進入，房間的列表包含房間內所有人的場景。自訂場景需要所有玩家都開啟熱重載（BepInEx）：只要有人沒有選中的場景，房間就不允許開始對戰，並在其名字旁標示。',
     stage_p_no_rooms='請至少新增一個房間。',
     stage_p_out_of_bounds='房間 {room} 有一部分超出了格線。',
     stage_p_overlap='房間 {room} 和房間 {other} 重疊了。',
@@ -2240,13 +2250,14 @@ S["zh-TW"].update(
     stage_p_no_entrance='沒有門廳。',
     stage_saved_live='已儲存。它現在以自己的名字出現在遊戲的場景清單中。',
     stage_saved_errors='已儲存，但在修正標紅的問題之前，它不會出現在遊戲中。',
-    stage_room_need_bep='這個房間有自訂場景。沒有熱重載（BepInEx）就無法遊玩：只要你在房間裡，主機就無法用自訂場景開始。',
+    stage_room_need_bep='這個房間有自訂場景。沒有熱重載（BepInEx）就無法遊玩：只要你在房間裡，對戰就無法用自訂場景開始。',
     stage_room_synced='房間的場景已在你的遊戲中就緒：{n}',
+    join_stages_entry='自訂場景',
     stage_room_failed='無法準備自訂場景（{err}）。你仍可以玩一般場景。',
     stage_import_bad='該檔案不是 CRIMESIGHT Revival 場景，或者屬於其他版本的遊戲。',
     stage_imported='場景已匯入，已在你的清單中。',
     stage_exported='場景已儲存到 {path}。把這個檔案傳給任何你想傳的人。',
-    stage_too_many='遊戲清單最多容納你的 {n} 個場景。請先停用一個。',
+    stage_too_many='最多可同時啟用 {n} 個場景。請先停用一個。',
     stage_saved_off='已儲存，但處於停用狀態：你已啟用 {n} 個場景。停用其中一個才能使用這個。',
     stage_import='匯入',
     stage_export='匯出',
@@ -2569,7 +2580,7 @@ This is your mods folder. You manage everything in it from the launcher's Mods w
 Stamps and avatars
  - PNG, JPG, WEBP... Any size works: they're adjusted automatically.
  - They're added as new ones: the game's own stamps and avatars are never changed.
- - In your room everyone sees them (in someone else's room you see theirs).
+ - In a room, everyone sees the stamps and avatars of everyone in it.
  - A stamp shows no message in the match unless you give it one with the "Messages" button
    (Mods > Stamps & avatars). A number at the start of the file name (01_) only sets the order.
  - Changes appear the next time you open the game from the launcher, or right away with
@@ -2588,7 +2599,8 @@ They need Hot reload (BepInEx) on, in Mods > Settings.
 
 Models
  - Give a model to a character in Mods > Models and it replaces that character's look.
- - In your room everyone sees them (in someone else's room you see theirs).
+ - In a room, everyone sees the models of everyone in it (if two players change the same
+   character, the one who came in first counts).
  - The game's animations play on your model.
  - Humanoid models (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...) are fitted
    automatically: their bones are recognised by name, and the model is turned upright, scaled to the
@@ -2665,7 +2677,7 @@ Esta es tu carpeta de mods. Todo lo que hay en ella se gestiona desde la ventana
 Stickers y avatares
  - PNG, JPG, WEBP... Sirve cualquier tamaño: se ajustan solos.
  - Se añaden como nuevos: los stickers y avatares del juego no se cambian nunca.
- - En tu sala los ven todos (en la sala de otro ves los suyos).
+ - En una sala, todos ven los stickers y avatares de todos los que están en ella.
  - Un sticker no muestra ningún mensaje en la partida salvo que le pongas uno con el botón
    "Mensajes" (Mods > Stickers y avatares). Un número al principio del nombre del archivo (01_) solo sirve
    para ordenar.
@@ -2685,7 +2697,8 @@ Necesitan la Recarga en caliente (BepInEx) activada, en Mods > Ajustes.
 
 Modelos
  - Asigna un modelo a un personaje en Mods > Modelos y este sustituirá su aspecto.
- - En tu sala los ven todos (en la sala de otro ves los suyos).
+ - En una sala, todos ven los modelos de todos los que están en ella (si dos cambian el mismo
+   personaje, cuenta el de quien entró antes).
  - En tu modelo se ven las animaciones del juego.
  - Los modelos humanoides (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...) se
    ajustan solos: sus huesos se reconocen por el nombre, y el modelo se pone de pie, se escala al
@@ -2762,7 +2775,7 @@ Ceci est votre dossier de mods. Tout ce qu'il contient se gère depuis la fenêt
 Stickers et avatars
  - PNG, JPG, WEBP... Toutes les tailles conviennent : ils sont ajustés automatiquement.
  - Ils sont ajoutés en plus : les stickers et avatars du jeu ne sont jamais modifiés.
- - Dans votre salon, tout le monde les voit (dans le salon de quelqu'un d'autre, vous voyez les siens).
+ - Dans un salon, tout le monde voit les stickers et avatars de tous ses joueurs.
  - Un sticker n'affiche aucun message en partie, sauf si vous lui en donnez un avec le bouton
    « Messages » (Mods > Stickers et avatars). Un numéro au début du nom du fichier (01_) sert
    seulement à l'ordre.
@@ -2783,7 +2796,8 @@ Ils nécessitent le Rechargement à chaud (BepInEx) activé, dans Mods > Paramè
 
 Modèles
  - Donnez un modèle à un personnage dans Mods > Modèles et il remplace l'apparence de ce personnage.
- - Dans votre salon, tout le monde les voit (dans le salon de quelqu'un d'autre, vous voyez les siens).
+ - Dans un salon, tout le monde voit les modèles de tous ses joueurs (si deux joueurs changent le
+   même personnage, celui arrivé en premier l'emporte).
  - Les animations du jeu sont jouées sur votre modèle.
  - Les modèles humanoïdes (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...) sont
    ajustés automatiquement : leurs os sont reconnus par leur nom, et le modèle est redressé, mis à
@@ -2864,7 +2878,7 @@ Questa è la tua cartella dei mod. Tutto quello che contiene si gestisce dalla f
 Sticker e avatar
  - PNG, JPG, WEBP... Va bene qualsiasi dimensione: vengono adattati in automatico.
  - Vengono aggiunti come nuovi: gli sticker e gli avatar del gioco non vengono mai modificati.
- - Nella tua stanza li vedono tutti (nella stanza di un altro vedi i suoi).
+ - In una stanza, tutti vedono gli sticker e gli avatar di tutti i presenti.
  - Uno sticker non mostra nessun messaggio in partita, a meno che tu non gliene assegni uno con il
    pulsante "Messaggi" (Mod > Sticker e avatar). Un numero all'inizio del nome del file (01_) serve solo
    per l'ordine.
@@ -2885,7 +2899,8 @@ Richiedono la Ricarica a caldo (BepInEx) attiva, in Mod > Impostazioni.
 
 Modelli
  - Assegna un modello a un personaggio in Mod > Modelli e sostituirà l'aspetto di quel personaggio.
- - Nella tua stanza li vedono tutti (nella stanza di un altro vedi i suoi).
+ - In una stanza, tutti vedono i modelli di tutti i presenti (se due giocatori cambiano lo stesso
+   personaggio, vale quello di chi è entrato prima).
  - Sul tuo modello vengono riprodotte le animazioni del gioco.
  - I modelli umanoidi (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...) vengono
    adattati in automatico: le ossa vengono riconosciute dal nome, e il modello viene raddrizzato,
@@ -2964,7 +2979,7 @@ Das ist dein Mods-Ordner. Alles darin verwaltest du im Mods-Fenster des Launcher
 Sticker und Avatare
  - PNG, JPG, WEBP... Jede Größe funktioniert: Sie werden automatisch angepasst.
  - Sie werden als neue hinzugefügt: Die Sticker und Avatare des Spiels werden nie verändert.
- - In deinem Raum sehen sie alle (im Raum eines anderen siehst du seine).
+ - In einem Raum sehen alle die Sticker und Avatare aller Spieler darin.
  - Ein Sticker zeigt im Spiel keine Nachricht, es sei denn, du gibst ihm eine über die Schaltfläche
    "Nachrichten" (Mods > Sticker & Avatare). Eine Zahl am Anfang des Dateinamens (01_) legt nur die
    Reihenfolge fest.
@@ -2985,7 +3000,8 @@ Sie brauchen eingeschaltetes Hot Reload (BepInEx), unter Mods > Einstellungen.
 
 Modelle
  - Gib einer Figur unter Mods > Modelle ein Modell, und es ersetzt das Aussehen dieser Figur.
- - In deinem Raum sehen sie alle (im Raum eines anderen siehst du seine).
+ - In einem Raum sehen alle die Modelle aller Spieler darin (ändern zwei dieselbe Figur, zählt,
+   wer zuerst da war).
  - Die Animationen des Spiels laufen auf deinem Modell.
  - Humanoide Modelle (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...) werden
    automatisch angepasst: Ihre Knochen werden am Namen erkannt, und das Modell wird aufgerichtet,
@@ -3065,7 +3081,7 @@ Esta é a sua pasta de mods. Tudo o que há nela é gerenciado pela janela Mods 
 Emojis e avatares
  - PNG, JPG, WEBP... Qualquer tamanho serve: eles são ajustados automaticamente.
  - Eles são adicionados como novos: os emojis e avatares do jogo nunca são alterados.
- - Na sua sala todos os veem (na sala de outra pessoa, você vê os dela).
+ - Em uma sala, todos veem os emojis e avatares de todos que estão nela.
  - Um emoji não mostra nenhuma mensagem na partida, a menos que você defina uma com o botão
    "Mensagens" (Mods > Emojis e avatares). Um número no início do nome do arquivo (01_) só define a ordem.
  - As mudanças aparecem na próxima vez que você abrir o jogo pelo launcher, ou na hora com a
@@ -3084,7 +3100,8 @@ Precisam da Recarga instantânea (BepInEx) ativada, em Mods > Configurações.
 
 Modelos
  - Dê um modelo a um personagem em Mods > Modelos e ele substitui a aparência desse personagem.
- - Na sua sala todos os veem (na sala de outra pessoa, você vê os dela).
+ - Em uma sala, todos veem os modelos de todos que estão nela (se dois jogadores mudam o mesmo
+   personagem, vale o de quem entrou primeiro).
  - As animações do jogo são reproduzidas no seu modelo.
  - Modelos humanoides (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...) são
    ajustados automaticamente: os ossos são reconhecidos pelo nome, e o modelo é endireitado,
@@ -3164,7 +3181,7 @@ aqui manualmente:
 Шаблоны и аватары
  - PNG, JPG, WEBP... Подходит любой размер: они подгоняются автоматически.
  - Они добавляются как новые: шаблоны и аватары игры никогда не меняются.
- - В вашей комнате их видят все (в чужой комнате вы видите шаблоны и аватары хозяина).
+ - В комнате все видят шаблоны и аватары всех её игроков.
  - Шаблон не показывает сообщение в партии, если вы не зададите его кнопкой «Сообщения»
    (Моды > Шаблоны и аватары). Число в начале имени файла (01_) задаёт только порядок.
  - Изменения появятся, когда вы в следующий раз откроете игру из лаунчера, или сразу, если включена
@@ -3183,7 +3200,8 @@ aqui manualmente:
 
 Модели
  - Назначьте модель персонажу в разделе Моды > Модели, и она заменит его внешний вид.
- - В вашей комнате их видят все (в чужой комнате вы видите модели хозяина).
+ - В комнате все видят модели всех её игроков (если двое меняют одного персонажа, действует
+   модель того, кто вошёл раньше).
  - На вашей модели проигрываются анимации игры.
  - Человекоподобные модели (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...)
    подгоняются автоматически: кости распознаются по названиям, а модель ставится вертикально,
@@ -3261,7 +3279,7 @@ aqui manualmente:
 スタンプとアバター
  - PNG、JPG、WEBP など。サイズは自由で、自動で調整されます。
  - 新しく追加されるので、ゲーム本来のスタンプやアバターは変更されません。
- - 自分のルームでは全員に見えます（他の人のルームではその人のものが見えます）。
+ - ルームでは、全員がルームにいる全員のスタンプとアバターを見ます。
  - スタンプは「メッセージ」ボタン（MOD > スタンプとアバター）で設定しない限り、対戦中にメッセージを
    表示しません。ファイル名の先頭の番号（01_）は並び順にだけ使われます。
  - 変更は次にランチャーからゲームを開いたときに反映されます。MOD > 設定 の
@@ -3280,7 +3298,8 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
 
 モデル
  - MOD > モデル でキャラクターにモデルを割り当てると、そのキャラクターの見た目が変わります。
- - 自分のルームでは全員に見えます（他の人のルームではその人のものが見えます）。
+ - ルームでは、全員がルームにいる全員のモデルを見ます（同じキャラを2人が変えている場合は、
+   先に入った人のものになります）。
  - モデルにはゲームのアニメーションが再生されます。
  - 人型モデル（Mixamo、VRChat/Unity、VRoid、Blender、3ds Max Biped、DAZ、MMD など）は自動で
    合わせられます。ボーンは名前で認識され、モデルはまっすぐ立てられ、キャラクターの大きさに
@@ -3356,7 +3375,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
 스탬프와 아바타
  - PNG, JPG, WEBP 등. 크기는 상관없으며 자동으로 맞춰집니다.
  - 새것으로 추가되므로 게임 원래의 스탬프와 아바타는 바뀌지 않습니다.
- - 내 방에서는 모두가 봅니다(다른 사람의 방에서는 그 사람의 것이 보입니다).
+ - 방에서는 모두가 방에 있는 모두의 스탬프와 아바타를 봅니다.
  - 스탬프는 "메시지" 버튼(모드 > 스탬프와 아바타)으로 설정하지 않으면 게임 중에 메시지를 보여 주지
    않습니다. 파일 이름 앞의 번호(01_)는 순서를 정할 때만 쓰입니다.
  - 변경 사항은 다음에 런처에서 게임을 열 때 반영됩니다. 모드 > 설정의 "실시간 반영"(BepInEx)을
@@ -3375,7 +3394,8 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
 
 모델
  - 모드 > 모델에서 캐릭터에게 모델을 지정하면 그 캐릭터의 모습이 바뀝니다.
- - 내 방에서는 모두가 봅니다(다른 사람의 방에서는 그 사람의 것이 보입니다).
+ - 방에서는 모두가 방에 있는 모두의 모델을 봅니다(두 사람이 같은 캐릭터를 바꿨다면 먼저
+   들어온 사람의 것이 적용됩니다).
  - 모델에는 게임의 애니메이션이 재생됩니다.
  - 사람형 모델(Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD 등)은 자동으로
    맞춰집니다. 본은 이름으로 인식되고, 모델은 똑바로 세워져 캐릭터 크기에 맞춰지고 게임의
@@ -3446,7 +3466,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
 表情和头像
  - PNG、JPG、WEBP 等。任何尺寸都可以：会自动调整。
  - 它们会作为新的添加进来：游戏自带的表情和头像永远不会被修改。
- - 在你的房间里所有人都能看到（在别人的房间里你看到的是对方的）。
+ - 在房间里，所有人都能看到房间里所有人的表情和头像。
  - 表情在对战中不会显示消息，除非你用"消息"按钮（模组 > 表情与头像）给它设置一条。
    文件名开头的数字（01_）只用来排序。
  - 更改会在下次从启动器打开游戏时生效；如果在 模组 > 设置 中开启了"热重载"（BepInEx），
@@ -3465,7 +3485,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
 
 模型
  - 在 模组 > 模型 中把模型分配给一个角色，它就会替换那个角色的外观。
- - 在你的房间里所有人都能看到（在别人的房间里你看到的是对方的）。
+ - 在房间里，所有人都能看到房间里所有人的模型（如果两人改了同一个角色，以先进入的人为准）。
  - 你的模型会播放游戏的动画。
  - 人形模型（Mixamo、VRChat/Unity、VRoid、Blender、3ds Max Biped、DAZ、MMD 等）会自动适配：
    按名字识别骨骼，把模型摆正，缩放到角色的大小，并摆成游戏的 T 字姿势。头发、裙子等额外的
@@ -3533,7 +3553,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
 貼圖和頭像
  - PNG、JPG、WEBP 等。任何尺寸都可以：會自動調整。
  - 它們會作為新的加入：遊戲內建的貼圖和頭像永遠不會被修改。
- - 在你的房間裡所有人都看得到（在別人的房間裡你看到的是對方的）。
+ - 在房間裡，所有人都看得到房間內所有人的貼圖和頭像。
  - 貼圖在對戰中不會顯示訊息，除非你用「訊息」按鈕（模組 > 貼圖與頭像）幫它設定一則。
    檔名開頭的數字（01_）只用來排序。
  - 變更會在下次從啟動器開啟遊戲時生效；如果在 模組 > 設定 中開啟了「熱重載」（BepInEx），
@@ -3552,7 +3572,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
 
 模型
  - 在 模組 > 模型 中把模型分配給一個角色，它就會取代那個角色的外觀。
- - 在你的房間裡所有人都看得到（在別人的房間裡你看到的是對方的）。
+ - 在房間裡，所有人都看得到房間內所有人的模型（如果兩人改了同一個角色，以先進入的人為準）。
  - 你的模型會播放遊戲的動畫。
  - 人形模型（Mixamo、VRChat/Unity、VRoid、Blender、3ds Max Biped、DAZ、MMD 等）會自動適配：
    依名稱辨識骨骼，把模型擺正，縮放到角色的大小，並擺成遊戲的 T 字姿勢。頭髮、裙子等額外的

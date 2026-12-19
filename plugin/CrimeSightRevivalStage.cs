@@ -151,16 +151,20 @@ namespace CrimeSightRevival.Mods
             return _index;
         }
 
-        public static void EnsureTexts()
+        /// <summary>The stage names in the game's texts. True if one was added or changed (a screen already showing
+        /// the stage needs redrawing: a room's stages can arrive just after its screen opens).</summary>
+        public static bool EnsureTexts()
         {
             var tm = TextManager.Instance;
-            if (tm == null || tm.LangText == null) return;
+            if (tm == null || tm.LangText == null) return false;
+            bool changed = false;
             void Put(string key, string text)
             {
-                if (!tm.LangText.ContainsKey(key) || tm.LangText[key] != text) tm.LangText[key] = text;
+                if (!tm.LangText.ContainsKey(key) || tm.LangText[key] != text) { tm.LangText[key] = text; changed = true; }
             }
             foreach (var e in Index()) Put("ctg_name_stageName_" + e.id, string.IsNullOrEmpty(e.name) ? e.id : e.name);
             if (!string.IsNullOrEmpty(_title)) Put(TITLE_KEY, _title);
+            return changed;
         }
 
         // the list in the room settings window: the saved stages, before "Random"

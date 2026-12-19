@@ -677,8 +677,7 @@ def wait_game(log, start_timeout=180, stop_flag=lambda: False, game_dir=None):
 
 # ------------------------------------------------------------------ local server
 class LocalServer:
-    def __init__(self, public=False, port=DEFAULT_PORT, password="", mods=None, player_mods="ignore", names=None,
-                 stages=None):
+    def __init__(self, public=False, port=DEFAULT_PORT, password="", mods=None, player_mods="ignore", names=None):
         os.environ["CSR_DATA_DIR"] = data_dir()
         import server
         import match
@@ -688,8 +687,7 @@ class LocalServer:
             LocalServer._logging = True
         self.bg = server.BackgroundServer(host="0.0.0.0" if public else "127.0.0.1", port=port, release=VERSION,
                                           password=password, data_dir=data_dir(), mods=mods or [],
-                                          owner=mod_owner(), player_mods=player_mods, mod_names=names,
-                                          stages=stages or [])
+                                          owner=mod_owner(), player_mods=player_mods, mod_names=names)
         self.port = port
 
     def start(self):
@@ -699,10 +697,6 @@ class LocalServer:
     @property
     def room(self):
         return self.bg.room
-
-    @property
-    def stages(self):
-        return self.bg.stages
 
     @property
     def models(self):
@@ -2836,35 +2830,62 @@ def stage_import(path, cat):
     return stage_save(lay)
 
 
-# ---- stages in the room (like the mods: the host offers them and each player downloads them)
-def stage_room_fetch(url, password, timeout=20):
-    req = urllib.request.Request(url + "/revival/stages", headers={"X-CSR-Password": password or ""})
+# ---- stages in the room (like the mods: each player's launcher sends theirs and each room has its players' ones)
+def stage_offer(url, password, steam_id, player, stages, timeout=20):
+    """Sends your active stages to the server ([] takes them away). Returns 'accepted' or 'ignored', None if it
+    couldn't be sent (repeated later)."""
+    from urllib.parse import quote
+    if not str(steam_id or "").isdigit():
+        return "ignored"
+    body = json.dumps({"platform_id": str(steam_id),
+                       "stages": [{"id": s["id"], "name": s["name"], "layout": s["layout"]} for s in stages]}).encode()
+    req = urllib.request.Request(url + "/revival/stages/offer", data=body, method="POST",
+                                 headers={"Content-Type": "application/json", "X-CSR-Password": password or "",
+                                          "X-CSR-Player": quote(player or "?"), "X-CSR-Version": VERSION})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read()).get("status", "ignored")
+    except urllib.error.HTTPError as e:
+        return "ignored" if e.code == 413 else None          # too big: never taken
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+
+
+def stage_room_fetch(url, password, steam_id="", room="", timeout=20):
+    """The stages you see on that server (in a room, its players' ones; room: the one you're about to join).
+    Returns (their list key, [{"id", "name", "layout"}])."""
+    req = urllib.request.Request(url + "/revival/stages" + _asking(steam_id, room),
+                                 headers={"X-CSR-Password": password or ""})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = json.load(r)
     except (urllib.error.URLError, ValueError) as e:
         raise ValueError(t("err_unexpected", err=e))
-    return [s for s in data.get("stages") or [] if isinstance(s, dict) and isinstance(s.get("layout"), dict)]
+    return str(data.get("hash") or ""), [s for s in data.get("stages") or []
+                                         if isinstance(s, dict) and isinstance(s.get("layout"), dict)]
 
 
-def stage_report(url, password, steam_id, have, seen="", timeout=10):
-    """Tells the server which stages your game has ready (without that it doesn't let them be played) and which
-    room list it synced with (seen), so it knows whether it still waits for you or you can't have them."""
+def stage_report(url, password, steam_id, have, seen="", live=True, timeout=10):
+    """Tells the server which stages your game has ready (without that it doesn't let them be played), which list
+    it synced with (seen), so it knows whether it still waits for you or you can't have them, and whether your game can
+    take stages at all (live: hot reload)."""
     if not steam_id:
         return False
-    body = json.dumps({"platform": 3, "platform_id": str(steam_id), "have": have, "seen": seen or ""}).encode()
+    body = json.dumps({"platform": 3, "platform_id": str(steam_id), "have": have, "seen": seen or "",
+                       "live": bool(live)}).encode()
     req = urllib.request.Request(url + "/revival/stages/have", data=body, method="POST",
                                  headers={"Content-Type": "application/json", "X-CSR-Password": password or ""})
     try:
         with urllib.request.urlopen(req, timeout=timeout):
             return True
     except (urllib.error.URLError, ValueError):
-        return False              # server from an older version
+        return False
 
 
 STAGE_INDEX_FILE = "stages.json"
 STAGE_PREFIX = "Stage_CSR_"
-MAX_GAME_STAGES = 20
+MAX_GAME_STAGES = 20             # your active ones
+MAX_ROOM_STAGES = 60             # a room's, its players' together (stageroom.MAX_ROOM_STAGES)
 
 
 _stage_lock = __import__("threading").Lock()
@@ -2885,7 +2906,7 @@ def _stage_publish(game_dir, stages, cat=None):
     d = live_dir(game_dir)
     os.makedirs(d, exist_ok=True)
     index, have, keep = [], {}, {STAGE_INDEX_FILE}
-    for st in list(stages)[:MAX_GAME_STAGES]:
+    for st in list(stages)[:MAX_ROOM_STAGES]:
         sid = str(st.get("id") or "")
         slug = sid[len(STAGE_PREFIX):]
         if not sid.startswith(STAGE_PREFIX) or not re.fullmatch(r"[a-z0-9-]{1,48}", slug):

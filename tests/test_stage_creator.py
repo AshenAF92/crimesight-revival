@@ -8,6 +8,7 @@ import json
 import os
 import shutil
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -189,14 +190,91 @@ class Room(unittest.TestCase):
 
     def test_who_has_the_stage(self):
         lay = layout(name="A")
-        room = stageroom.StageRoom([{"id": "Stage_CSR_a", "name": "A", "layout": lay}])
-        now = room.changed + 1
-        self.assertEqual(room.state("Stage_CSR_a", "p1", now), "sync")                      # still catching up
-        self.assertEqual(room.state("Stage_CSR_a", "p1", now + stageroom.SYNC_GRACE + 1), "missing")
-        room.report("p2", {}, seen=room.key())
-        self.assertEqual(room.state("Stage_CSR_a", "p2", now), "missing")                   # synced, hasn't it
-        room.report("p3", {"Stage_CSR_a": stageroom.layout_hash(copy.deepcopy(lay))}, seen=room.key())
-        self.assertEqual(room.state("Stage_CSR_a", "p3", now), "ok")
+        room = stageroom.StageRoom()
+        room.offer("p1", "Ann", [{"id": "Stage_CSR_a", "name": "A", "layout": lay}])
+        people = ["p1", "p2", "p3"]
+        now = time.time() + 1
+        self.assertEqual(room.state("Stage_CSR_a", "p1", people, now), "sync")             # still catching up
+        self.assertEqual(room.state("Stage_CSR_a", "p1", people, now + stageroom.SYNC_GRACE + 1), "missing")
+        room.report("p2", {}, seen=room.key(people))
+        self.assertEqual(room.state("Stage_CSR_a", "p2", people, now), "missing")          # synced, hasn't it
+        room.report("p3", {"Stage_CSR_a": stageroom.layout_hash(copy.deepcopy(lay))}, seen=room.key(people))
+        self.assertEqual(room.state("Stage_CSR_a", "p3", people, now), "ok")
+        # in another room (without Ann) that stage isn't in the list: it can't be played there
+        self.assertEqual(room.state("Stage_CSR_a", "p3", ["p3"], now), "missing")
+
+
+class StagesPerRoom(unittest.TestCase):
+    """Each room has its players' stages, like their mods (stageroom.StageRoom.offer / view)."""
+
+    def stage(self, sid, name, **kw):
+        return {"id": "Stage_CSR_" + sid, "name": name, "layout": layout(name=name, **kw)}
+
+    def ids(self, room, pids):
+        return [s["id"] for s in room.pack(pids)["stages"]]
+
+    def test_a_room_has_its_players_stages(self):
+        room = stageroom.StageRoom()
+        room.offer("p1", "Ann", [self.stage("a", "A")])
+        room.offer("p2", "Bob", [self.stage("b", "B", spawns=[[1, 0]])])
+        self.assertEqual(self.ids(room, ["p1"]), ["Stage_CSR_a"])                  # outside a room: your own
+        self.assertEqual(self.ids(room, ["p1", "p2"]), ["Stage_CSR_a", "Stage_CSR_b"])
+        self.assertEqual(self.ids(room, ["p3"]), [])
+        self.assertIsNone(room.summary(["p3"]))
+        self.assertNotEqual(room.key(["p1"]), room.key(["p1", "p2"]))
+
+    def test_a_new_list_replaces_the_old_one(self):
+        room = stageroom.StageRoom()
+        room.offer("p1", "Ann", [self.stage("a", "A")])
+        room.offer("p1", "Ann", [self.stage("c", "C")])
+        self.assertEqual(self.ids(room, ["p1"]), ["Stage_CSR_c"])
+        room.offer("p1", "Ann", [])
+        self.assertEqual(room.owners(), set())
+
+    def test_the_servers_own_come_first_everywhere(self):
+        room = stageroom.StageRoom([self.stage("srv", "Server's")])
+        room.offer("p1", "Ann", [self.stage("a", "A", spawns=[[1, 0]])])
+        self.assertEqual(self.ids(room, ["p1"]), ["Stage_CSR_srv", "Stage_CSR_a"])
+        self.assertEqual(self.ids(room, []), ["Stage_CSR_srv"])
+
+    def test_same_stage_twice_is_one_and_clashes_are_told_apart(self):
+        room = stageroom.StageRoom()
+        room.offer("p1", "Ann", [self.stage("a", "Manor")])
+        room.offer("p2", "Bob", [self.stage("a", "Manor")])                         # the very same one
+        self.assertEqual(self.ids(room, ["p1", "p2"]), ["Stage_CSR_a"])
+        room.offer("p3", "Cy", [self.stage("a", "Manor", spawns=[[1, 0]])])          # same id and name, another layout
+        got = room.pack(["p1", "p3"])["stages"]
+        self.assertEqual(got[0]["id"], "Stage_CSR_a")
+        self.assertTrue(got[1]["id"].startswith("Stage_CSR_a-"))
+        self.assertEqual([s["name"] for s in got], ["Manor", "Manor (Cy)"])
+        self.assertEqual(self.ids(room, ["p3"]), ["Stage_CSR_a"])                  # alone, theirs keeps its id
+
+    def test_bad_stages_are_left_out(self):
+        room = stageroom.StageRoom()
+        room.offer("p1", "Ann", [self.stage("a", "A"), {"id": "Stage_CSR_../x", "name": "x", "layout": {}},
+                                 {"id": "Other_b", "layout": {}}, {"id": "Stage_CSR_c", "layout": "no"}, "junk"])
+        self.assertEqual(self.ids(room, ["p1"]), ["Stage_CSR_a"])
+
+    def test_a_dedicated_server_can_refuse_them(self):
+        room = stageroom.StageRoom(accept=False)
+        self.assertEqual(room.offer("p1", "Ann", [self.stage("a", "A")]), "ignored")
+        self.assertEqual(self.ids(room, ["p1"]), [])
+
+    def test_gone_players_take_their_stages(self):
+        room = stageroom.StageRoom()
+        room.offer("p1", "Ann", [self.stage("a", "A")])
+        room.report("p1", {"Stage_CSR_a": "x"}, seen="k")
+        self.assertEqual(room.drop_players({"p1", "p9"}), ["Ann"])
+        self.assertEqual(self.ids(room, ["p1"]), [])
+        self.assertFalse(room.can_get("p1"))
+
+    def test_only_launchers_with_hot_reload_can_get_them(self):
+        room = stageroom.StageRoom()
+        room.report("p1", {}, live=False)
+        room.report("p2", {}, live=True)
+        self.assertFalse(room.can_get("p1"))
+        self.assertTrue(room.can_get("p2"))
+        self.assertFalse(room.can_get("p3"))
 
 
 if __name__ == "__main__":

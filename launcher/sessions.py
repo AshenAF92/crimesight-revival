@@ -156,19 +156,20 @@ def _room_watcher(ctx, cfg, url, password, cur, steam_id):
     return check
 
 
-def _join_check(ctx, gd, url, password, steam_id, cur):
+def _join_check(ctx, gd, url, password, steam_id, cur, stages_apply):
     """The game asks before joining a room, whichever way (JoinMods in the plugin). If that room has stamps,
-    avatars or 3D models this PC doesn't have, the question shows in the game; with Yes they are downloaded and put
-    on live, then the game joins. Without anything new it joins at once. Runs on its own thread (the game waits for
-    it) until stop is set; returns the stop event."""
+    avatars, 3D models or custom stages this PC doesn't have, the question shows in the game; with Yes they are
+    downloaded and put on live, then the game joins. Without anything new it joins at once. Runs on its own thread (the
+    game waits for it) until stop is set; returns the stop event. stages_apply: _stages' check.apply."""
     import modpack
     stop = threading.Event()
 
     def answer(req):
         rid, room = req["id"], str(req["room"])
         info = core.server_info(url, steam_id=steam_id, room=room)
-        mods, models = info.get("mods") or {}, info.get("models") or {}
-        if mods.get("hash", "") == cur["mods"]["hash"] and models.get("hash", "") == cur["models"].get("hash", ""):
+        mods, models, stages = info.get("mods") or {}, info.get("models") or {}, info.get("stages") or {}
+        if mods.get("hash", "") == cur["mods"]["hash"] and models.get("hash", "") == cur["models"].get("hash", "") \
+                and stages.get("hash", "") == cur["stages"]:
             core.join_reply(gd, rid, "go")
             return
         ms = core.room_model_list(url, password, models["hash"], steam_id, room) if models.get("hash") else None
@@ -179,6 +180,9 @@ def _join_check(ctx, gd, url, password, steam_id, cur):
         if models.get("hash", "") != cur["models"].get("hash", "") and missing:
             lines.append("· %s — %s" % (t("models_room_entry"), t("models_room_count", models=models.get("models", 0),
                                                                     anims=models.get("anims", 0), mb=_mb(missing))))
+        new_stages = [st["name"] for st in stages.get("list") or [] if cur["stage_have"].get(st["id"]) != st["hash"]]
+        if new_stages and core.live_mode(gd):          # without hot reload they couldn't be put in the game anyway
+            lines.append("· %s — %s" % (t("join_stages_entry"), ", ".join(new_stages)))
         if lines:
             core.join_reply(gd, rid, "ask", t("mods_confirm_title"), t("join_mods_text") + "\n\n" + "\n".join(lines),
                             t("mods_confirm_yes"), t("mods_confirm_no"))
@@ -207,6 +211,8 @@ def _join_check(ctx, gd, url, password, steam_id, cur):
                 cur["models"] = new
                 core.room_models = new
                 core.install_models(gd)
+            if stages.get("hash", "") != cur["stages"]:
+                stages_apply(room)
             cur["hold"] = time.time() + 20                   # until the server sees you in the room
         finally:
             cur["busy"] = False
@@ -232,43 +238,65 @@ def _join_check(ctx, gd, url, password, steam_id, cur):
     return stop
 
 
-def _stages(ctx, cfg, url, password, steam_id, srv=None, room=False):
-    """Stage creator stages. Solo / host: your active ones are left ready in the
-    game (and in the room, for the others to download). In someone else's room: theirs are downloaded.
-    The server is always told which ones your game has ready: it only allows playing a custom
-    stage if everyone has it. Returns the check that repeats during the session."""
+def _stages(ctx, cfg, url, password, steam_id, cur=None):
+    """Stage creator stages, like the mods: your active ones go to the server (again whenever you change them), and
+    your game gets the ones you see there: outside a room, yours; in a room, its players' ones (the server's too).
+    The server is told which ones your game has ready: it only allows playing a custom stage if everyone in the room
+    has it. cur: what the game has, shared with _join_check ("stages": the list's key; "stage_have": {id:
+    fingerprint}; "hold"/"busy": the watchers wait). Returns the check that repeats during the session;
+    check.apply(room) gets the room the game is about to join ready."""
     gd = cfg["game_dir"]
-    state = {"key": None, "warned": False, "fails": 0}
+    cur = cur if cur is not None else {"hold": 0.0, "busy": False}
+    cur.setdefault("stages", None)
+    cur.setdefault("stage_have", {})
+    state = {"own": None, "own_ids": set(), "warned": False, "skipped": None, "others": None}
+    player = core.steam_account()[1]
+
+    def offer(live):
+        """Your active stages to the server, when they change (none without hot reload: you couldn't play them)."""
+        own = core.stage_own(cfg.get("stages_disabled", [])) if live else []
+        key = tuple((s["id"], core.stage_hash(s["layout"])) for s in own)
+        if key != state["own"] and core.stage_offer(url, password, steam_id, player, own) is not None:
+            state["own"], state["own_ids"] = key, {s["id"] for s in own}
+
+    def apply(room=""):
+        """The stages you see (in that room, if given) are put in your game and the server is told."""
+        live = core.live_mode(gd)
+        key, stages = core.stage_room_fetch(url, password, steam_id, room)
+        others = [s for s in stages if s["id"] not in state["own_ids"]]
+        if others and not live and not state["warned"]:
+            ctx.log(t("stage_room_need_bep"))
+            state["warned"] = True
+        have = core.stage_publish(gd, stages) if live else {}
+        if not core.stage_report(url, password, steam_id, have, key, live):
+            return                                      # the server didn't get it: repeated on the next pass
+        broken = sorted(s["name"] for s in stages if s["id"] in state["own_ids"] and s["id"] not in have)
+        if broken and broken != state["skipped"]:       # yours with problems now (e.g. after a game update): left out
+            ctx.log(t("stage_skipped", names=", ".join(broken)))
+        state["skipped"] = broken
+        got = {s["id"] for s in others if s["id"] in have}
+        if got and got != state["others"]:
+            ctx.log(t("stage_room_synced", n=len(got)))
+        state["others"] = got
+        cur["stages"], cur["stage_have"] = key, have
 
     def check():
-        live = core.live_mode(gd)
-        if room:
-            key = (core.server_info(url).get("stages") or {}).get("hash", "")
-            if key == state["key"]:
-                return
-            if key and not live and not state["warned"]:
-                ctx.log(t("stage_room_need_bep"))
-                state["warned"] = True
-            stages = core.stage_room_fetch(url, password) if key and live else []
-        else:
-            stages = core.stage_own(cfg.get("stages_disabled", [])) if live else []
-            key = tuple((s["id"], core.stage_hash(s["layout"])) for s in stages)
-            if key == state["key"]:
-                return
-            if srv is not None:
-                srv.stages.set(stages)
-        have = core.stage_publish(gd, stages) if live else {}
-        broken = [s["name"] for s in stages if s["id"] not in have]
-        if broken and not room:                 # yours with problems now (e.g. after a game update): left out
-            ctx.log(t("stage_skipped", names=", ".join(broken)))
-        seen = key if room else (srv.stages.key() if srv is not None else "")
-        if not core.stage_report(url, password, steam_id, have, seen) and state["fails"] < 5:
-            state["fails"] += 1                 # the server didn't get it: repeated on the next pass
+        offer(core.live_mode(gd))
+        if time.time() < cur["hold"] or cur["busy"]:
             return
-        if room and have:
-            ctx.log(t("stage_room_synced", n=len(have)))
-        state["key"], state["fails"] = key, 0
+        key = (core.server_info(url, steam_id=steam_id).get("stages") or {}).get("hash", "")
+        if key != cur["stages"]:
+            apply()
+    check.apply = apply
     return check
+
+
+def _own_stages_back(gd, cfg):
+    """After a session: your own stages come back to the game's list (a room's were only for it)."""
+    try:
+        core.stage_publish(gd, core.stage_own(cfg.get("stages_disabled", [])))
+    except Exception:  # noqa: BLE001
+        log.exception("Could not restore your stages")
 
 
 def _host_gone_watcher(ctx, url, steam_id, password=""):
@@ -444,7 +472,7 @@ def solo(ctx, cfg):
     try:
         url = f"http://127.0.0.1:{port}"
         steam_id = core.steam_account()[0]
-        stages = _stages(ctx, cfg, url, "", steam_id, srv=srv)
+        stages = _stages(ctx, cfg, url, "", steam_id)
         _first(ctx, stages)
         roster = _roster_watcher(ctx, cfg, url, steam_id, srv)
         watch = _both(_own_watcher(ctx, cfg, rs, srv), _host_models_watcher(ctx, cfg, srv), roster, stages,
@@ -456,6 +484,7 @@ def solo(ctx, cfg):
             roster.stop()
         core.set_rejoin(gd, None)
         _models_room_end(gd)
+        _own_stages_back(gd, cfg)
         srv.stop()
         ctx.log(t("srv_stopped"))
 
@@ -486,9 +515,9 @@ def host(ctx, cfg, port):
         ctx.set_address(addr)
         ctx.log(t("give_address", addr=addr, lan=f"{lan}:{port}"))
         url = f"http://127.0.0.1:{port}"
-        stages = _stages(ctx, cfg, url, "", core.steam_account()[0], srv=srv)
-        _first(ctx, stages)
         steam_id = core.steam_account()[0]
+        stages = _stages(ctx, cfg, url, "", steam_id)
+        _first(ctx, stages)
         roster = _roster_watcher(ctx, cfg, url, steam_id, srv)
         reach = [addr] + core.own_addresses(port, ip)          # where friends reach you (Discord invites)
         watch = _both(_host_watcher(ctx, cfg, srv), _host_models_watcher(ctx, cfg, srv), roster, stages,
@@ -502,6 +531,7 @@ def host(ctx, cfg, port):
         core.set_rejoin(gd, None)
         mapping.close()
         _models_room_end(gd)                           # the guests' ones were only for this room
+        _own_stages_back(gd, cfg)
         if srv.room.accepted:                      # the players' mods were only for this room
             try:
                 _mods(ctx, gd, core.my_room_set(cfg))
@@ -539,10 +569,10 @@ def join(ctx, cfg, steam_id, address, password=""):
     cur = {"mods": rs, "models": rm, "hold": 0.0, "busy": False}
     ctx.log(t("syncing"))
     ctx.log(t("record", **core.sync_profile(url, steam_id, password)))
-    stages = _stages(ctx, cfg, url, password, steam_id, room=True)
+    stages = _stages(ctx, cfg, url, password, steam_id, cur)
     _first(ctx, stages)
     roster = _roster_watcher(ctx, cfg, url, steam_id, None, password)
-    joining = _join_check(ctx, gd, url, password, steam_id, cur)
+    joining = _join_check(ctx, gd, url, password, steam_id, cur, stages.apply)
     try:
         # stages are checked every 3 s (the room doesn't allow starting until it has them); mods and models, every 9
         _play(ctx, gd, url, rs, watch=_both(_every(3, _room_watcher(ctx, cfg, url, password, cur, steam_id)),
@@ -560,10 +590,7 @@ def join(ctx, cfg, steam_id, address, password=""):
         core.set_server_features(gd, None)
         _models_room_end(gd)                           # your models come back
         core.clear_temp_models()
-        try:                                           # your stages come back to the game's list
-            core.stage_publish(gd, core.stage_own(cfg.get("stages_disabled", [])))
-        except Exception:  # noqa: BLE001
-            log.exception("Could not restore your stages")
+        _own_stages_back(gd, cfg)                      # your stages come back to the game's list
         if core.clear_temp_mods():
             ctx.log(t("mods_temp_cleared"))
         try:

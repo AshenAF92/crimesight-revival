@@ -81,6 +81,14 @@ namespace CrimeSightRevival.Mods
             return false;
         }
 
+        /// <summary>Watching a match (the room list, Async.BeforeEnterFromList): its mods and custom stage are checked
+        /// like a room you join. True to go in now; false while the launcher checks (watch: goes in once it's done;
+        /// declined: you stay on the list).</summary>
+        internal static bool AllowWatch(string room, Action watch)
+        {
+            return Allow(room, () => { _cleared = null; watch(); }, null);
+        }
+
         public static void Frame()
         {
             if (_win != null) Clicks();

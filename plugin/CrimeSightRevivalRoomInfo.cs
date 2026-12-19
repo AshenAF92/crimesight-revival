@@ -33,6 +33,7 @@ namespace CrimeSightRevival.Mods
                 h.Patch(AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.UpdateCurrentRoomVariables)),
                     postfix: new HarmonyMethod(typeof(RoomInfo), nameof(AfterRoomVars)));
                 h.Patch(AccessTools.Method(typeof(OutGameRoomWaitingMenuVer2), "RefreshRoomInfoUI"),
+                    prefix: new HarmonyMethod(typeof(RoomInfo), nameof(BeforeRoomInfo)),
                     postfix: new HarmonyMethod(typeof(RoomInfo), nameof(AfterRoomInfo)));
             }
             catch (Exception e) { Plugin.L.LogWarning("[RoomInfo] " + e.Message); }
@@ -49,10 +50,28 @@ namespace CrimeSightRevival.Mods
             Refresh();
         }
 
+        // a custom stage's name is ready before the stage box is drawn
+        static void BeforeRoomInfo()
+        {
+            try { StageLab.EnsureTexts(); } catch (Exception e) { Plugin.L.LogWarning("[RoomInfo] stage name: " + e.Message); }
+        }
+
         static void AfterRoomInfo(OutGameRoomWaitingMenuVer2 __instance)
         {
             _menu = __instance;
             Refresh();
+        }
+
+        /// <summary>The room screen draws its info again (a stage name came after it was drawn).</summary>
+        internal static void Redraw()
+        {
+            try
+            {
+                if (_menu == null || _menu.gameObject == null || !_menu.gameObject.activeInHierarchy) return;
+                AccessTools.Method(typeof(OutGameRoomWaitingMenuVer2), "RefreshRoomInfoUI")?.Invoke(_menu, null);
+                Plugin.L.LogInfo("[RoomInfo] redrawn: a stage name arrived");
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[RoomInfo] redraw: " + e.Message); }
         }
 
         /// <summary>Shows the room's current values (also when the server sends Reveal Partner).</summary>

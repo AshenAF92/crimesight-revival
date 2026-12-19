@@ -171,7 +171,8 @@ class JoinCheck(unittest.TestCase):
     def setUp(self):
         self.gd = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.gd, True)
-        self.cur = {"mods": modpack.room_set([]), "models": {"hash": ""}, "hold": 0.0, "busy": False}
+        self.cur = {"mods": modpack.room_set([]), "models": {"hash": ""}, "hold": 0.0, "busy": False,
+                    "stages": "", "stage_have": {"Stage_CSR_mine": "h0"}}
         self.info = {}
         for name, kw in (("server_info", {"side_effect": lambda *a, **k: self.info}),
                          ("download_mods", {"return_value": {"hash": "room", "mods": []}}),
@@ -182,7 +183,11 @@ class JoinCheck(unittest.TestCase):
             setattr(self, name, patcher.start())
             self.addCleanup(patcher.stop)
         ctx = types.SimpleNamespace(log=lambda *a: None)
-        self.stop = sessions._join_check(ctx, self.gd, "http://x", "", "765", self.cur)
+        self.stages_apply = mock.Mock()
+        live = mock.patch.object(core, "live_mode", return_value=True)
+        live.start()
+        self.addCleanup(live.stop)
+        self.stop = sessions._join_check(ctx, self.gd, "http://x", "", "765", self.cur, self.stages_apply)
         self.addCleanup(self.stop.set)
 
     def ask(self, rid="1", room="r1"):
@@ -234,6 +239,25 @@ class JoinCheck(unittest.TestCase):
         time.sleep(0.8)
         self.download_mods.assert_not_called()
         self.assertEqual(self.cur["mods"]["hash"], "")
+
+    def test_new_stages_ask_with_their_names_then_get_ready(self):
+        self.info = {"stages": {"hash": "k1", "list": [{"id": "Stage_CSR_mine", "name": "Mine", "hash": "h0"},
+                                                       {"id": "Stage_CSR_dock", "name": "Docks", "hash": "h1"}]}}
+        self.ask()
+        body = self.reply("ask")["body"]
+        self.assertIn("Docks", body)
+        self.assertNotIn("Mine", body)                   # already in the game
+        self.stages_apply.assert_not_called()
+        self.answer(True)
+        self.reply("go")
+        self.stages_apply.assert_called_once_with("r1")
+
+    def test_fewer_stages_join_without_asking(self):
+        self.cur["stages"] = "k0"
+        self.info = {"stages": {"hash": "k1", "list": [{"id": "Stage_CSR_mine", "name": "Mine", "hash": "h0"}]}}
+        self.ask()
+        self.reply("go")
+        self.stages_apply.assert_called_once_with("r1")
 
     def test_model_swaps_with_nothing_to_download_join_without_asking(self):
         self.info = {"models": {"hash": "rm", "models": 0, "anims": 0}}

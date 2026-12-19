@@ -99,7 +99,8 @@ namespace CrimeSightRevival.Mods
         static void BeforeMyAvatar() => LiveMods.Instance?.Sync();
 
         // Every way into a room (the room list, an invite, the room ID search, Quick Match) ends here: asked first if
-        // that room has mods you don't have (JoinMods). Going back to a match (comeback) and watching one aren't.
+        // that room has mods you don't have (JoinMods). Going back to a match (comeback) isn't; watching one is checked
+        // before it gets here (JoinMods.AllowWatch).
         [HarmonyPrefix, HarmonyPatch(typeof(NetworkManager), nameof(NetworkManager.EnterRoom))]
         static bool BeforeEnterRoom(NetworkManager __instance, string __0, bool __1, bool __2, Il2CppSystem.Action __3,
             Il2CppSystem.Action<string, NetworkManager.ErrorCode> __4)
@@ -315,7 +316,7 @@ namespace CrimeSightRevival.Mods
                 }
             }
             Ensure();
-            try { StageLab.EnsureTexts(); } catch (Exception e) { Plugin.L.LogWarning("[Stage] texts: " + e.Message); }
+            try { if (StageLab.EnsureTexts()) RoomInfo.Redraw(); } catch (Exception e) { Plugin.L.LogWarning("[Stage] texts: " + e.Message); }
         }
 
         static bool InGame()
