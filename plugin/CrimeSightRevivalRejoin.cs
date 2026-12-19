@@ -138,6 +138,7 @@ namespace CrimeSightRevival.Mods
         static void Answer(bool rejoin)
         {
             Hide(true);
+            try { AudioManager.PlayOutGameDecideClick(); } catch { }      // both answers go ahead (back in, or to Play)
             if (!rejoin)
             {
                 Plugin.L.LogInfo("[Rejoin] match " + _room + " abandoned");
@@ -194,41 +195,36 @@ namespace CrimeSightRevival.Mods
         static void Show()
         {
             Hide();
+            try { AudioManager.PlayOutGameWindowOpen(); } catch { }
             try
             {
                 _root = new GameObject("CSR_Rejoin");
                 UnityEngine.Object.DontDestroyOnLoad(_root);
-                var canvas = _root.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 32000;
-                var scaler = _root.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
-                _root.AddComponent<GraphicRaycaster>();     // blocks clicks to the game while it is open
-                var dim = UiParts.Box("Dim", _root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+                UiParts.Layer(_root, 32000, true);     // blocks clicks to the game while it is open
+                UiParts.Dim(_root.transform);
 
                 _gw = GameWindow.Create(_root.transform);
                 if (_gw != null)
                 {
-                    _gw.SetText(_gw.Title, Text(Title));
-                    _gw.SetText(_gw.Body, Text(Body));
-                    _yesImg = _gw.AddBottomButton(Text(Yes), false, 0, 2, GameWindow.Amber, out _yesRect, out _);
-                    _noImg = _gw.AddBottomButton(Text(No), false, 1, 2, null, out _noRect, out _);
+                    _gw.SetText(_gw.Title, GameLang.Pick(Title));
+                    _gw.SetText(_gw.Body, GameLang.Pick(Body));
+                    _yesImg = _gw.AddBottomButton(GameLang.Pick(Yes), false, 0, 2, GameWindow.Amber, out _yesRect, out _);
+                    _noImg = _gw.AddBottomButton(GameLang.Pick(No), false, 1, 2, null, out _noRect, out _);
                     PopupAnim.Open(_root, _gw, PopupAnim.Kind.Small);     // comes in as Leave Room
                 }
                 else
                 {
                     var sk = Skin.Get();
                     var panel = sk.MakePanel(_root.transform, new Vector2(860, 440)).transform;
-                    sk.MakeText(panel, Text(Title), 38, new Vector2(0, 160), new Vector2(780, 60), true);
-                    sk.MakeText(panel, Text(Body), 26, new Vector2(0, 30), new Vector2(780, 180), false);
+                    sk.MakeText(panel, GameLang.Pick(Title), 38, new Vector2(0, 160), new Vector2(780, 60), true);
+                    sk.MakeText(panel, GameLang.Pick(Body), 26, new Vector2(0, 30), new Vector2(780, 180), false);
                     var bs = new Vector2(236, 64);
-                    _yesImg = sk.MakeButton(panel, Text(Yes), true, new Vector2(-140, -155), bs, 26, out _yesRect, out _);
-                    _noImg = sk.MakeButton(panel, Text(No), false, new Vector2(140, -155), bs, 26, out _noRect, out _);
+                    _yesImg = sk.MakeButton(panel, GameLang.Pick(Yes), true, new Vector2(-140, -155), bs, 26, out _yesRect, out _);
+                    _noImg = sk.MakeButton(panel, GameLang.Pick(No), false, new Vector2(140, -155), bs, 26, out _noRect, out _);
                     _yesBase = _yesImg.color; _noBase = _noImg.color;
                 }
+                if (_yesImg != null) AsyncMatch.HoverSound(_yesImg.gameObject, () => true);
+                if (_noImg != null) AsyncMatch.HoverSound(_noImg.gameObject, () => true);
                 Plugin.L.LogInfo("[Rejoin] asking about match " + _room);
             }
             catch (Exception e)
@@ -343,14 +339,7 @@ namespace CrimeSightRevival.Mods
             {
                 _cover = new GameObject("CSR_CatchUp");
                 UnityEngine.Object.DontDestroyOnLoad(_cover);
-                var canvas = _cover.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 31990;
-                var scaler = _cover.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
-                _cover.AddComponent<GraphicRaycaster>();
+                UiParts.Layer(_cover, 31990, true);
                 var dim = UiParts.Box("Dim", _cover.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 var img = dim.gameObject.AddComponent<Image>();
                 img.color = new Color(0f, 0f, 0f, 0.35f);
@@ -358,7 +347,7 @@ namespace CrimeSightRevival.Mods
                 var band = UiParts.Box("Band", _cover.transform, new Vector2(0f, 0f), new Vector2(1f, 0f),
                     new Vector2(0f, 90f), new Vector2(0f, 110f));
                 band.gameObject.AddComponent<Image>().color = new Color(0.05f, 0.06f, 0.12f, 0.85f);
-                UiParts.Label(band, Text(CatchUp), Skin.WindowFont(), 38, Vector2.zero, new Vector2(1600f, 90f));
+                UiParts.Label(band, GameLang.Pick(CatchUp), Skin.WindowFont(), 38, Vector2.zero, new Vector2(1600f, 90f));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Rejoin] catch-up cover: " + e.Message); }
         }
@@ -556,13 +545,6 @@ namespace CrimeSightRevival.Mods
         }
 
         // ---------------------------------------------------------------- texts
-        static string Text(string[] t)
-        {
-            int lang = 1;
-            try { lang = Math.Max(0, Math.Min(t.Length - 1, (int)TextManager.Instance.GetLangType())); } catch { }
-            return t[lang];
-        }
-
         // Game language order: Japanese, English, French, Italian, German, Spanish, Portuguese, Russian, Korean,
         // Simplified Chinese, Traditional Chinese.
         static readonly string[] Title =

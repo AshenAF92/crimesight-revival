@@ -384,7 +384,7 @@ namespace CrimeSightRevival.Mods
             "Watson : guider Sherlock",
             "Abandonner et quitter une partie",
             "Parties asynchrones",
-            "Rediffusions",
+            "Replays",
             "Regarder des parties",
             "Paramètres du salon",
             "Mods : stickers, avatars et curseur",
@@ -442,11 +442,11 @@ namespace CrimeSightRevival.Mods
                 "• {H}3 jours par tour{/H}, sinon votre camp abandonne. {H}Jusqu'à 5{/H} parties à la fois.\n" +
                 "• {H}Abandonner depuis la liste{/H} : clic droit sur la partie, ou {Y} (si vous êtes seul dans votre camp).\n" +
                 "• {H}Discord{/H} : {H}\"Lier Discord\"{/H} dans le panneau Serveur privé du lanceur, si le serveur le propose. Il vous prévient quand c'est à vous et quand une partie se termine.",
-            "Vos 10 dernières parties sont enregistrées sur votre PC. Ouvrez-les avec le bouton {H}\"Rediffusions\"{/H} de ce menu.\n\n" +
+            "Vos 10 dernières parties sont enregistrées sur votre PC. Ouvrez-les avec le bouton {H}\"Replays\"{/H} de ce menu.\n\n" +
                 "• Choisissez-en une pour la regarder, ou {H}\"Supprimer\"{/H} pour l'effacer.\n" +
                 "• {H}Le cadenas{/H} la garde pour de bon : elle ne compte pas dans les 10 et n'est jamais effacée d'elle-même. Tant qu'elle est verrouillée, elle ne peut pas être supprimée. Cliquez à nouveau pour la déverrouiller.\n" +
-                "• Pendant la rediffusion, les flèches changent de tour et {H}\"Quitter\"{/H} revient.\n\n" +
-                "Les rediffusions montrent chaque partie telle qu'elle a été jouée, avec ses modèles 3D, ses animations et ses nouveaux personnages, et sur son scénario perso tel qu'il était, s'il en avait un. Celles enregistrées avant cela utilisent les mods que vous avez maintenant.",
+                "• Pendant le replay, les flèches changent de tour et {H}\"Quitter\"{/H} revient.\n\n" +
+                "Les replays montrent chaque partie telle qu'elle a été jouée, avec ses modèles 3D, ses animations et ses nouveaux personnages, et sur son scénario perso tel qu'il était, s'il en avait un. Ceux enregistrés avant cela utilisent les mods que vous avez maintenant.",
             "Les parties publiques en cours peuvent être regardées, par {H}4 spectateurs{/H} au maximum.\n\n" +
                 "• {H}Regarder{/H} : dans le {H}choix du salon{/H}, cliquez sur une partie marquée {H}\"Regarder\"{/H}.\n" +
                 "• Vous voyez la partie comme {H}Sherlock{/H}, mais vous ne pouvez pas jouer.\n" +

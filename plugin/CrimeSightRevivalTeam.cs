@@ -127,7 +127,7 @@ namespace CrimeSightRevival.Mods
                 switch (cmd)
                 {
                     case "CsrSurrenderVote": OpenVote(Get(data, "PlayerName")); break;
-                    case "CsrSurrenderWait": Notify(Text(Waiting)); Sound(SoundNotice); break;
+                    case "CsrSurrenderWait": Notify(GameLang.Pick(Waiting)); Sound(SoundNotice); break;
                     case "CsrSurrenderVoteEnd": EndVote(Get(data, "Result"), Get(data, "PlayerName")); break;
                     case "CsrPartnerIcons": PartnerIcon.FromServer(Get(data, "Show")); break;
                     case "CsrCatchUp": Rejoin.SetCatchUp(Get(data, "On"), Get(data, "Turns")); break;
@@ -152,17 +152,17 @@ namespace CrimeSightRevival.Mods
                         _renamed[Get(data, "PlayerId")] = Get(data, "PlayerName");
                         try { ApplyNames(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
                         _renamed.Remove(Get(data, "PlayerId"));
-                        Notify(string.Format(Text(Rejoined), Get(data, "PlayerName")));
+                        Notify(string.Format(GameLang.Pick(Rejoined), Get(data, "PlayerName")));
                         Sound("Play_sfx_sys_room_entry");
                         break;
                     case "CsrAway":
                         // async match: a player stepped away (no AI plays for them; the match waits for their orders)
-                        Notify(string.Format(Text(Away), Get(data, "PlayerName")));
+                        Notify(string.Format(GameLang.Pick(Away), Get(data, "PlayerName")));
                         Sound("Play_sfx_sys_room_exit");
                         break;
                     case "CsrReplaced":
                         _renamed[Get(data, "PlayerId")] = Get(data, "NewName");
-                        Notify(string.Format(Text(Replaced), Get(data, "PlayerName")));
+                        Notify(string.Format(GameLang.Pick(Replaced), Get(data, "PlayerName")));
                         Sound("Play_sfx_sys_room_exit");
                         _nextName = 0f;
                         break;
@@ -206,9 +206,9 @@ namespace CrimeSightRevival.Mods
         static void OpenVote(string asker)
         {
             CloseVote();
-            string title = GameText("ctg_system_systemSetting_surrender_title");
-            string body = string.Format(Text(VoteBody), asker);
-            string yes = GameText("ctg_name_button_text_yes"), no = GameText("ctg_name_button_text_no");
+            string title = GameLang.Game("ctg_system_systemSetting_surrender_title");
+            string body = string.Format(GameLang.Pick(VoteBody), asker);
+            string yes = GameLang.Game("ctg_name_button_text_yes"), no = GameLang.Game("ctg_name_button_text_no");
             if (CopyGameConfirm(title, body, yes, no))
             {
                 Sfx(AudioManager.PlayOutGameWindowOpen);
@@ -218,16 +218,8 @@ namespace CrimeSightRevival.Mods
             {
                 _ownWindow = true;
                 _vote = new GameObject("CSR_SurrenderVote");
-                var canvas = _vote.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 32000;
-                var scaler = _vote.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
-                _vote.AddComponent<GraphicRaycaster>();          // the game behind can't be clicked while it's open
-                var dim = UiParts.Box("Dim", _vote.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+                UiParts.Layer(_vote, 32000, true);          // the game behind can't be clicked while it's open
+                UiParts.Dim(_vote.transform);
                 var sk = new Skin { Font = Skin.WindowFont() };     // plain dark look (fresh: not the room's), the windows' font
                 var panel = sk.MakePanel(_vote.transform, new Vector2(860, 440)).transform;
                 sk.MakeText(panel, title, 38, new Vector2(0, 160), new Vector2(780, 60), true);
@@ -357,8 +349,8 @@ namespace CrimeSightRevival.Mods
         static void EndVote(string result, string who)
         {
             CloseVote();
-            if (result == "no") { Notify(string.Format(Text(Declined), who)); Sound(SoundNotice); }
-            else if (result == "timeout") { Notify(string.Format(Text(NoAnswer), who)); Sound(SoundNotice); }
+            if (result == "no") { Notify(string.Format(GameLang.Pick(Declined), who)); Sound(SoundNotice); }
+            else if (result == "timeout") { Notify(string.Format(GameLang.Pick(NoAnswer), who)); Sound(SoundNotice); }
         }
 
         static void Answer(bool yes)
@@ -505,13 +497,7 @@ namespace CrimeSightRevival.Mods
             try
             {
                 _toast = new GameObject("CSR_TeamNotice");
-                var canvas = _toast.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 31000;
-                var scaler = _toast.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
+                UiParts.Layer(_toast, 31000, false);
                 _toastGroup = _toast.AddComponent<CanvasGroup>();
                 _toastGroup.blocksRaycasts = false;                          // never gets in the way of clicks
                 _toastGroup.interactable = false;
@@ -544,18 +530,6 @@ namespace CrimeSightRevival.Mods
                 InGameLogManager.Regist(ref log);
             }
             catch (Exception e) { Plugin.L.LogWarning("[Team] log: " + e.Message); }
-        }
-
-        static string GameText(string id)
-        {
-            try { return TextManager.Instance.GetLangText(ref id); } catch { return id; }
-        }
-
-        static string Text(string[] t)
-        {
-            int lang = 1;
-            try { lang = Math.Max(0, Math.Min(t.Length - 1, (int)TextManager.Instance.GetLangType())); } catch { }
-            return t[lang];
         }
 
         // Game language order: Japanese, English, French, Italian, German, Spanish, Portuguese, Russian, Korean,

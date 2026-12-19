@@ -810,7 +810,7 @@ namespace CrimeSightRevival.Mods
                 if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(DUP) || Pressed(DDOWN)) { PointAt(Replays.PadStep(Pressed(DDOWN) ? 1 : -1)); _arrowHeld = true; }
                 if (Pressed(DLEFT) || Pressed(DRIGHT)) { var to = Replays.PadSide(Pressed(DRIGHT) ? 1 : -1); if (to != null) PointAt(to); _arrowHeld = true; }
-                if (Pressed(START)) startDone = true;               // nothing to do here
+                if (Pressed(START)) { Replays.PadYes(); startDone = true; _uiNext = 0; }   // Yes in the "Delete?" window
                 if (Pressed(BACK)) backDone = true;
             }
             else if (_uiError)

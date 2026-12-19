@@ -57,11 +57,6 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Plugin.L.LogWarning("[Credits] " + e.Message); }
         }
 
-        static int Lang()
-        {
-            try { return Math.Max(0, Math.Min(10, (int)TextManager.Instance.GetLangType())); } catch { return 1; }
-        }
-
         // ------------------------------------------------------------ the button
         static OutGameOptionMainPopup _popup;
         static GameObject _button;
@@ -94,7 +89,7 @@ namespace CrimeSightRevival.Mods
                 }
                 var tmp = __instance.CreditButtonTMP;
                 var lt = tmp != null ? Same(copy.transform, item, tmp.transform)?.GetComponent<TextMeshProUGUI>() : null;
-                (lt ?? copy.GetComponentInChildren<TextMeshProUGUI>(true)).text = ButtonLabel[Lang()];
+                (lt ?? copy.GetComponentInChildren<TextMeshProUGUI>(true)).text = ButtonLabel[GameLang.Index()];
             }
             catch (Exception e) { Plugin.L.LogWarning("[Credits] button: " + e); }
         }
@@ -192,8 +187,8 @@ namespace CrimeSightRevival.Mods
                 if (_window == null) Build(p);
                 if (_window == null) return;
                 _hover = null;
-                _body.text = Body(Lang());
-                if (_join != null) _join.text = JoinLabel[Lang()];
+                _body.text = Body(GameLang.Index());
+                if (_join != null) _join.text = JoinLabel[GameLang.Index()];
                 _window.SetActive(true);
                 _window.transform.SetAsLastSibling();
                 foreach (var cg in _window.GetComponentsInChildren<CanvasGroup>(true))
@@ -285,7 +280,7 @@ namespace CrimeSightRevival.Mods
             if (canvas != null && ocanvas != null) canvas.sortingOrder = ocanvas.sortingOrder + 1;     // above Options
 
             var title = Same(win.transform, src, p.TitleTMP != null ? p.TitleTMP.transform : null)?.GetComponent<TextMeshProUGUI>();
-            if (title != null) title.text = ButtonLabel[Lang()];
+            if (title != null) title.text = ButtonLabel[GameLang.Index()];
             var back = Same(win.transform, src, p.BackButton != null ? p.BackButton.transform : null)?.GetComponent<Button>();
             CloseButton = back;
             if (back != null)
@@ -410,7 +405,7 @@ namespace CrimeSightRevival.Mods
             var cam = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
             int i = TMP_TextUtilities.FindIntersectingLink(_body, Input.mousePosition, cam);
             var id = i >= 0 ? _body.textInfo.linkInfo[i].GetLinkID() : null;
-            if (id != _hover) { _hover = id; _body.text = Body(Lang()); }
+            if (id != _hover) { _hover = id; _body.text = Body(GameLang.Index()); }
             if (id == null || !Input.GetMouseButtonDown(0)) return;
             if (Links.TryGetValue(id, out var url))
             {

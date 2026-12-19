@@ -135,8 +135,7 @@ namespace CrimeSightRevival.Mods
                 foreach (var t in cb.GetComponentsInChildren<TextMeshProUGUI>(true))
                     if (t != null && (label == null || t.fontSize > label.fontSize)) label = t;
                 if (label == null) return;
-                int lang;
-                try { lang = Math.Max(0, Math.Min(10, (int)TextManager.Instance.GetLangType())); } catch { lang = 1; }
+                int lang = GameLang.Index();
                 string want = Skip[lang];
                 if (label.text != want) label.text = want;
             }

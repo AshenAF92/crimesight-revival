@@ -163,6 +163,7 @@ namespace CrimeSightRevival.Mods
             try { File.WriteAllText(AnswerFile, JsonSerializer.Serialize(new { id = _id, accept = yes })); }
             catch (Exception e) { Plugin.L.LogWarning("[JoinMods] could not save the answer: " + e.Message); }
             Plugin.L.LogInfo("[JoinMods] room's mods " + (yes ? "accepted" : "declined"));
+            try { if (yes) AudioManager.PlayOutGameDecideClick(); else AudioManager.PlayOutGameCancel(); } catch { }
             if (!yes || _state != "ask") { Finish(true); return; }
             _state = "answered";                                 // the launcher's "wait", then "go"
             _since = Time.unscaledTime;                          // NoDownload counts from here
@@ -196,16 +197,8 @@ namespace CrimeSightRevival.Mods
             {
                 _win = new GameObject("CSR_JoinMods");
                 UnityEngine.Object.DontDestroyOnLoad(_win);
-                var canvas = _win.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 32000;
-                var scaler = _win.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920, 1080);
-                scaler.matchWidthOrHeight = 0.5f;
-                _win.AddComponent<GraphicRaycaster>();      // blocks clicks to the list while it is open
-                var dim = UiParts.Box("Dim", _win.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-                dim.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.55f);
+                UiParts.Layer(_win, 32000, true);      // blocks clicks to the list while it is open
+                UiParts.Dim(_win.transform);
                 _gw = GameWindow.Create(_win.transform);
                 if (_gw == null) throw new Exception("no game window to copy");
                 _gw.SetText(_gw.Title, r.title);

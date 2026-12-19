@@ -120,8 +120,9 @@ namespace CrimeSightRevival.Mods
             for (int i = 0; i < root.transform.childCount; i++)
             {
                 var c = root.transform.GetChild(i);
-                var img = c.name == "Dim" ? c.GetComponent<Image>() : null;
-                if (img != null) p.dims.Add((img, img.color.a));
+                if (c.name != "Dim") continue;
+                foreach (var g in c.GetComponentsInChildren<Image>(true))
+                    if (g != null) p.dims.Add((g, g.color.a));
             }
             _plays.Add(p);
             Step(p);

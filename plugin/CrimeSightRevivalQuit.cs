@@ -137,7 +137,7 @@ namespace CrimeSightRevival.Mods
                 text = _original;
             else
             {
-                int lang = Math.Max(0, Math.Min(Surrendered.Length - 1, (int)tm.GetLangType()));
+                int lang = GameLang.Index();
                 bool left = reason == "left";
                 string form = left ? Left[lang] : Surrendered[lang];
                 if (role == "irene" && (left ? LeftHer : SurrenderedHer).TryGetValue(lang, out var her)) form = her;
