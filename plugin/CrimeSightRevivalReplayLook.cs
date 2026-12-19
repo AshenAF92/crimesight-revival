@@ -8,6 +8,10 @@
 //
 // While any replay plays (from the list or the Results screen), Models and Roster read its .json files from here
 // (Held) and every file through LivePath, which gives the replay's copy, unpacked into replays/playing when it starts.
+//
+// A match on a custom stage keeps that stage's layout too ("stage.id" and "stage.json" in the look): the stage may be
+// someone else's (gone from the game once out of their room) or yours, changed since. The replay plays on its copy
+// (HeldStage, from StageLab.Ours).
 
 using System;
 using System.Collections.Generic;
@@ -29,6 +33,7 @@ namespace CrimeSightRevival.Mods
         }
 
         static readonly string[] LookFiles = { "models.json", "roster.json" };
+        const string StageId = "stage.id", StageJson = "stage.json";        // the custom stage's, in a look
         const string Ext = ".replay";                   // a replay's file (a zip)
         const string JsonEntry = "replay.json";
         static string PlayingDir => Path.Combine(Dir, "playing");
@@ -85,6 +90,39 @@ namespace CrimeSightRevival.Mods
 
         static string Rel(string rel) => rel.Replace('\\', '/');
 
+        /// <summary>While a replay plays: the file with its copy of that custom stage's layout (null: it has none).</summary>
+        internal static string HeldStage(string stage)
+        {
+            if (!(Current is Look l) || !l.json.TryGetValue(StageId, out var id) || id != stage
+                || !l.json.TryGetValue(StageJson, out var layout)) return null;
+            try
+            {
+                string p = Path.Combine(PlayingDir, StageJson);
+                Directory.CreateDirectory(PlayingDir);
+                File.WriteAllText(p, layout, Encoding.UTF8);
+                Plugin.L.LogInfo("[Replays] the match's own copy of " + stage);
+                return p;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Replays] the match's stage: " + e.Message); return null; }
+        }
+
+        /// <summary>A replay's custom stage name, from its copy (for the list; null if it has none).</summary>
+        static string StageName(JsonElement replay)
+        {
+            try
+            {
+                if (replay.TryGetProperty("look", out var l) && l.TryGetProperty("json", out var j)
+                    && j.TryGetProperty(StageJson, out var s) && s.ValueKind == JsonValueKind.String)
+                {
+                    using var doc = JsonDocument.Parse(s.GetString());
+                    if (doc.RootElement.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String
+                        && !string.IsNullOrWhiteSpace(n.GetString())) return n.GetString();
+                }
+            }
+            catch { }
+            return null;
+        }
+
         // ------------------------------------------------------------ the Results screen: the match's
         /// <summary>Once per match (the Results screen can ask for the match again, maybe out of the room by then).</summary>
         static void Hold(int seed)
@@ -98,6 +136,8 @@ namespace CrimeSightRevival.Mods
                     if (File.Exists(path)) look.json[name] = File.ReadAllText(path, Encoding.UTF8);
                 }
                 catch (Exception e) { Plugin.L.LogWarning("[Replays] could not keep " + name + ": " + e.Message); }
+            var (stage, layout) = StageLab.Played;
+            if (stage != null && layout != null) { look.json[StageId] = stage; look.json[StageJson] = layout; }
             _matchLook = look;
         }
 
@@ -254,6 +294,16 @@ namespace CrimeSightRevival.Mods
             _bootLook = null;
             _seenPlaying = false;
             Unpack(_look);
+            // the game recorded the base stage it loaded (StageLab swaps a custom stage for its base): the custom one
+            // is asked for, so it plays on its layout (replays saved before the fix too)
+            try
+            {
+                var rm = ReplayManager.Instance;
+                if (rm != null && _look != null && _look.json.TryGetValue(StageId, out var id) && _look.json.ContainsKey(StageJson)
+                    && id.StartsWith(StageLab.CustomPrefix, StringComparison.Ordinal))  // a shared replay can say anything
+                    rm.replayStageName = id;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Replays] the match's stage: " + e.Message); }
             Roster.Now();                       // the replay's characters and models, before they are seen
             Models.Now();
             Plugin.L.LogInfo("[Replays] " + (_ours ? "replay from the list" : "replay from the Results screen") + ": " +
