@@ -32,7 +32,7 @@ Vuelve a jugar a CRIMESIGHT (Konami, 2022) después del cierre de sus servidores
   imagen del juego: todo se lee de tu propia instalación.
 - Revival es gratuito. El lanzador muestra un servidor de la comunidad en el que puedes entrar, y cualquiera
   puede montar el suyo; nadie debería cobrar por entrar.
-- Todo se puede deshacer con el botón **Dejar el juego original**.
+- Todo se puede deshacer con **Juego → Dejar el juego original**.
 
 ## Primeros pasos
 
@@ -71,7 +71,7 @@ hacer si tu amigo no puede entrar y Linux / Steam Deck (todavía en pruebas):
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Stickers-avatares-y-cursor)
 - **Modelos 3D, animaciones y personajes nuevos.**
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Modelos-3D-y-personajes-nuevos)
-- **Creador de escenarios:** recoloca las habitaciones de la mansión en escenarios nuevos.
+- **Creador de escenarios:** recoloca las habitaciones de la mansión en escenarios nuevos, y explora y comparte escenarios con otros jugadores.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Creador-de-escenarios)
 - **Tu progreso en tu PC**, con exportación y copia en la nube.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Progreso-y-puntos)

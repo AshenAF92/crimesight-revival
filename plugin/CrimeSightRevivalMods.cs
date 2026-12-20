@@ -27,7 +27,7 @@ using UnityEngine;
 
 namespace CrimeSightRevival.Mods
 {
-    [BepInPlugin("com.amras95.crimesightrevival.mods", "CRIMESIGHT Revival - Mods", "1.5.0")]
+    [BepInPlugin("com.amras95.crimesightrevival.mods", "CRIMESIGHT Revival - Mods", "1.6.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource L;
