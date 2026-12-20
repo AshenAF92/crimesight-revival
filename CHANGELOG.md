@@ -7,6 +7,24 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.5 (update / actualización) · Report a bug and server announcements / Informar de un fallo y avisos del servidor
+
+### English
+
+- **Report a bug**: a new button at the bottom of the launcher saves your logs in a zip and opens our bug reports channel on Discord.
+- **Server status**: the Custom server panel shows how many people are online, the open rooms and the matches being played.
+- **Taskbar flash**: the game's taskbar button flashes when a match needs you and the game is in the background.
+- **Server announcements**: servers can show a message along the top of the screen, with times in your own time zone.
+- **Running a server**: new admin page, with `--admin-password`.
+
+### Español
+
+- **Informar de un fallo**: un botón nuevo abajo en el lanzador guarda tus registros en un zip y abre nuestro canal de fallos en Discord.
+- **Estado del servidor**: el panel de Servidor propio muestra cuánta gente hay conectada, las salas abiertas y las partidas en juego.
+- **Aviso en la barra de tareas**: el botón del juego en la barra de tareas parpadea cuando una partida te necesita y el juego está en segundo plano.
+- **Avisos del servidor**: los servidores pueden mostrar un mensaje en la parte de arriba de la pantalla, con las horas en tu propia zona horaria.
+- **Montar un servidor**: nueva página de administración, con `--admin-password`.
+
 ## 1.5 (update / actualización) · Windows like the game's / Ventanas como las del juego
 
 ### English
