@@ -745,6 +745,7 @@ class Api:
                 threading.Thread(target=work, daemon=True).start()
             return {"loading": True}
         import stagedata
+        import stagelayout
         cat = self._stage_cat()
         self._stage_publish()
         types = {k: {x: v[x] for x in ("w", "d", "floor", "block", "outline")} for k, v in cat["types"].items()}
@@ -752,7 +753,8 @@ class Api:
                    "rooms": [{"type": r["type"], "entrance": r["entrance"]} for r in cat["stages"][sc]["rooms"]]}
                   for sc in core.STAGE_BASES if sc in cat["stages"]]
         return {"types": types, "stages": stages, "layouts": self._stage_layouts(), "bep": core.live_mode(gd),
-                "grid": [stagedata.MIN_X, stagedata.MAX_X, stagedata.MIN_Z, stagedata.MAX_Z]}
+                "grid": [stagedata.MIN_X, stagedata.MAX_X, stagedata.MIN_Z, stagedata.MAX_Z],
+                "limits": {"rooms": stagelayout.MAX_ROOMS, "gas": stagelayout.MAX_GAS, "spawns": stagelayout.MAX_SPAWNS}}
 
     def _stage_view(self, layout):
         import stagelayout
@@ -767,7 +769,8 @@ class Api:
                           "rooms": [p[k] for k in ("room", "other") if k in p]})
         keys = ("type", "x", "z", "yaw", "i", "j", "w", "d", "rot", "entrance", "kit")
         return {"layout": d["layout"], "rooms": [{k: r[k] for k in keys} for r in d["rooms"]], "edges": d["edges"],
-                "ok": d["ok"], "problems": probs, "stats": t("stage_stats", **d["stats"])}
+                "ok": d["ok"], "problems": probs,
+                "stats": t("stage_stats", **d["stats"]) + " · " + t("stage_spawns_n", n=len(d["layout"]["spawns"]))}
 
     def stage_default(self, scene):
         import stagelayout
@@ -779,6 +782,14 @@ class Api:
     def stage_derive(self, layout):
         try:
             return self._stage_view(layout)
+        except (ValueError, KeyError, TypeError, IndexError) as e:
+            return {"error": str(e)}
+
+    def stage_transform(self, layout, ks):
+        """Turns the rooms ks (all if none) of the layout on screen a quarter."""
+        import stagelayout
+        try:
+            return self._stage_view(stagelayout.transform(self._stage_cat(), layout, ks))
         except (ValueError, KeyError, TypeError, IndexError) as e:
             return {"error": str(e)}
 
@@ -808,6 +819,37 @@ class Api:
         msg = msg or ("stage_saved_live" if live else "stage_saved")
         return {"ok": True, "id": sid, "layouts": self._stage_layouts(), "msg": t(msg, n=core.MAX_GAME_STAGES)}
 
+    def stage_copy(self, layout, sid=""):
+        """Saves the stage on screen as a new one, "<name> (copy)", leaving the one it came from (sid) as it was.
+        A copy of a catalog scenario still says where it came from when you publish it (it gets no updates)."""
+        try:
+            view = self._stage_view(layout)
+            lay = view["layout"]
+            pre, post = t("stage_copy_name", name="\0").split("\0")
+            m = re.fullmatch(re.escape(pre) + r"(.+)" + re.escape(post) + r"(?: \d+)?", lay["name"].strip())
+            base_name = m.group(1) if m else lay["name"].strip()    # a copy of a copy: "X (copy) 2", not "X (copy) (copy)"
+            name, n = t("stage_copy_name", name=base_name)[:60], 1
+            while core.stage_name_taken(name):
+                n += 1
+                name = f"{t('stage_copy_name', name=base_name)} {n}"[:60]
+            lay["name"] = name
+            new = core.stage_save(lay)
+            data = core.catalog_links()
+            link = data["links"].get(sid) or {}
+            src = link.get("from") if link.get("own") else link if link else None
+            if src:
+                data["links"][new] = dict({k: v for k, v in src.items() if k != "from"}, copy=True)
+                core.catalog_links_save(data)
+            msg = "stage_copied"
+            if self._stages_on() > core.MAX_GAME_STAGES:
+                self._stage_enable(new, False)
+                msg = "stage_saved_off"
+            self._stage_publish()
+        except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
+            return {"error": t("err_unexpected", err=e)}
+        return {"ok": True, "id": new, "name": name, "layouts": self._stage_layouts(),
+                "msg": t(msg, name=name, n=core.MAX_GAME_STAGES)}
+
     def _stage_publish(self):
         """Your active stages -> the game's stage list (only with the plugin). True if there is a plugin.
         Not during a session: it sends your changes to the server and puts in the game the stages you see there."""
@@ -823,14 +865,19 @@ class Api:
         return True
 
     def _stage_layouts(self):
-        """Your saved stages; ok: False if it has problems now (then it doesn't show in the game)."""
+        """Your saved stages; ok: False if it has problems now (then it doesn't show in the game); catalog: "own" if
+        you published it, "got" if it came from the catalog."""
         import stagelayout
         out = core.stage_list(self._cfg.get("stages_disabled", []))
+        links = core.catalog_links()["links"]
         for it in out:
             try:
                 it["ok"] = stagelayout.derive(self._stage_cat(), core.stage_load(it["id"]))["ok"]
             except (OSError, ValueError, KeyError, TypeError, IndexError):
                 it["ok"] = False
+            link = links.get(it["id"])
+            if link and not link.get("copy"):
+                it["catalog"] = "own" if link.get("own") else "got"
         return out
 
     def _stages_on(self):
@@ -886,10 +933,203 @@ class Api:
         try:
             core.stage_delete(sid)
             self._stage_enable(sid, True)          # out of the disabled list
+            data = core.catalog_links()            # where it came from goes with it (a published one's key stays)
+            if data["links"].pop(sid, None) is not None:
+                core.catalog_links_save(data)
             self._stage_publish()
         except OSError as e:
             return {"error": t("err_unexpected", err=e)}
         return {"ok": True, "layouts": self._stage_layouts()}
+
+    # ---------------------------------------------------------------- scenario catalog (Browse tab)
+    def _catalog(self):
+        """The catalog server, found once per launcher run (the first community server that keeps it)."""
+        srv = getattr(self, "_catalog_srv", None)
+        if srv is None:
+            srv = core.catalog_server(self._cfg)
+            if srv is None:
+                raise core.CatalogError("unreachable", {"err": t("cat_no_server")})
+            self._catalog_srv = srv
+        return srv
+
+    @staticmethod
+    def _catalog_error(e):
+        code, info = e.code, e.info
+        if code == "unreachable":
+            return t("cat_err_unreachable", err=info.get("err", ""))
+        if code == "duplicate":
+            return t("cat_err_duplicate", name=info.get("name", "?"), author=info.get("author", "?"))
+        if code == "too_many":
+            return t("cat_err_too_many", n=info.get("n", 10))
+        if code in ("removed", "key", "not_found", "bad_layout"):
+            return t("cat_err_" + code)
+        return t("cat_err_other", err=code)
+
+    def _catalog_local(self):
+        """Your copies of catalog scenarios: {catalog id: (your stage id, its link, its fingerprint now)}."""
+        out = {}
+        for sid, link in core.catalog_links()["links"].items():
+            if link.get("copy"):                   # a copy you made of one: it doesn't follow it
+                continue
+            try:
+                out[link["id"]] = (sid, link, core.stage_hash(core.stage_load(sid)))
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+        return out
+
+    def _catalog_entry(self, e, local, keys):
+        """A catalog scenario as the Browse tab shows it: its map, what you can do with it (state: get, have, update,
+        edited) and whether it is yours."""
+        import stagelayout
+        out = {k: e.get(k) for k in ("id", "name", "author", "base", "published", "updated", "downloads", "based_on")}
+        out["mine"] = e["id"] in keys
+        out["desc"] = (e.get("layout") or {}).get("desc", "")
+        try:
+            d = stagelayout.derive(self._stage_cat(), e["layout"])
+            keys_r = ("type", "x", "z", "yaw", "i", "j", "w", "d", "entrance")
+            lay = d["layout"]
+            out["map"] = {"rooms": [{k: r[k] for k in keys_r} for r in d["rooms"]],
+                          "edges": [{"kind": x["kind"], "x": x["x"], "z": x["z"]} for x in d["edges"]
+                                    if x["kind"] in ("door", "inner_door", "blocked", "inner_blocked", "byway", "wolf",
+                                                              "entrance")],
+                          "spawns": lay["spawns"], "gas": lay["gas"]}
+            out["stats"] = t("stage_stats", **d["stats"]) + " · " + t("stage_spawns_n", n=len(lay["spawns"]))
+            out["ok"] = d["ok"]
+        except (ValueError, KeyError, TypeError, IndexError):
+            out["ok"] = False
+        mine = local.get(e["id"])
+        if mine is None:
+            out["state"] = "get"
+        else:
+            sid, link, now = mine
+            out["local"] = sid
+            out["state"] = ("have" if now == e["hash"] else "update" if now == link.get("hash") and not link.get("own")
+                            else "edited")
+        return out
+
+    def catalog_browse(self, sort="new", q="", base="", page=0):
+        try:
+            got = core.catalog_page(self._catalog(), sort, q, base, page)
+        except core.CatalogError as e:
+            return {"error": self._catalog_error(e)}
+        local, keys = self._catalog_local(), core.catalog_links()["keys"]
+        got["entries"] = [self._catalog_entry(e, local, keys) for e in got.get("entries") or []]
+        return got
+
+    def catalog_get(self, cid):
+        """Gets a catalog scenario into your scenarios (or updates the copy you got before)."""
+        import stagelayout
+        try:
+            e = core.catalog_get(self._catalog(), cid, self._steam[0])
+            lay = stagelayout.derive(self._stage_cat(), e["layout"])["layout"]
+            if not lay["rooms"]:
+                raise ValueError
+        except core.CatalogError as err:
+            return {"error": self._catalog_error(err)}
+        except (ValueError, KeyError, TypeError, IndexError):
+            return {"error": t("stage_import_bad")}
+        data = core.catalog_links()
+        sid = next((s for s, link in data["links"].items() if link.get("id") == cid and not link.get("copy")
+                    and os.path.isfile(os.path.join(core.stages_dir(), s + ".json"))), None)
+        base_name, n = lay["name"].strip() or e["name"], 1
+        lay["name"] = base_name
+        while core.stage_name_taken(lay["name"], sid):
+            n += 1
+            lay["name"] = f"{base_name} ({n})"
+        try:
+            new = sid is None
+            sid = core.stage_save(lay, sid)
+            data["links"][sid] = {"id": cid, "hash": e["hash"], "own": cid in data["keys"],
+                                  "name": e["name"], "author": e["author"]}
+            core.catalog_links_save(data)
+        except OSError as err:
+            return {"error": t("err_unexpected", err=err)}
+        msg = t("cat_got" if new else "cat_got_update", name=lay["name"])
+        if new and self._stages_on() > core.MAX_GAME_STAGES:
+            self._stage_enable(sid, False)
+            msg = t("stage_saved_off", n=core.MAX_GAME_STAGES)
+        self._stage_publish()
+        local, keys = self._catalog_local(), data["keys"]
+        return {"ok": True, "id": sid, "msg": msg, "layouts": self._stage_layouts(),
+                "entry": self._catalog_entry(e, local, keys)}
+
+    def _is_original(self, layout):
+        """The layout is one of the game's own scenarios as it is (name and description aside): the fields the
+        catalog's fingerprint uses (stageroom.FIELDS) match its base's original."""
+        import stagelayout
+        cat = self._stage_cat()
+        if layout.get("base") not in cat["stages"]:
+            return False
+        orig = stagelayout.derive(cat, stagelayout.default_layout(cat, layout["base"]))["layout"]
+        keys = ("base", "rooms", "blocked", "byways", "wolves", "gas", "spawns")
+        canon = lambda lay: json.dumps({k: lay.get(k) for k in keys}, sort_keys=True)  # noqa: E731
+        return canon(stagelayout.derive(cat, layout)["layout"]) == canon(orig)
+
+    def catalog_publish(self, sid):
+        """Publishes one of your scenarios (or, if you published it before, its new version)."""
+        steam_id, player = self._steam
+        if not steam_id:
+            return {"error": t("err_no_steam")}
+        try:
+            view = self._stage_view(core.stage_load(sid))
+        except (OSError, ValueError, KeyError, TypeError, IndexError):
+            return {"error": t("stage_import_bad")}
+        if not view["ok"]:
+            return {"error": t("cat_fix_first")}
+        if self._is_original(view["layout"]):
+            base = view["layout"]["base"]
+            return {"error": t("cat_same_as_original", name=self.STAGE_LABELS.get(base, base))}
+        data = core.catalog_links()
+        link = data["links"].get(sid) or {}
+        own = link.get("own") and link.get("id") in data["keys"]
+        based_on = None if not link or link.get("own") else \
+            {"id": link.get("id", ""), "name": link.get("name", ""), "author": link.get("author", "")}
+        try:
+            srv = self._catalog()
+            try:
+                got = core.catalog_publish(srv, steam_id, player, view["layout"],
+                                           link["id"] if own else "", data["keys"].get(link.get("id"), "") if own else "",
+                                           based_on)
+            except core.CatalogError as e:
+                if not (own and e.code == "not_found"):
+                    raise
+                own = False                       # it was taken out: published as a new one
+                got = core.catalog_publish(srv, steam_id, player, view["layout"])
+        except core.CatalogError as e:
+            return {"error": self._catalog_error(e)}
+        entry = got["entry"]
+        if got.get("key"):
+            data["keys"][entry["id"]] = got["key"]
+        data["links"][sid] = {"id": entry["id"], "hash": entry["hash"], "own": True, "name": entry["name"],
+                              "author": entry["author"]}
+        src = link.get("from") if link.get("own") else link     # where your copy came from (kept when you update it),
+        if src:                                                    # back if you take yours out again
+            data["links"][sid]["from"] = src
+        try:
+            core.catalog_links_save(data)
+        except OSError as e:
+            return {"error": t("err_unexpected", err=e)}
+        return {"ok": True, "msg": t("cat_updated" if own else "cat_published"), "layouts": self._stage_layouts()}
+
+    def catalog_remove(self, cid):
+        """Takes a scenario you published out of the catalog (your own copy stays)."""
+        data = core.catalog_links()
+        key = data["keys"].get(cid)
+        if not key:
+            return {"error": t("cat_err_key")}
+        try:
+            core.catalog_remove(self._catalog(), cid, key)
+        except core.CatalogError as e:
+            if e.code != "not_found":
+                return {"error": self._catalog_error(e)}
+        data["keys"].pop(cid, None)
+        data["links"] = {s: link.get("from") if link.get("id") == cid else link for s, link in data["links"].items()
+                         if link.get("id") != cid or link.get("from")}
+        try:
+            core.catalog_links_save(data)
+        except OSError as e:
+            return {"error": t("err_unexpected", err=e)}
+        return {"ok": True, "msg": t("cat_removed"), "layouts": self._stage_layouts()}
 
     def discord_presence(self, on=None):
         """Your Discord Rich Presence while you play (on by default): sessions.py reads it on every check."""

@@ -112,6 +112,15 @@ footer a:hover{text-decoration:underline}
 footer .ver{margin-left:8px;opacity:.6}
 footer .buttons{margin-left:12px}footer .credits{display:flex;align-items:baseline;flex:1 0 auto;margin-left:12px}
 footer .credits .ver{margin-left:auto;padding-left:12px}
+/* the Game button's small menu (the game folder's two rarely used actions) */
+.gmenu{position:relative;display:inline-block}
+.gbtn::after{content:'';display:inline-block;margin-left:7px;vertical-align:2px;border:4px solid transparent;border-top-color:currentColor;border-bottom:0}
+.gpop{display:none;position:absolute;bottom:calc(100% + 8px);left:0;z-index:20;flex-direction:column;gap:2px;padding:6px;min-width:220px;
+  background:var(--panel2);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px -14px #000;backdrop-filter:blur(10px)}
+.gpop.on{display:flex;animation:gpop .15s ease}
+@keyframes gpop{from{opacity:0;transform:translateY(4px)}}
+.gpop button{background:transparent;border:0;color:var(--text);font:600 13px var(--sans);text-align:left;padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.gpop button:hover{background:rgba(111,123,255,.18)}
 footer .updpill{display:none;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--accent);color:#fff;font-size:11px;cursor:pointer;text-decoration:none}
 footer .updpill.on{display:inline-block}
 #update .box{display:flex;flex-direction:column;max-height:86vh}
@@ -265,10 +274,11 @@ footer .updpill.on{display:inline-block}
   <footer>
     <span class="path" id="gamepath"></span>
     <span class="buttons">
-      <button class="btn ghost small" onclick="pickGame()" data-t="change_folder"></button>
-      <button class="btn ghost small" onclick="restoreGame()" data-t="restore_game"></button>
+      <span class="gmenu"><button class="btn ghost small gbtn" onclick="gameMenu(event)" data-t="game_btn"></button>
+        <span class="gpop" id="gpop"><button onclick="gameMenu();pickGame()" data-t="change_folder"></button><button onclick="gameMenu();restoreGame()" data-t="restore_game"></button></span></span>
       <button class="btn ghost small" onclick="openProgress()" data-t="progress_btn"></button>
       <button class="btn ghost small" onclick="openMods()" data-t="mods_btn"></button>
+      <button class="btn ghost small" onclick="SE.open()" data-t="scenarios_btn"></button>
       <button class="btn ghost small" onclick="bugReport()" data-t="bug_btn"></button>
     </span>
     <span class="credits">
@@ -395,7 +405,6 @@ footer .updpill.on{display:inline-block}
       </div>
     </div>
     <div class="actions">
-      <button class="btn ghost small" style="margin-right:auto" onclick="closeMods();SE.open()" data-t="stage_btn"></button>
       <button class="btn ghost small" onclick="api('mods_open')" data-t="mods_open"></button>
       <button class="btn ghost small" onclick="loadMods()" data-t="mods_reload"></button>
       <button class="btn ghost small" onclick="closeMods()" data-t="close"></button>
@@ -433,40 +442,43 @@ footer .updpill.on{display:inline-block}
   <div class="box stagebox">
     <div class="shead">
       <h3 data-t="stage_title"></h3>
-      <div class="sbar">
+      <div class="stabs"><button id="sttabc" class="on" onclick="SE.tab('create')" data-t="stage_tab_create"></button><button id="sttabb" onclick="SE.tab('browse')" data-t="stage_tab_browse"></button></div>
+      <div class="sbar cbar">
+        <div class="csearch"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="cq" maxlength="60" oninput="SE.search()"></div>
+        <select id="cbase" onchange="SE.browse(true)"></select>
+        <div class="csort"><button id="csnew" class="on" onclick="SE.sort('new')" data-t="cat_sort_new"></button><button id="cspop" onclick="SE.sort('popular')" data-t="cat_sort_popular"></button></div>
+      </div>
+      <div class="sbar" id="stbar">
         <label data-t="stage_base"></label><select id="stbase" onchange="SE.setBase(this.value)"></select>
         <label data-t="stage_name"></label><input id="stname" maxlength="60">
-        <button class="btn small" onclick="SE.save()" data-t="save"></button>
+        <button class="btn small" id="stsave" onclick="SE.save()" data-t="save" disabled></button>
+        <button class="btn ghost small" id="stcopy" onclick="SE.saveCopy()" data-t="stage_copy" disabled></button>
       </div>
+    </div>
+    <div class="cbody" id="stbrowse">
+      <div class="cgrid" id="cgrid"></div>
+      <div class="cstate" id="cstate"></div>
+      <div class="cmore"><button class="btn ghost small" id="cmore" onclick="SE.more()" data-t="cat_more"></button></div>
     </div>
     <div class="sbody">
       <div class="sleft">
-        <div class="shelp" id="sthelp"></div>
         <div class="sspawn" id="stspawn"><i>S</i><span data-t="stage_l_spawn"></span></div>
         <div class="sub" data-t="stage_add"></div>
         <div class="spal" id="stpal"></div>
       </div>
-      <div class="scanvas"><canvas id="stcv"></canvas></div>
+      <div class="scanvas" id="stview"><canvas id="stcv"></canvas><canvas class="v3" id="st3d"></canvas><div class="stip" id="sttip"></div>
+        <button class="shelpb" id="sthelpb" onclick="SE.help()">?</button><div class="shelp" id="sthelp"></div>
+        <div class="v3sw"><button class="on" data-v="2" onclick="SE.view3d('create', false)">2D</button><button data-v="3" onclick="SE.view3d('create', true)">3D</button></div><div class="v3hint" data-t="stage_3d_hint"></div></div>
       <div class="sright">
+        <textarea class="sdesc" id="stdesc" maxlength="200" rows="5"></textarea>
         <div class="sprob" id="stprob"></div>
-        <div class="sstats" id="ststats"></div>
         <div class="sub" data-t="stage_mine" style="margin:2px 0 -2px"></div>
         <div class="smine" id="stmine"></div>
         <div class="ssel">
           <button class="btn ghost small" onclick="SE.imp()" data-t="stage_import"></button>
           <button class="btn ghost small" id="stexp" onclick="SE.exp()" data-t="stage_export"></button>
         </div>
-        <div class="sleg">
-          <span><i style="background:#ffb347"></i><span data-t="stage_l_door"></span></span>
-          <span><i style="background:#8a8fb8"></i><span data-t="stage_l_blocked"></span></span>
-          <span><i style="background:#e04dff"></i><span data-t="stage_l_byway"></span></span>
-          <span><i style="background:#4fe3ff"></i><span data-t="stage_l_window"></span></span>
-          <span><i style="background:#ff6a3d"></i><span data-t="stage_l_wolf"></span></span>
-          <span><i style="background:#7dffb0"></i><span data-t="stage_l_entrance"></span></span>
-          <span><i style="background:#c8ff5a"></i><span data-t="stage_l_gas"></span></span>
-          <span><i style="background:#fff"></i><span data-t="stage_l_spawn"></span></span>
-        </div>
-        <div class="sstats" data-t="stage_in_room"></div>
+        <button class="btn small spub" id="stpub" onclick="SE.publish()"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 15v4h14v-4"/></svg><span data-t="cat_publish"></span></button>
       </div>
     </div>
     <div class="sfoot">
@@ -474,9 +486,15 @@ footer .updpill.on{display:inline-block}
       <button class="btn ghost small" id="stredo" onclick="SE.redo()" data-t="stage_redo"></button>
       <button class="btn ghost small" id="strot" onclick="SE.rotate()" data-t="stage_rotate" disabled></button>
       <button class="btn ghost small" id="strem" onclick="SE.remove()" data-t="stage_remove" disabled></button>
-      <span class="sgap"></span>
-      <button class="btn ghost small" onclick="SE.setBase(document.getElementById('stbase').value)" data-t="stage_original"></button>
+      <span class="sgap sfstats" id="ststats"></span>
+      <button class="btn ghost small" id="stclear" onclick="SE.clear()" data-t="stage_clear" disabled></button>
       <button class="btn ghost small" onclick="SE.close()" data-t="close"></button>
+    </div>
+    <div class="sfoot cfoot"><span id="ccount"></span><span class="sgap"></span><button class="btn ghost small" onclick="SE.close()" data-t="close"></button></div>
+    <div class="cdetail" id="cdetail">
+      <div class="cdmap" id="cdview"><canvas id="cdcv"></canvas><canvas class="v3" id="cd3d"></canvas>
+        <div class="v3sw"><button class="on" data-v="2" onclick="SE.view3d('details', false)">2D</button><button data-v="3" onclick="SE.view3d('details', true)">3D</button></div><div class="v3hint" data-t="stage_3d_hint"></div></div>
+      <div class="cdside" id="cdside"></div>
     </div>
     <div class="sload" id="stload"><div class="spinner"></div><div id="stloadmsg"></div></div>
   </div>
@@ -561,6 +579,14 @@ async function start(mode){
 function stopSession(){api('stop');$('#stopbtn').disabled=true}
 function reopenGame(){api('reopen');$('#reopenbtn').disabled=true}
 function copyAddr(){api('copy',$('#addrtxt').textContent);toast(T('copied'))}
+/* the footer's Game button: its menu opens above it; a click anywhere else or Escape closes it */
+function gameMenu(ev){
+  const m=$('#gpop'),open=!!ev&&!m.classList.contains('on');
+  if(ev)ev.stopPropagation();
+  m.classList.toggle('on',open);
+}
+document.addEventListener('click',ev=>{if(!ev.target.closest('.gmenu'))$('#gpop').classList.remove('on')});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')$('#gpop').classList.remove('on')});
 async function pickGame(){const s=await api('pick_game');if(s)render(s)}
 async function restoreGame(){const t=await api('restore');if(t)toast(t)}
 let LASTSRV='';   // last server picked or saved, so it stays selected when the panel is redrawn
@@ -913,6 +939,7 @@ async function pollEvents(){
 if(window.CSR_HTTP) window.addEventListener('DOMContentLoaded',()=>{ boot(); pollEvents() });
 if(window.MOCK) setTimeout(()=>{ if(!STATE) boot() },50);
 </script>
+<script src="stage3d.js"></script>
 <script src="stage.js"></script>
 </body>
 </html>

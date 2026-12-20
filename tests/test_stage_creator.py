@@ -119,6 +119,31 @@ class Derive(unittest.TestCase):
         self.assertEqual(d["layout"]["gas"], [])
 
 
+class Turn(unittest.TestCase):
+    """stagelayout.transform: rooms turn about the box they fill, with what's inside them."""
+    def test_turning_four_times_gives_it_back(self):
+        lay = stagelayout._clean(layout(gas=[[1.5, 1.5]]), CAT)
+        turned = lay
+        for _ in range(4):
+            turned = stagelayout.transform(CAT, turned, [])
+            self.assertEqual(codes(stagelayout.derive(CAT, turned)), [])
+        self.assertEqual(turned, lay)
+
+    def test_a_turn_stays_on_the_grid(self):
+        from stagedata import MAX_X
+        lay = layout()
+        lay["rooms"][0]["i"], lay["rooms"][1]["i"] = MAX_X - 1, MAX_X
+        lay["gas"] = []
+        turned = stagelayout.transform(CAT, lay, [])       # 2 wide -> 2 tall: still inside
+        self.assertTrue(all(r["i"] <= MAX_X for r in turned["rooms"]))
+        self.assertNotIn("out_of_bounds", codes(stagelayout.derive(CAT, turned)))
+
+    def test_only_the_chosen_rooms_move(self):
+        lay = stagelayout.transform(CAT, layout(), [1])
+        self.assertEqual((lay["rooms"][0]["i"], lay["rooms"][0]["rot"]), (0, 0))
+        self.assertEqual((lay["rooms"][1]["i"], lay["rooms"][1]["rot"]), (1, 1))
+
+
 class Kit(unittest.TestCase):
     """Rooms of other stages: the plugin loads them (and the pieces that go with them) from the game's kit."""
 

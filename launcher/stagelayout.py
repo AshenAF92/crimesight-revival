@@ -29,6 +29,8 @@ PLUGIN_FORMAT = 2
 KIT_ROOMS, KIT_PIECES = "enviroments/room/", "enviroments/object/"     # the game's kit (its own spelling)
 WANT_WOLVES = WANT_GAS = WANT_BYWAYS = 3            # what the game's stages bring
 MAX_ROOMS = 30
+MAX_GAS = MAX_SPAWNS = 12                       # gas points, starting areas
+MAX_DESC = 200                      # characters in a scenario's description
 
 
 def ekey(x, z):
@@ -91,6 +93,9 @@ def default_layout(cat, scene):
 def _clean(layout, cat):
     base = layout.get("base")
     lay = {"format": FORMAT, "name": str(layout.get("name") or "")[:60], "base": base, "rooms": []}
+    desc = " ".join(str(layout.get("desc") or "").split())[:MAX_DESC]   # a line about it (Browse shows it)
+    if desc:
+        lay["desc"] = desc
     for r in layout.get("rooms") or []:
         try:
             src, i, j, rot = int(r["src"]), int(r["i"]), int(r["j"]), int(r.get("rot", 0)) % 4
@@ -109,9 +114,9 @@ def _clean(layout, cat):
                 pass
         lay[name] = sorted(set(out))
     lay["gas"] = [[round(float(g[0]), 2), round(float(g[1]), 2)] for g in layout.get("gas") or []
-                  if isinstance(g, (list, tuple)) and len(g) == 2][:12]
+                  if isinstance(g, (list, tuple)) and len(g) == 2][:MAX_GAS]
     lay["spawns"] = [[int(s[0]), int(s[1])] for s in layout.get("spawns") or []
-                     if isinstance(s, (list, tuple)) and len(s) == 2][:12]
+                     if isinstance(s, (list, tuple)) and len(s) == 2][:MAX_SPAWNS]
     return lay
 
 
@@ -135,6 +140,53 @@ def _with_kit(cat, stage, lay):
         index[key] = len(st["rooms"])
         st["rooms"].append(dict(room, carried=carried, kit=True))
     return st, index
+
+
+def transform(cat, layout, ks):
+    """Turns the rooms ks of a layout (all of them if ks is empty) a quarter about the box they fill, with what's
+    inside them: gas points, starting areas, furniture, passages, wild dog windows. Returns the new layout."""
+    lay = _clean(layout, cat)
+    base = cat["stages"].get(lay["base"])
+    if base is None:
+        raise ValueError(t("stage_err_base"))
+    stage, kit = _with_kit(cat, base, lay)
+    rooms = [place(cat, stage, dict(r, src=kit[(r["from"], r["src"])]) if r.get("from") else r) for r in lay["rooms"]]
+    ks = sorted({int(k) for k in ks or () if 0 <= int(k) < len(rooms)}) or list(range(len(rooms)))
+    if not rooms:
+        return lay
+    x0 = min(GRID * rooms[k]["i"] - 3 for k in ks); x1 = max(GRID * (rooms[k]["i"] + rooms[k]["w"]) - 3 for k in ks)
+    z0 = min(GRID * rooms[k]["j"] - 3 for k in ks); z1 = max(GRID * (rooms[k]["j"] + rooms[k]["d"]) - 3 for k in ks)
+    cx, cz, nx, nz = (x0 + x1) / 2, (z0 + z1) / 2, x0 + (z1 - z0) / 2, z0 + (x1 - x0) / 2   # the box keeps its corner
+    f = lambda x, z: (lambda d: (nx + d[0], nz + d[1]))(rot_xz(x - cx, z - cz, 90))  # noqa: E731
+    rects = [(GRID * rooms[k]["i"] - 3, GRID * (rooms[k]["i"] + rooms[k]["w"]) - 3,
+              GRID * rooms[k]["j"] - 3, GRID * (rooms[k]["j"] + rooms[k]["d"]) - 3) for k in ks]
+    inside = lambda x, z: any(a - .01 <= x <= b + .01 and c - .01 <= z <= d + .01 for a, b, c, d in rects)  # noqa: E731
+    types = cat["types"]
+    for k in ks:
+        p, r = rooms[k], lay["rooms"][k]
+        x, z = f(p["x"], p["z"])                    # the room's centre goes where it should
+        q = (p["rot"] + 1) % 4
+        w, d = _footprint(types[p["type"]], q)
+        r["rot"], r["i"], r["j"] = q, int(round((x + 3 - 3 * w) / GRID)), int(round((z + 3 - 3 * d) / GRID))
+        r["_w"], r["_d"] = w, d
+    # a turn can push the rooms off the grid: they slide back in, whole squares, with what's in them
+    moved = [lay["rooms"][k] for k in ks]
+    lo_i, hi_i = min(r["i"] for r in moved), max(r["i"] + r["_w"] - 1 for r in moved)
+    lo_j, hi_j = min(r["j"] for r in moved), max(r["j"] + r["_d"] - 1 for r in moved)
+    si = MIN_X - lo_i if lo_i < MIN_X else (MAX_X - hi_i if hi_i > MAX_X else 0)
+    sj = MIN_Z - lo_j if lo_j < MIN_Z else (MAX_Z - hi_j if hi_j > MAX_Z else 0)
+    for r in moved:
+        r["i"] += si; r["j"] += sj
+        del r["_w"], r["_d"]
+    if si or sj:
+        g = f
+        f = lambda x, z: (lambda v: (v[0] + GRID * si, v[1] + GRID * sj))(g(x, z))  # noqa: E731
+    lay["gas"] = [[round(c, 2) for c in f(*g)] if inside(*g) else g for g in lay["gas"]]
+    lay["spawns"] = [[int(round(c / GRID)) for c in f(GRID * s[0], GRID * s[1])] if inside(GRID * s[0], GRID * s[1]) else s
+                     for s in lay["spawns"]]
+    for name in ("blocked", "byways", "wolves"):
+        lay[name] = sorted(ekey(*f(*_parse_key(e))) if inside(*_parse_key(e)) else e for e in lay[name])
+    return lay
 
 
 def derive(cat, layout):
