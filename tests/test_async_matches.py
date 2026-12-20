@@ -447,3 +447,95 @@ class Notices(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ServerStatus(unittest.TestCase):
+    """Hub.status: the counts the launcher's Custom server panel shows (/revival/status)."""
+
+    def test_counts(self):
+        h = hub()
+        r = room_in_match(h, {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL}, here=["b"])
+        lobby = M.Room(h, "000002", session("c"))
+        h.rooms[lobby.id] = lobby
+        lobby.settings.update({"capacity": 4, "private": False})
+        hidden = M.Room(h, "000003", session("d"))                # private: not in the count
+        h.rooms[hidden.id] = hidden
+        hidden.settings.update({"capacity": 4})
+        h.sessions = [session("b"), session("c"), session("c")]     # (a set of real Sessions in the server)
+        st = h.status("a")
+        self.assertEqual(st["online"], 2)                 # b and c (c twice counts once)
+        self.assertEqual(st["playing"], 1)
+        self.assertEqual(st["rooms"], 1)
+        self.assertEqual(st["your_turn"], 1)              # a owes orders in r
+        self.assertEqual(h.status("b")["your_turn"], 1)
+        self.assertNotIn("your_turn", h.status())
+        r.pending.setdefault("action", {})["a"] = {}
+        self.assertEqual(h.status("a")["your_turn"], 0)
+
+
+class AdminRoomsAndIdle(unittest.TestCase):
+    """What the admin page and the update on each release rely on: busy_rooms, idle_check, Room.admin_close."""
+
+    def test_idle_after_close(self):
+        h = hub()
+        r = room_in_match(h, {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL})
+        calls = []
+        h.on_idle = lambda: calls.append(1)
+        self.assertEqual(h.busy_rooms(), [r])
+
+        async def go():
+            h.idle_check()                              # a match is going: nothing
+            await asyncio.sleep(0)
+            self.assertEqual(calls, [])
+            await r.admin_close()
+            await asyncio.sleep(0)
+        run(go())
+        self.assertEqual(calls, [1])                    # closing it left the server idle
+        self.assertNotIn(r.id, h.rooms)
+        self.assertTrue(r.recorded)                     # no result written for anyone
+        self.assertIn("CsrAsyncExpired", r.sent)          # the games there show "ended with no result"
+        self.assertEqual(h.busy_rooms(), [])
+
+    def test_async_close_tells_players_later(self):
+        h = hub()
+        r = room_in_match(h, {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL}, here=["b"])
+        run(r.admin_close())
+        self.assertEqual(h.async_ended["a"][0]["reason"], "closed")
+        self.assertEqual(h.async_ended["a"][0]["outcome"], "none")
+
+
+class AdminAsyncDetails(unittest.TestCase):
+    def test_waiting_for_and_deadline(self):
+        """The admin page shows who an async match waits for and how long until the deadline ends it."""
+        import admin
+        h = hub()
+        r = room_in_match(h, {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL})
+        r.members["a"]["name"], r.members["b"]["name"] = "Ann", "Ben"
+        r.taking_orders = True
+        r.pending = {"action": {"b": {}}}
+        got = admin._room(r, time.time(), h)
+        self.assertEqual(got["waiting_for"], ["Ann"])
+        self.assertTrue(0 < got["deadline"] <= M.ASYNC_DEADLINE)
+
+
+class AdminCloseCountdown(unittest.TestCase):
+    def test_countdown_stops(self):
+        """Closed during the match countdown: the match doesn't start in the closed room."""
+        h = hub()
+        owner = session("a")
+        r = M.Room(h, "000009", owner)
+        h.rooms[r.id] = r
+        r.members["a"] = {"name": "a", "role": M.ROLE_DETECTIVE}
+        started = []
+
+        async def countdown():
+            await asyncio.sleep(0.05)
+            started.append(1)
+
+        async def go():
+            r.countdown_task = asyncio.ensure_future(countdown())
+            await r.admin_close()
+            await asyncio.sleep(0.1)
+        run(go())
+        self.assertEqual(started, [])
+        self.assertNotIn(r.id, h.rooms)

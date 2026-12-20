@@ -143,6 +143,7 @@ class MatchLog:
         self.rec["winner"] = winner
         self.rec["end"] = reason or None
         self.rec["turn_count"] = len(self.rec["turns"])
+        self.rec["ended"] = int(time.time())
         if not self.dir:
             return
         try:
