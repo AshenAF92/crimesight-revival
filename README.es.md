@@ -77,8 +77,9 @@ hacer si tu amigo no puede entrar y Linux / Steam Deck (todavía en pruebas):
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Progreso-y-puntos)
 
 Todo lo demás, desde las reglas del juego hasta cada papel, está en la
-**[wiki](https://github.com/AshenAF92/crimesight-revival/wiki/Home-ES)**. ¿Has encontrado un fallo? Cuéntalo
-en [Issues](https://github.com/AshenAF92/crimesight-revival/issues).
+**[wiki](https://github.com/AshenAF92/crimesight-revival/wiki/Home-ES)**. ¿Has encontrado un fallo? Pulsa
+**Informar de un fallo** en el lanzador y sube el archivo que guarda a nuestro
+[canal de fallos de Discord](https://discord.gg/RAdXm7RQA3).
 
 ## Montar un servidor y colaborar
 

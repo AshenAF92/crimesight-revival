@@ -2302,8 +2302,9 @@ def download_mods(url, password, expected_hash, timeout=60, steam_id="", room=""
     return rs
 
 
-def offer_mods(url, password, rs, player, steam_id="", timeout=60):
-    """Offers your mods to the room's host. Returns 'pending', 'accepted', 'known' or 'ignored'."""
+def offer_mods(url, password, rs, player, steam_id="", timeout=60, refused=None):
+    """Offers your mods to the room's host. Returns 'pending', 'accepted', 'known' or 'ignored'. refused (a list): gets
+    the ids of your mods the server won't take (removed from its admin page)."""
     import modpack
     from urllib.parse import quote
     if not rs["hash"]:
@@ -2314,7 +2315,10 @@ def offer_mods(url, password, rs, player, steam_id="", timeout=60):
                                           "X-CSR-Version": VERSION})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read()).get("status", "ignored")
+            got = json.loads(r.read())
+        if refused is not None:
+            refused.extend(str(u) for u in got.get("refused") or [])
+        return got.get("status", "ignored")
     except urllib.error.HTTPError as e:
         if e.code == 404:          # server from an older version
             return "ignored"
@@ -2333,6 +2337,84 @@ def open_folder(path):
         os.startfile(path)  # noqa: S606
     else:
         subprocess.Popen(["xdg-open", path])
+
+
+def show_file(path):
+    """Opens the file's folder with the file selected (Windows); elsewhere just the folder."""
+    if IS_WINDOWS:
+        subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+    else:
+        open_folder(os.path.dirname(path))
+
+
+# ------------------------------------------------------------------ bug reports
+BUG_REPORT_URL = "https://discord.gg/RAdXm7RQA3"     # the bug reports channel of Revival's Discord
+BUG_LOG_TAIL = 2 * 1024 * 1024                         # the end of each big log is enough
+BUG_REPLAY_MAX = 30 * 1024 * 1024                      # a replay with big mods inside is left out
+
+
+def desktop_dir():
+    """The user's Desktop (where Windows really has it, OneDrive included); the home folder without one."""
+    if IS_WINDOWS:
+        try:
+            import ctypes
+            from ctypes import wintypes
+            buf = ctypes.create_unicode_buffer(wintypes.MAX_PATH)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 0x0010, None, 0, buf) == 0 and os.path.isdir(buf.value):
+                return buf.value                                    # CSIDL_DESKTOPDIRECTORY
+        except (OSError, AttributeError):
+            pass
+    d = os.path.join(os.path.expanduser("~"), "Desktop")
+    return d if os.path.isdir(d) else os.path.expanduser("~")
+
+
+def _tail(path, limit=BUG_LOG_TAIL):
+    with open(path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(max(0, size - limit))
+        return f.read()
+
+
+def bug_report(game_dir, session_log, extra=None):
+    """Saves a zip on the Desktop with what a bug report needs and returns its path: the launcher's log and this
+    window's session log, the game's logs (BepInEx and Unity), the end of the local server's log (Play solo, Host a
+    game) and the newest replay. No settings file: it holds server passwords."""
+    import platform, zipfile
+    path = os.path.join(desktop_dir(), time.strftime("CrimeSightRevival-bug-%Y%m%d-%H%M%S.zip"))
+    info = [f"Revival {VERSION}", f"{platform.platform()} / Python {platform.python_version()}",
+            time.strftime("%Y-%m-%d %H:%M:%S %z"), f"Game folder: {game_dir or '-'}"]
+    for k, v in (extra or {}).items():
+        info.append(f"{k}: {v}")
+    files = [(os.path.join(app_dir(), "launcher.log"), "launcher.log"),
+             (os.path.join(app_dir(), "launcher.log.1"), "launcher.log.1"),
+             (os.path.join(data_dir(), "server.log"), "local_server.log")]
+    if game_dir:
+        bep = os.path.join(game_dir, "BepInEx")
+        files += [(os.path.join(bep, "LogOutput.log"), "game/BepInEx_LogOutput.log"),
+                  (os.path.join(bep, "ErrorLog.log"), "game/BepInEx_ErrorLog.log")]
+    if IS_WINDOWS:
+        unity = os.path.join(os.path.expanduser("~"), "AppData", "LocalLow", "Konami Digital Entertainment", "CrimeSight")
+        files += [(os.path.join(unity, "Player.log"), "game/Player.log"),
+                  (os.path.join(unity, "Player-prev.log"), "game/Player-prev.log")]
+    replays = os.path.join(app_dir(), "replays")
+    try:
+        newest = max((os.path.join(replays, n) for n in os.listdir(replays) if n.endswith(".replay")),
+                     key=os.path.getmtime, default=None)
+    except OSError:
+        newest = None
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for src, name in files:
+            try:
+                z.writestr(name, _tail(src))
+            except OSError:
+                continue
+        if newest and os.path.getsize(newest) <= BUG_REPLAY_MAX:
+            z.write(newest, "replay/" + os.path.basename(newest))
+            info.append(f"Newest replay: {os.path.basename(newest)}")
+        z.writestr("session.txt", "\n".join(session_log or []))
+        z.writestr("info.txt", "\n".join(info) + "\n")
+    return path
 
 
 # ------------------------------------------------------------------ profiles
@@ -2481,6 +2563,27 @@ def room_presence(url, steam_id, timeout=5):
     return _match_info(url, steam_id, timeout).get("room") or None
 
 
+def announcement(url, steam_id, timeout=5):
+    """The server's announcement ({"id", "text", "left": seconds}) or None. ValueError if it doesn't answer."""
+    return _match_info(url, steam_id, timeout).get("announce") or None
+
+
+def set_announce(game_dir, a):
+    """Hands the server's announcement to the plugin (csr_live/announce.json: {"id", "text", "until": this PC's time}),
+    which scrolls it along the top of the screen until then. None removes it."""
+    path = os.path.join(live_dir(game_dir), "announce.json")
+    try:
+        if a:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump({"id": str(a.get("id", "")), "text": str(a.get("text", "")),
+                           "until": int(time.time() + int(a.get("left", 0)))}, f, ensure_ascii=False)
+        elif os.path.exists(path):
+            os.remove(path)
+    except (OSError, TypeError, ValueError) as e:
+        logging.getLogger("crimesight").warning("Could not update announce.json: %s", e)
+
+
 def set_rejoin(game_dir, room):
     """Tells the plugin about a kept match (csr_live/rejoin.json): it asks you whether to go back when you press Play.
     None removes it."""
@@ -2622,6 +2725,22 @@ def _discord_call(url, password, body=None, steam_id=""):
         raise ValueError(detail or f"HTTP {e.code}")
     except urllib.error.URLError as e:
         raise ValueError(t("err_unreachable", url=url, reason=e.reason))
+
+
+def server_status(address, steam_id=""):
+    """/revival/status of that server: {"online", "rooms", "playing"[, "your_turn"]}; {} for a server of a version
+    without it. ValueError if it doesn't answer."""
+    url = normalize_address(address)
+    q = "?platform_id=" + urllib.parse.quote(str(steam_id)) if steam_id else ""
+    try:
+        with urllib.request.urlopen(url + "/revival/status" + q, timeout=4) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return {}
+        raise ValueError(str(e))
+    except (urllib.error.URLError, OSError) as e:
+        raise ValueError(str(e))
 
 
 def discord_state(address, steam_id, password=""):

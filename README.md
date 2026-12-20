@@ -77,8 +77,8 @@ if a friend can't join, and Linux / Steam Deck (still being tested):
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Progress-and-points)
 
 Everything else, from the game's rules to each role, is in the
-**[wiki](https://github.com/AshenAF92/crimesight-revival/wiki)**. Found a bug? Please report it in
-[Issues](https://github.com/AshenAF92/crimesight-revival/issues).
+**[wiki](https://github.com/AshenAF92/crimesight-revival/wiki)**. Found a bug? Press **Report a bug** in the
+launcher and post the file it saves in our [Discord bug reports channel](https://discord.gg/RAdXm7RQA3).
 
 ## Running a server and contributing
 

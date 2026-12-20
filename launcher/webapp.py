@@ -5,7 +5,7 @@ On Windows it runs in its own window; on Linux / Steam Deck the same interface o
 browser (browserui.py). If none of that works, the simple interface opens (app.py).
 This project only offers the tool; it doesn't run or host servers.
 """
-import json, logging, os, re, sys, threading, time, traceback, webbrowser
+import collections, json, logging, os, re, sys, threading, time, traceback, webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -57,6 +57,7 @@ class Api:
         self._bep_thread = None
         self._discord_busy = False
         self._session_url = None        # the server of the session going on (Join a friend / a server)
+        self._session_log = collections.deque(maxlen=2000)   # this window's log lines, for a bug report
 
     # ---------------------------------------------------------------- state
     def init(self):
@@ -301,6 +302,7 @@ class Api:
 
     # sessions.py context
     def log(self, text, kind=None):
+        self._session_log.append(time.strftime("%H:%M:%S ") + str(text))
         js("log", text, kind)
 
     def set_address(self, addr):
@@ -314,8 +316,20 @@ class Api:
         core.copy_to_clipboard(text or "")
 
     def open_url(self, url):
-        if url.startswith("https://github.com/"):
+        if url.startswith("https://github.com/") or url == core.BUG_REPORT_URL:
             webbrowser.open(url)
+
+    def bug_report(self):
+        """Report a bug: a zip with the logs on the Desktop, shown in its folder, and the Discord bug reports channel."""
+        try:
+            path = core.bug_report(self._cfg.get("game_dir"), list(self._session_log),
+                                   {"Session": getattr(self, "_mode", None) or "-",
+                                    "Server": self._session_url or "-"})
+        except OSError as e:
+            return {"msg": t("bug_failed", err=e)}
+        core.show_file(path)
+        webbrowser.open(core.BUG_REPORT_URL)
+        return {"msg": t("bug_saved", name=os.path.basename(path))}
 
     def pick_game(self):
         exe = self._dialog("OPEN_DIALOG", file_types=(EXE_FILTER, ALL_FILTER))
@@ -885,6 +899,16 @@ class Api:
         return {"on": self._cfg.get("discord_presence", True)}
 
     # ---------------------------------------------------------------- Discord pings (Custom server)
+    def server_status(self, address):
+        """The status in the Custom server panel: {"down": True} if the server doesn't answer, {} for one of a version
+        without it, else its counts (core.server_status)."""
+        if not (address or "").strip():
+            return {}
+        try:
+            return core.server_status(address, self._steam[0] or "")
+        except ValueError:
+            return {"down": True}
+
     def discord_state(self, address, password):
         """The Discord line of the Custom server panel: None (that server has no pings, or doesn't answer) or
         {"linked": Discord name or None}."""

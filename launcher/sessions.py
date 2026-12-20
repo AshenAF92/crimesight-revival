@@ -377,6 +377,23 @@ def _rejoin_watcher(game_dir, url, steam_id):
     return check
 
 
+def _announce_watcher(game_dir, url, steam_id):
+    """The server's announcement (sent from its admin page): the plugin scrolls it along the top of the screen."""
+    state = {"key": ()}          # nothing written yet: the first check also clears one left from an earlier session
+
+    def check():
+        try:
+            a = core.announcement(url, steam_id)
+        except ValueError:
+            return
+        key = (a["id"], a["text"]) if a else None
+        if key != state["key"]:
+            core.set_announce(game_dir, a)
+            state["key"] = key
+            log.info("Server announcement: %s", a["text"] if a else "none")
+    return check
+
+
 def presence_activity(mode, room, since, addresses=(), password="", name=""):
     """Your Discord Rich Presence. mode: "solo", "host" or "join"; room: the server's Room.presence (None: not in a room);
     since: when you entered the room or the match (Discord counts the time from it); addresses: where friends can
@@ -578,7 +595,7 @@ def join(ctx, cfg, steam_id, address, password=""):
         _play(ctx, gd, url, rs, watch=_both(_every(3, _room_watcher(ctx, cfg, url, password, cur, steam_id)),
                                             _room_models_watcher(ctx, cfg, url, password, cur, steam_id, offer),
                                             roster, stages, _host_gone_watcher(ctx, url, steam_id, password),
-                                            _rejoin_watcher(gd, url, steam_id),
+                                            _rejoin_watcher(gd, url, steam_id), _announce_watcher(gd, url, steam_id),
                                             _presence_watcher(cfg, url, steam_id, "join", reach, password)),
                     every=3, server=info)
     finally:
@@ -587,6 +604,7 @@ def join(ctx, cfg, steam_id, address, password=""):
         core.join_clear(gd)
         core.set_rejoin(gd, None)
         core.set_invite(gd, None)
+        core.set_announce(gd, None)
         core.set_server_features(gd, None)
         _models_room_end(gd)                           # your models come back
         core.clear_temp_models()
@@ -915,16 +933,20 @@ def _offer_own(ctx, cfg, url, password, room, wait=15):
     if not own["hash"] or not _own_changed(own, modpack.mod_digests(room)):
         return room
     steam_id, name = core.steam_account()
+    refused = []
     try:
-        status = core.offer_mods(url, password, own, name, steam_id)
+        status = core.offer_mods(url, password, own, name, steam_id, refused=refused)
     except ValueError as e:
         ctx.log(f"✗ {e}")
         return room
     if status not in ("pending", "accepted"):
         return room
+    # the ones the server refuses (removed from its admin page) never come: not waited for
+    mine = {m["uid"] for m in own["mods"]} - set(refused)
+    if not set(_own_changed(own, modpack.mod_digests(room))) - set(refused):
+        return room
     if status == "pending":
         ctx.log(t("mods_offer_sent"))
-    mine = {m["uid"] for m in own["mods"]}
     deadline = time.time() + (wait if status == "pending" else 10)
     while time.time() < deadline:
         h = (core.server_info(url, steam_id=steam_id).get("mods") or {}).get("hash", "")
