@@ -129,7 +129,7 @@ class Discord:
 
     def result(self, room, outcomes, reason):
         """An async match ended. outcomes: player id -> "win", "lose", "abandon", "draw" or "none" (AIs included);
-        reason: "deadline", "abandon" (a side surrendered or left), "kill" or "deduction"."""
+        reason: "deadline", "abandon" (a side surrendered or left), "kill", "deduction" or "closed" (admin page)."""
         for key in [k for k in self.pinged if k[0] == room.id]:
             self.pinged.pop(key, None)
         ids = []
@@ -138,7 +138,8 @@ class Discord:
         drew = [p for p, o in outcomes.items() if o == "draw"]
         match = f"Async match {room.id}:"
         if not won and not lost and not drew:
-            text = f"{match} no result, {self._who(room, list(outcomes), ids)} ran out of time"
+            text = f"{match} no result, " + ("closed by the server" if reason == "closed" else
+                                             f"{self._who(room, list(outcomes), ids)} ran out of time")
         elif won and lost:
             winners, losers = self._who(room, won, ids), self._who(room, lost, ids)
             if reason == "deadline":

@@ -33,6 +33,7 @@ class ModRoom:
         self._pack = None
         self._views = {}         # ((offer ids), with the server's own) -> {"rs", "pack"}
         self._base = []
+        self.blocked = lambda key: False     # removed from the admin page (admin.py): "mod:<pid>:<uid>"
         if offers_dir:
             shutil.rmtree(offers_dir, ignore_errors=True)
         self.rs = self._build()
@@ -101,9 +102,10 @@ class ModRoom:
         oid = hashlib.sha1((pid.encode() if self.per_player else b"") + data).hexdigest()[:12]
         player = str(player or "?")[:40]
         with self.lock:
-            if oid in self.accepted:
+            # an offer the admin page took a mod out of ("cut") is looked at again: the mod may be allowed back now
+            if oid in self.accepted and not self.accepted[oid].get("cut"):
                 return "accepted"
-            if oid in self.pending:
+            if oid in self.pending and not self.pending[oid].get("cut"):
                 return "pending"
             mine = len(self._mine(self.pending, player, pid)) + len(self._mine(self.accepted, player, pid))
             if len(self.pending) + len(self.accepted) - mine >= MAX_OFFERS:
@@ -118,15 +120,20 @@ class ModRoom:
                 have = {m["uid"] for m in self._base}
             else:
                 have = {m["uid"] for m in self.rs["mods"]} - {u for k in old_a for u in self.accepted[k]["uids"]}
-            mods = [m for m in mods if m["uid"] not in have and (m["stamps"] or m["avatars"])]
-            self._drop(old_p + old_a)
+            cut = any(self.blocked(f"mod:{pid}:{m['uid']}") for m in mods)
+            mods = [m for m in mods if m["uid"] not in have and (m["stamps"] or m["avatars"])
+                    and not self.blocked(f"mod:{pid}:{m['uid']}")]
+            self._drop([k for k in old_p + old_a if k != oid])   # the same offer looked at again: its folder is the new one
+            self.pending.pop(oid, None)
+            self.accepted.pop(oid, None)
             if not mods:
                 shutil.rmtree(folder, ignore_errors=True)
                 if old_a:
                     self.rs = self._build()
                 return "known"
             summary = modpack.summary(modpack.room_set(mods))
-            entry = {"player": player, "pid": pid, "uids": [m["uid"] for m in mods], "mods": mods, "summary": summary}
+            entry = {"player": player, "pid": pid, "uids": [m["uid"] for m in mods], "mods": mods, "summary": summary,
+                     "cut": cut}
             if self.auto_accept or old_a:        # the host accepted what they brought before: this replaces it
                 self.accepted[oid] = entry
                 self.rs = self._build()
@@ -163,6 +170,29 @@ class ModRoom:
             if rebuild:
                 self.rs = self._build()
             return names
+
+    def offers(self):
+        """Every player's offer, for the admin page: [(id, entry, accepted)]."""
+        with self.lock:
+            return [(k, v, False) for k, v in self.pending.items()] + [(k, v, True) for k, v in self.accepted.items()]
+
+    def remove_mod(self, oid, uid):
+        """Takes one mod out of a player's offer (admin page). Returns the entry it was in, or None."""
+        with self.lock:
+            entry = self.pending.get(oid) or self.accepted.get(oid)
+            if entry is None or uid not in entry["uids"]:
+                return None
+            entry["mods"] = [m for m in entry["mods"] if m["uid"] != uid]
+            entry["uids"] = [u for u in entry["uids"] if u != uid]
+            entry["cut"] = True
+            accepted = oid in self.accepted
+            if entry["mods"]:
+                entry["summary"] = modpack.summary(modpack.room_set(entry["mods"]))
+            else:
+                self._drop([oid])
+            if accepted:
+                self.rs = self._build()
+            return entry
 
     def pending_list(self):
         with self.lock:

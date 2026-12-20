@@ -78,6 +78,7 @@ class StageRoom:
         self.since = {}          # player id -> when we started waiting for them
         self.first = {}          # list key -> when it first came up (a launcher gets SYNC_GRACE to catch up)
         self._views = {}
+        self.blocked = lambda key: False   # removed from the admin page (admin.py): "stage:<pid>:<id>:<fingerprint>"
 
     # ------------------------------------------------------------ what each room has
     def _view(self, pids):
@@ -139,7 +140,7 @@ class StageRoom:
         """A player's active stages (they replace the ones they sent before). Returns 'accepted' or 'ignored'."""
         if not self.accept or not pid:
             return "ignored"
-        mine = clean(stages)
+        mine = {k: s for k, s in clean(stages).items() if not self.blocked(f"stage:{pid}:{k}:{s['hash']}")}
         with self.lock:
             if pid not in self.offers and len(self.offers) >= MAX_OFFERS:
                 return "ignored"
@@ -153,6 +154,17 @@ class StageRoom:
     def owners(self):
         with self.lock:
             return set(self.offers)
+
+    def remove_stage(self, pid, sid):
+        """Takes one stage out of a player's (admin page). Returns it, or None."""
+        with self.lock:
+            off = self.offers.get(pid)
+            st = off and off["stages"].pop(sid, None)
+            if off is not None and not off["stages"]:
+                self.offers.pop(pid, None)
+            if st:
+                self._views = {}
+            return st
 
     def drop_players(self, pids):
         """Drops these players' stages (they are gone). Returns the names of the players whose stages were removed."""

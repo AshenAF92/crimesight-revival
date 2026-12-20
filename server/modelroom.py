@@ -30,6 +30,7 @@ class ModelRoom:
         self.disabled = set()                  # characters the host doesn't want to appear ("orig:<seat>" or id)
         self.known = set()                     # new characters the host has already been shown
         self.rng = random.Random()
+        self.blocked = lambda key: False       # removed from the admin page (admin.py): "models:<pid>:<offer id>"
         if offers_dir:
             shutil.rmtree(offers_dir, ignore_errors=True)
         self.ms = self._build()
@@ -109,6 +110,8 @@ class ModelRoom:
         oid = hashlib.sha1(((pid + "/") if self.per_player else "").encode() +
                            json.dumps(modelpack.manifest(ms), sort_keys=True).encode()).hexdigest()[:12]
         player = str(player or "?")[:40]
+        if self.blocked(f"models:{pid}:{oid}"):
+            return "ignored", "", []
         with self.lock:
             if oid in self.accepted:
                 return "accepted", oid, self._need(oid)

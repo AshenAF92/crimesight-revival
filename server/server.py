@@ -15,6 +15,7 @@ from urllib.parse import unquote
 
 from aiohttp import web
 
+import admin
 import ai
 import cscrypto
 import discordping
@@ -408,6 +409,7 @@ async def handle_sync(request):
     if not platform_id.isdigit():
         return web.json_response({"error": "platform_id"}, status=400)
     pid, token = derived_ids(platform, platform_id)
+    request.app["releases"][pid] = request.headers.get("X-CSR-Version", "")[:20] or "?"   # for the admin page
     key = f"{platform}:{platform_id}"
     if key not in api.s.db["accounts"]:
         api.s.db["accounts"][key] = {"player_id": pid, "token": token, "platform": platform,
@@ -422,7 +424,8 @@ async def handle_sync(request):
 async def handle_match(request):
     """GET /revival/match?platform_id=... -> {"match": {"role", "match_id", "stage", "level"} or null,
     "kept": room id of a match they dropped out of and can rejoin, or null,
-    "room": the room they are in, for their Discord Rich Presence (Room.presence), or null}.
+    "room": the room they are in, for their Discord Rich Presence (Room.presence), or null,
+    "announce": the admin page's announcement {"id", "text", "left"} or null (admin.announcement)}.
     A guest's launcher checks it during the match: if the host disappears midway, it counts
     as a win for whoever stays (the server can't record it because it is gone)."""
     platform_id = str(request.query.get("platform_id", ""))
@@ -433,7 +436,8 @@ async def handle_match(request):
     room = hub.room_of(pid, request.remote or "")
     return web.json_response({"match": hub.match_state(pid, request.remote or ""),
                               "kept": hub.suspended_room(pid) or None,
-                              "room": room.presence() if room is not None else None})
+                              "room": room.presence() if room is not None else None,
+                              "announce": admin.announcement(request.app)})
 
 
 async def handle_roster(request):
@@ -493,6 +497,14 @@ async def handle_info(request):
     if stages:
         info["stages"] = stages
     return web.json_response(info)
+
+
+async def handle_status(request):
+    """GET /revival/status[?platform_id=...] -> {"release", "online", "rooms", "playing"[, "your_turn"]}: how busy
+    the server is, for the launcher's Custom server panel (Hub.status). Counts only, so no password."""
+    platform_id = str(request.query.get("platform_id", ""))
+    pid = derived_ids(3, platform_id)[0] if platform_id.isdigit() else None
+    return web.json_response(dict(request.app["hub"].status(pid), release=request.app["release"]))
 
 
 async def handle_discord(request):
@@ -622,7 +634,11 @@ async def handle_mods_offer(request):
         status = await asyncio.get_running_loop().run_in_executor(None, request.app["room"].offer, data, player, pid)
     except modpack.ModError as e:
         return web.json_response({"error": str(e)}, status=400)
-    return web.json_response({"status": status})
+    # the ones removed from the admin page (admin.py): their launcher doesn't wait for them to reach the room
+    removed = request.app["api"].s.db.get("removed_mods", {})
+    refused = sorted(k.split(":", 2)[2] for k, v in removed.items()
+                     if pid and k.startswith(f"mod:{pid}:") and not v.get("waiting"))
+    return web.json_response({"status": status, "refused": refused})
 
 
 # ------------------------------------------------------------ the room's 3D models and animations
@@ -827,7 +843,7 @@ def same_release(a, b):
 
 def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=None, mods=None,
               mods_dir=None, owner="", player_mods="ask", mod_names=None, stages_dir=None,
-              idle_reset=False, async_matches=False, discord=None, release=None):
+              idle_reset=False, async_matches=False, discord=None, release=None, admin_password=""):
     """player_mods: "ask" (offers wait for the host's launcher, which takes them if it has hot reload on), "accept"
     (accepted automatically) or
     "ignore" (dedicated server with nobody to answer).
@@ -856,6 +872,7 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     app.router.add_post("/revival/discord", handle_discord)
     app.router.add_get("/revival/info", handle_info)
     app.router.add_get("/revival/match", handle_match)
+    app.router.add_get("/revival/status", handle_status)
     app.router.add_get("/revival/mods", handle_mods)
     app.router.add_post("/revival/mods/offer", handle_mods_offer)
     app.router.add_get("/revival/models", handle_models)
@@ -886,6 +903,7 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     api.hub.model_room = app["models"]  # each match draws which characters appear
     if idle_reset:
         app.cleanup_ctx.append(_mods_cleanup)
+    admin.setup(app, admin_password)
     return app
 
 
@@ -987,6 +1005,8 @@ def main():
                     help="don't allow async matches (players who come back whenever they like to send their orders)")
     ap.add_argument("--async-deadline", type=float, default=None, metavar="MINUTES",
                     help="for testing: an async match nobody moves ends after this many minutes instead of 3 days")
+    ap.add_argument("--admin-password", default=os.environ.get("CSR_ADMIN_PASSWORD", ""),
+                    help="turns on the admin page (/revival/admin) and the update on each release, with this password")
     ap.add_argument("--discord", default=os.environ.get("CSR_DISCORD", ""), metavar="FILE",
                     help="JSON with the Discord webhook and app (client_id, client_secret) for async match pings")
     a = ap.parse_args()
@@ -996,7 +1016,8 @@ def main():
     setup_logging(data_dir, a.debug)
     app = build_app(a.password, a.public_url, a.ai_difficulty, data_dir, mods_dir=a.mods_dir,
                     player_mods="accept" if a.accept_player_mods else "ignore", stages_dir=a.stages_dir,
-                    idle_reset=True, async_matches=not a.no_async, discord=discordping.load(a.discord))
+                    idle_reset=True, async_matches=not a.no_async, discord=discordping.load(a.discord),
+                    admin_password=a.admin_password)
     log.info("CRIMESIGHT Revival listening on http://%s:%d", a.host, a.port)
     web.run_app(app, host=a.host, port=a.port, print=None, access_log=None)
 

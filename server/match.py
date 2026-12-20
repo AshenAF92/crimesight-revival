@@ -283,6 +283,8 @@ class Hub:
         self.replays = {}               # player id -> (when, the game's replay of their last match), for user.GetReplay
         self.discord = None             # Discord pings (discordping.Discord), if the server has them set up
         self.seen = {}                  # player id -> when their game disconnected or their launcher offered mods
+        self.on_idle = None             # called once nobody has a match or a room going (admin.py: update waiting)
+        self.on_ended = None            # called whenever something ends (admin.py: removals waiting for a match)
 
     # ---------------- router helpers
     async def stage_poll(self):
@@ -499,6 +501,7 @@ class Hub:
             if sess.room:
                 await sess.room.leave(sess, disconnected=True)
             log.info("WS disconnected %s", sess.player_id)
+            self.idle_check()
 
     async def dispatch(self, sess, m):
         t = m[0]
@@ -687,6 +690,29 @@ class Hub:
 
     def public_rooms(self):
         return [r for r in self.rooms.values() if not r.settings.get("private") and r.phase == "lobby"]
+
+    def busy_rooms(self):
+        """Rooms a restart would lose: any room with people seated in it (a lobby, a match, an async match) that
+        hasn't ended."""
+        return [r for r in self.rooms.values() if r.phase != "ended" and not r.recorded and r.seated()]
+
+    def idle_check(self):
+        """Something ended (a match, a room, a connection): tell admin.py, and whether nothing is going on any more."""
+        if self.on_ended is not None:
+            asyncio.get_running_loop().call_soon(self.on_ended)
+        if self.on_idle is not None and not self.busy_rooms():
+            asyncio.get_running_loop().call_soon(self.on_idle)
+
+    def status(self, pid=None):
+        """For the launcher's Custom server panel (/revival/status): people connected, public rooms with a free
+        seat, matches being played and, with pid, the async matches waiting for that player."""
+        live = [r for r in self.rooms.values() if r.phase not in ("lobby", "ended") and not r.recorded]
+        st = {"online": len({s.player_id for s in self.sessions if s.player_id and not s.ws.closed}),
+              "rooms": sum(1 for r in self.public_rooms() if r.has_space()),
+              "playing": len(live)}
+        if pid is not None and self.async_enabled:
+            st["your_turn"] = sum(1 for r in self.async_rooms(pid) if r.async_status(pid) == "your_turn")
+        return st
 
 
 # ------------------------------------------------------------------ room / match
@@ -1575,6 +1601,43 @@ class Room:
                 s.room = None
             self.hub.unsubscribe(s, self.topic)
         self.sessions.clear()
+        self.hub.idle_check()
+
+    async def admin_close(self):
+        """The server's admin page closes this room: a match in it ends with no result (nothing goes to anyone's
+        profile) and everyone in it, spectators too, goes back to the home screen."""
+        playing = self.phase not in ("lobby", "ended") and not self.recorded
+        log.info("Room %s closed from the admin page (%s)", self.id, self.phase)
+        # what would still run in it: a countdown would start the match anyway, a handover grace would play a turn
+        for task in [self.countdown_task, getattr(self, "selection_task", None), getattr(self, "selection_wait", None)] \
+                + [g.get("task") for g in self.grace.values()]:
+            if task is not None and task is not asyncio.current_task():
+                task.cancel()
+        self.countdown_task = None
+        self.grace.clear()
+        if playing:
+            self.cancel_vote()
+            self.recorded = True
+            self.end_why = "closed"
+            self.log_call("finish", "none", "closed")
+            if self.is_async:
+                for pid in self.seated():
+                    self.hub.async_record(self, pid, {"room": self.id, "outcome": "none", "reason": "closed"})
+                self.discord_result({p: "none" for p in self.seated()}, "closed")
+        self.phase = "ended"
+        if playing and self.is_async and self.sessions:
+            await self.control_to(list(self.sessions), "CsrAsyncExpired", {})     # "ended with no result", quietly
+        for s in list(self.watchers.values()):
+            await self.send_only(s, "Breakup", None)
+            await watch.drop(self, s)
+        for s in list(self.sessions.values()):
+            await self.send_only(s, "Breakup", None)
+            if s.room is self:
+                s.room = None
+            self.hub.unsubscribe(s, self.topic)
+        self.sessions.clear()
+        if self.hub.rooms.get(self.id) is self:
+            self.close()
 
     def keep_seat(self, pid):
         """A dropped player's seat is kept for KEPT_SECONDS; after that it is given up (_expire_kept)."""
@@ -1772,6 +1835,7 @@ class Room:
         if self.bot_task:
             self.bot_task.cancel()
         log.info("Room %s closed", self.id)
+        self.hub.idle_check()
 
     def humans(self):
         # a player the AI covers (back or not) or who is still catching up isn't waited for (rejoin)
@@ -3496,6 +3560,7 @@ class Room:
             self.log_call("finish", winner, reason)     # the log is saved with what was written in the profiles
         self.hub.api.s.save()
         self.hub.keep_replay(self)
+        self.hub.idle_check()
 
     def _record_players(self, winner, extra, quitter, reason, draws=frozenset()):
         quitters = {quitter} if isinstance(quitter, str) else set(quitter or ())

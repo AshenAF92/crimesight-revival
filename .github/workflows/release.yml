@@ -114,3 +114,27 @@ jobs:
         run: |
           gh api "repos/${{ github.repository }}/releases/tags/v$VERSION" -q .body > notes.md
           python3 tools/discord_release.py notes.md "$VERSION" "${{ github.server_url }}/${{ github.repository }}/releases/tag/v$VERSION"
+
+  # Once the release is complete, the public server is told (server/admin.py): it pulls the release and restarts on
+  # it as soon as nobody has a room or a match going. Needs the CSR_SERVER_URL (http://host:port) and
+  # CSR_ADMIN_PASSWORD secrets; without them this does nothing.
+  server:
+    needs: [release, linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Tell the server
+        env:
+          CSR_SERVER_URL: ${{ secrets.CSR_SERVER_URL }}
+          CSR_ADMIN_PASSWORD: ${{ secrets.CSR_ADMIN_PASSWORD }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          if [ -z "$CSR_SERVER_URL" ] || [ -z "$CSR_ADMIN_PASSWORD" ]; then echo "No server secrets: skipped"; exit 0; fi
+          code=$(curl -sS -o reply.json -w "%{http_code}" --max-time 60 -X POST "$CSR_SERVER_URL/revival/admin/update" \
+            -H "X-CSR-Admin: $CSR_ADMIN_PASSWORD" -H "Content-Type: application/json" \
+            -d "{\"release\": \"$VERSION\"}") || code=000
+          cat reply.json 2>/dev/null; echo
+          case "$code" in
+            200) echo "The server updates once no room is going." ;;
+            404) echo "::warning::The server has no admin page (an older release, or no admin password): update it by hand." ;;
+            *) echo "::error::The server answered $code"; exit 1 ;;
+          esac

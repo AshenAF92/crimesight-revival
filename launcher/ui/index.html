@@ -73,6 +73,9 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
 .panel .fields.one{flex-wrap:nowrap;min-width:0}
 .fields.one .field{min-width:0}.fields.one input,.fields.one select{min-width:0;width:100%}
 .fields.one .btn{flex-shrink:0;white-space:nowrap}
+#panel{position:relative}
+#sstat{position:absolute;top:7px;right:18px;font-size:11px;color:var(--dim);white-space:nowrap}
+#sstat .sup{color:#7fd88f}#sstat .sdown{color:#e0707a}
 .field{display:flex;flex-direction:column;gap:5px}
 .field label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 input,select{background:rgba(5,6,20,.7);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;outline:none;min-width:120px}
@@ -266,6 +269,7 @@ footer .updpill.on{display:inline-block}
       <button class="btn ghost small" onclick="restoreGame()" data-t="restore_game"></button>
       <button class="btn ghost small" onclick="openProgress()" data-t="progress_btn"></button>
       <button class="btn ghost small" onclick="openMods()" data-t="mods_btn"></button>
+      <button class="btn ghost small" onclick="bugReport()" data-t="bug_btn"></button>
     </span>
     <span class="credits">
       <span><span data-t="revival_by"></span> <a href="#" onclick="api('open_url','https://github.com/Amras95');return false">Amras95</a> &amp; <a href="#" onclick="api('open_url','https://github.com/AshenAF92');return false">Ashen</a></span>
@@ -517,6 +521,7 @@ const PANELS={
       <button class="btn ghost small" onclick="saveServer()">${esc(T('save'))}</button>
       <button class="btn ghost small" id="sdel" onclick="deleteServer()">${esc(T('delete'))}</button>
       <span id="dline"></span></div>
+    <span id="sstat"></span>
     <button class="btn" onclick="start('server')">${esc(T('connect_btn'))}</button>`,
 };
 
@@ -570,7 +575,16 @@ async function saveServer(){LASTSRV=($('#sname').value||$('#saddr').value).trim(
 /* Discord pings for async matches: a button next to Save / Delete, only on servers that have them (what it does
    is in its tooltip, so the panel keeps its height and the cards their size) */
 let DSEQ=0;
-async function discordCheck(){const a=$('#saddr').value,n=++DSEQ;
+/* How busy the server is, in the panel's top-right corner: people online, open rooms, matches being played, your async turns */
+let SSEQ=0;
+async function statusCheck(){const a=$('#saddr').value,n=++SSEQ;const st=a.trim()?await api('server_status',a):{};
+  const el=$('#sstat');if(!el||n!==SSEQ||a!==$('#saddr').value)return;
+  if(st.down){el.innerHTML=`<span class="sdown">● ${esc(T('status_down'))}</span>`;return}
+  if(st.online===undefined){el.innerHTML='';return}
+  let txt=T('status_line',{online:st.online,rooms:st.rooms,playing:st.playing});
+  if(st.your_turn)txt+=' · '+T('status_turn',{n:st.your_turn});
+  el.innerHTML=`<span class="sup">●</span> ${esc(txt)}`}
+async function discordCheck(){statusCheck();const a=$('#saddr').value,n=++DSEQ;
   const st=await api('discord_state',a,$('#spw').value);if(n===DSEQ)discordShow(a,st)}
 function discordShow(a,st){const d=$('#dline');if(!d||a!==$('#saddr').value)return;
   if(!st){d.innerHTML='';return}
@@ -589,11 +603,14 @@ function done(r){if(!r)return;if(r.state)render(r.state);renderBackup();if(r.msg
 async function exportProgress(){done(await api('export_progress'))}
 async function importProgress(){done(await api('import_progress'))}
 function askReset(){$('#resetask').classList.add('on')}
+async function bugReport(){if(await ask(T('bug_q'),T('bug_yes'),T('cancel'),true))done(await api('bug_report'))}
 function closeReset(){$('#resetask').classList.remove('on')}
-/* A yes/no question over everything (the Scenario Creator's too): true for yes; a click outside it is no. */
-function ask(text,yes,no){
+/* A yes/no question over everything (the Scenario Creator's too): true for yes; a click outside it is no.
+   The yes button is red (deleting, discarding) unless `safe`. */
+function ask(text,yes,no,safe){
   return new Promise(done=>{
     const m=$('#ask');$('#askt').textContent=text;$('#askyes').textContent=yes;$('#askno').textContent=no;
+    $('#askyes').style.cssText=safe?'':'--c:#d9434f';
     const end=ok=>{m.classList.remove('on');done(ok)};
     $('#askyes').onclick=()=>end(true);$('#askno').onclick=()=>end(false);
     m.onclick=ev=>{if(ev.target===m)end(false)};
