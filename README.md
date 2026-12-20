@@ -32,7 +32,7 @@ Play CRIMESIGHT (Konami, 2022) again after its official servers shut down.
   everything is read from your own installation.
 - Revival is free. The launcher lists a community server you can join, and anyone can run their own;
   nobody should charge for access.
-- Everything can be undone with the **Restore original game** button.
+- Everything can be undone with **Game → Restore original game**.
 
 ## Getting started
 
@@ -71,7 +71,7 @@ if a friend can't join, and Linux / Steam Deck (still being tested):
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Stamps-avatars-and-cursor)
 - **3D models, animations and new characters.**
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/3D-models-and-new-characters)
-- **Scenario Creator:** rearrange the mansion's rooms into new scenarios.
+- **Scenario Creator:** rearrange the mansion's rooms into new scenarios, and browse and share them with other players.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Scenario-Creator)
 - **Your progress on your PC**, with export and cloud backup.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Progress-and-points)

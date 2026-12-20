@@ -12,6 +12,9 @@ Only with --admin-password (or CSR_ADMIN_PASSWORD); without it every /revival/ad
   /revival/admin/mods/img a stamp or avatar picture; POST /revival/admin/mods/remove takes one out and keeps it out
   (that player's launcher offers it again every time: it is refused, also after a restart; saved in db.json);
   POST /revival/admin/mods/allow lets it back in.
+- GET  /revival/admin/catalog  the scenario catalog (catalog.py; only on the server started with --catalog); POST
+  /revival/admin/catalog/remove {"id"} takes one out (refused when published again, until "Allow again");
+  GET /revival/admin/catalog/backup every scenario in one zip.
 - POST /revival/admin/disconnect {"pid"}: closes that player's connection (they can come back, as after a drop).
 - POST /revival/admin/restart  restarts the server (systemd starts it again).
 - POST /revival/admin/announce {"text", "minutes"}: a message that scrolls along the top of every player's game until
@@ -44,6 +47,11 @@ def setup(app, password):
     blocked = lambda key: key in removed and not removed[key].get("waiting")      # noqa: E731
     for k in ("room", "models", "stages"):
         app[k].blocked = blocked
+    if "catalog" in app:
+        app["catalog"].blocked = lambda fingerprint: f"catalog:{fingerprint}" in removed
+        app.router.add_get("/revival/admin/catalog", handle_catalog)
+        app.router.add_post("/revival/admin/catalog/remove", handle_catalog_remove)
+        app.router.add_get("/revival/admin/catalog/backup", handle_catalog_backup)
     app["hub"].on_ended = lambda: _apply_removals(app)
     app.router.add_post("/revival/admin/announce", handle_announce)
     app.router.add_get("/revival/admin", handle_page)
@@ -109,6 +117,7 @@ async def handle_state(request):
     up = request.app["admin_update"]
     return web.json_response({
         "release": request.app["release"], "uptime": int(now - request.app["started"]),
+        "catalog": "catalog" in request.app,
         "announcement": announcement(request.app),
         "update": None if up is None else dict(up, waiting=[r.id for r in hub.busy_rooms()]),
         "players": sorted(players.values(), key=lambda p: p["name"].lower()),
@@ -320,6 +329,37 @@ async def handle_mod_allow(request):
     if request.app["api"].s.db.get("removed_mods", {}).pop(key, None) is not None:
         request.app["api"].s.save()
     return web.json_response({"ok": True})
+
+
+async def handle_catalog(request):
+    """The scenario catalog (only on the server that keeps it), newest first."""
+    _allowed(request)
+    return web.json_response({"entries": request.app["catalog"].admin_list()})
+
+
+async def handle_catalog_remove(request):
+    """{"id"}: takes a scenario out of the catalog. Copies players already got stay theirs; the same layout is refused
+    when anyone publishes it again (until "Allow again")."""
+    _allowed(request)
+    e = request.app["catalog"].admin_remove(str((await request.json()).get("id", "")))
+    if e is None:
+        return web.json_response({"error": "gone"}, status=404)
+    request.app["api"].s.db.setdefault("removed_mods", {})[f"catalog:{e['hash']}"] = {
+        "kind": "catalog", "pid": e["pid"], "what": f"Catalog scenario: {e['name']}", "player": e["author"],
+        "when": int(time.time())}
+    request.app["api"].s.save()
+    log.info("Admin page: %s (by %s) taken out of the catalog", e["name"], e["author"])
+    return web.json_response({"ok": True})
+
+
+async def handle_catalog_backup(request):
+    """Every catalog scenario in one zip, to keep somewhere safe (they are the only thing players made that the server
+    can't get back)."""
+    _allowed(request)
+    data = await asyncio.get_running_loop().run_in_executor(None, request.app["catalog"].backup)
+    name = time.strftime("csr-catalog-%Y%m%d-%H%M.zip", time.gmtime())
+    return web.Response(body=data, content_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 async def handle_disconnect(request):

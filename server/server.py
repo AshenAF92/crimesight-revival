@@ -485,6 +485,8 @@ async def handle_info(request):
     info = {"server": "crimesight-revival", "version": 1, "release": request.app["release"],
             "password": bool(request.app.get("password")),
             "async": request.app["hub"].async_enabled}     # async matches (the launcher tells the plugin)
+    if "catalog" in request.app:
+        info["catalog"] = True                              # the launchers' Browse tab uses this server
     if request.app["hub"].discord is not None:
         info["discord"] = request.app["hub"].discord.client_id      # the launcher's Link Discord button
     rs = _room_mods(request)[0]
@@ -843,14 +845,15 @@ def same_release(a, b):
 
 def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=None, mods=None,
               mods_dir=None, owner="", player_mods="ask", mod_names=None, stages_dir=None,
-              idle_reset=False, async_matches=False, discord=None, release=None, admin_password=""):
+              idle_reset=False, async_matches=False, discord=None, release=None, admin_password="", catalog=False):
     """player_mods: "ask" (offers wait for the host's launcher, which takes them if it has hot reload on), "accept"
     (accepted automatically) or
     "ignore" (dedicated server with nobody to answer).
     idle_reset: standalone server, drop each player's mods once they are gone.
     async_matches: rooms can be async matches (an always-on server: the launcher's Host / Play solo can't).
     discord: settings for Discord pings about async matches (discordping.load).
-    release: this server's version (the launcher's, when it hosts); by default the checkout's (git_release)."""
+    release: this server's version (the launcher's, when it hosts); by default the checkout's (git_release).
+    catalog: this server keeps the scenario catalog (the project's public server only, catalog.py)."""
     data_dir = data_dir or DATA_DIR
     os.makedirs(data_dir, exist_ok=True)
     cscrypto._keys()  # fails early if there are no keys
@@ -903,6 +906,9 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     api.hub.model_room = app["models"]  # each match draws which characters appear
     if idle_reset:
         app.cleanup_ctx.append(_mods_cleanup)
+    if catalog:
+        import catalog as catalog_mod
+        catalog_mod.setup(app, os.path.join(data_dir, "catalog"), _password_ok, lambda p: derived_ids(3, p)[0])
     admin.setup(app, admin_password)
     return app
 
@@ -1007,6 +1013,8 @@ def main():
                     help="for testing: an async match nobody moves ends after this many minutes instead of 3 days")
     ap.add_argument("--admin-password", default=os.environ.get("CSR_ADMIN_PASSWORD", ""),
                     help="turns on the admin page (/revival/admin) and the update on each release, with this password")
+    ap.add_argument("--catalog", action="store_true", default=bool(os.environ.get("CSR_CATALOG")),
+                    help="keep the scenario catalog players browse from the launcher (the project's public server)")
     ap.add_argument("--discord", default=os.environ.get("CSR_DISCORD", ""), metavar="FILE",
                     help="JSON with the Discord webhook and app (client_id, client_secret) for async match pings")
     a = ap.parse_args()
@@ -1017,7 +1025,7 @@ def main():
     app = build_app(a.password, a.public_url, a.ai_difficulty, data_dir, mods_dir=a.mods_dir,
                     player_mods="accept" if a.accept_player_mods else "ignore", stages_dir=a.stages_dir,
                     idle_reset=True, async_matches=not a.no_async, discord=discordping.load(a.discord),
-                    admin_password=a.admin_password)
+                    admin_password=a.admin_password, catalog=a.catalog)
     log.info("CRIMESIGHT Revival listening on http://%s:%d", a.host, a.port)
     web.run_app(app, host=a.host, port=a.port, print=None, access_log=None)
 

@@ -14,6 +14,9 @@ header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:
 header h1{font-size:16px;margin:0;font-weight:600}
 header .meta{color:var(--dim);margin-left:auto}
 main{padding:18px 22px;display:grid;gap:18px;max-width:1300px;margin:0 auto}
+nav{display:flex;gap:4px}nav button{background:transparent;border-color:transparent;color:var(--dim);white-space:nowrap}
+header h1,header button{white-space:nowrap}
+nav button.on{background:#232833;border-color:var(--line);color:var(--text)}
 header{justify-content:center}header .in{display:flex;align-items:center;gap:16px;width:100%;max-width:1256px}
 td.act{text-align:right;white-space:nowrap;width:1%}
 section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
@@ -58,11 +61,12 @@ h3{font-size:12px;color:var(--dim);margin:14px 0 6px;font-weight:600}
 <div id="app" hidden>
   <header><div class="in">
     <h1>CRIMESIGHT Revival · Server admin</h1>
+    <nav id="tabs" hidden><button id="tab-server" class="on" onclick="view('server')">Server</button><button id="tab-catalog" onclick="view('catalog')">Scenario catalog</button></nav>
     <span class="meta" id="meta"></span>
     <button onclick="load(true)">Refresh</button>
     <button class="danger" onclick="restart()">Restart server</button>
   </div></header>
-  <main>
+  <main id="view-server">
     <section class="banner" id="update" hidden></section>
     <section><h2>Announcement</h2>
       <div id="ann-now" class="empty"></div>
@@ -88,6 +92,11 @@ h3{font-size:12px;color:var(--dim);margin:14px 0 6px;font-weight:600}
     <section><h2>Recent matches</h2><div id="matches"></div></section>
     <section><div class="row"><h2 class="grow">Server log</h2><label class="empty"><input type="checkbox" id="onlyerr" onchange="loadLog()"> Errors and warnings only</label></div>
       <div class="log" id="log"></div></section>
+  </main>
+  <main id="view-catalog" hidden>
+    <section><div class="row"><h2 class="grow">Scenario catalog</h2>
+      <input id="cat-q" placeholder="Search by name or author" oninput="drawCatalog()">
+      <button onclick="backup()">Download backup</button></div><div id="catalog"></div></section>
   </main>
 </div>
 <script>
@@ -132,7 +141,9 @@ async function load(all){
   let st; try { st = await call('/revival/admin/state'); } catch(e){ return; }
   $('#login').hidden = true; $('#app').hidden = false;
   if(!timer) timer = setInterval(() => load(false), 15000);
-  if(all){ loadMods(); loadMatches(); loadLog(); }
+  $('#tabs').hidden = !st.catalog;
+  if(all){ loadMods(); loadMatches(); loadLog(); if(st.catalog) loadCatalog(); }
+  if(!st.catalog && VIEW === 'catalog') view('server');
   const on = buttons('main');
   $('#meta').textContent = `Release ${st.release} · up ${dur(st.uptime)} · ${st.players.length} connected · ${st.rooms.length} rooms`;
 
@@ -222,6 +233,51 @@ async function removeMod(body, name){
 async function allowMod(key){
   try { await call('/revival/admin/mods/allow', {key}); } catch(e){ alert('Could not do it: ' + e.message); }
   loadMods();
+}
+
+const SCENE = {Stage_Yokn:'01 · Lauriston Gardens', Stage_Yokn_v1030:'02 · Briony Lodge', Stage_Yokn_v1040:'03 · Josiah Amberley',
+  Stage_Yokn_v1050:'04 · The Abbey Grange', Stage_Yokn_v1060:'05 · Lysander Stark'};
+/* the catalog has its own tab (it can get long): the Server tab stays as it was */
+let VIEW = sessionStorage.getItem('csr_admin_view') || 'server', CATALOG = [];
+function view(v){
+  VIEW = v; sessionStorage.setItem('csr_admin_view', v);
+  $('#view-server').hidden = v !== 'server'; $('#view-catalog').hidden = v !== 'catalog';
+  $('#tab-server').classList.toggle('on', v === 'server'); $('#tab-catalog').classList.toggle('on', v === 'catalog');
+}
+view(VIEW);
+async function loadCatalog(){
+  try { CATALOG = (await call('/revival/admin/catalog')).entries; } catch(e){ return; }
+  drawCatalog();
+}
+function drawCatalog(){
+  const q = $('#cat-q').value.trim().toLowerCase();
+  const c = {entries: CATALOG.filter(e => !q || e.name.toLowerCase().includes(q) || e.author.toLowerCase().includes(q))};
+  const on = buttons('catalog');
+  const when = t => new Date(t*1000).toLocaleDateString([], {month:'short', day:'numeric', year:'numeric'});
+  $('#catalog').innerHTML = !CATALOG.length ? '<div class="empty">Nobody has published a scenario yet.</div>'
+    : !c.entries.length ? '<div class="empty">Nothing matches.</div>'
+    : `<div class="empty" style="margin-bottom:8px">${c.entries.length}${q ? ` of ${CATALOG.length}` : ''} scenario${CATALOG.length === 1 ? '' : 's'}</div>` + c.entries.map(e => `<div class="item"><div class="line">
+      <b>${esc(e.name)}</b><span class="empty">by ${esc(e.author)} · ${esc(SCENE[e.base] || e.base)} · ${e.downloads} download${e.downloads === 1 ? '' : 's'}
+      · published ${when(e.published)}${e.updated !== e.published ? `, updated ${when(e.updated)}` : ''}
+      ${e.based_on ? ` · based on ${esc(e.based_on.name)}${e.based_on.author ? ` by ${esc(e.based_on.author)}` : ''}` : ''}</span>
+      <button class="danger" onclick="${on(() => removeScenario(e.id, e.name))}">Remove</button></div></div>`).join('');
+}
+
+async function removeScenario(id, name){
+  if(!confirm(`Take ${name} out of the catalog? Players who already got it keep their copy. The same scenario is refused if anyone publishes it again (until "Allow again" under Shared by players).`)) return;
+  try { await call('/revival/admin/catalog/remove', {id}); } catch(e){ alert(e.message === 'gone' ? 'It was already gone.' : 'Could not remove it: ' + e.message); }
+  loadCatalog(); loadMods();
+}
+
+async function backup(){
+  try {
+    const r = await fetch('/revival/admin/catalog/backup', {headers:{'X-CSR-Admin':PW}});
+    if(!r.ok) throw new Error(r.status);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await r.blob());
+    a.download = (r.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'csr-catalog.zip';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch(e){ alert('Could not download the backup: ' + e.message); }
 }
 
 /* match logs keep the code names (match.py ROLE_KEY); the page shows the characters' names, as in the rooms table */

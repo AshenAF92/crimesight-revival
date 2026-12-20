@@ -3001,6 +3001,90 @@ def stage_report(url, password, steam_id, have, seen="", live=True, timeout=10):
         return False
 
 
+# ---- the scenario catalog (on the project's public server, server/catalog.py)
+CATALOG_FILE = "catalog.json"    # in the launcher's settings folder, never in a scenario file (Export would share it)
+
+
+def catalog_server(cfg):
+    """(url, password) of the server that keeps the scenario catalog: the first community server that says it does
+    (CSR_CATALOG_URL / CSR_CATALOG_PASSWORD for tests). None if none answers."""
+    dev = os.environ.get("CSR_CATALOG_URL")
+    if dev:
+        return normalize_address(dev), os.environ.get("CSR_CATALOG_PASSWORD", "")
+    for s in [s for s in server_list(cfg) if s.get("official")]:
+        try:
+            url = normalize_address(s.get("address", ""))
+            if server_info(url, timeout=6).get("catalog"):
+                return url, s.get("password", "")
+        except (ValueError, OSError):
+            continue
+    return None
+
+
+def catalog_links():
+    """{"keys": {catalog id: key of a scenario you published}, "links": {your stage id: {"id": catalog id, "hash":
+    the fingerprint it had when it was got or published, "own": you published it, "name", "author": the original's}}}."""
+    try:
+        with open(os.path.join(app_dir(), CATALOG_FILE), encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {"keys": dict(data.get("keys") or {}), "links": dict(data.get("links") or {})}
+    except (OSError, ValueError):
+        pass
+    return {"keys": {}, "links": {}}
+
+
+def catalog_links_save(data):
+    _write_json(os.path.join(app_dir(), CATALOG_FILE), data)
+
+
+class CatalogError(ValueError):
+    """The catalog server said no: code is its error (duplicate, removed, too_many, key, not_found...)."""
+
+    def __init__(self, code, info=None):
+        super().__init__(code)
+        self.code, self.info = code, info or {}
+
+
+def _catalog_call(server, path, body=None, timeout=20):
+    url, password = server
+    data = None if body is None else json.dumps(body).encode()
+    try:
+        with _http(url + path, password, data=data, method="POST" if body is not None else "GET", timeout=timeout,
+                   headers={"Content-Type": "application/json", "X-CSR-Version": VERSION}) as r:
+            return json.loads(r.read(16 << 20))
+    except urllib.error.HTTPError as e:
+        try:
+            info = json.loads(e.read(1 << 16))
+        except (OSError, ValueError):
+            info = {}
+        raise CatalogError(str(info.get("error") or e.code), info)
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        raise CatalogError("unreachable", {"err": str(getattr(e, "reason", e))})
+
+
+def catalog_page(server, sort="new", q="", base="", page=0):
+    from urllib.parse import urlencode
+    return _catalog_call(server, "/revival/catalog?" + urlencode({"sort": sort, "q": q, "base": base, "page": page}))
+
+
+def catalog_get(server, cid, steam_id=""):
+    return _catalog_call(server, f"/revival/catalog/{cid}?platform_id={steam_id or ''}")
+
+
+def catalog_publish(server, steam_id, player, layout, cid="", key="", based_on=None):
+    body = {"platform_id": str(steam_id or ""), "player": player or "", "layout": layout}
+    if cid:
+        body.update(id=cid, key=key)
+    if based_on:
+        body["based_on"] = based_on
+    return _catalog_call(server, "/revival/catalog/publish", body)
+
+
+def catalog_remove(server, cid, key):
+    return _catalog_call(server, "/revival/catalog/remove", {"id": cid, "key": key})
+
+
 STAGE_INDEX_FILE = "stages.json"
 STAGE_PREFIX = "Stage_CSR_"
 MAX_GAME_STAGES = 20             # your active ones

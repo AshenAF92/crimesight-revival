@@ -7,6 +7,30 @@ Before pushing a version with news, add a new block at the top with its two sect
 El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
 actualización.
 
+## 1.6 (update / actualización) · Share your scenarios / Comparte tus escenarios
+
+### English
+
+- **Browse scenarios**: the Scenario Creator has a new Browse tab with the scenarios other players published. Get one to play it, and Update brings in its author's new versions.
+- **Publish yours**: Publish shares the scenario you have open, and publishing it again updates it. An edited copy of someone's scenario says which one it's based on.
+- **3D view**: see your scenario as a model you can turn around.
+- **Faster editing**: select several rooms with Shift+click or a box, move them with the arrow keys, and copy, paste, cut or duplicate them (even into another scenario). New rooms go next to the others, close to the mouse.
+- **Descriptions and copies**: add a short description to a scenario, and Save as copy keeps the one you opened as it was.
+- **Clearer editor**: it opens empty, and the Template box starts a new scenario from one of the game's originals. A dot marks unsaved changes, the open scenario stands out in My scenarios, and the ? on the map explains every control.
+- **Launcher**: the Scenarios button opens the Scenario Creator, and the new Game menu has Change game executable and Restore original game.
+- **Running a server**: the admin page has a Scenario catalog tab, with Download backup.
+
+### Español
+
+- **Explorar escenarios**: el Creador de escenarios tiene una pestaña nueva, Explorar, con los escenarios que han publicado otros jugadores. Obtén uno para jugarlo, y Actualizar trae las versiones nuevas de su autor.
+- **Publica los tuyos**: Publicar comparte el escenario que tienes abierto, y publicarlo otra vez lo actualiza. Una copia modificada del escenario de otro indica en cuál se basa.
+- **Vista 3D**: mira tu escenario como una maqueta que puedes girar.
+- **Editar más rápido**: elige varias habitaciones con Mayús+clic o un recuadro, muévelas con las flechas y cópialas, pégalas, córtalas o duplícalas (también en otro escenario). Las habitaciones nuevas se colocan junto a las demás, cerca del ratón.
+- **Descripciones y copias**: añade una descripción corta a un escenario, y Guardar copia deja el que abriste como estaba.
+- **Un editor más claro**: se abre vacío, y la casilla Plantilla empieza un escenario nuevo desde uno de los originales del juego. Un punto marca los cambios sin guardar, el escenario abierto destaca en Mis escenarios, y el ? del mapa explica todos los controles.
+- **Lanzador**: el botón Escenarios abre el Creador de escenarios, y el nuevo menú Juego tiene Cambiar ejecutable del juego y Dejar el juego original.
+- **Montar un servidor**: la página de administración tiene una pestaña de catálogo de escenarios, con descarga de copia de seguridad.
+
 ## 1.5 (update / actualización) · Report a bug and server announcements / Informar de un fallo y avisos del servidor
 
 ### English
