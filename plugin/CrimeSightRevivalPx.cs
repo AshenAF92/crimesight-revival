@@ -42,4 +42,22 @@ namespace CrimeSightRevival.Mods
             t.Apply(false, false);
         }
     }
+
+    /// <summary>Unity's Mathf, in plain C#: called per pixel in the portraits, Mathf's own (a call into the game
+    /// each time) made them slow.</summary>
+    static class FM
+    {
+        public static float Clamp01(float v) => v < 0f ? 0f : v > 1f ? 1f : v;
+        public static float Clamp(float v, float lo, float hi) => v < lo ? lo : v > hi ? hi : v;
+        public static int Clamp(int v, int lo, int hi) => v < lo ? lo : v > hi ? hi : v;
+        public static float Pow(float a, float b) => (float)Math.Pow(a, b);
+        public static float Sqrt(float a) => (float)Math.Sqrt(a);
+        public static float Exp(float a) => (float)Math.Exp(a);
+        public static float SmoothStep(float from, float to, float t)
+        {
+            t = Clamp01(t);
+            t = -2f * t * t * t + 3f * t * t;
+            return to * t + from * (1f - t);
+        }
+    }
 }

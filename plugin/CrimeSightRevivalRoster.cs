@@ -374,7 +374,7 @@ namespace CrimeSightRevival.Mods
         class Swapped
         {
             public PawnTypeData d; public string key;
-            public Queue<(string f, int tint)> todo; public Texture2D img; public string who; public int done;
+            public Queue<(string f, int tint)> todo; public Texture2D img, imgFull; public string who; public int done;
             public readonly Dictionary<string, Sprite> orig = new();
             public bool sprites, panel; public Texture panelOrig;
             public readonly List<UnityEngine.Object> made = new();
@@ -387,8 +387,9 @@ namespace CrimeSightRevival.Mods
         static readonly Dictionary<string, Dictionary<string, Sprite>> _gameSprites = new();   // character -> field -> the game's
         static readonly Dictionary<string, Texture> _gamePanel = new();                         // character -> the game's name plate
         static readonly Dictionary<string, Texture2D> _images = new();      // image (path / "auto:model") -> readable texture
-        static readonly Dictionary<string, Texture2D> _panels = new();      // "name|w|h" -> plate
+        static readonly Dictionary<string, Texture2D> _panels = new();      // name -> plate
         static readonly HashSet<string> _panelAsked = new();
+        static readonly Dictionary<string, int> _panelTries = new();
 
         static Dictionary<string, PawnTypeData> FindPawnData()
         {
@@ -415,10 +416,14 @@ namespace CrimeSightRevival.Mods
                 if (!_swapped.TryGetValue(d.Pointer, out var sw)) _swapped[d.Pointer] = sw = new Swapped { d = d, key = Pawns[i] };
                 if (!sw.sprites && sw.todo == null)
                 {
-                    // its image, fitted into the shape of each original portrait; without an image, a silhouette in
-                    // that shape.
+                    // its image (or the one taken from its model), fitted into the shape of each original portrait;
+                    // without one, a silhouette in that shape.
                     // A few are made per frame (SpriteJobs) so the match start doesn't stutter.
-                    sw.img = !string.IsNullOrEmpty(e.image) ? LoadImage(Replays.LivePath(e.image)) : null;
+                    string ip = ImagePath(e.image, e.model, PhotoBase(e.animFrom), out bool wait);
+                    string fp = ImagePath(e.image, e.model, PhotoBase(e.animFrom), out bool waitFull, true);
+                    if (wait || waitFull) continue;             // its portrait from the model is a moment away
+                    sw.img = ip != null ? LoadImage(ip) : null;
+                    sw.imgFull = fp != null ? LoadImage(fp) : null;
                     sw.who = e.name ?? e.id;
                     sw.todo = new Queue<(string, int)>();
                     foreach (var ft in SpriteFields) if (GetSp(d, ft.name) != null) sw.todo.Enqueue(ft);
@@ -428,8 +433,7 @@ namespace CrimeSightRevival.Mods
                     var o = d.namePanelTexture;
                     if (_ours.Contains(o.Pointer)) { if (!_gamePanel.TryGetValue(Pawns[i], out o) || o == null) continue; }
                     else { _gamePanel[Pawns[i]] = o; Keep(o); }
-                    int w = Math.Min(1024, Math.Max(64, o.width)), h = Math.Min(512, Math.Max(16, o.height));
-                    var p = PanelFor(e.name, w, h);
+                    var p = PanelFor(e.name, o);
                     if (p != null)
                     {
                         _ours.Add(p.Pointer);
@@ -444,8 +448,8 @@ namespace CrimeSightRevival.Mods
 
         // ------------------------------------------------------------ dialogue portraits
         // Each character's lines (HintTalkData) carry their portrait (talk_chara_pawn0N, _impatient, _killer,
-        // talk_chara_2way_pawn0N). With a new character in that seat, its dialogues carry its image (or the
-        // silhouette), in the shape of the original portrait, like the other portraits.
+        // talk_chara_2way_pawn0N). With a new character in that seat, its dialogues carry its image (or the one taken
+        // from its model, or the silhouette), in the shape of the original portrait, like the other portraits.
         static readonly Dictionary<IntPtr, (HintTalkData d, Sprite orig)> _talkSwapped = new();
         static readonly Dictionary<string, Sprite> _talkMade = new();      // "original sprite|image" -> portrait
         static readonly List<UnityEngine.Object> _talkObjs = new();
@@ -472,11 +476,12 @@ namespace CrimeSightRevival.Mods
                 if (!m.Success) continue;
                 var e = _state.pos[m.Groups[1].Value[0] - '1'];
                 if (e == null) continue;
-                string path = TalkImageOf(e, d.name);
+                string path = TalkImageOf(e, d.name, out bool wait);
+                if (wait) { _talkSeen = -1; continue; }        // its portrait from the model: the next pass
                 string mk = sp.Pointer + "|" + path;
                 if (!_talkMade.TryGetValue(mk, out var ns))
                 {
-                    var img = path != null ? LoadImage(Replays.LivePath(path)) : null;
+                    var img = path != null ? LoadImage(path) : null;
                     try { ns = img != null ? FitContain(img, sp, _talkObjs) : Fitted(null, sp, 0, _talkObjs); }
                     catch (Exception ex) { Warn("talkfit", "[Characters] dialogue: " + ex.Message); ns = null; }
                     _talkMade[mk] = ns;
@@ -490,19 +495,21 @@ namespace CrimeSightRevival.Mods
             if (n > 0) Plugin.L.LogInfo($"[Characters] {n} dialogue(s) with the new character's portrait ({_talkMade.Count} image(s))");
         }
 
-        /// <summary>A line's image (by its name, ctg_talk_pwPawn0N_situation_...): its own or the main one.</summary>
-        static string TalkImageOf(Entry e, string dataName)
+        /// <summary>A line's image (by its name, ctg_talk_pwPawn0N_situation_...): its own or the main one (ImagePath:
+        /// wait while the one from its model is being taken).</summary>
+        static string TalkImageOf(Entry e, string dataName, out bool wait)
         {
+            wait = false;
             var m = dataName != null ? TalkKey.Match(dataName) : null;
             if (m != null && m.Success && e.talkImages.Count > 0)
             {
                 string sit = BaseSituation(m.Groups[2].Value);
-                if (e.talkImages.TryGetValue(sit, out var p)) return p;
+                if (e.talkImages.TryGetValue(sit, out var p)) return Replays.LivePath(p);
                 if (sit == "startAction")                                        // a single line for the three states
                     foreach (var k in new[] { "startAction_statusInjury", "startAction_statusHunger", "startAction_statusDying" })
-                        if (e.talkImages.TryGetValue(k, out p)) return p;
+                        if (e.talkImages.TryGetValue(k, out p)) return Replays.LivePath(p);
             }
-            return string.IsNullOrEmpty(e.image) ? null : e.image;
+            return ImagePath(e.image, e.model, PhotoBase(e.animFrom), out wait);
         }
 
         /// <summary>Dialogue portrait: the whole image (without the transparent area around it), as big as fits in
@@ -579,7 +586,8 @@ namespace CrimeSightRevival.Mods
         // When two characters talk to each other (CharaTalkDialogue2way) they appear full-body on the sides. Those
         // images aren't each line's: the window has its own table (charaImageFor2way, "ctg_name_pawn0N" ->
         // CharaImagePawnA..F) and, for Berkeley on the left, RevCharaImagePawnB. With a new character in a seat,
-        // its table gets its image (whole, resting at the bottom) or, if it has none, the original's silhouette.
+        // its table gets its image or the one taken from its model (whole, resting at the bottom) or, if it has none,
+        // the original's silhouette.
         static IntPtr _2wayInst;
         static readonly Sprite[] _2wayOrig = new Sprite[6];
         static Sprite _2wayRevOrig;
@@ -618,11 +626,12 @@ namespace CrimeSightRevival.Mods
                 }
                 var orig = _2wayOrig[i] ?? Get2way(d, i);
                 if (orig == null) continue;
-                string path = string.IsNullOrEmpty(e.image) ? null : e.image;
+                string path = ImagePath(e.image, e.model, PhotoBase(e.animFrom), out bool wait, true);
+                if (wait) continue;                             // its portrait from the model: the next call
                 string mk = orig.Pointer + "|" + path;
                 if (!_2wayMade.TryGetValue(mk, out var ns))
                 {
-                    var img = path != null ? LoadImage(Replays.LivePath(path)) : null;
+                    var img = path != null ? LoadImage(path) : null;
                     try { ns = img != null ? FitContain(img, orig, _2wayObjs) : Fitted(null, orig, 0, _2wayObjs); }
                     catch (Exception ex) { Warn("2wayfit", "[Characters] conversation: " + ex.Message); ns = null; }
                     _2wayMade[mk] = ns;
@@ -712,7 +721,13 @@ namespace CrimeSightRevival.Mods
                         if (o == null) continue;
                         if (_ours.Contains(o.Pointer)) { if (!GameSprite(sw.key, f, out o)) continue; }
                         else RememberGame(sw.key, f, o);
-                        var s = Fitted(sw.img, o, tint, sw.made);
+                        // the big pictures (busts, dialogue, full length) from the whole-body photo, framed like the
+                        // game's; the small icons from the head-and-shoulders one
+                        bool big = o.rect.height >= 300f;
+                        long t0 = sw0.ElapsedMilliseconds;
+                        var s = Fitted(big && sw.imgFull != null ? sw.imgFull : sw.img, o, tint, sw.made);
+                        long took = sw0.ElapsedMilliseconds - t0;
+                        if (took > 100) Plugin.L.LogWarning("[Perf] portrait " + o.name + " took " + took + " ms");
                         if (s == null) continue;
                         _ours.Add(s.Pointer);
                         sw.orig[f] = o;
@@ -1003,47 +1018,134 @@ namespace CrimeSightRevival.Mods
             UnityEngine.Object.Destroy(shape);
             if (w < 4 || h < 4 || w > 2048 || h > 2048) return null;
             Color32[] src = null; int sw = 0, sh = 0; float scale = 1, x0 = 0, y0 = 0;
+            bool whole = false; float gScale = 1, gx0 = 0, gy0 = 0, mid = 0;
+            (int x0, int y0, int x1, int y1, float hx) fig = default;
             if (img != null)
             {
-                // the figure is framed (without the transparent area around it) from the top, centred on the head: that
-                // way the face always shows; in square or landscape portraits, from the head to mid-body
+                // the figure is framed (without the transparent area around it) from the top, centred across the
+                // picture's whole frame (see below): in square or landscape portraits, from the head to mid-body; in a
+                // taller one (the accusation's big picture), the whole figure
                 src = Pixels(img); sw = img.width; sh = img.height;
                 var fg0 = Figure(img, src);
                 float A = (float)w / h, bw = fg0.x1 - fg0.x0 + 1, bh = fg0.y1 - fg0.y0 + 1;
                 float winW = bw, winH = bw / A;
                 if (winH > bh) { winH = bh; winW = winH * A; }
-                if (A >= 0.6f && bh > bw * 1.15f && winH > bh * 0.62f) { winH = bh * 0.62f; winW = winH * A; }
-                float top = fg0.y1 + 1 + winH * 0.12f;                        // room above the head
+                whole = A < 0.8f && bh > bw * 1.15f;                          // a taller picture: the whole figure
+                if (whole) { winH = bh; winW = winH * A; }
+                else if (A >= 0.8f && bh > bw * 1.15f && winH > bh * 0.62f) { winH = bh * 0.62f; winW = winH * A; }
+                float top = fg0.y1 + 1 + winH * (whole ? 0.04f : 0.12f);      // room above the head
                 y0 = top - winH;
-                x0 = fg0.hx - winW / 2f;
                 scale = w / winW;
+                mid = orig.rect.width / 2f - FM.Clamp(orig.textureRectOffset.x, 0f, Math.Max(0f, orig.rect.width - w));
+                fig = fg0;
+                x0 = (fg0.x0 + fg0.x1 + 1) / 2f - mid / scale;
+                if (whole)
+                {
+                    // behind it, like the game's: a large faint copy, from the head down, to its right
+                    gScale = scale * 1.7f;
+                    float gH = h / gScale;
+                    gy0 = fg0.y1 + 1 + gH * 0.03f - gH;
+                    gx0 = (fg0.x0 + fg0.x1 + 1) / 2f - (mid + orig.rect.width * 0.2f) / gScale;
+                }
             }
             var sil = img == null ? Pixels(RosterUi.Silhouette()) : null;
-            bool cutout = false;                                          // the portrait is a character's cropped figure
-            if (img == null)
+            int opaque = 0;
+            for (int i = 0; i < mask.Length; i += 3) if (mask[i].a > 128) opaque++;
+            bool cutout = opaque < mask.Length / 3 * 0.72f;                // the portrait is a character's cropped figure
+            // an image that is itself a cut-out figure (the photos taken from a model, or a picture with a transparent
+            // background) keeps its own outline there (cut to the original character's, it became a blob of colour),
+            // within the original's outer outline (its convex hull), with the original's fade (Fade): the frame behind
+            // it stays clear
+            bool ownShape = false;
+            if (src != null && cutout)
             {
-                int opaque = 0;
-                for (int i = 0; i < mask.Length; i += 3) if (mask[i].a > 128) opaque++;
-                cutout = opaque < mask.Length / 3 * 0.72f;
+                int clear = 0;
+                for (int i = 0; i < src.Length; i += 3) if (src[i].a < 16) clear++;
+                ownShape = clear > src.Length / 3 / 5;
+            }
+            // the accusation tiles, the off-screen icons and the action icons: drawn to the game's measurements
+            var drawn = src != null ? DrawnTile(orig, mask, w, h, src, sw, sh, fig, tint) : null;
+            // a whole figure (the accusation's big picture) in a frame larger than the original's picture (which only
+            // keeps the part its character fills, a different part in each seat): drawn over the whole frame, so a
+            // figure wider than the original's isn't cut at its edge; it fades out at the bottom like the original
+            float[] rowFade = null;
+            if (whole && drawn == null && (orig.rect.width > w + 1 || orig.rect.height > h + 1))
+            {
+                int frameW = Math.Max(w, (int)orig.rect.width), frameH = Math.Max(h, (int)orig.rect.height);
+                var off = orig.textureRectOffset;
+                int ox = FM.Clamp((int)off.x, 0, frameW - w), oy = FM.Clamp((int)off.y, 0, frameH - h);
+                var rowMax = new int[h];
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) rowMax[y] = Math.Max(rowMax[y], mask[y * w + x].a);
+                int partial = 0;
+                for (int y = 0; y < h && rowMax[y] < 250; y++) if (rowMax[y] > 10) partial++;
+                float bottom = partial > h * 0.05f ? FM.Clamp(partial * 3f, h * 0.05f, h * 0.3f) : 0f;
+                rowFade = new float[frameH];
+                for (int y = 0; y < frameH; y++) rowFade[y] = bottom > 0f ? FM.SmoothStep(0f, 1f, (y - oy) / bottom) : (y >= oy ? 1f : 0f);
+                var full = new Color32[frameW * frameH];
+                for (int y = 0; y < h; y++) Array.Copy(mask, y * w, full, (y + oy) * frameW + ox, w);
+                mask = full;
+                x0 -= ox / scale; y0 -= oy / scale; gx0 -= ox / gScale; gy0 -= oy / gScale;
+                w = frameW; h = frameH;
+            }
+            var hull = ownShape && drawn == null && rowFade == null ? Hull(mask, w, h) : null;
+            float[] hullL = null, hullR = null;
+            float[] fade = null;
+            Color32? tileBg = null;
+            if (hull != null)
+            {
+                HullRows(hull, h, out hullL, out hullR);
+                tileBg = TileBackground(mask, w, h, hullL, hullR);
+                if (tileBg == null)
+                {
+                    // a figure: within everything the original shows (its faint parts too, like the faded copy beside
+                    // the accusation's big picture), not just its solid part
+                    var wide = Hull(mask, w, h, 16);
+                    if (wide != null) HullRows(wide, h, out hullL, out hullR);
+                    fade = Fade(mask, w, h);                                  // (a tile's soft frame isn't a fade)
+                }
             }
             int sn = 128;
             float sSize = h * 0.86f, sLeft = (w - sSize) / 2f;
             var bg = Px.C(34, 36, 46, 255);
             var fg = Px.C(122, 128, 150, 255);
             var under = img != null ? UnderFor(orig, w, h) : null;           // results: the killer / target background
-            var dst = new Color32[w * h];
-            for (int y = 0; y < h; y++)
+            var dst = drawn ?? new Color32[w * h];
+            for (int y = 0; drawn == null && y < h; y++)
             {
                 float sy = y0 + (y + 0.5f) / scale - 0.5f;
                 for (int x = 0; x < w; x++)
                 {
-                    byte m = mask[y * w + x].a;
+                    float edge = hull != null ? Math.Min(x + 0.5f - hullL[y], hullR[y] - x - 0.5f) : 0f;
+                    bool frame = tileBg != null && edge < TileFrame(w, h);    // a tile's own frame, kept as it is
+                    byte m = frame ? mask[y * w + x].a
+                        : rowFade != null ? (byte)(255f * rowFade[y])
+                        : hull != null && tileBg != null ? (byte)(FM.Clamp01(edge + 0.5f) * 255f)
+                        : hull != null
+                        ? (byte)(FM.Clamp01(Math.Min(x + 0.5f - hullL[y], hullR[y] - x - 0.5f) + 0.5f) * (fade != null ? fade[y * w + x] : 255f))
+                        : mask[y * w + x].a;
                     if (m == 0) { dst[y * w + x] = Px.C(0, 0, 0, 0); continue; }
                     Color32 c;
                     if (src != null)
                     {
                         float sx = x0 + (x + 0.5f) / scale - 0.5f;
-                        c = sx < -0.5f || sx > sw - 0.5f || sy < -0.5f || sy > sh - 0.5f ? Px.C(0, 0, 0, 0) : Bilinear(src, sw, sh, sx, sy);
+                        c = sx < -0.5f || sx > sw - 0.5f || sy < -0.5f || sy > sh - 0.5f ? Px.C(0, 0, 0, 0) : Sample(src, sw, sh, sx, sy, 1f / scale);
+                        if (whole)
+                        {
+                            float gx = gx0 + (x + 0.5f) / gScale - 0.5f, gy = gy0 + (y + 0.5f) / gScale - 0.5f;
+                            if (gx >= -0.5f && gx <= sw - 0.5f && gy >= -0.5f && gy <= sh - 0.5f)
+                            {
+                                var g = Sample(src, sw, sh, gx, gy, 1f / gScale);
+                                g.a = (byte)(g.a * 0.3f);
+                                c = Over(c, g);
+                            }
+                        }
+                        if (frame) { c = mask[y * w + x]; c.a = 255; }
+                        else if (tileBg is Color32 t)                           // a framed tile: the figure on its background
+                        {
+                            float fa = c.a / 255f, ba = t.a / 255f * (1 - fa), oa = fa + ba;
+                            c = oa <= 0f ? Px.C(0, 0, 0, 0)
+                                : Px.C((byte)((c.r * fa + t.r * ba) / oa), (byte)((c.g * fa + t.g * ba) / oa), (byte)((c.b * fa + t.b * ba) / oa), (byte)(oa * 255f));
+                        }
                     }
                     else if (cutout) c = bg;                                  // a character's silhouette, in dark
                     else
@@ -1058,15 +1160,38 @@ namespace CrimeSightRevival.Mods
                         float ia = c.a / 255f;
                         c = Px.C((byte)(c.r * ia + u.r * (1 - ia)), (byte)(c.g * ia + u.g * (1 - ia)), (byte)(c.b * ia + u.b * (1 - ia)), 255);
                     }
-                    if (tint == 1) c = Px.C(c.r, (byte)(c.g * 0.55f), (byte)(c.b * 0.55f), c.a);
-                    else if (tint == 2) { byte g = (byte)((c.r * 0.3f + c.g * 0.59f + c.b * 0.11f) * 0.6f); c = Px.C(g, g, g, c.a); }
+                    if (!frame) c = Wash(c, tint, h - 1 - y, h);              // (the original is already tinted)
                     c.a = (byte)(c.a * m / 255);
                     dst[y * w + x] = c;
                 }
             }
+            // the original's picture is only its visible part of a larger frame (the accusation's big picture: 753x1015
+            // in 1024x1024): the new one fills the same frame, at the same place, or the game stretches it over it
+            var r = orig.rect;
+            int fw = Math.Max(w, (int)r.width), fh = Math.Max(h, (int)r.height);
+            if (fw != w || fh != h)
+            {
+                var off = orig.textureRectOffset;
+                int ox = FM.Clamp((int)off.x, 0, fw - w), oy = FM.Clamp((int)off.y, 0, fh - h);
+                var full = new Color32[fw * fh];
+                var ownFull = new Color32[fw * fh];
+                for (int y = 0; y < h; y++)
+                {
+                    Array.Copy(dst, y * w, full, (y + oy) * fw + ox, w);
+                    Array.Copy(mask, y * w, ownFull, (y + oy) * fw + ox, w);
+                }
+                dst = full; mask = ownFull; w = fw; h = fh;
+            }
+            if (img != null && BustSprite.IsMatch(orig.name))
+            {
+                // the letter from the seat's normal bust, made first (on Freeman's coma one the game washed it purple)
+                string seat = orig.name.Substring(0, orig.name.Length - 2);
+                if (orig.name.EndsWith("_1")) _bustLetter[seat] = mask;
+                else if (_bustLetter.TryGetValue(seat, out var normal) && normal.Length == mask.Length) mask = normal;
+                Badge(dst, mask, w, h);
+            }
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = "csr_roster_" + orig.name, hideFlags = HideFlags.DontUnloadUnusedAsset, wrapMode = TextureWrapMode.Clamp };
             Px.Set(tex, dst);
-            var r = orig.rect;
             var pivot = new Vector2(orig.pivot.x / Math.Max(1f, r.width), orig.pivot.y / Math.Max(1f, r.height));
             var s = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, orig.pixelsPerUnit * (w / Math.Max(1f, r.width)), 0, SpriteMeshType.FullRect);
             s.name = orig.name;
@@ -1084,6 +1209,24 @@ namespace CrimeSightRevival.Mods
             return p;
         }
 
+        /// <summary>The picture at (x, y), averaged over the step (source pixels per pixel) when it is shrunk a lot: a
+        /// single sample of a big photo made a small icon ragged.</summary>
+        static Color32 Sample(Color32[] px, int w, int h, float x, float y, float step)
+        {
+            if (step <= 1.5f) return Bilinear(px, w, h, x, y);
+            int n = Math.Min(6, (int)Math.Ceiling(step));
+            float r = 0, g = 0, b = 0, a = 0;
+            for (int j = 0; j < n; j++)
+                for (int i = 0; i < n; i++)
+                {
+                    var c = Bilinear(px, w, h, x + ((i + 0.5f) / n - 0.5f) * step, y + ((j + 0.5f) / n - 0.5f) * step);
+                    float ca = c.a / 255f;
+                    r += c.r * ca; g += c.g * ca; b += c.b * ca; a += ca;
+                }
+            if (a <= 0f) return Px.C(0, 0, 0, 0);
+            return Px.C((byte)(r / a), (byte)(g / a), (byte)(b / a), (byte)(a / (n * n) * 255f));
+        }
+
         internal static Color32 Bilinear(Color32[] px, int w, int h, float x, float y)
         {
             if (x < 0) x = 0; else if (x > w - 1) x = w - 1;
@@ -1096,51 +1239,897 @@ namespace CrimeSightRevival.Mods
                         (byte)(a.b * w00 + b.b * w10 + c.b * w01 + d.b * w11 + 0.5f), (byte)(a.a * w00 + b.a * w10 + c.a * w01 + d.a * w11 + 0.5f));
         }
 
-        // ------------------------------------------------------------ name plate
-        static Texture2D PanelFor(string name, int w, int h)
+        /// <summary>The convex hull of a picture's visible part (alpha > min).</summary>
+        static List<Vector2> Hull(Color32[] px, int w, int h, int min = 128)
         {
-            string key = name + "|" + w + "|" + h;
-            if (_panels.TryGetValue(key, out var have)) return have;
-            if (!_panelAsked.Add(key)) return null;
+            var pts = new List<Vector2>();
+            for (int y = 0; y < h; y++)
+            {
+                int lo = -1, hi = -1;
+                for (int x = 0; x < w; x++) if (px[y * w + x].a > min) { if (lo < 0) lo = x; hi = x; }
+                if (lo < 0) continue;
+                pts.Add(new Vector2(lo, y)); pts.Add(new Vector2(hi + 1, y)); pts.Add(new Vector2(lo, y + 1)); pts.Add(new Vector2(hi + 1, y + 1));
+            }
+            pts.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));
+            static float Cross(Vector2 o, Vector2 a, Vector2 b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+            var lower = new List<Vector2>(); var upper = new List<Vector2>();
+            foreach (var p in pts)
+            {
+                while (lower.Count >= 2 && Cross(lower[^2], lower[^1], p) <= 0) lower.RemoveAt(lower.Count - 1);
+                lower.Add(p);
+            }
+            for (int i = pts.Count - 1; i >= 0; i--)
+            {
+                var p = pts[i];
+                while (upper.Count >= 2 && Cross(upper[^2], upper[^1], p) <= 0) upper.RemoveAt(upper.Count - 1);
+                upper.Add(p);
+            }
+            if (lower.Count < 2) return null;
+            lower.RemoveAt(lower.Count - 1); upper.RemoveAt(upper.Count - 1);
+            lower.AddRange(upper);
+            return lower.Count >= 3 ? lower : null;
+        }
+
+        /// <summary>The original's fade, without its outline: where it fades out at its bottom, left or right edge,
+        /// a smooth fade there, three times as long as its own (5-30% of the picture: busts from about the chest).</summary>
+        static float[] Fade(Color32[] mask, int w, int h)
+        {
+            var rowMax = new int[h]; var colMax = new int[w];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int a = mask[y * w + x].a;
+                    if (a > rowMax[y]) rowMax[y] = a;
+                    if (a > colMax[x]) colMax[x] = a;
+                }
+            // a fade: going in from that edge, a run of lines only partly opaque (over 5% of the size) before a solid
+            // one; 0 if none
+            static float FadeLength(int[] max, int from, int step)
+            {
+                int partial = 0;
+                for (int i = from; i >= 0 && i < max.Length; i += step)
+                {
+                    if (max[i] >= 250) break;
+                    if (max[i] > 10) partial++;
+                }
+                return partial > max.Length * 0.05f ? FM.Clamp(partial * 3f, max.Length * 0.05f, max.Length * 0.3f) : 0f;
+            }
+            float bottom = FadeLength(rowMax, 0, 1), left = FadeLength(colMax, 0, 1), right = FadeLength(colMax, w - 1, -1);
+            var f = new float[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float v = 255f;
+                    if (bottom > 0) v *= FM.SmoothStep(0f, 1f, y / bottom);
+                    if (left > 0) v *= FM.SmoothStep(0f, 1f, x / left);
+                    if (right > 0) v *= FM.SmoothStep(0f, 1f, (w - 1 - x) / right);
+                    f[y * w + x] = v;
+                }
+            return f;
+        }
+
+        static float TileFrame(int w, int h) => Math.Max(w, h) * 0.06f;
+
+        static Color32 Over(Color32 f, Color32 b)
+        {
+            float fa = f.a / 255f, ba = b.a / 255f * (1 - fa), oa = fa + ba;
+            return oa <= 0f ? Px.C(0, 0, 0, 0)
+                : Px.C((byte)((f.r * fa + b.r * ba) / oa), (byte)((f.g * fa + b.g * ba) / oa), (byte)((f.b * fa + b.b * ba) / oa), (byte)(oa * 255f));
+        }
+
+        static bool White(Color32 c) => c.a > 128 && c.r * 0.3f + c.g * 0.59f + c.b * 0.11f > 185 && Math.Max(c.r, Math.Max(c.g, c.b)) - Math.Min(c.r, Math.Min(c.g, c.b)) < 40;
+        static float Lum(Color32 c) => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+
+        // ------------------------------------------------------------ drawn tiles
+        // The game has no empty accusation tile, off-screen icon or action icon (each has its character painted in), so
+        // for a new character they are drawn here, in layers, to measurements taken from the game's own (in its pixels:
+        // 512, 117 and 128 across): background, the figure, then the frame over it. Only the seat's letter and the
+        // killer's spider are copied, from the picture being replaced; the accusation tile's labels (the same on every
+        // tile, often partly behind its character) are built in (plugin/tile_labels.png).
+        static readonly Regex TileRed = new(@"^final_chara_pawn0[1-6]$");
+        static readonly Regex TileKiller = new(@"^final_chara_pawn0[1-6]_killer$");
+        static readonly Regex TileOff = new(@"^InGameOutsideIconChara[A-F](Defo|Condition1|Condition2)$");
+        static readonly Regex TileAct = new(@"^action_chara_pawn0[1-6]_[1-3]$");
+        static readonly float Sqrt2 = (float)Math.Sqrt(2);
+
+        // ------------------------------------------------------------ the hover bust's letter badge
+        // The hover bust (bs_chara_pawn0N_1/2/3, also the picture of the "X is performing an action" notification)
+        // has the seat's letter in a thin white diamond at its bottom left, with a soft dark shadow. For a new
+        // character it is added: the diamond and the shadow drawn to the game's measurements (in a 380 frame), the
+        // letter copied from the seat's own bust.
+        static readonly Regex BustSprite = new(@"^bs_chara_pawn0[1-6]_[1-3]$");
+        static readonly Dictionary<string, Color32[]> _bustLetter = new();  // "bs_chara_pawn0N" -> the game's normal bust
+
+        static void Badge(Color32[] dst, Color32[] own, int w, int h)
+        {
+            float q = w / 380f, cx = 106.5f * q, cy = 300f * q, half = 58f * q;
+            // the letter: the biggest white shape inside the diamond (rows top-down here; the buffers are bottom-up)
+            int I(int x, int yt) => (h - 1 - yt) * w + x;
+            int x0 = Math.Max(0, (int)(cx - half)), x1 = Math.Min(w - 1, (int)(cx + half));
+            int y0 = Math.Max(0, (int)(cy - half)), y1 = Math.Min(h - 1, (int)(cy + half));
+            bool In(int x, int yt) => Math.Abs(x + 0.5f - cx) + Math.Abs(yt + 0.5f - cy) < half - 8f * q;
+            var seen = new bool[w * h];
+            List<int> best = new();
+            for (int yt = y0; yt <= y1; yt++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (seen[I(x, yt)] || !In(x, yt) || !White(own[I(x, yt)])) continue;
+                    var comp = new List<int>(); var st = new Stack<(int, int)>();
+                    seen[I(x, yt)] = true; st.Push((x, yt));
+                    while (st.Count > 0)
+                    {
+                        var (px, py) = st.Pop(); comp.Add(I(px, py));
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                int nx = px + dx, ny = py + dy;
+                                if (nx < x0 || nx > x1 || ny < y0 || ny > y1 || !In(nx, ny)) continue;
+                                int ni = I(nx, ny);
+                                if (!seen[ni] && White(own[ni])) { seen[ni] = true; st.Push((nx, ny)); }
+                            }
+                    }
+                    if (comp.Count > best.Count) best = comp;
+                }
+            if (best.Count == 0) return;
+            var letter = new bool[w * h];
+            foreach (var i in best) letter[i] = true;
+            var copy = new bool[w * h];                                       // the letter and its soft edge
+            foreach (var i in best)
+            {
+                int bx = i % w, by = i / w;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int nx = bx + dx, ny = by + dy;
+                        if (nx >= 0 && ny >= 0 && nx < w && ny < h) copy[ny * w + nx] = true;
+                    }
+            }
+            // the diamond's line, and the shadow: the line and the letter, blurred
+            var line = new float[w * h];
+            var sh = new float[w * h];
+            for (int yt = 0; yt < h; yt++)
+                for (int x = 0; x < w; x++)
+                {
+                    int i = I(x, yt);
+                    float perp = (Math.Abs(x + 0.5f - cx) + Math.Abs(yt + 0.5f - cy) - half) / Sqrt2;
+                    line[i] = FM.Clamp01(0.75f * q + 0.5f - Math.Abs(perp));
+                    sh[i] = letter[i] ? 0.8f : line[i];
+                }
+            sh = Blur(sh, w, h, 6.5f * q);
+            float peak = Math.Max(0.001f, sh[I((int)(cx - half) + 1, (int)cy)]);
+            for (int i = 0; i < dst.Length; i++)
+            {
+                var c = dst[i];
+                float a = Math.Min(255f, sh[i] / peak * 80f);
+                if (a > 1f) c = Over(Px.C(33, 69, 62, (byte)a), c);
+                if (line[i] > 0f) c = Over(Px.C(240, 245, 243, (byte)(170 * line[i])), c);
+                if (copy[i]) c = Over(own[i], c);
+                dst[i] = c;
+            }
+        }
+
+        static Color32[] _labels;                                             // 512 x 512, bottom-up
+
+        static Color32[] TileLabels()
+        {
+            if (_labels != null) return _labels;
+            var sp = RoomInfo.DllSprite("TileLabels.png");
+            if (sp == null) return _labels = new Color32[512 * 512];
+            _labels = Pixels(sp.texture);
+            UnityEngine.Object.Destroy(sp.texture); UnityEngine.Object.Destroy(sp);
+            return _labels;
+        }
+
+        /// <summary>One of those pictures for a new character (top-down rows, like the measurements), or null if
+        /// orig is none of them.</summary>
+        static Color32[] DrawnTile(Sprite orig, Color32[] own, int w, int h, Color32[] src, int sw, int sh, (int x0, int y0, int x1, int y1, float hx) fig, int tint)
+        {
+            // 1: the accusation tile, 4: its killer version (on the results), 2: the off-screen icon, 3: the action icon
+            int kind = TileRed.IsMatch(orig.name) ? 1 : TileKiller.IsMatch(orig.name) ? 4 : TileOff.IsMatch(orig.name) ? 2 : TileAct.IsMatch(orig.name) ? 3 : 0;
+            if (kind == 0 || w < 16 || Math.Abs(w - h) > 2) return null;
+            bool killer = kind == 4;
+            if (killer) kind = 1;
+            float q = w / (kind == 1 ? 512f : kind == 2 ? 117f : 128f);
+            var dst = new Color32[w * h];
+            // the figure: centred, its body this wide, the top of its head this far down
+            float wf = kind == 1 ? 0.5f : kind == 2 ? 0.62f : 0.8f, top = kind == 1 ? 0.17f * h : kind == 2 ? 0.14f * h : 11f * q;
+            float k = w * wf / (fig.x1 - fig.x0 + 1), fcx = (fig.x0 + fig.x1 + 1) / 2f;
+            Color32 Figure(int x, int yt)
+            {
+                float sx = fcx + (x + 0.5f - w / 2f) / k - 0.5f, sy = fig.y1 + 1 - (yt + 0.5f - top) / k - 0.5f;
+                if (sx < -0.5f || sx > sw - 0.5f || sy < -0.5f || sy > sh - 0.5f) return Px.C(0, 0, 0, 0);
+                return Wash(Sample(src, sw, sh, sx, sy, 1f / k), tint, yt, h);
+            }
+            Color32 Own(int x, int yt) => own[(h - 1 - yt) * w + x];
+            void Put(int x, int yt, Color32 c) => dst[(h - 1 - yt) * w + x] = c;
+
+            if (kind == 3)
+            {
+                // the action icon: a square with two corners cut, see-through dark green, a soft shadow around it
+                var poly = new[] { (59f, 13f), (113.5f, 13f), (113.5f, 88f), (88.5f, 114.5f), (13f, 114.5f), (13f, 59f) };
+                for (int i = 0; i < poly.Length; i++) poly[i] = (poly[i].Item1 * q, poly[i].Item2 * q);
+                var cov = new float[w * h];
+                for (int yt = 0; yt < h; yt++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        int n = 0;
+                        for (int sy = 0; sy < 4; sy++)
+                            for (int sx = 0; sx < 4; sx++) if (InPoly(poly, x + (sx + 0.5f) / 4f, yt + (sy + 0.5f) / 4f)) n++;
+                        cov[yt * w + x] = n / 16f;
+                    }
+                var shadow = Blur(cov, w, h, 9f * q);
+                float sk = 102f / 255f / Math.Max(0.01f, shadow[(int)(64 * q) * w + (int)(12 * q)]);
+                var letter = SeatLetter(own, w, h, (int)(8 * q), (int)(52 * q), (int)(76 * q), (int)(118 * q));
+                for (int yt = 0; yt < h; yt++)
+                    for (int x = 0; x < w; x++)
+                    {
+                        float cv = cov[yt * w + x];
+                        var c = Px.C(0, 0, 0, (byte)(Math.Min(1f, shadow[yt * w + x] * sk) * (1 - cv) * 255f));
+                        c = Over(Px.C(21, 40, 38, (byte)(177 * cv)), c);
+                        // the head may reach a little over the top edge, like the game's characters' hair
+                        float over = yt < 13 * q && x >= 59 * q && x <= 113 * q ? FM.Clamp01((yt - 8 * q) / (4 * q)) : 0f;
+                        var f = Figure(x, yt);
+                        f.a = (byte)(f.a * Math.Max(cv, over));
+                        c = Over(f, c);
+                        if (letter[(h - 1 - yt) * w + x]) c = Over(Own(x, yt), c);
+                        Put(x, yt, c);
+                    }
+                return dst;
+            }
+
+            // the diamonds: their size, the frame line (where, how wide), its glow
+            float c0 = w / 2f, a = kind == 1 ? 233f * q / Sqrt2 : (58.5f - 10f) * q / Sqrt2;
+            float lc = (kind == 1 ? 1.1f : 0.95f) * q, hw = (kind == 1 ? 1.1f : 1f) * q;
+            var inside = new float[w * h];                                    // how far inside the diamond (< 0: outside)
+            var line = new float[w * h];
+            for (int yt = 0; yt < h; yt++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = x + 0.5f - c0, dy = yt + 0.5f - c0, u = (dx + dy) / Sqrt2, v = (dx - dy) / Sqrt2;
+                    float o = FM.Sqrt(FM.Pow(Math.Max(Math.Abs(u) - a, 0f), 2) + FM.Pow(Math.Max(Math.Abs(v) - a, 0f), 2));
+                    float i = o > 0f ? -o : a - Math.Max(Math.Abs(u), Math.Abs(v));
+                    inside[yt * w + x] = i;
+                    line[yt * w + x] = FM.Clamp01(hw + 0.5f - Math.Abs(i - lc));
+                }
+            var glow = Blur(line, w, h, (kind == 1 ? 13f : 3f) * q);           // the glow: the line, blurred (round at the corners)
+            float gk = kind == 1 ? 6f : 1f;
+
+            // the accusation tile's inner lines (one, and the same turned round) and labels
+            var lines = kind == 1 ? new[] { (220.5f, 58.5f), (357f, 195f), (377f, 195f), (463f, 281.5f) } : null;
+            if (lines != null) for (int i = 0; i < lines.Length; i++) lines[i] = (lines[i].Item1 * q, lines[i].Item2 * q);
+            float LineDist(float px, float py)
+            {
+                float best = float.MaxValue;
+                for (int turn = 0; turn < 2; turn++)
+                    for (int i = 0; i + 1 < lines.Length; i++)
+                    {
+                        var (ax, ay) = lines[i]; var (bx, by) = lines[i + 1];
+                        if (turn == 1) { ax = w - ax; ay = h - ay; bx = w - bx; by = h - by; }
+                        float ex = bx - ax, ey = by - ay, t = FM.Clamp01(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey));
+                        float ddx = px - (ax + ex * t), ddy = py - (ay + ey * t);
+                        best = Math.Min(best, ddx * ddx + ddy * ddy);
+                    }
+                return FM.Sqrt(best);
+            }
+            // the labels: built in, in the tile's colour (fainter on the killer's)
+            var labels = kind == 1 ? TileLabels() : null;
+            float Label(int x, int yt)
+            {
+                int lx = Math.Min(511, (int)(x / q)), ly = Math.Min(511, (int)(yt / q));
+                return labels[(511 - ly) * 512 + lx].a / 255f * (killer ? 0.55f : 1f);
+            }
+            // the killer's own lines: along each top edge, just inside the frame, with a tick at each end (from the
+            // frame at the top, down to the frame at the sides); the game's are not quite mirror images
+            var inset = killer ? new[] { new[] { (53f, 288f), (53f, 236.3f), (209f, 80.3f), (209f, 70f) }, new[] { (460f, 288f), (460f, 237.3f), (304f, 81.3f), (304f, 70f) } } : null;
+            float InsetDist(float px, float py)
+            {
+                float best = float.MaxValue;
+                foreach (var pl in inset)
+                    for (int i = 0; i + 1 < pl.Length; i++)
+                    {
+                        float ax = pl[i].Item1 * q, ay = pl[i].Item2 * q, bx = pl[i + 1].Item1 * q, by = pl[i + 1].Item2 * q;
+                        float ex = bx - ax, ey = by - ay, t = FM.Clamp01(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey));
+                        float ddx = px - (ax + ex * t), ddy = py - (ay + ey * t);
+                        best = Math.Min(best, ddx * ddx + ddy * ddy);
+                    }
+                return FM.Sqrt(best);
+            }
+            // the killer's spider, from its own tile: the white shape at the top corner
+            bool[] spider = null;
+            if (killer)
+            {
+                var white = new bool[w * h];
+                for (int yt = (int)(28 * q); yt < 128 * q && yt < h; yt++)
+                    for (int x = (int)(196 * q); x < 316 * q && x < w; x++)
+                    {
+                        var c = Own(x, yt);
+                        white[yt * w + x] = c.g > 180 && c.b > 170;
+                    }
+                spider = new bool[w * h];
+                for (int yt = 1; yt < h - 1; yt++)
+                    for (int x = 1; x < w - 1; x++)
+                        for (int d = 0; d < 9 && !spider[yt * w + x]; d++) spider[yt * w + x] = white[(yt + d / 3 - 1) * w + x + d % 3 - 1];
+            }
+
+            for (int yt = 0; yt < h; yt++)
+                for (int x = 0; x < w; x++)
+                {
+                    int ii = yt * w + x;
+                    float i = inside[ii];
+                    var b = Px.C(0, 0, 0, 0);
+                    if (i > lc)
+                    {
+                        if (kind == 1)
+                        {
+                            b = killer ? Px.C(189, 56, 49, 232) : Px.C(99, 17, 16, 168);
+                            float lcv = FM.Clamp01(1.375f - LineDist(x + 0.5f, yt + 0.5f));
+                            if (lcv > 0f) b = Over(killer ? Px.C(222, 89, 82, (byte)(242 * lcv)) : Px.C(156, 60, 57, (byte)(206 * lcv)), b);
+                            float lab = Label(x, yt);
+                            if (lab > 0f) b = Over(killer ? Px.C(239, 134, 123, (byte)(255 * lab)) : Px.C(173, 93, 90, (byte)(255 * lab)), b);
+                        }
+                        else
+                        {
+                            float t = FM.Clamp01((i - 1.8f * q) / (6f * q));
+                            b = Px.C(0, (byte)(36 - 30 * t), (byte)(33 - 25 * t), (byte)(212 - 6 * t));
+                        }
+                    }
+                    // the figure: inside the frame line; on the accusation tile, below the middle it goes past the
+                    // frame, and it fades out towards the bottom
+                    float fk = FM.Clamp01(i - lc - hw + 0.5f);
+                    if (kind == 1)
+                    {
+                        fk += (1 - fk) * FM.Clamp01((yt - h * 0.45f) / (h * 0.1f));
+                        fk *= FM.Pow(FM.Clamp01((h * 0.92f - yt) / (h * 0.35f)), 1.5f);
+                    }
+                    var f = Figure(x, yt);
+                    f.a = (byte)(f.a * fk);
+                    var c = Over(f, b);
+                    // the frame: the glow outside, the line (light near the corners of the accusation tile)
+                    var fr = i < lc ? (kind == 1 ? Px.C(186, 16, 16, (byte)Math.Min(255f, glow[ii] * 255f * gk)) : Px.C(0, 109, 107, (byte)Math.Min(255f, glow[ii] * 255f * gk))) : Px.C(0, 0, 0, 0);
+                    if (line[ii] > 0f)
+                    {
+                        Color32 lcol;
+                        if (kind == 1)
+                        {
+                            float dx = x + 0.5f - c0, dy = yt + 0.5f - c0;
+                            float corner = a - Math.Min(Math.Abs((dx + dy) / Sqrt2), Math.Abs((dx - dy) / Sqrt2));
+                            float t = FM.Clamp01((corner - 30f * q) / 2f);
+                            lcol = Px.C((byte)(250 - 44 * t), (byte)(172 - 103 * t), (byte)(150 - 101 * t), (byte)(235 * line[ii]));
+                        }
+                        else lcol = Px.C(242, 248, 248, (byte)(225 * line[ii]));
+                        fr = Over(lcol, fr);
+                    }
+                    c = Over(fr, c);
+                    if (killer)
+                    {
+                        // the killer's: a bright red wash from the top corner (over the figure and the frame line), its
+                        // lines and spider over that, and at the top a thin line at the very edge, light from the tip
+                        // down the right side
+                        float yp = yt / q, xp = x / q, side = Math.Min(xp, 511 - xp);
+                        float ov = FM.Clamp01(i / q + 0.5f);
+                        if (ov > 0f)
+                        {
+                            float wsh = FM.Pow(1 - FM.Clamp01((yp - 85f) / 115f), 1.6f);
+                            c = Over(Px.C(255, 28, 16, (byte)(255 * ov * wsh)), c);
+                            float icv = FM.Clamp01(1.5f - InsetDist(x + 0.5f, yt + 0.5f) / q);
+                            if (icv > 0f)
+                            {
+                                float sv = 0.35f + 0.65f * FM.Clamp01((side - 55f) / 60f);
+                                if (side < 56f && yp > 238f) sv = 0.28f - 0.18f * FM.Clamp01((yp - 238f) / 44f);
+                                c = Over(Px.C(255, 180, 160, (byte)(255 * sv * icv)), c);
+                            }
+                            if (spider[ii]) c = Own(x, yt);
+                        }
+                        float tcv = FM.Clamp01(0.4f + 0.5f - Math.Abs(i / q + 0.4f));
+                        if (tcv > 0f && xp >= 209f && xp <= 304f && yp < 90f)
+                            c = Over(xp >= 256f && xp <= 278f ? Px.C(250, 160, 135, (byte)(240 * tcv)) : Px.C(231, 66, 49, (byte)(240 * tcv)), c);
+                    }
+                    Put(x, yt, c);
+                }
+            return dst;
+        }
+
+        static bool InPoly((float x, float y)[] p, float x, float y)
+        {
+            bool inside = false;
+            for (int i = 0, j = p.Length - 1; i < p.Length; j = i++)
+                if ((p[i].y > y) != (p[j].y > y) && x < (p[j].x - p[i].x) * (y - p[i].y) / (p[j].y - p[i].y) + p[i].x) inside = !inside;
+            return inside;
+        }
+
+        /// <summary>A Gaussian-like blur (three box blurs each way, each a running sum).</summary>
+        static float[] Blur(float[] a, int w, int h, float sigma)
+        {
+            int r = Math.Max(1, (int)Math.Round((Math.Sqrt(4 * sigma * sigma + 1) - 1) / 2));
+            float n = 2 * r + 1;
+            var cur = (float[])a.Clone(); var tmp = new float[a.Length];
+            for (int pass = 0; pass < 3; pass++)
+            {
+                for (int y = 0; y < h; y++)
+                {
+                    int row = y * w; float sum = 0;
+                    for (int d = 0; d <= r && d < w; d++) sum += cur[row + d];
+                    for (int x = 0; x < w; x++)
+                    {
+                        tmp[row + x] = sum / n;
+                        int add = x + r + 1, sub = x - r;
+                        if (add < w) sum += cur[row + add];
+                        if (sub >= 0) sum -= cur[row + sub];
+                    }
+                }
+                for (int x = 0; x < w; x++)
+                {
+                    float sum = 0;
+                    for (int d = 0; d <= r && d < h; d++) sum += tmp[d * w + x];
+                    for (int y = 0; y < h; y++)
+                    {
+                        cur[y * w + x] = sum / n;
+                        int add = y + r + 1, sub = y - r;
+                        if (add < h) sum += tmp[add * w + x];
+                        if (sub >= 0) sum -= tmp[sub * w + x];
+                    }
+                }
+            }
+            return cur;
+        }
+
+        /// <summary>The seat's letter on its own action icon (in the given corner, top-down): its biggest white shape
+        /// and the dark outline around it. Indexed like the picture (rows from the bottom).</summary>
+        static bool[] SeatLetter(Color32[] px, int w, int h, int x0, int x1, int yt0, int yt1)
+        {
+            var k = new bool[w * h];
+            var seen = new bool[w * h];
+            List<int> best = new();
+            for (int yt = yt0; yt <= yt1 && yt < h; yt++)
+                for (int x = x0; x <= x1 && x < w; x++)
+                {
+                    int s0 = (h - 1 - yt) * w + x;
+                    if (seen[s0] || !White(px[s0])) continue;
+                    var comp = new List<int>(); var st = new Stack<int>();
+                    seen[s0] = true; st.Push(s0);
+                    while (st.Count > 0)
+                    {
+                        int i = st.Pop(); comp.Add(i);
+                        int cx = i % w, cyt = h - 1 - i / w;
+                        foreach (var (ddx, ddy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                        {
+                            int nx = cx + ddx, nyt = cyt + ddy;
+                            if (nx < x0 || nx > x1 || nyt < yt0 || nyt > yt1 || nx >= w || nyt >= h) continue;
+                            int ni = (h - 1 - nyt) * w + nx;
+                            if (!seen[ni] && White(px[ni])) { seen[ni] = true; st.Push(ni); }
+                        }
+                    }
+                    if (comp.Count > best.Count) best = comp;
+                }
+            foreach (var i in best) k[i] = true;
+            var outline = new List<int>();
+            foreach (var i in best)
+            {
+                int cx = i % w, cy = i / w;
+                for (int dy = -2; dy <= 2; dy++)
+                    for (int dx = -2; dx <= 2; dx++)
+                    {
+                        int nx = cx + dx, ny = cy + dy;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        var c = px[ny * w + nx];
+                        if (!k[ny * w + nx] && c.a > 128 && Lum(c) < 60) outline.Add(ny * w + nx);
+                    }
+            }
+            foreach (var i in outline) k[i] = true;
+            return k;
+        }
+
+        /// <summary>The game's tint for an injured (1, green) or coma (2, purple) picture: a wash of that colour rising
+        /// from the bottom, fading out around the face. yt: the row from the top.</summary>
+        static Color32 Wash(Color32 c, int tint, int yt, int h)
+        {
+            if (tint == 0) return c;
+            float t = FM.Clamp01((yt - h * 0.375f) / (h * 0.5f));
+            if (t <= 0f) return c;
+            float l = Lum(c);
+            float mr = tint == 1 ? 0.55f : 0.82f, mg = tint == 1 ? 1.25f : 0.85f, mb = tint == 1 ? 0.68f : 1.81f;
+            return Px.C((byte)Math.Min(255f, c.r + (l * mr - c.r) * t), (byte)Math.Min(255f, c.g + (l * mg - c.g) * t), (byte)Math.Min(255f, c.b + (l * mb - c.b) * t), c.a);
+        }
+
+        /// <summary>A filled shape (a framed tile, not a figure): the colour (and opacity) just inside its frame, its
+        /// background.</summary>
+        static Color32? TileBackground(Color32[] mask, int w, int h, float[] hl, float[] hr)
+        {
+            long area = 0, opaque = 0; double r = 0, g = 0, b = 0, a = 0; int n = 0;
+            float band = TileFrame(w, h);
+            for (int y = 0; y < h; y++)
+            {
+                if (hr[y] < hl[y]) continue;
+                for (int x = Math.Max(0, (int)hl[y]); x < Math.Min(w, (int)Math.Ceiling(hr[y])); x++)
+                {
+                    area++;
+                    var c = mask[y * w + x];
+                    if (c.a <= 128) continue;
+                    opaque++;
+                    float edge = Math.Min(x + 0.5f - hl[y], hr[y] - x - 0.5f);
+                    if (edge >= band && edge < band * 2f) { r += c.r; g += c.g; b += c.b; a += c.a; n++; }
+                }
+            }
+            if (area == 0 || opaque < area * 0.93f || n == 0) return null;     // a figure has gaps (the game's: <= 86%, tiles >= 96%)
+            return Px.C((byte)(r / n), (byte)(g / n), (byte)(b / n), (byte)(a / n));
+        }
+
+        /// <summary>Where each row (at its middle) enters and leaves the hull (left > right: outside).</summary>
+        static void HullRows(List<Vector2> hull, int h, out float[] left, out float[] right)
+        {
+            left = new float[h]; right = new float[h];
+            for (int y = 0; y < h; y++)
+            {
+                float yy = y + 0.5f, lo = float.MaxValue, hi = float.MinValue;
+                for (int i = 0; i < hull.Count; i++)
+                {
+                    Vector2 a = hull[i], b = hull[(i + 1) % hull.Count];
+                    if ((yy < a.y && yy < b.y) || (yy > a.y && yy > b.y)) continue;
+                    float x = a.y == b.y ? Math.Min(a.x, b.x) : a.x + (yy - a.y) / (b.y - a.y) * (b.x - a.x);
+                    float x2 = a.y == b.y ? Math.Max(a.x, b.x) : x;
+                    lo = Math.Min(lo, x); hi = Math.Max(hi, x2);
+                }
+                left[y] = lo; right[y] = hi;
+            }
+        }
+
+        // ------------------------------------------------------------ name plate
+        // The plate at a character's feet (name_<x>_multi, 512x128) is a mask: the game's shader colours each channel.
+        //   R: a square box with the name's first letter, big
+        //   G: the same box turned a little, the first letter, and the rest of the name on a band that follows the
+        //      letters, all with a soft glow
+        //   B: the knife diamond, the same on every plate (kept from the original)
+        // A new character's plate is drawn the same way, measured on the game's six, in the game's name font
+        // (Baskerville); letters that font doesn't have come from another of the game's fonts.
+        const int PlateW = 512, PlateH = 128;                               // the game's plates (y up from here on)
+        static readonly Vector2[] PlateGBox = { new(139.5f, 97f), new(224f, 110f), new(243f, 34.5f), new(158.5f, 20f) };
+        const int PlateRx0 = 138, PlateRx1 = 242, PlateRy0 = 17, PlateRy1 = 111;
+        const float PlateCapGx = 195f, PlateCapGy = 64.5f, PlateCapGh = 50f, PlateCapGw = 78f;
+        const float PlateCapRx = 192f, PlateCapRy = 65f, PlateCapRh = 56f, PlateCapRw = 86f;
+        const float PlateBase = 45f, PlateXh = 19f, PlateBand = 7.5f, PlateRight = 496f;
+        const float PlateWide = 1.3f;                                       // the game's letters are drawn this much wider
+
+        static Texture2D PanelFor(string name, Texture orig)
+        {
+            if (_panels.TryGetValue(name, out var have)) return have;
+            if (!_panelAsked.Add(name)) return null;
+            if (_panelTries.TryGetValue(name, out int tried) && tried >= 3) return null;
+            var font = NameFont() ?? UiParts.GameFont();
+            string cap = System.Globalization.StringInfo.GetNextTextElement(name, 0), rest = name.Substring(cap.Length);
+            // letters the font doesn't have: from another of the game's fonts, for these photos only
+            var extra = new List<TMP_FontAsset>();
+            if (font != null)
+                foreach (char c in name)
+                {
+                    if (char.IsWhiteSpace(c) || font.HasCharacter(c, true, true)) continue;
+                    var f = FontWith(c, font, extra);
+                    if (f != null) extra.Add(f);
+                }
+            if (extra.Count > 0)
+            {
+                if (font.fallbackFontAssetTable == null) font.fallbackFontAssetTable = new Il2CppSystem.Collections.Generic.List<TMP_FontAsset>();
+                foreach (var f in extra) font.fallbackFontAssetTable.Add(f);
+            }
+            Action restore = () =>
+            {
+                try { foreach (var f in extra) font.fallbackFontAssetTable.Remove(f); } catch { }
+                _panelAsked.Remove(name);           // (after its last picture) asked again on the next pass if not made, up to 3 times
+            };
+            _panelTries[name] = (_panelTries.TryGetValue(name, out int tries) ? tries : 0) + 1;
+            Plugin.L.LogInfo("[Characters] name plate of " + name + " in " + (font != null ? font.name : "?")
+                + (extra.Count > 0 ? " (some letters in " + string.Join(", ", extra.ConvertAll(f => f.name)) + ")" : ""));
+            Texture2D capShot = null;
+            bool hasRest = rest.Trim().Length > 0;
+            Action<Texture2D> make = restShot =>
+            {
+                try
+                {
+                    if (capShot == null) return;
+                    var px = PlatePixels(Px.Get(capShot), capShot.width, capShot.height,
+                        restShot != null ? Px.Get(restShot) : null, restShot?.width ?? 0, restShot?.height ?? 0, TexPixels(orig, PlateW, PlateH));
+                    if (px == null) { Warn("plate" + name, "[Characters] name plate of " + name + ": no letters"); return; }
+                    var tex = new Texture2D(PlateW, PlateH, TextureFormat.RGBA32, true)
+                    { name = "csr_plate", hideFlags = HideFlags.DontUnloadUnusedAsset, wrapMode = TextureWrapMode.Clamp, mipMapBias = -0.5f };
+                    tex.SetPixels32(px);
+                    tex.Apply(true, false);
+                    _panels[name] = tex;
+                }
+                finally
+                {
+                    if (capShot != null) UnityEngine.Object.Destroy(capShot);
+                    if (restShot != null) UnityEngine.Object.Destroy(restShot);
+                }
+            };
+            var capMade = new List<UnityEngine.Object>();
+            Snap(PlateText(cap, font, 1f, capMade), capMade, 256, 256, -1f, Color.black, shot => { capShot = shot; if (!hasRest) make(null); }, hasRest ? null : restore);
+            // "x" first: its height and foot give the font's size and baseline in the photo
+            var restMade = new List<UnityEngine.Object>();
+            if (hasRest) Snap(PlateText("x  " + rest, font, 8f, restMade), restMade, 2048, 256, -1f, Color.black, make, restore);
+            return null;
+        }
+
+        static GameObject PlateText(string text, TMP_FontAsset font, float aspect, List<UnityEngine.Object> made)
+        {
             var go = new GameObject("CSR_NamePlate");
             go.layer = Rig.Layer;
             var t = go.AddComponent<TextMeshPro>();
-            var font = UiParts.GameFont();
-            if (font != null) t.font = font;
-            t.text = name;
+            if (font != null)
+            {
+                t.font = font;
+                if (font.material != null)
+                {
+                    // the letters alone: the font's material has an outline and a glow, which would make them fatter
+                    var m = new Material(font.material) { name = "csr_plate_letters" };
+                    foreach (var k in new[] { "OUTLINE_ON", "UNDERLAY_ON", "UNDERLAY_INNER", "GLOW_ON", "BEVEL_ON" }) m.DisableKeyword(k);
+                    foreach (var f in new[] { "_OutlineWidth", "_OutlineSoftness", "_FaceDilate", "_UnderlayDilate", "_UnderlaySoftness", "_GlowOuter", "_GlowInner" })
+                        if (m.HasProperty(f)) m.SetFloat(f, 0f);
+                    if (m.HasProperty("_FaceColor")) m.SetColor("_FaceColor", Color.white);
+                    t.fontSharedMaterial = m;
+                    made.Add(m);
+                }
+            }
+            t.richText = false;
+            t.text = text;
             t.alignment = TextAlignmentOptions.Center;
             t.enableWordWrapping = false;
             t.enableAutoSizing = true;
-            t.fontSizeMin = 1; t.fontSizeMax = 40;
+            t.fontSizeMin = 1; t.fontSizeMax = 500;
             t.color = Color.white;
-            t.rectTransform.sizeDelta = new Vector2(w / (float)h * 2f, 2f);   // same aspect as the plate
-            t.margin = new Vector4(0.12f, 0.2f, 0.12f, 0.2f);
+            t.rectTransform.sizeDelta = new Vector2(aspect * 2f, 2f);         // same aspect as the photo
+            t.margin = new Vector4(0.1f, 0.1f, 0.1f, 0.1f);
             t.ForceMeshUpdate();
-            Snap(go, null, w, h, -1f, Color.black, tex =>
+            return go;
+        }
+
+        static TMP_FontAsset _nameFont;
+        /// <summary>The game's font for names (Baskerville). It comes in with the game's NameBoard (Resources),
+        /// which isn't loaded in a match.</summary>
+        static TMP_FontAsset NameFont()
+        {
+            if (_nameFont != null) return _nameFont;
+            FindNameFont();
+            if (_nameFont == null)
             {
-                // white text on black -> white with transparency, with a dark outline so it reads
-                var px = Pixels(tex);
-                var outp = new Color32[px.Length];
-                for (int y = 0; y < h; y++)
-                    for (int x = 0; x < w; x++)
-                    {
-                        int m = px[y * w + x].r, o = 0;
-                        for (int dy = -2; dy <= 2 && o < 255; dy++)
-                            for (int dx = -2; dx <= 2; dx++)
-                            {
-                                int xx = x + dx, yy = y + dy;
-                                if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-                                o = Math.Max(o, px[yy * w + xx].r);
-                            }
-                        byte a = (byte)Math.Max(m, (int)(o * 0.85f));
-                        byte v = (byte)m;
-                        outp[y * w + x] = Px.C(v, v, v, a);
-                    }
-                Px.Set(tex, outp);
-                _pixels.Remove(tex.Pointer);
-                _panels[key] = tex;
-            });
+                try { Resources.Load("NameBoard"); } catch { }
+                FindNameFont();
+            }
+            if (_nameFont != null) Keep(_nameFont);
+            return _nameFont;
+        }
+
+        static void FindNameFont()
+        {
+            int rank = 9;
+            foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<TMP_FontAsset>()))
+            {
+                var f = o.TryCast<TMP_FontAsset>();
+                string n = f?.name ?? "";
+                int r = n == "BaskervillePro-Bold SDF Alphabet" ? 0 : n == "BaskervillePro-Bold SDF Name" ? 1 : n.StartsWith("BaskervillePro-Bold SDF") ? 2 : 9;
+                if (r < rank) { rank = r; _nameFont = f; }
+            }
+        }
+
+        /// <summary>Another loaded font of the game with this letter (the UI font first).</summary>
+        static TMP_FontAsset FontWith(char c, TMP_FontAsset not, List<TMP_FontAsset> have)
+        {
+            foreach (var f in have) if (f.HasCharacter(c, true, true)) return null;
+            var ui = UiParts.GameFont();
+            if (ui != null && ui.Pointer != not.Pointer && ui.HasCharacter(c, true, true)) return ui;
+            foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<TMP_FontAsset>()))
+            {
+                var f = o.TryCast<TMP_FontAsset>();
+                if (f != null && f.Pointer != not.Pointer && f.HasCharacter(c, true, true)) return f;
+            }
             return null;
+        }
+
+        static Color32[] TexPixels(Texture src, int w, int h)
+        {
+            try
+            {
+                var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+                Graphics.Blit(src, rt);
+                var prev = RenderTexture.active;
+                RenderTexture.active = rt;
+                var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                t.Apply();
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                var px = Px.Get(t);
+                UnityEngine.Object.Destroy(t);
+                return px;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>The plate's pixels from the photos of the first letter and of "x  rest" (white on black). null
+        /// if a photo has no letters.</summary>
+        static Color32[] PlatePixels(Color32[] cap, int cw, int ch, Color32[] rest, int rw, int rh, Color32[] orig)
+        {
+            const int W = PlateW, N = PlateW * PlateH;
+            var ink = Ink(cap, cw, ch, 0, cw);
+            if (ink.x1 < 0) return null;
+            float iw = ink.x1 + 1 - ink.x0, ih = ink.y1 + 1 - ink.y0;
+            var capG = new float[N]; var capR = new float[N]; var restG = new float[N];
+            float sg = Math.Min(PlateCapGh / ih, PlateCapGw / (iw * PlateWide)), sr = Math.Min(PlateCapRh / ih, PlateCapRw / (iw * PlateWide));
+            float capRight = StampTurned(capG, cap, cw, ch, ink.x0, ink.y0, iw, ih, PlateCapGx, PlateCapGy, sg);
+            Stamp(capR, cap, cw, ch, ink.x0, ink.y0, PlateCapRx - iw * sr * PlateWide / 2f, PlateCapRy - ih * sr / 2f, sr, iw, ih);
+            bool band = false;
+            if (rest != null)
+            {
+                var x = Ink(rest, rw, rh, 0, rw);                               // the "x": the first letters' columns
+                int xr = x.x0;
+                while (xr < rw && ColumnInk(rest, rw, rh, xr)) xr++;
+                var r = Ink(rest, rw, rh, xr, rw);
+                if (x.x1 < 0 || r.x1 < 0) return null;
+                x = Ink(rest, rw, rh, x.x0, xr);
+                float s = PlateXh / (x.y1 + 1 - x.y0), rwid = r.x1 + 1 - r.x0;
+                float left = capRight + 2f;
+                s = Math.Min(s, (PlateRight - left) / (rwid * PlateWide));
+                Stamp(restG, rest, rw, rh, r.x0, r.y0, left, PlateBase - (x.y0 - r.y0) * s, s, rwid, r.y1 + 1 - r.y0);
+                band = true;
+            }
+            // G: the turned box, and the band around the rest of the name
+            var shapeG = new bool[N];
+            float[] toRest = band ? Distance(Array.ConvertAll(restG, v => v > 0.3f)) : null;
+            for (int i = 0; i < N; i++)
+                shapeG[i] = InQuad(PlateGBox, i % W + 0.5f, i / W + 0.5f) || (toRest != null && toRest[i] <= PlateBand);
+            var shapeR = new bool[N];
+            for (int y = PlateRy0; y <= PlateRy1; y++)
+                for (int x = PlateRx0; x <= PlateRx1; x++) shapeR[y * W + x] = true;
+            var g = Channel(shapeG, capG, restG);
+            var rr = Channel(shapeR, capR, null);
+            var px = new Color32[N];
+            for (int i = 0; i < N; i++) px[i] = Px.C(rr[i], g[i], orig != null ? orig[i].b : (byte)0, 255);
+            return px;
+        }
+
+        /// <summary>The box of the ink (r > 40) between columns x0 and x1 (x1 &lt; 0 if none).</summary>
+        static (int x0, int y0, int x1, int y1) Ink(Color32[] p, int w, int h, int fromX, int toX)
+        {
+            int x0 = w, y0 = h, x1 = -1, y1 = -1;
+            for (int y = 0; y < h; y++)
+                for (int x = fromX; x < toX; x++)
+                {
+                    if (p[y * w + x].r <= 40) continue;
+                    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+                }
+            return (x0, y0, x1, y1);
+        }
+
+        static bool ColumnInk(Color32[] p, int w, int h, int x)
+        {
+            for (int y = 0; y < h; y++) if (p[y * w + x].r > 40) return true;
+            return false;
+        }
+
+        /// <summary>Puts the photo's part from (sx, sy), iw x ih, at (dx, dy) of the plate, scale s (PlateWide times
+        /// that across; averaging what falls in each pixel).</summary>
+        static void Stamp(float[] cov, Color32[] p, int w, int h, float sx, float sy, float dx, float dy, float s, float iw, float ih)
+        {
+            float sw = s * PlateWide;
+            int x0 = Math.Max(0, (int)dx), x1 = Math.Min(PlateW - 1, (int)Math.Ceiling(dx + iw * sw));
+            int y0 = Math.Max(0, (int)dy), y1 = Math.Min(PlateH - 1, (int)Math.Ceiling(dy + ih * s));
+            int n = Math.Max(1, Math.Min(6, (int)Math.Ceiling(1f / s)));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    float sum = 0;
+                    for (int j = 0; j < n; j++)
+                        for (int i = 0; i < n; i++)
+                        {
+                            float u = sx + (x + (i + 0.5f) / n - dx) / sw, v = sy + (y + (j + 0.5f) / n - dy) / s;
+                            if (u < sx || v < sy || u > sx + iw || v > sy + ih) continue;
+                            sum += Bilinear(p, w, h, u - 0.5f, v - 0.5f).r;
+                        }
+                    float a = sum / (n * n * 255f);
+                    if (a > cov[y * PlateW + x]) cov[y * PlateW + x] = a;
+                }
+        }
+
+        // G's first letter is turned with its box: its across along the box's top edge, its up along its left side
+        static readonly Vector2 PlateAcross = (PlateGBox[1] - PlateGBox[0]).normalized, PlateUp = (PlateGBox[0] - PlateGBox[3]).normalized;
+
+        /// <summary>Stamp, turned with G's box, centred on (cx, cy); returns the rightmost x it reaches.</summary>
+        static float StampTurned(float[] cov, Color32[] p, int w, int h, float sx, float sy, float iw, float ih, float cx, float cy, float s)
+        {
+            Vector2 ex = PlateAcross * (s * PlateWide), ey = PlateUp * s;             // one photo pixel across / up
+            float det = ex.x * ey.y - ey.x * ex.y;
+            float ucx = sx + iw / 2f, ucy = sy + ih / 2f;
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            foreach (var (du, dv) in new[] { (-iw / 2f, -ih / 2f), (iw / 2f, -ih / 2f), (-iw / 2f, ih / 2f), (iw / 2f, ih / 2f) })
+            {
+                float X = cx + du * ex.x + dv * ey.x, Y = cy + du * ex.y + dv * ey.y;
+                minX = Math.Min(minX, X); maxX = Math.Max(maxX, X); minY = Math.Min(minY, Y); maxY = Math.Max(maxY, Y);
+            }
+            int n = Math.Max(1, Math.Min(6, (int)Math.Ceiling(1f / s)));
+            for (int y = Math.Max(0, (int)minY); y <= Math.Min(PlateH - 1, (int)Math.Ceiling(maxY)); y++)
+                for (int x = Math.Max(0, (int)minX); x <= Math.Min(PlateW - 1, (int)Math.Ceiling(maxX)); x++)
+                {
+                    float sum = 0;
+                    for (int j = 0; j < n; j++)
+                        for (int i = 0; i < n; i++)
+                        {
+                            float X = x + (i + 0.5f) / n - cx, Y = y + (j + 0.5f) / n - cy;
+                            float du = (X * ey.y - ey.x * Y) / det, dv = (ex.x * Y - X * ex.y) / det;
+                            float u = ucx + du, v = ucy + dv;
+                            if (u < sx || v < sy || u > sx + iw || v > sy + ih) continue;
+                            sum += Bilinear(p, w, h, u - 0.5f, v - 0.5f).r;
+                        }
+                    float a = sum / (n * n * 255f);
+                    if (a > cov[y * PlateW + x]) cov[y * PlateW + x] = a;
+                }
+            return maxX;
+        }
+
+        static bool InQuad(Vector2[] q, float x, float y)
+        {
+            bool neg = false, pos = false;
+            for (int i = 0; i < 4; i++)
+            {
+                Vector2 a = q[i], b = q[(i + 1) % 4];
+                float c = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x);
+                if (c < 0) neg = true; else if (c > 0) pos = true;
+            }
+            return !(neg && pos);
+        }
+
+        /// <summary>Each pixel's distance (px) to the nearest marked one (chamfer 3-4).</summary>
+        static float[] Distance(bool[] on)
+        {
+            const int W = PlateW, H = PlateH, Far = 1 << 20;
+            var d = new int[W * H];
+            for (int i = 0; i < d.Length; i++) d[i] = on[i] ? 0 : Far;
+            for (int y = 0; y < H; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    int i = y * W + x, v = d[i];
+                    if (x > 0) v = Math.Min(v, d[i - 1] + 3);
+                    if (y > 0)
+                    {
+                        v = Math.Min(v, d[i - W] + 3);
+                        if (x > 0) v = Math.Min(v, d[i - W - 1] + 4);
+                        if (x < W - 1) v = Math.Min(v, d[i - W + 1] + 4);
+                    }
+                    d[i] = v;
+                }
+            for (int y = H - 1; y >= 0; y--)
+                for (int x = W - 1; x >= 0; x--)
+                {
+                    int i = y * W + x, v = d[i];
+                    if (x < W - 1) v = Math.Min(v, d[i + 1] + 3);
+                    if (y < H - 1)
+                    {
+                        v = Math.Min(v, d[i + W] + 3);
+                        if (x < W - 1) v = Math.Min(v, d[i + W + 1] + 4);
+                        if (x > 0) v = Math.Min(v, d[i + W - 1] + 4);
+                    }
+                    d[i] = v;
+                }
+            return Array.ConvertAll(d, v => v / 3f);
+        }
+
+        /// <summary>One channel: the shape in grey (a lighter rim), a glow around it, the letters in white.</summary>
+        static byte[] Channel(bool[] shape, float[] a, float[] b)
+        {
+            const int W = PlateW, H = PlateH;
+            var dist = Distance(shape);
+            var outp = new byte[W * H];
+            for (int i = 0; i < outp.Length; i++)
+            {
+                int x = i % W, y = i / W;
+                float v;
+                if (shape[i])
+                {
+                    bool rim = (x > 0 && !shape[i - 1]) || (x < W - 1 && !shape[i + 1]) || (y > 0 && !shape[i - W]) || (y < H - 1 && !shape[i + W]);
+                    v = rim ? 102f : 93f;
+                }
+                else v = dist[i] < 20f ? 48f * FM.Exp(-dist[i] / 5.8f) : 0f;
+                float l = Math.Max(a[i], b != null ? b[i] : 0f);
+                outp[i] = (byte)FM.Clamp(v + (255f - v) * l, 0f, 255f);
+            }
+            return outp;
         }
 
         // ------------------------------------------------------------ original portraits for the Selector
@@ -1154,8 +2143,94 @@ namespace CrimeSightRevival.Mods
         internal static string ColorPath(string key) => Path.Combine(LiveMods.LiveDir, "cache", "color_" + key + ".png");
         internal static string FacePath(string key) => Path.Combine(LiveMods.LiveDir, "cache", "face3_" + key + ".png");
 
+        // ------------------------------------------------------------ portraits from the model
+        // A new character without an image of its own gets a portrait taken from its 3D model, like the original
+        // traitor's face (SnapTraitorFace). Saved per model in csr_live/cache/auto_<model>.png (head and shoulders) and
+        // autofull_<model>.png (whole body, for the game's full-length pictures): a model is named by its file's
+        // content (rm_<sha>), so every game in a room (and a replay) takes the same ones, and only once per PC.
+        // While one is being taken the portraits wait for it (up to AutoWait; then the silhouette).
+        internal static string AutoPath(string model, bool full = false) =>
+            Path.Combine(LiveMods.LiveDir, "cache", (full ? "autofull_" : "auto_") + model + ".png");
+        static readonly Dictionary<string, float> _autoFirst = new();     // photo path -> when it was first wanted
+        static readonly HashSet<string> _autoTaking = new(), _autoFailed = new();   // photo paths
+        const float AutoWait = 10f;
+
+        /// <summary>The character the photo is taken on (its skeleton and idle pose): the one it takes its animations
+        /// from, the same in every seat (as RosterUi.BaseOf).</summary>
+        internal static string PhotoBase(string animFrom) => Array.IndexOf(Pawns, animFrom) >= 0 ? animFrom : Pawns[0];
+
+        /// <summary>A character's portrait image: its own; without one, the one taken from its model once it's made;
+        /// null for the silhouette. wait: it is being taken (wait for it rather than showing the silhouette). full: the
+        /// whole body (for the game's full-length pictures).</summary>
+        internal static string ImagePath(string image, string model, string photoBase, out bool wait, bool full = false)
+        {
+            wait = false;
+            if (!string.IsNullOrEmpty(image)) return Replays.LivePath(image);
+            if (string.IsNullOrEmpty(model)) return null;
+            string path = AutoPath(model, full);
+            if (_autoFailed.Contains(path)) return null;
+            if (File.Exists(path)) return path;
+            if (!_autoFirst.TryGetValue(path, out var first)) _autoFirst[path] = first = Time.unscaledTime;
+            wait = Time.unscaledTime - first < AutoWait;
+            if (_autoTaking.Contains(path)) return null;
+            if (!Models.Prefit(model, photoBase)) return null;          // read on another thread first (no stutter)
+            // on the game's character, in its idle pose: only once the game has it loaded (a model alone is often in
+            // the pose it was made in, arms out, and the photo is kept)
+            var pv = Models.PreviewChar(photoBase, model, Rig.Layer);
+            if (pv == null) return null;
+            Models.PreviewTick(pv, 0f);                     // the idle pose's first frame: the same photo on every PC
+            _autoTaking.Add(path);
+            Snap(pv.holder, null, 400, full ? 1000 : 440, full ? 1f : 0.2f, new Color(PortraitBg.r, PortraitBg.g, PortraitBg.b, 0f), shot =>
+            {
+                _autoTaking.Remove(path);
+                var tex = CutOut(shot);
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    File.WriteAllBytes(path, ImageConversion.EncodeToPNG(tex));
+                    _images[path] = tex;
+                    Plugin.L.LogInfo("[Characters] " + (full ? "full-length " : "") + "portrait taken from the model " + model);
+                }
+                catch (Exception e) { Warn("auto" + path, "[Characters] portrait from the model " + model + ": " + e.Message); _autoFailed.Add(path); }
+                _nextSprites = _nextTalk = 0f;              // the waiting portraits are made now
+                _talkSeen = -1;
+                RosterUi.PicsReady();
+            }, () => Models.PreviewDestroy(pv));
+            return null;
+        }
+
+        // The Character Selection's new characters get their portraits while you're in the room, so a match start
+        // doesn't wait for them.
+        static string _poolSig = "";
+
+        static void AutoForPool()
+        {
+            string file = Path.Combine(LiveMods.LiveDir, "roster_pool.json");
+            string sig;
+            try { var fi = new FileInfo(file); sig = fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : ""; } catch { return; }
+            if (sig == _poolSig) return;
+            if (sig == "") { _poolSig = ""; return; }
+            bool pending = false;
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(file, Encoding.UTF8));
+                if (!doc.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
+                foreach (var it in items.EnumerateArray())
+                {
+                    string model = Str(it, "model");
+                    if (model == null || Str(it, "image") != null) continue;
+                    string b = Str(it, "role") == "traitor" ? Traitor : PhotoBase(Str(it, "anim_from"));
+                    foreach (bool full in new[] { false, true })
+                        if (ImagePath(null, model, b, out _, full) == null && !_autoFailed.Contains(AutoPath(model, full))) pending = true;
+                }
+            }
+            catch (Exception e) { Warn("autopool", "[Characters] roster_pool.json: " + e.Message); }
+            _poolSig = pending ? "" : sig;                   // again on the next pass until they're all taken
+        }
+
         static void CacheOriginals()
         {
+            AutoForPool();
             if (Time.unscaledTime < _nextCache) return;
             _nextCache = Time.unscaledTime + 10f;
             string dir = Path.Combine(LiveMods.LiveDir, "cache");
@@ -1303,6 +2378,7 @@ namespace CrimeSightRevival.Mods
         internal static void Snap(GameObject content, List<UnityEngine.Object> made, int w, int h, float frac, Color bg, Action<Texture2D> done, Action cleanup = null)
         {
             content.SetActive(false);
+            if (content.transform.parent == null) UnityEngine.Object.DontDestroyOnLoad(content);   // a scene change doesn't take it
             _jobs.Enqueue(new Job { content = content, made = made, w = w, h = h, frac = frac, bg = bg, done = done, cleanup = cleanup });
         }
 
@@ -1350,7 +2426,13 @@ namespace CrimeSightRevival.Mods
             }
             if (_jobs.Count == 0) return;
             _job = _jobs.Dequeue();
-            if (_job.content == null) { _job = null; return; }
+            if (_job.content == null)
+            {
+                Warn("snaplost", "[Characters] a picture was lost before it was taken");
+                try { _job.cleanup?.Invoke(); } catch { }
+                _job = null;
+                return;
+            }
             if (_snapRig == null || _snapRig.root == null) _snapRig = Rig.Make("CSR_Snapshots", new Vector3(0, -6000, 0));
             _snapRig.Size(_job.w, _job.h, _job.bg);
             _job.content.SetActive(true);
@@ -1410,6 +2492,7 @@ namespace CrimeSightRevival.Mods
                 rt.Create();
             }
             cam.targetTexture = rt;
+            cam.aspect = w / (float)h;
             cam.backgroundColor = bg;
         }
 
@@ -1449,7 +2532,7 @@ namespace CrimeSightRevival.Mods
                 return;
             }
             cam.orthographic = false;
-            float top = b.max.y, bottom = b.max.y - b.size.y * Mathf.Clamp01(_frac);
+            float top = b.max.y, bottom = b.max.y - b.size.y * FM.Clamp01(_frac);
             var center = new Vector3(b.center.x, (top + bottom) / 2f, b.center.z);
             float half = Math.Max((top - bottom) / 2f, b.extents.x / aspect) * 1.08f;
             float dist = half / Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) + b.extents.z;
