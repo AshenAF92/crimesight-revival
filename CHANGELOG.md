@@ -4,6 +4,18 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Models from model sites / Modelos de webs de modelos
+
+### English
+
+- **Models from model sites**: 3D models from sites like Sketchfab no longer show up shrunk, tipped over or torn apart.
+- **Items on new models**: a 3D model made for another skeleton now holds what it finds in its own hands and carries its weapon at its own hip.
+
+### Español
+
+- **Modelos de webs de modelos**: los modelos 3D de webs como Sketchfab ya no salen encogidos, tumbados ni rotos.
+- **Objetos en los modelos nuevos**: un modelo 3D hecho para otro esqueleto ahora sujeta lo que encuentra en sus propias manos y lleva el arma en su propia cadera.
+
 ## 1.6 (update / actualización) · Portraits for new characters / Retratos para los personajes nuevos
 
 ### English
