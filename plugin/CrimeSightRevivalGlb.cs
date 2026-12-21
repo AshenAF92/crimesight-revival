@@ -29,6 +29,7 @@ namespace CrimeSightRevival.Mods
             public readonly List<string> notes = new();        // notices for the log
             public readonly Dictionary<string, float[]> nodePos = new();   // position of each node in the scene (Unity)
             public bool proxy;          // adapted (Humanoid): goes with its own skeleton, with its measurements, which copies the game's rotations
+            public string hips;         // adapted: the game's hips bone (SKL_000_WAIST; the traitor's has another name)
             public readonly List<NodeInfo> nodes = new();      // every node (to animate): rest in glTF
             public readonly List<Anim> anims = new();
         }

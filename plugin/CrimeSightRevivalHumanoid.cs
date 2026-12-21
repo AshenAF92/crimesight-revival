@@ -163,10 +163,10 @@ namespace CrimeSightRevival.Mods
             if (finger != null) return side.Length > 0 ? ("finger:" + finger, side) : null;
 
             if (j.Contains("eye")) return side.Length > 0 ? ("eye", side) : null;
+            if (j.Contains("neck")) return side.Length == 0 ? ("neck", "") : null;             // before the head: "head1_neck"
             if (j.Contains("head")) return side.Length == 0 ? ("head", "") : null;
-            if (j.Contains("neck")) return side.Length == 0 ? ("neck", "") : null;
             string r = null;
-            if (j.Contains("clavicle") || j.Contains("collar") || j.Contains("shoulder")) r = "shoulder";
+            if (j.Contains("clavicle") || j.Contains("clavical") || j.Contains("collar") || j.Contains("shoulder")) r = "shoulder";
             else if (j.Contains("forearm") || j.Contains("lowerarm") || j.Contains("lowarm") || j.Contains("elbow") || j == "farm") r = "lowerarm";
             else if (j.Contains("upperarm") || j.Contains("uparm") || j.Contains("shldr") || j == "arm" || j.EndsWith("arm")) r = "upperarm";
             else if (j.Contains("hand") || j.Contains("wrist")) r = "hand";
@@ -217,22 +217,23 @@ namespace CrimeSightRevival.Mods
             public Dictionary<string, double[]> pos, p0, posed, delta;
             public double[] rot, hipS, hipG; public double scale; public bool arms, legs; public int aimed;
             public Dictionary<string, GameBone> game;
+            public Dictionary<string, string> gameRole;                        // role -> game bone
             public string GameFor(string r)
             {
                 if (r.StartsWith("spine:")) r = "spine";
                 for (var x = r; x != null; x = RoleParent(x))
-                    if (GameRoles.TryGetValue(x, out var g) && game.ContainsKey(g)) return g;
+                    if (gameRole.TryGetValue(x, out var g) && game.ContainsKey(g)) return g;
                 return null;
             }
-            public bool Exact(string r) => GameRoles.TryGetValue(r, out var g) && game.ContainsKey(g);
+            public bool Exact(string r) => gameRole.TryGetValue(r, out var g) && game.ContainsKey(g);
             public double[] G(string r) => game[GameFor(r)].pos;
             public double[] T0(double[] v) => Add(Scale(Apply(rot, Sub(v, hipS)), scale), hipG);
         }
 
-        internal static Fit Build(Dictionary<string, string> parent, Dictionary<string, double[]> pos, Dictionary<string, double> weight,
-                                  Dictionary<string, GameBone> game, out string report)
+        /// <summary>Role of each bone of a skeleton (role -> bone), by its name and its place in the chain; bones that
+        /// say the same go by the mesh they move (weight), then the highest.</summary>
+        static Dictionary<string, string> Roles(Dictionary<string, string> parent, Dictionary<string, double[]> pos, Dictionary<string, double> weight)
         {
-            report = null;
             int Depth(string nm) { int d = 0; for (var p = parent.GetValueOrDefault(nm); p != null && d < 512; p = parent.GetValueOrDefault(p)) d++; return d; }
             bool IsAncestor(string a, string of) { for (var p = parent.GetValueOrDefault(of); p != null; p = parent.GetValueOrDefault(p)) if (p == a) return true; return false; }
             // --- roles by name (if two bones say the same, the one that moves the most mesh wins)
@@ -287,7 +288,8 @@ namespace CrimeSightRevival.Mods
                 string f = kv.Key.Substring(7, kv.Key.Length - 9), s = kv.Key.Substring(kv.Key.Length - 1);
                 if (f.StartsWith("finger"))
                 {
-                    int d = f[6] - '0' - (zeroBased ? 0 : 1);
+                    // Finger0 is the thumb (Biped); with a thumb of its own, Finger1 is the first after it
+                    int d = f[6] - '0' - (zeroBased || cand.ContainsKey("finger:thumb." + s) ? 0 : 1);
                     if (d < 0 || d > 4) continue;
                     f = Fingers[d];
                 }
@@ -342,6 +344,33 @@ namespace CrimeSightRevival.Mods
                 for (int k = 1; k < spine.Count - 1; k++) role["spine:" + k] = spine[k];      // the middle ones, with the spine
             }
 
+            return role;
+        }
+
+        /// <summary>The game skeleton's bone for each role: the human characters' by their names, any other (the
+        /// traitor's) recognised like a model's.</summary>
+        static Dictionary<string, string> GameRolesOf(Dictionary<string, GameBone> game)
+        {
+            if (game.ContainsKey(GameRoles["hips"])) return GameRoles;
+            var parent = new Dictionary<string, string>(); var pos = new Dictionary<string, double[]>();
+            foreach (var kv in game) { parent[kv.Key] = kv.Value.parent != null && game.ContainsKey(kv.Value.parent) ? kv.Value.parent : null; pos[kv.Key] = kv.Value.pos; }
+            var role = Roles(parent, pos, new Dictionary<string, double>());
+            if (role.TryGetValue("hips", out var h))                           // the root: the top of the hips' chain
+            {
+                var top = h; while (parent[top] != null) top = parent[top];
+                if (top != h) role["root"] = top;
+            }
+            return role;
+        }
+
+        internal static Fit Build(Dictionary<string, string> parent, Dictionary<string, double[]> pos, Dictionary<string, double> weight,
+                                  Dictionary<string, GameBone> game, out string report)
+        {
+            report = null;
+            int Depth(string nm) { int d = 0; for (var p = parent.GetValueOrDefault(nm); p != null && d < 512; p = parent.GetValueOrDefault(p)) d++; return d; }
+            bool IsAncestor(string a, string of) { for (var p = parent.GetValueOrDefault(of); p != null; p = parent.GetValueOrDefault(p)) if (p == a) return true; return false; }
+            var role = Roles(parent, pos, weight);
+            var neckOrHead = role.GetValueOrDefault("neck") ?? role.GetValueOrDefault("head");
             bool arms = role.ContainsKey("upperarm.L") && role.ContainsKey("upperarm.R");
             bool legs = role.ContainsKey("upperleg.L") && role.ContainsKey("upperleg.R");
             // an animal (fox, dog...) also has "legs" and a "head": in a humanoid the legs go down,
@@ -367,14 +396,15 @@ namespace CrimeSightRevival.Mods
             }
 
             // --- game bone of each role (or its parent role's if the game doesn't have it)
+            var gameRole = GameRolesOf(game);
             string GameFor(string r)
             {
                 if (r.StartsWith("spine:")) r = "spine";
                 for (var x = r; x != null; x = RoleParent(x))
-                    if (GameRoles.TryGetValue(x, out var g) && game.ContainsKey(g)) return g;
+                    if (gameRole.TryGetValue(x, out var g) && game.ContainsKey(g)) return g;
                 return null;
             }
-            bool Exact(string r) => GameRoles.TryGetValue(r, out var g) && game.ContainsKey(g);
+            bool Exact(string r) => gameRole.TryGetValue(r, out var g) && game.ContainsKey(g);
             var roleOf = new Dictionary<string, string>();                    // model bone -> role
             foreach (var kv in role) roleOf[kv.Value] = kv.Key;
             double[] G(string r) => game[GameFor(r)].pos;
@@ -433,11 +463,13 @@ namespace CrimeSightRevival.Mods
             }
 
             return new Fit { parent = parent, role = role, roleOf = roleOf, pos = pos, p0 = p0, posed = posed, delta = delta, rot = rot,
-                             hipS = hipS, hipG = hipG, scale = scale, arms = arms, legs = legs, aimed = aimed, game = game };
+                             hipS = hipS, hipG = hipG, scale = scale, arms = arms, legs = legs, aimed = aimed, game = game, gameRole = gameRole };
         }
 
         // ------------------------------------------------------------ the move to the game's skeleton
-        public static Glb.Model Retarget(Glb.Model src, Dictionary<string, GameBone> game, out string report)
+        /// <param name="floor">Height of the game character's soles (the bottom of its meshes), relative to its model; null:
+        /// the model's ankles go at the height of the game's.</param>
+        public static Glb.Model Retarget(Glb.Model src, Dictionary<string, GameBone> game, out string report, double? floor = null)
         {
             report = null;
             // --- model bones: parents, depth, position, weight
@@ -497,16 +529,40 @@ namespace CrimeSightRevival.Mods
                 return mappedCache[nm] = a;
             }
             // the model's own skeleton: each game bone, where the model has it (or the game's if it doesn't),
-            // and everything a bit up or down so the ankles end up at the height of the game's (feet on the ground)
+            // and everything a bit up or down so its soles end up where the game character's are (feet on the ground);
+            // without them, its ankles at the height of the game's (a foot bone can sit at the ankle or near the sole)
             var rig = new Dictionary<string, double[]>();
             foreach (var kv in role)
-                if (Exact(kv.Key) && !rig.ContainsKey(GameRoles[kv.Key])) rig[GameRoles[kv.Key]] = posed[kv.Value];
+                if (Exact(kv.Key) && !rig.ContainsKey(f.gameRole[kv.Key])) rig[f.gameRole[kv.Key]] = posed[kv.Value];
             double lift = 0; int feet = 0;
             foreach (var ft in new[] { "foot.L", "foot.R" })
                 if (role.ContainsKey(ft) && Exact(ft)) { lift += G(ft)[1] - posed[role[ft]][1]; feet++; }
             if (feet > 0) lift /= feet;
+            double sole = double.MaxValue;
+            if (floor != null)
+                foreach (var p in src.parts)
+                    for (int v = 0, vc = p.pos.Length / 3; v < vc; v++)
+                    {
+                        int top = 0;
+                        for (int k = 1; k < 4; k++) if (p.boneW[v * 4 + k] > p.boneW[v * 4 + top]) top = k;
+                        var mt = Mapped(src.joints[p.boneIdx[v * 4 + top]].name);
+                        var rt = mt != null ? roleOf[mt] : null;
+                        if (rt == null || !(rt.StartsWith("foot.") || rt.StartsWith("toes."))) continue;
+                        var v0 = T0(new double[] { p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2] });
+                        double y = 0, ws = 0;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            float wk = p.boneW[v * 4 + k]; if (wk <= 0) continue;
+                            var m = Mapped(src.joints[p.boneIdx[v * 4 + k]].name);
+                            y += wk * (m != null ? Add(Apply(delta[m], Sub(v0, p0[m])), posed[m])[1] : v0[1]);
+                            ws += wk;
+                        }
+                        if (ws > 0) sole = Math.Min(sole, y / ws);
+                    }
+            bool bySoles = sole < double.MaxValue;
+            if (bySoles) lift = floor.Value - sole;
             var lifted = new double[] { 0, lift, 0 };
-            var outModel = new Glb.Model { proxy = true };
+            var outModel = new Glb.Model { proxy = true, hips = GameFor("hips") };
             outModel.images.AddRange(src.images);
             outModel.notes.AddRange(src.notes);
             var gIndex = new Dictionary<string, int>();
@@ -577,7 +633,8 @@ namespace CrimeSightRevival.Mods
             foreach (var jt in outModel.joints.ToList()) foreach (var an in jt.ancestors) GameJoint(an);   // the whole chain up to the root
             int known = roleOf.Count(kv => !kv.Value.StartsWith("spine:"));
             report = $"fitted as a humanoid: {known} bones recognised ({(arms ? "arms" : "no arms")}, {(legs ? "legs" : "no legs")}, " +
-                     $"{role.Keys.Count(k => k.Contains("1."))} fingers), {aimed} turns to the game's pose, scale {scale:0.###}";
+                     $"{role.Keys.Count(k => k.Contains("1."))} fingers), {aimed} turns to the game's pose, scale {scale:0.###}, " +
+                     (bySoles ? $"on its soles (floor {floor.Value:0.000})" : "on its ankles");
             return outModel;
         }
 
@@ -641,7 +698,7 @@ namespace CrimeSightRevival.Mods
                 var w0 = RotU(rest[ni]);
                 // Q(t) = R * W(t) * W0^-1 * R^-1 * aim^-1 : the rotation from its rest, in the game's T rest
                 var post = Mul(Mul(Transpose(w0), rotT), Transpose(f.delta[kv.Value]));
-                m.bones.Add((GameRoles[kv.Key], ni, f.rot, post));
+                m.bones.Add((f.gameRole[kv.Key], ni, f.rot, post));
                 if (kv.Key == "hips") { m.hips = ni; m.hipRest = pos[kv.Value]; }
             }
             // parents to children (so the plugin puts each rotation over its parent's, already set)
