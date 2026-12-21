@@ -2551,7 +2551,7 @@ namespace CrimeSightRevival.Mods
             void Add(Vector3 p) { if (!any) { b = new Bounds(p, Vector3.zero); any = true; } else b.Encapsulate(p); }
             foreach (var r in content.GetComponentsInChildren<Renderer>(false))
             {
-                if (!r.enabled) continue;
+                if (!r.enabled || r.forceRenderingOff) continue;                 // forceRenderingOff: a character's own, under its model
                 var smr = r.TryCast<SkinnedMeshRenderer>();
                 if (smr != null)
                 {

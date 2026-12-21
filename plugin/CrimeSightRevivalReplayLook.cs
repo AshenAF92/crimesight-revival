@@ -63,9 +63,6 @@ namespace CrimeSightRevival.Mods
             }
         }
 
-        /// <summary>A replay's look is on (the models are checked more often meanwhile).</summary>
-        internal static bool LookOn => Current != null;
-
         static bool Playing()
         {
             try { return ReplayManager.IsReplay(); } catch { return false; }
