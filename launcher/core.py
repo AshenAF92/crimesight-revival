@@ -77,10 +77,6 @@ def data_dir():
     return d
 
 
-def exe_dir():
-    return os.path.dirname(sys.executable) if getattr(sys, "frozen", False) else os.path.dirname(HERE)
-
-
 def load_config():
     path = os.path.join(app_dir(), "config.json")
     try:
@@ -135,19 +131,6 @@ def write_config(cfg):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=1, ensure_ascii=False)
     os.replace(tmp, path)
-
-
-def import_old_data():
-    """If we come from the script version (server/data/db.json next to the launcher), copy it."""
-    dst = os.path.join(data_dir(), "db.json")
-    if os.path.isfile(dst):
-        return None
-    for cand in (os.path.join(exe_dir(), "server", "data", "db.json"),
-                 os.path.join(os.path.dirname(HERE), "server", "data", "db.json")):
-        if os.path.isfile(cand):
-            shutil.copy2(cand, dst)
-            return cand
-    return None
 
 
 # ------------------------------------------------------------------ Steam
@@ -1949,7 +1932,7 @@ def server_list(cfg):
 
 def roster_select(url, password, steam_id, disabled):
     """Sends your Character Selection for the room you created on that server. Returns the room's list,
-    or None if the server didn't take it (older server, or you're not the room's creator)."""
+    or None if the server didn't take it (you're not the room's creator)."""
     body = json.dumps({"platform_id": str(steam_id or ""), "disabled": list(disabled or [])}).encode("utf-8")
     try:
         with _http(url + "/revival/roster/select", password, data=body, method="POST", timeout=6,
@@ -1982,11 +1965,9 @@ def offer_models(url, password, ms, player, steam_id=""):
                             "X-CSR-Platform-Id": str(steam_id or ""), "X-CSR-Version": VERSION}) as r:
             a = json.loads(r.read())
     except urllib.error.HTTPError as e:
-        if e.code == 404:                  # server from an older version
-            return "ignored", "", []
-        raise ValueError(t("models_download_failed", err=e.code))
+        raise ValueError(t("models_upload_failed", err=e.code))
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise ValueError(t("models_download_failed", err=getattr(e, "reason", e)))
+        raise ValueError(t("models_upload_failed", err=getattr(e, "reason", e)))
     return a.get("status", "ignored"), a.get("id", ""), list(a.get("need") or [])
 
 
@@ -2230,8 +2211,8 @@ def write_live(rs, game_dir):
 
 
 def join_request(game_dir):
-    """The room the game wants to join ({"id", "room"}), waiting for the launcher's word
-    (JoinMods in the plugin), or None."""
+    """The room the game wants to join ({"id", "room", "watch": only to watch its match}), waiting for the launcher's
+    word (JoinMods in the plugin), or None."""
     try:
         with open(os.path.join(live_dir(game_dir), "join_check.json"), encoding="utf-8") as f:
             req = json.load(f)
@@ -2282,10 +2263,8 @@ def clear_live(game_dir):
 def download_mods(url, password, expected_hash, timeout=60, steam_id="", room=""):
     """Downloads a server's mod pack and saves it as temporary mods."""
     import modpack
-    req = urllib.request.Request(url + "/revival/mods" + _asking(steam_id, room),
-                                 headers={"X-CSR-Password": password or ""})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _http(url + "/revival/mods" + _asking(steam_id, room), password, timeout=timeout) as r:
             got = r.headers.get("X-CSR-Mods", "")
             data = r.read(modpack.MAX_PACK_BYTES + 1)
     except urllib.error.HTTPError as e:
@@ -2309,22 +2288,18 @@ def offer_mods(url, password, rs, player, steam_id="", timeout=60, refused=None)
     from urllib.parse import quote
     if not rs["hash"]:
         return "none"
-    req = urllib.request.Request(url + "/revival/mods/offer", data=modpack.pack(rs), method="POST",
-                                 headers={"X-CSR-Password": password or "", "X-CSR-Player": quote(player or "?"),
-                                          "X-CSR-Platform-Id": str(steam_id or ""), "Content-Type": "application/zip",
-                                          "X-CSR-Version": VERSION})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _http(url + "/revival/mods/offer", password, data=modpack.pack(rs), method="POST", timeout=timeout,
+                   headers={"X-CSR-Player": quote(player or "?"), "X-CSR-Platform-Id": str(steam_id or ""),
+                            "Content-Type": "application/zip", "X-CSR-Version": VERSION}) as r:
             got = json.loads(r.read())
         if refused is not None:
             refused.extend(str(u) for u in got.get("refused") or [])
         return got.get("status", "ignored")
     except urllib.error.HTTPError as e:
-        if e.code == 404:          # server from an older version
-            return "ignored"
-        raise ValueError(t("mods_download_failed", err=e.code))
+        raise ValueError(t("mods_upload_failed", err=e.code))
     except (urllib.error.URLError, OSError, ValueError) as e:
-        raise ValueError(t("mods_download_failed", err=getattr(e, "reason", e)))
+        raise ValueError(t("mods_upload_failed", err=getattr(e, "reason", e)))
 
 
 def clear_temp_mods():
@@ -2512,10 +2487,17 @@ def release_error(theirs):
     return t("err_release_host", mine=VERSION, theirs=theirs or "?")
 
 
-def server_info(url, timeout=6, steam_id="", room=""):
-    """steam_id, room: the room's mods and models are the ones that player sees (_asking)."""
+def server_info(url, timeout=6, steam_id="", room="", loaded=None, join=False):
+    """steam_id, room: the room's mods and models are the ones that player sees (_asking). loaded: (mods hash, models
+    hash, live) your game has, for the server to know (a room waits for its players to load a newcomer's); join: your
+    game waits to join that room ("ready" in the answer once its players have yours)."""
+    q = _asking(steam_id, room)
+    if q and loaded is not None:
+        q += "&loaded=%s,%s&live=%d" % (loaded[0] or "", loaded[1] or "", 1 if loaded[2] else 0)
+    if q and join:
+        q += "&join=1"
     try:
-        with urllib.request.urlopen(url + "/revival/info" + _asking(steam_id, room), timeout=timeout) as r:
+        with urllib.request.urlopen(url + "/revival/info" + q, timeout=timeout) as r:
             info = json.load(r)
         if info.get("server") != "crimesight-revival":
             raise ValueError(t("err_not_revival"))
@@ -2528,7 +2510,7 @@ _match_cache = {}
 
 
 def _match_info(url, steam_id, timeout=5):
-    """/revival/match on that server ({} if it is a version without it). ValueError if it doesn't answer.
+    """/revival/match on that server. ValueError if it doesn't answer.
     The session's watchers ask it on the same tick (match_state, kept_match): one answer serves both for 2 s."""
     key = (url, str(steam_id))
     hit = _match_cache.get(key)
@@ -2537,10 +2519,6 @@ def _match_info(url, steam_id, timeout=5):
     try:
         with urllib.request.urlopen(f"{url}/revival/match?platform_id={steam_id}", timeout=timeout) as r:
             info = json.load(r)
-    except urllib.error.HTTPError as e:
-        if e.code != 404:              # 404: host with a version without this
-            raise ValueError(str(e))
-        info = {}
     except (urllib.error.URLError, OSError, ValueError) as e:
         raise ValueError(str(e))
     _match_cache[key] = (time.time(), info)
@@ -2675,12 +2653,10 @@ def sync_profile(url, steam_id, password=""):
     import stats
     st = _store()
     user = _local_user(st, steam_id)
-    body = json.dumps({"platform": 3, "platform_id": steam_id, "password": password,
-                       "profile": stats.export_profile(user)}).encode()
-    req = urllib.request.Request(url + "/revival/sync", body, {"Content-Type": "application/json",
-                                                               "X-CSR-Version": VERSION})
+    body = json.dumps({"platform": 3, "platform_id": steam_id, "profile": stats.export_profile(user)}).encode()
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with _http(url + "/revival/sync", password, data=body, timeout=20,
+                   headers={"Content-Type": "application/json", "X-CSR-Version": VERSION}) as r:
             remote = json.load(r)
     except urllib.error.HTTPError as e:
         if e.code == 403:
@@ -2707,13 +2683,11 @@ DISCORD_REDIRECT = f"http://localhost:{DISCORD_PORT}/discord"
 
 def _discord_call(url, password, body=None, steam_id=""):
     if body is None:
-        req = urllib.request.Request(f"{url}/revival/discord?platform_id={steam_id}",
-                                     headers={"X-CSR-Password": password or ""})
+        target, data, headers = f"{url}/revival/discord?platform_id={steam_id}", None, None
     else:
-        req = urllib.request.Request(url + "/revival/discord", json.dumps(body).encode(),
-                                     {"Content-Type": "application/json", "X-CSR-Password": password or ""})
+        target, data, headers = url + "/revival/discord", json.dumps(body).encode(), {"Content-Type": "application/json"}
     try:
-        with urllib.request.urlopen(req, timeout=20) as r:
+        with _http(target, password, data=data, headers=headers, timeout=20) as r:
             return json.load(r)
     except urllib.error.HTTPError as e:
         if e.code == 403:
@@ -2958,11 +2932,10 @@ def stage_offer(url, password, steam_id, player, stages, timeout=20):
         return "ignored"
     body = json.dumps({"platform_id": str(steam_id),
                        "stages": [{"id": s["id"], "name": s["name"], "layout": s["layout"]} for s in stages]}).encode()
-    req = urllib.request.Request(url + "/revival/stages/offer", data=body, method="POST",
-                                 headers={"Content-Type": "application/json", "X-CSR-Password": password or "",
-                                          "X-CSR-Player": quote(player or "?"), "X-CSR-Version": VERSION})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _http(url + "/revival/stages/offer", password, data=body, method="POST", timeout=timeout,
+                   headers={"Content-Type": "application/json", "X-CSR-Player": quote(player or "?"),
+                            "X-CSR-Version": VERSION}) as r:
             return json.loads(r.read()).get("status", "ignored")
     except urllib.error.HTTPError as e:
         return "ignored" if e.code == 413 else None          # too big: never taken
@@ -2973,10 +2946,8 @@ def stage_offer(url, password, steam_id, player, stages, timeout=20):
 def stage_room_fetch(url, password, steam_id="", room="", timeout=20):
     """The stages you see on that server (in a room, its players' ones; room: the one you're about to join).
     Returns (their list key, [{"id", "name", "layout"}])."""
-    req = urllib.request.Request(url + "/revival/stages" + _asking(steam_id, room),
-                                 headers={"X-CSR-Password": password or ""})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _http(url + "/revival/stages" + _asking(steam_id, room), password, timeout=timeout) as r:
             data = json.load(r)
     except (urllib.error.URLError, ValueError) as e:
         raise ValueError(t("err_unexpected", err=e))
@@ -2990,12 +2961,11 @@ def stage_report(url, password, steam_id, have, seen="", live=True, timeout=10):
     take stages at all (live: hot reload)."""
     if not steam_id:
         return False
-    body = json.dumps({"platform": 3, "platform_id": str(steam_id), "have": have, "seen": seen or "",
+    body = json.dumps({"platform_id": str(steam_id), "have": have, "seen": seen or "",
                        "live": bool(live)}).encode()
-    req = urllib.request.Request(url + "/revival/stages/have", data=body, method="POST",
-                                 headers={"Content-Type": "application/json", "X-CSR-Password": password or ""})
     try:
-        with urllib.request.urlopen(req, timeout=timeout):
+        with _http(url + "/revival/stages/have", password, data=body, method="POST", timeout=timeout,
+                   headers={"Content-Type": "application/json"}):
             return True
     except (urllib.error.URLError, ValueError):
         return False

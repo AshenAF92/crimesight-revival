@@ -61,7 +61,6 @@ class Api:
 
     # ---------------------------------------------------------------- state
     def init(self):
-        imported = core.import_old_data()
         self._steam = core.steam_account()
         if not core.is_game_dir(self._cfg.get("game_dir")):
             self._cfg["game_dir"] = core.find_game()
@@ -84,7 +83,7 @@ class Api:
                 art.extract(gd, core.app_dir())
             except Exception:  # noqa: BLE001
                 logging.getLogger("crimesight").exception("Could not extract the artwork")
-        notice = t("notice_imported") if imported else None
+        notice = None
         try:
             added = core.backup_now(self._cfg, self._steam[0])
             if added:

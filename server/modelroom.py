@@ -98,10 +98,10 @@ class ModelRoom:
                     "files": {s: {"kind": f["kind"], "path": f["path"], "name": f.get("name", "")} for s, f in self.ms["files"].items()}}
 
     # ------------------------------------------------------------ the players' models
-    def offer(self, meta, player, pid=""):
+    def offer(self, meta, player, pid):
         """A player offers their models. Returns (state, id, files they have to upload).
-        pid: their player id (empty from an older launcher)."""
-        if not self.offers_dir:
+        pid: their player id (none: refused, nobody could see them)."""
+        if not self.offers_dir or not pid:
             return "ignored", "", []
         ms = modelpack.clean(meta)
         if not ms["hash"]:
@@ -120,8 +120,8 @@ class ModelRoom:
             # The same player offering something else (e.g. they left, renamed their character and came back): it
             # replaces what they offered before. Otherwise the old version stayed in the room (its characters were
             # "already in the room") with the old name. If the host had accepted them, the new one is accepted too.
-            was = self._mine(self.accepted, player, pid)
-            for k in self._mine(self.pending, player, pid):
+            was = self._mine(self.accepted, pid)
+            for k in self._mine(self.pending, pid):
                 self.pending.pop(k, None)
             if was:
                 have = self._known_files(ms)                # files already here (also the old offer's) aren't re-sent
@@ -148,9 +148,9 @@ class ModelRoom:
             return "pending", oid, []
 
     @staticmethod
-    def _mine(entries, player, pid):
-        """The offers made by this player (by their id; by their name from an older launcher, which sends none)."""
-        return [k for k, v in entries.items() if (v["pid"] == pid if pid else v["player"] == player)]
+    def _mine(entries, pid):
+        """The offers made by this player."""
+        return [k for k, v in entries.items() if v["pid"] == pid]
 
     def _adds(self, ms):
         if any(cid not in self.ms.get("chars", {}) for cid in ms.get("chars", {})):
@@ -188,6 +188,13 @@ class ModelRoom:
             if oid in self.pending:
                 return "pending", []
             return "rejected", []
+
+    def arriving(self, pid):
+        """Whether that player's models are still on their way: waiting for the host's launcher to take them, or taken
+        with files still being uploaded (the room only has them once every file is here)."""
+        with self.lock:
+            return any(v["pid"] == pid for v in self.pending.values()) or \
+                any(v["pid"] == pid and self._need(k) for k, v in self.accepted.items())
 
     def pending_list(self):
         with self.lock:
@@ -235,6 +242,12 @@ class ModelRoom:
             self.disabled = {str(i) for i in (ids or [])}
             return sorted(self.disabled)
 
+    def turn_off(self, ids):
+        """Unticks these characters in the Selection, leaving every other one as it is."""
+        with self.lock:
+            self.disabled |= {str(i) for i in ids}
+            return sorted(self.disabled)
+
     def pool(self):
         """Every character that can appear (for the Character Selection) and whether they are enabled."""
         with self.lock:
@@ -251,15 +264,15 @@ class ModelRoom:
                     out.append({"id": cid, "role": "traitor", "name": c.get("name", ""), "enabled": cid not in self.disabled})
             return modelpack.fill_enabled(out)
 
-    def draw(self, disabled=None, must=(), pids=None):
+    def draw(self, disabled, must, pids):
         """Cast of a new match (the room asks for it when the countdown starts).
         disabled: the room's own Character Selection (None: the server's). pids: the room's players."""
-        ms = self.view(pids) if pids is not None else None
+        ms = self.view(pids)
         with self.lock:
-            return modelpack.draw(ms or self.ms, self.disabled if disabled is None else disabled, self.rng, must)
+            return modelpack.draw(ms, self.disabled if disabled is None else disabled, self.rng, must)
 
     def owners(self):
-        """The player ids whose models are in the room or waiting for the host ("" for an older launcher's)."""
+        """The player ids whose models are in the room or waiting for the host."""
         with self.lock:
             return {v["pid"] for v in list(self.pending.values()) + list(self.accepted.values())}
 

@@ -351,6 +351,47 @@ class LeaveMessage(unittest.TestCase):
         self.assertEqual(r.leave_info("c", "c"), {"PlayerId": "c", "PlayerName": "c"})      # told once
 
 
+class AiTakesOver(unittest.TestCase):
+    """Someone leaves mid-match while others play (replace_with_ai) or drops out (cover_with_ai): an AI plays their role
+    with their name tagged, and the others' games are told."""
+
+    def match(self):
+        m = Match({"mo": S, "sh": D, "wa": W})
+        m.sent.clear()
+        self.addCleanup(self.stop_bots, m.room)
+        return m
+
+    @staticmethod
+    def stop_bots(room):
+        if room.bot_task:
+            room.bot_task.cancel()
+            run(asyncio.sleep(0))           # lets it finish cancelling
+
+    def test_leaving_for_good(self):
+        m = self.match()
+        run(m.room.replace_with_ai(m.s["wa"]))
+        w = m.room.members["wa"]
+        self.assertTrue(w["bot"] and w["replaced"])
+        self.assertNotIn("covering", w)
+        self.assertEqual(w["human_name"], "wa")
+        self.assertTrue(w["name"].startswith("wa (") and w["name"] != "wa")
+        self.assertNotIn("wa", m.room.sessions)
+        self.assertEqual([(c, d["PlayerId"], to) for c, d, to in m.sent if c == "CsrReplaced"], [("CsrReplaced", "wa", None)])
+
+    def test_the_owner_leaving_hands_the_room_on(self):
+        m = self.match()
+        run(m.room.replace_with_ai(m.s["mo"]))
+        self.assertIn(m.room.owner, ("sh", "wa"))
+
+    def test_dropping_out_keeps_the_seat(self):
+        m = self.match()
+        run(m.room.cover_with_ai("wa"))
+        w = m.room.members["wa"]
+        self.assertTrue(w["bot"] and w["covering"])
+        self.assertNotIn("replaced", w)
+        self.assertEqual([(c, to) for c, _, to in m.sent if c == "CsrReplaced"], [("CsrReplaced", {"mo", "sh"})])
+
+
 class Rematch(unittest.TestCase):
     """Each player's game asks for the rematch. Only the first one sets the room up again: a late one (a player still on
     the Results screen when the host started) once reset the match that was starting, which ran with no killer and no

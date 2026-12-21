@@ -2,8 +2,8 @@
 CRIMESIGHT Revival - a room's mods: the host's plus the ones they accept from each player.
 
 When joining, each player downloads the room's mods and, if they have mods of their own, offers them to the
-host (POST /revival/mods/offer). The host gets a prompt ("Raven brings 4 mods, download them?"); if they
-accept, the mods become part of the room and reach everyone (hot-loaded with the BepInEx plugin). Everything
+host (POST /revival/mods/offer). The host's launcher takes them by itself if the host's game has hot reload on
+(the BepInEx plugin), and they reach the room's players; without hot reload they are turned down. Everything
 is temporary: it is deleted when the server closes.
 
 On a dedicated server (no host to answer) the players' mods are ignored, unless it is started with
@@ -30,7 +30,6 @@ class ModRoom:
         self.per_player = per_player
         self.pending = {}        # id -> {"player", "pid", "uids", "mods", "summary"}
         self.accepted = {}       # id -> the same (the host took them)
-        self._pack = None
         self._views = {}         # ((offer ids), with the server's own) -> {"rs", "pack"}
         self._base = []
         self.blocked = lambda key: False     # removed from the admin page (admin.py): "mod:<pid>:<uid>"
@@ -52,7 +51,6 @@ class ModRoom:
         for off in self.accepted.values():
             loaded += off["mods"]
         rs = modpack.room_set(loaded)
-        self._pack = None
         self._views = {}
         if rs["hash"]:
             log.info("Room mods: %d stamps and %d avatars (%s)", len(rs["stamps"]), len(rs["avatars"]),
@@ -67,12 +65,6 @@ class ModRoom:
                 self.names = dict(names)
             self.rs = self._build()
             return self.rs
-
-    def pack(self):
-        with self.lock:
-            if self._pack is None and self.rs["hash"]:
-                self._pack = modpack.pack(self.rs)
-            return self._pack
 
     def view(self, pids, base=True):
         """The mods these players see: those of the players given, and the server's own (the host's) if base.
@@ -93,10 +85,10 @@ class ModRoom:
             return got["pack"]
 
     # ------------------------------------------------------------ the players' mods
-    def offer(self, data, player, pid=""):
+    def offer(self, data, player, pid):
         """A player offers their mods. Returns 'pending', 'accepted', 'known' or 'ignored'.
-        pid: their player id (empty from an older launcher). A new offer replaces the one they made before."""
-        if not self.offers_dir:
+        pid: their player id (none: refused, nobody could see them). A new offer replaces the one they made before."""
+        if not self.offers_dir or not pid:
             return "ignored"
         # per_player: the same mods from two players are two offers (each one goes to its own player's rooms)
         oid = hashlib.sha1((pid.encode() if self.per_player else b"") + data).hexdigest()[:12]
@@ -107,7 +99,7 @@ class ModRoom:
                 return "accepted"
             if oid in self.pending and not self.pending[oid].get("cut"):
                 return "pending"
-            mine = len(self._mine(self.pending, player, pid)) + len(self._mine(self.accepted, player, pid))
+            mine = len(self._mine(self.pending, pid)) + len(self._mine(self.accepted, pid))
             if len(self.pending) + len(self.accepted) - mine >= MAX_OFFERS:
                 return "ignored"
         folder = os.path.join(self.offers_dir, oid)
@@ -115,7 +107,7 @@ class ModRoom:
         folders = modpack.unpack(data, folder)          # checks everything (raises ModError if it is not valid)
         mods = [modpack.load_mod(f) for f in folders]
         with self.lock:
-            old_p, old_a = self._mine(self.pending, player, pid), self._mine(self.accepted, player, pid)
+            old_p, old_a = self._mine(self.pending, pid), self._mine(self.accepted, pid)
             if self.per_player:                  # what others bring doesn't count: they may be in another room
                 have = {m["uid"] for m in self._base}
             else:
@@ -143,9 +135,9 @@ class ModRoom:
             return "pending"
 
     @staticmethod
-    def _mine(entries, player, pid):
-        """The offers made by this player (by their id; by their name from an older launcher, which sends none)."""
-        return [k for k, v in entries.items() if (v["pid"] == pid if pid else v["player"] == player)]
+    def _mine(entries, pid):
+        """The offers made by this player."""
+        return [k for k, v in entries.items() if v["pid"] == pid]
 
     def _drop(self, oids):
         for k in oids:
@@ -154,7 +146,7 @@ class ModRoom:
             shutil.rmtree(os.path.join(self.offers_dir, k), ignore_errors=True)
 
     def owners(self):
-        """The player ids whose mods are in the room or waiting for the host ("" for an older launcher's)."""
+        """The player ids whose mods are in the room or waiting for the host."""
         with self.lock:
             return {v["pid"] for v in list(self.pending.values()) + list(self.accepted.values())}
 
@@ -197,6 +189,11 @@ class ModRoom:
     def pending_list(self):
         with self.lock:
             return [{"id": k, "player": v["player"], **v["summary"]} for k, v in self.pending.items()]
+
+    def arriving(self, pid):
+        """Whether that player's mods are still waiting for the host's launcher to take them."""
+        with self.lock:
+            return any(v["pid"] == pid for v in self.pending.values())
 
     def answer(self, oid, accept):
         with self.lock:

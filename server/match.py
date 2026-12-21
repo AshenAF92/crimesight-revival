@@ -8,9 +8,7 @@ Rebuilt from the client (NetworkManager, Wamp*, GameManager):
 - The match simulation runs in the client; the server hands out roles, syncs
   the phases of each turn, gathers everyone's orders and decides the end.
 """
-import asyncio, json, logging, random, secrets, time, types
-
-import os
+import asyncio, json, logging, os, random, secrets, time, types
 
 import ai
 import modelpack
@@ -42,7 +40,7 @@ CALL, RESULT = 48, 50
 
 # Roles (MatchRoomMember)
 ROLE_RANDOM, ROLE_DETECTIVE, ROLE_CRIMINAL, ROLE_IRENE, ROLE_WATSON = 0, 1, 2, 3, 4
-ITEM_MISS, ITEM_BOARD, ITEM_MEMO = 0, 7, 9   # Item.Type in the game (0 miss, 1 food, 2 weapon, ... 7 fuse box plan, 9 memo)
+ITEM_BOARD, ITEM_MEMO = 7, 9   # Item.Type in the game (0 miss, 1 food, 2 weapon, ... 7 fuse box plan, 9 memo)
 
 # Launcher developer mode: a function returning {"killer": character, "target": character} (each one
 # "orig:PawnTypeData_X", the id of a new character, or None = random) to pick the killer and the target of this
@@ -52,6 +50,7 @@ ROLE_KEY = {ROLE_DETECTIVE: "detective", ROLE_CRIMINAL: "criminal", ROLE_IRENE: 
 # the roles as the game's texts name them (ctg_name_sherlock...): the plugin's replay list
 REPLAY_ROLE = {ROLE_DETECTIVE: "sherlock", ROLE_CRIMINAL: "moriarty", ROLE_IRENE: "irene", ROLE_WATSON: "watson"}
 
+INSTRUCT_MOVE = 2            # move to a square
 INSTRUCT_TARGET = 5          # Pawn.InstructData.InstructType.TARGET -> Moriarty's "Assault" (Asalto)
 INSTRUCT_SEARCH = 3          # search a piece of furniture: the server decides which item turns up
 INSTRUCT_PICK = 7            # pick up an item from the floor
@@ -285,6 +284,15 @@ class Hub:
         self.seen = {}                  # player id -> when their game disconnected or their launcher offered mods
         self.on_idle = None             # called once nobody has a match or a room going (admin.py: update waiting)
         self.on_ended = None            # called whenever something ends (admin.py: removals waiting for a match)
+        self.mod_room = None            # the server's mods (modroom.ModRoom): which game stamp each mod stamp stands for
+        self.model_room = None          # the server's models (modelroom.ModelRoom): each match draws its characters
+        self.roster_seq = 0             # numbers each character draw
+        # player id -> {"room", "since", "last"}: their game is about to join that room and waits until the players
+        # there have loaded their mods and models (server.py, _join_ready); kept while their launcher keeps asking
+        self.joining = {}
+        # player id -> {"mods", "models", "live", "at"}: the mods and models their game has loaded, as their launcher
+        # last said (server.py, handle_info); live: their game takes new ones while it runs (hot reload)
+        self.loaded = {}
 
     # ---------------- router helpers
     async def stage_poll(self):
@@ -570,7 +578,8 @@ class Hub:
         if topic is not None:
             await self.emit(topic, kw, var=room.vars if room else None, exclude=None if echo else sess,
                             eligible=eligible)
-        if room is not None and room.__dict__.pop("redealt", False):
+        if room is not None and room.redealt:
+            room.redealt = False
             await room.control("ChangeSettings", None)      # everyone (the sender too) sees the roles dealt again
         if room is not None and "tag" in kw:
             asyncio.ensure_future(room.on_player_message(sess, kw, eligible))
@@ -809,6 +818,15 @@ class Room:
         self.watchers = {}         # player_id -> Session of a spectator (watch.py)
         self.watch_log = []        # every message of the match with whom it went to, for the spectators (record_event)
         self.watch_seat = None     # the Sherlock seat spectators see the match from (watch.pick_seat)
+        self.redealt = False       # roles dealt again: everyone's game is told after the message that did it
+        self.bot_pinged = {}       # AI -> what it already pinged this turn
+        self.bot_food_turn = {}    # Watson AI -> turn in which it already discovered its furniture with food
+        self.selection_task = self.selection_wait = None   # Character Selection: the AI's answer / its time limit
+        self.match_id = None       # set when a match starts
+        self.mlog = None           # the match log (matchlog.MatchLog), while a match goes on
+        self.roster = None         # the match's character draw
+        self.profiles = {}         # side -> what the AI learned about the players there (profiles.for_room)
+        self.end_why = ""          # how the last match ended, for the players told later (async_news)
 
     @property
     def is_async(self):
@@ -979,10 +997,11 @@ class Room:
     def mod_means(self, stamp):
         """Type of the game stamp a mod stamp stands for (its own type if it isn't from a mod or
         stands for none)."""
-        room = getattr(self.hub, "mod_room", None)
+        room = self.hub.mod_room
         if room is None or stamp in BOT_REPLIES or stamp in TEAM_ROGER_STAMPS:
             return stamp
-        means = next((s.get("means") for s in room.rs.get("stamps", []) if s.get("type") == stamp), None)
+        stamps = room.view(self.people())["rs"].get("stamps", [])      # the room's own set: types are numbered per set
+        means = next((s.get("means") for s in stamps if s.get("type") == stamp), None)
         return modpack.MEANS.get(means, stamp)
 
     def private_team(self, sess, kw):
@@ -1196,12 +1215,10 @@ class Room:
             return
         pawns = {int(p.get("pawnId", -1)): p for p in (self.turn_ref.get("pawns") or []) if isinstance(p, dict)}
         humans = self.humans()
-        pinged = getattr(self, "bot_pinged", None)
-        if pinged is None:
-            pinged = self.bot_pinged = {}
+        pinged = self.bot_pinged
         # Watson AI: the furniture with food it has just discovered (its ability), with a "Search" ping
         # (Ping.Type.SEARCH) on it, like a person would so that Sherlock goes for it
-        for bot, obj in list((getattr(self, "bot_new_food", None) or {}).items()):
+        for bot, obj in list(self.bot_new_food.items()):
             mates = [h for h in humans if self.side(h) == self.side(bot)] if bot in self.members else []
             grid = self.object_grid(obj)
             if not mates or grid is None:
@@ -1506,40 +1523,13 @@ class Room:
         and an AI plays their role until the match ends. The game keeps them in its player list (removing
         someone mid-match would shift everyone's place in it); they are taken out back in the lobby."""
         pid = sess.player_id
-        m = self.members[pid]
-        log.info("Room %s: %s leaves mid-match; an AI plays their role", self.id, m["name"])
+        log.info("Room %s: %s leaves mid-match; an AI plays their role", self.id, self.members[pid]["name"])
         self.record_quitter(pid)
-        tag = ai.BOT_NAMES.get(ai.lang_code(self.owner_lang()), ai.BOT_NAMES["EN"])[0]
-        m["human_name"] = m["name"]
-        m["name"] = f"{m['human_name']} ({tag})"       # same word as the AI names in the room ("AI", "IA", "KI"...)
-        # Hard, or Expert if another AI in the match is Expert or Nightmare (same rule as the solo partner AI)
-        m.update({"bot": True, "replaced": True, "ready": True, "slot": None, "difficulty": self.support_level()})
         self.sessions.pop(pid, None)
         self.hub.unsubscribe(sess, self.topic)
         if sess.room is self:
             sess.room = None
-        self.reference.pop(pid, None)       # their turn data would be out of date from now on
-        for got in self.pending.values():   # the AI answers for them from now on
-            if isinstance(got, dict):
-                got.pop(pid, None)
-        if self.owner == pid:
-            self.owner = self.humans()[0]
-        self.log_call("left", self.turn, pid)
-        await self.control("CsrReplaced", {"PlayerId": pid, "PlayerName": m["human_name"], "NewName": m["name"]})
-        if self.vote:
-            if self.vote["from"] == pid:
-                await self.end_vote("cancel", pid)
-            elif pid in self.vote["waiting"]:
-                self.vote["waiting"].discard(pid)
-                if not self.vote["waiting"]:
-                    await self.team_forfeit()
-        if self.taking_orders and self.turn_ref:
-            self.plan_bots(self.turn_ref, only=pid)     # it already gives orders this turn
-        if not self.bot_task or self.bot_task.done():
-            self.bot_task = asyncio.ensure_future(self._bot_heartbeat())
-        self.refresh_vars()
-        await self.start_if_prepared()      # if they left while the match was loading
-        await self.check_phase_complete()
+        await self._ai_plays_for(pid, "replaced", None)
 
     async def step_away(self, sess):
         """Async match: a player leaves (the "Leave for now" button, closing the game, a dropped connection...). The
@@ -1609,7 +1599,7 @@ class Room:
         playing = self.phase not in ("lobby", "ended") and not self.recorded
         log.info("Room %s closed from the admin page (%s)", self.id, self.phase)
         # what would still run in it: a countdown would start the match anyway, a handover grace would play a turn
-        for task in [self.countdown_task, getattr(self, "selection_task", None), getattr(self, "selection_wait", None)] \
+        for task in [self.countdown_task, self.selection_task, self.selection_wait] \
                 + [g.get("task") for g in self.grace.values()]:
             if task is not None and task is not asyncio.current_task():
                 task.cancel()
@@ -1668,22 +1658,32 @@ class Room:
     async def cover_with_ai(self, pid):
         """A player drops out mid-match while other people are playing. An AI plays their role, as when
         someone leaves, but the seat stays theirs: if they come back they get the role again (hand_back)."""
+        log.info("Room %s: %s disconnects mid-match; an AI plays their role until they come back", self.id,
+                 self.members[pid]["name"])
+        # only the others are told: it would also go into the recording the player gets when they come back
+        await self._ai_plays_for(pid, "covering", [p for p in self.sessions if p != pid])
+
+    async def _ai_plays_for(self, pid, how, told):
+        """An AI plays pid's role from now on (replace_with_ai, cover_with_ai). how: "replaced" (for good) or
+        "covering" (until they come back). told: the players whose games are told (None: everyone in the room)."""
         m = self.members[pid]
-        log.info("Room %s: %s disconnects mid-match; an AI plays their role until they come back", self.id, m["name"])
         tag = ai.BOT_NAMES.get(ai.lang_code(self.owner_lang()), ai.BOT_NAMES["EN"])[0]
         m["human_name"] = m["name"]
-        m["name"] = f"{m['human_name']} ({tag})"
-        m.update({"bot": True, "covering": True, "ready": True, "slot": None, "difficulty": self.support_level()})
-        self.reference.pop(pid, None)
-        for got in self.pending.values():
+        m["name"] = f"{m['human_name']} ({tag})"       # same word as the AI names in the room ("AI", "IA", "KI"...)
+        # Hard, or Expert if another AI in the match is Expert or Nightmare (same rule as the solo partner AI)
+        m.update({"bot": True, how: True, "ready": True, "slot": None, "difficulty": self.support_level()})
+        self.reference.pop(pid, None)       # their turn data would be out of date from now on
+        for got in self.pending.values():   # the AI answers for them from now on
             if isinstance(got, dict):
                 got.pop(pid, None)
         if self.owner == pid and self.humans():
             self.owner = self.humans()[0]
         self.log_call("left", self.turn, pid)
-        # only to the others: it would also go into the recording the player gets when they come back
-        await self.control_to([p for p in self.sessions if p != pid], "CsrReplaced",
-                              {"PlayerId": pid, "PlayerName": m["human_name"], "NewName": m["name"]})
+        info = {"PlayerId": pid, "PlayerName": m["human_name"], "NewName": m["name"]}
+        if told is None:
+            await self.control("CsrReplaced", info)
+        else:
+            await self.control_to(told, "CsrReplaced", info)
         if self.vote:
             if self.vote["from"] == pid:
                 await self.end_vote("cancel", pid)
@@ -1692,11 +1692,11 @@ class Room:
                 if not self.vote["waiting"]:
                     await self.team_forfeit()
         if self.taking_orders and self.turn_ref:
-            self.plan_bots(self.turn_ref, only=pid)
+            self.plan_bots(self.turn_ref, only=pid)     # it already gives orders this turn
         if not self.bot_task or self.bot_task.done():
             self.bot_task = asyncio.ensure_future(self._bot_heartbeat())
         self.refresh_vars()
-        await self.start_if_prepared()
+        await self.start_if_prepared()      # if they left while the match was loading
         await self.check_phase_complete()
 
     async def covered_call(self, sess, name, p=None):
@@ -1744,7 +1744,7 @@ class Room:
         role = int(m["role"])
         u = self.hub.api.s.user(pid)
         pts = stats.record_match(u, role, "abandon", [], self.current_stage or self.settings.get("stage", ""),
-                                 match_id=getattr(self, "match_id", None), level=self.level(), finish="abandon",
+                                 match_id=self.match_id, level=self.level(), finish="abandon",
                                  provisional=provisional)
         log.info("Room %s: %s (%s) QUITS%s, +%s points -> %s", self.id, m["name"], ROLE_KEY.get(role, role),
                  " (provisional: may come back)" if provisional else "", pts, stats.summary(u))
@@ -1877,7 +1877,7 @@ class Room:
         m = self.members.get(pid)
         if not m or self.phase in ("lobby", "ended") or self.recorded:
             return None
-        return {"role": int(m["role"]), "match_id": getattr(self, "match_id", ""),
+        return {"role": int(m["role"]), "match_id": self.match_id or "",
                 "stage": self.current_stage or self.settings.get("stage", ""), "level": self.level()}
 
     def presence(self):
@@ -2103,7 +2103,7 @@ class Room:
         """Makes the picked characters the killer/target (in whatever place the draw gave them)."""
         if not want:
             return
-        positions = (getattr(self, "roster", None) or {}).get("positions") or {}
+        positions = (self.roster or {}).get("positions") or {}
 
         def index(cid):
             if not cid:
@@ -2137,7 +2137,7 @@ class Room:
     def draw_roster(self, must=()):
         """Which character is seen in each place in this match (the room's new characters, at random among the
         ticked ones). Each player's launcher checks it (GET /revival/roster) and passes it to the plugin."""
-        mr = getattr(self.hub, "model_room", None)
+        mr = self.hub.model_room
         if mr is None:
             return
         try:
@@ -2148,7 +2148,7 @@ class Room:
             log.exception("Could not read the Character Selection")
         try:
             r = mr.draw(self.disabled, must, self.people())
-            self.hub.roster_seq = getattr(self.hub, "roster_seq", 0) + 1
+            self.hub.roster_seq += 1
             r["id"] = "%s-%d" % (self.id, self.hub.roster_seq)
             self.roster = r
             if any(r["positions"].values()) or r["traitor"]:
@@ -2374,7 +2374,7 @@ class Room:
         known = self.bot_food.get(pid)
         if known is None:
             known = self.bot_food[pid] = set(random.sample(foods, min(FOOD_OPEN_COUNT, len(foods))))
-        revealed = self.__dict__.setdefault("bot_food_turn", {})
+        revealed = self.bot_food_turn
         if role == ROLE_WATSON and revealed.get(pid) != self.turn:
             # one new furniture per turn: this also runs again when the AI changes plan mid-turn (someone takes
             # one of its characters), and that used to reveal and ping another one each time
@@ -2405,7 +2405,7 @@ class Room:
     def plan_items(self):
         """The fuse box plans of the match list (Item.Type BOARD, from the plugin's "itemTypes"; without it, the
         guess by position in the list)."""
-        types = getattr(self, "item_types", None) or []
+        types = self.item_types
         if types:
             return {i for i, t in enumerate(types) if t == ITEM_BOARD}
         return set(self.switch_items)
@@ -2415,9 +2415,9 @@ class Room:
         it to everyone with its dialogue), except the used ones: a broken one ("Fuse Box (Disabled)": the light is
         fixed from another fuse box) and one used to fix the light are gone. Furniture -> its square."""
         plans = self.plan_items()
-        broken = getattr(self, "broken_boxes", set())
+        broken = self.broken_boxes
         out = {}
-        for obj, item in (getattr(self, "searched", None) or {}).items():
+        for obj, item in self.searched.items():
             if item in plans and obj not in broken:
                 sq = self.object_grid(obj)
                 if sq is not None:
@@ -2427,7 +2427,7 @@ class Room:
     def breakable_fuseboxes(self):
         """The working fuse boxes Moriarty's side can break: a fuse box found by Sherlock's side is "Protected"
         ("Someone has made this tamper-proof"), unless Moriarty controlled the character who found it."""
-        finder = getattr(self, "box_finder", {})
+        finder = self.box_finder
         return {o: sq for o, sq in self.found_fuseboxes().items() if finder.get(o) != "sherlock"}
 
     def track_fusebox(self, c, side):
@@ -2438,11 +2438,11 @@ class Room:
         except (TypeError, ValueError):
             return
         if kind == INSTRUCT_SEARCH and c.get("itemId", -1) in self.plan_items():
-            self.__dict__.setdefault("box_finder", {}).setdefault(obj, side or "npc")
+            self.box_finder.setdefault(obj, side or "npc")
         elif obj >= 0 and ((kind == INSTRUCT_BOARD and side == "moriarty") or
                            (kind == INSTRUCT_REPAIR and side == "sherlock")):
             # the game removes a fuse box once it is broken or used to bring the light back
-            self.__dict__.setdefault("broken_boxes", set()).add(obj)
+            self.broken_boxes.add(obj)
 
     def objects_with(self, items):
         """Furniture not searched yet that holds any of those items."""
@@ -2752,7 +2752,7 @@ class Room:
         for v in views.values():
             v.max_turn = int(self.settings.get("max_turn") or 0) or None
             v.fuseboxes, v.breakable = dict(boxes), dict(breakable)
-        prof = getattr(self, "profiles", None) or {}
+        prof = self.profiles
         self.ai_mem["prof_moriarty"] = prof.get("moriarty")     # what was learned from people (Nightmare)
         self.moriarty_mem["prof_sherlock"] = prof.get("sherlock")
         self.last_view = view = views["sherlock"]
@@ -2823,7 +2823,7 @@ class Room:
             for item in (pl or {}).get("list", []) or [] if isinstance(pl, dict) else []:
                 if isinstance(item, dict) and "pawnId" in item:
                     human_pawns[self.side(pid)].add(int(item["pawnId"]))
-        for bot, orders in (getattr(self, "bot_orders", None) or {}).items():
+        for bot, orders in self.bot_orders.items():
             mine = human_pawns[self.side(bot)]
             orders = [o for o in orders or [] if int(o.get("pawnId", -1)) not in mine]
             if orders:
@@ -3252,11 +3252,12 @@ class Room:
             if p not in ordered_by_sherlock and int(c.get("type", 0)) == INSTRUCT_BOARD:
                 # nobody breaks a fuse box on their own: Moriarty's side sent them (maybe an innocent, to frame them)
                 mem["moved"][p] = mem["moved"].get(p, 0) + 2
-            if p in ordered_by_sherlock or int(c.get("type", 0)) not in (2, 3, 4, 5):
+            if p in ordered_by_sherlock or int(c.get("type", 0)) not in (INSTRUCT_MOVE, INSTRUCT_SEARCH,
+                                                                             INSTRUCT_ATTACK, INSTRUCT_TARGET):
                 continue
             # What draws attention: running (nobody runs on their own) or getting close to a possible target
-            ran = bool(int(c.get("isRun", 0) or 0)) or int(c.get("type", 0)) in (4, 5)
-            if int(c.get("type", 0)) == 3:
+            ran = bool(int(c.get("isRun", 0) or 0)) or int(c.get("type", 0)) in (INSTRUCT_ATTACK, INSTRUCT_TARGET)
+            if int(c.get("type", 0)) == INSTRUCT_SEARCH:
                 mem.setdefault("search", {})[p] = mem["search"].get(p, 0) + 1
             score = 1 if ran else 0
             mem.setdefault("acts", {})[p] = mem["acts"].get(p, 0) + 1
@@ -3265,7 +3266,7 @@ class Room:
             me = pawns.get(p, {})
             dest = next((g for g in me.get("gridList") or [] if g.get("gridId") == c.get("grid")), None)
             if dest is not None:
-                if int(c.get("type", 0)) in (2, 3):
+                if int(c.get("type", 0)) in (INSTRUCT_MOVE, INSTRUCT_SEARCH):
                     mem.setdefault("evidence", {})[p] = mem["evidence"].get(p, 0) + ai.approach_evidence(me, dest, targets, p)
                 before = {int(o.get("pawnId", -1)): int(o.get("distance", 99)) for o in me.get("pawnList") or []}
                 after = dest.get("pawnDistance") or []
@@ -3352,7 +3353,7 @@ class Room:
         to it, marks it with a ping and Sherlock says where it is ("memoTargetId" and "memoItemId" in the search
         order, read by Pawn.InstructData.Deserialize). Which items are notes comes from the plugin ("itemTypes")."""
         item = c.get("itemId", -1)
-        types = getattr(self, "item_types", None) or []
+        types = self.item_types
         if not (isinstance(item, int) and 0 <= item < len(types) and types[item] == ITEM_MEMO):
             return
         wanted = self.weapon_items | self.food_items
@@ -3423,7 +3424,7 @@ class Room:
         self.pending.setdefault("selection", {})[sess.player_id] = True
         if self._complete("selection"):
             await self.start_selection()
-        elif getattr(self, "selection_wait", None) is None or self.selection_wait.done():
+        elif self.selection_wait is None or self.selection_wait.done():
             self.selection_wait = asyncio.ensure_future(self._selection_wait())
         return rc({})
 
@@ -3436,7 +3437,7 @@ class Room:
 
     async def start_selection(self):
         self.pending.pop("selection", None)
-        wait, self.selection_wait = getattr(self, "selection_wait", None), None
+        wait, self.selection_wait = self.selection_wait, None
         if wait and wait is not asyncio.current_task():
             wait.cancel()
         if self.phase in ("selection", "ended"):
@@ -3485,7 +3486,7 @@ class Room:
     async def finish_answers(self):
         if self.phase == "ended":
             return
-        task = getattr(self, "selection_task", None)
+        task = self.selection_task
         if task and task is not asyncio.current_task():
             task.cancel()
         answers = self.pending.pop("answer", {})
@@ -3523,7 +3524,7 @@ class Room:
 
     def log_call(self, name, *args):
         """Writes something in the match log (matchlog); if it fails, the match goes on anyway."""
-        ml = getattr(self, "mlog", None)
+        ml = self.mlog
         if ml is None:
             return
         try:
@@ -3552,7 +3553,7 @@ class Room:
         if self.recorded:
             return
         self.recorded = True
-        ml = getattr(self, "mlog", None)
+        ml = self.mlog
         reason = "abandon" if quitter else ("kill" if ml is not None and ml.rec.get("kill") else "deduction")
         try:
             self._record_players(winner, extra or {}, quitter, reason, draws or set())
@@ -3582,7 +3583,7 @@ class Room:
             acts = list(extra.get(role, [])) + list(extra.get(pid, [])) + sorted(self.events.get(pid, ()))
             u = self.hub.api.s.user(pid)
             pts = stats.record_match(u, role, outcome, acts, self.current_stage or self.settings.get("stage", ""),
-                                     match_id=getattr(self, "match_id", None), level=self.level(), finish=reason)
+                                     match_id=self.match_id, level=self.level(), finish=reason)
             log.info("Room %s: %s (%s) %s, +%s points -> %s", self.id, m["name"], ROLE_KEY.get(role, role),
                      {"win": "WINS", "lose": "LOSES", "draw": "DRAWS", "abandon": "QUITS"}[outcome],
                      pts, stats.summary(u))
@@ -3590,9 +3591,9 @@ class Room:
             self.log_call("awarded", pid, outcome, given, pts)
             if self.is_async:
                 self.hub.async_record(self, pid, {"room": self.id, "outcome": outcome,
-                                                  "reason": getattr(self, "end_why", "") or reason})
+                                                  "reason": self.end_why or reason})
         if self.is_async:
-            self.discord_result(outcomes, getattr(self, "end_why", "") or reason)
+            self.discord_result(outcomes, self.end_why or reason)
 
     def discord_result(self, outcomes, reason):
         """The async match's result in the Discord channel, if the server has it set up (never stops the match)."""

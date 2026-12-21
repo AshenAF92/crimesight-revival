@@ -121,7 +121,7 @@ def build(records, pid):
 
     if len(det) >= MIN_MATCHES:
         fooled = fooled_n = 0
-        ordered_killer = ordered_any = turns_n = wins = 0
+        ordered_killer = ordered_any = wins = 0
         for r in det:
             feats = visible_features(r)
             killer = r["killer"]
@@ -134,7 +134,6 @@ def build(records, pid):
             n_pawns = max(1, len({p[0] for t in r.get("turns") or [] for p in t.get("pawns") or []}))
             for t in r.get("turns") or []:
                 s_orders = {o[0] for o in t.get("orders") or [] if len(o) >= 7 and o[5] == "S"}
-                turns_n += 1
                 ordered_killer += killer in s_orders
                 ordered_any += len(s_orders) / n_pawns
             wins += r.get("winner") == "sherlock"

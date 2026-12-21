@@ -82,10 +82,10 @@ class StageRoom:
 
     # ------------------------------------------------------------ what each room has
     def _view(self, pids):
-        """{id: stage} that those players see (None: everyone's): the server's, then each player's in order. The
+        """{id: stage} that those players see: the server's, then each player's in order. The
         same stage from two players is one; another one with an id already taken gets its fingerprint added, and one
         with a name already taken gets its player's name after it."""
-        pids = tuple(self.offers) if pids is None else tuple(dict.fromkeys(pids))
+        pids = tuple(dict.fromkeys(pids))
         got = self._views.get(pids)
         if got is not None:
             return got
@@ -119,24 +119,24 @@ class StageRoom:
         got = self._views[pids] = (out, key)
         return got
 
-    def key(self, pids=None):
+    def key(self, pids):
         """Fingerprint of the stage list those players see ("" if there are none)."""
         with self.lock:
             return self._view(pids)[1]
 
-    def summary(self, pids=None):
+    def summary(self, pids):
         with self.lock:
             stages, key = self._view(pids)
             lst = [{"id": s["id"], "name": s["name"], "hash": s["hash"]} for s in stages.values()]
         return {"hash": key, "list": lst} if lst else None
 
-    def pack(self, pids=None):
+    def pack(self, pids):
         with self.lock:
             stages, key = self._view(pids)
             return {"hash": key, "stages": list(stages.values())}
 
     # ------------------------------------------------------------ the players' stages
-    def offer(self, stages, player, pid=""):
+    def offer(self, stages, player, pid):
         """A player's active stages (they replace the ones they sent before). Returns 'accepted' or 'ignored'."""
         if not self.accept or not pid:
             return "ignored"
@@ -199,7 +199,7 @@ class StageRoom:
         with self.lock:
             return str(player) in self.live
 
-    def state(self, stage, player, pids=None, now=None):
+    def state(self, stage, player, pids, now=None):
         """"ok": that player has the stage the players pids see; "sync": their launcher is still catching up;
         "missing": they don't have it and won't (without the plugin, or not in that room's list)."""
         now = now or time.time()

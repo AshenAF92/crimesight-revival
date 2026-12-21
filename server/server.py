@@ -391,20 +391,19 @@ async def handle_ws(request: web.Request):
 
 async def handle_sync(request):
     """Profile sync for the launcher (unencrypted JSON).
-    POST {"platform": 3, "platform_id": "...", "profile": {...}, "password": "..."}
+    POST {"platform": 3, "platform_id": "...", "profile": {...}} (the password in X-CSR-Password, as everywhere)
     -> merges the received profile with the server's and returns the result."""
     api = request.app["api"]
+    # every launcher syncs before opening the game: one of another release is turned away here (one too old to send
+    # its version included), before the password, so it is told why even if it sends the password another way
+    if _other_release(request):
+        return _other_release(request)
+    if not _password_ok(request):
+        return web.json_response({"error": "password"}, status=403)
     try:
         body = await request.json()
     except ValueError:
         return web.json_response({"error": "json"}, status=400)
-    pw = request.app.get("password") or ""
-    if pw and not hmac.compare_digest(str(body.get("password", "")), pw):
-        return web.json_response({"error": "password"}, status=403)
-    # every launcher syncs before opening the game: one of another release is turned away here (one too old to send
-    # its version included)
-    if _other_release(request):
-        return _other_release(request)
     platform, platform_id = body.get("platform", 3), str(body.get("platform_id", ""))
     if not platform_id.isdigit():
         return web.json_response({"error": "platform_id"}, status=400)
@@ -482,13 +481,33 @@ async def handle_roster_select(request):
 
 
 async def handle_info(request):
+    """The server's features and the mods, models and stages the player asking sees (_seen_by). Their launcher also
+    says what their game has loaded (?loaded=<mods hash>,<models hash>&live=1) and, while their game waits to join a
+    room (?room=...&join=1), it is told when the players there have their mods (ready)."""
+    hub, pid = request.app["hub"], _asker(request)
     info = {"server": "crimesight-revival", "version": 1, "release": request.app["release"],
             "password": bool(request.app.get("password")),
-            "async": request.app["hub"].async_enabled}     # async matches (the launcher tells the plugin)
+            "async": hub.async_enabled}     # async matches (the launcher tells the plugin)
+    if pid is not None:
+        now = time.time()
+        if "loaded" in request.query:
+            mods, _, models = str(request.query["loaded"]).partition(",")
+            for p in [p for p, got in hub.loaded.items() if now - got["at"] > LOADED_KEEP]:
+                del hub.loaded[p]                           # their launcher stopped saying: it no longer counts
+            hub.loaded[pid] = {"mods": mods, "models": models, "live": request.query.get("live") == "1", "at": now}
+        room = hub.rooms.get(str(request.query.get("room", "")))
+        if room is not None and request.query.get("join") == "1" and pid not in room.members:
+            j = hub.joining.get(pid)
+            if j is None or j["room"] != room.id:
+                hub.joining[pid] = {"room": room.id, "since": now, "last": now}
+            else:
+                j["last"] = now
+            info["ready"] = _join_ready(request.app, pid, room)
+        info["in_room"] = hub.room_of(pid, request.remote or "") is not None
     if "catalog" in request.app:
         info["catalog"] = True                              # the launchers' Browse tab uses this server
-    if request.app["hub"].discord is not None:
-        info["discord"] = request.app["hub"].discord.client_id      # the launcher's Link Discord button
+    if hub.discord is not None:
+        info["discord"] = hub.discord.client_id      # the launcher's Link Discord button
     rs = _room_mods(request)[0]
     if rs["hash"]:
         info["mods"] = modpack.summary(rs)
@@ -549,16 +568,36 @@ def _password_ok(request):
     return not pw or hmac.compare_digest(request.headers.get("X-CSR-Password", ""), pw)
 
 
+JOIN_KEEP = 10       # seconds a player counts as joining a room after their launcher last asked (_joiners)
+LOADED_KEEP = 10     # seconds what a launcher said its game has loaded counts (_join_ready; they say it every 3 s)
+
+
+def _asker(request):
+    """The player id of whoever asks (?platform_id=), or None."""
+    platform_id = str(request.query.get("platform_id", ""))
+    return derived_ids(3, platform_id)[0] if platform_id.isdigit() else None
+
+
+def _joiners(hub, room):
+    """The players about to join that room, in the order they started: the players already in it get their mods and
+    models before they come in (_join_ready)."""
+    now = time.time()
+    for p in [p for p, j in hub.joining.items() if now - j["last"] > JOIN_KEEP]:
+        del hub.joining[p]
+    return [p for p, j in sorted(hub.joining.items(), key=lambda kv: kv[1]["since"])
+            if j["room"] == room.id and p not in room.members]
+
+
 def _seen_by(request):
     """Whose mods and models the player asking (?platform_id=) sees: (mods, models, with the server's own), the first
     two lists of player ids. In a room, or in the one they are about to join (?room=: the game asks before joining,
-    JoinMods in the plugin): its players' ones in the order they came in, then the server's own (on a server someone
-    hosts, the host's). A spectator keeps their own stamps too (the game would take them off their wheel). Outside a
-    room, only their own. None if it doesn't say who asks: everyone's."""
-    platform_id = str(request.query.get("platform_id", ""))
-    if not platform_id.isdigit():
-        return None
-    pid, _ = derived_ids(3, platform_id)
+    JoinMods in the plugin): its players' ones in the order they came in, then those of the players about to join
+    (_joiners), then the server's own (on a server someone hosts, the host's). A spectator keeps their own stamps too
+    (the game would take them off their wheel). Outside a room, only their own (the host: theirs are the server's own).
+    If it doesn't say who asks, only the server's own: never other players'."""
+    pid = _asker(request)
+    if pid is None:
+        return [], [], True
     hub = request.app["hub"]
     # their launcher checks every few seconds while its session lasts: their mods stay, also between rooms (when
     # their game isn't connected)
@@ -568,29 +607,46 @@ def _seen_by(request):
     if joining:
         room = hub.rooms[str(request.query["room"])]
     if room is None:
-        return [pid], [pid], False
-    people = room.people()
+        return [pid], [pid], str(request.query["platform_id"]) == request.app["room"].owner
+    people = room.people() + [p for p in _joiners(hub, room) if p not in room.people()]
     return people + [pid], (people + [pid] if joining else people), True
+
+
+def _join_ready(app, pid, room):
+    """Whether pid's game can join that room now: what they bring has reached the server (no mods waiting for the
+    host's launcher, no model files still uploading) and every player whose game is in the room has loaded the room's
+    mods and models with theirs. Players whose launcher hasn't said lately, or whose game can't take new ones while it
+    runs (no hot reload), aren't waited for."""
+    if app["room"].arriving(pid) or app["models"].arriving(pid):
+        return False
+    hub = app["hub"]
+    pids = room.people() + [p for p in _joiners(hub, room) if p not in room.people()]
+    target = app["room"].view(pids, True)["rs"]["hash"], app["models"].view(pids, True)["hash"]
+    now = time.time()
+    for p in room.people():
+        got = hub.loaded.get(p)
+        if p not in room.sessions or got is None or not got["live"] or now - got["at"] > LOADED_KEEP:
+            continue
+        if (got["mods"], got["models"]) != target:
+            return False
+    return True
 
 
 def _room_mods(request):
     """The mods the player asking sees: (their set, a function that gives its pack or None)."""
     room, seen = request.app["room"], _seen_by(request)
-    if seen is None:
-        return room.rs, room.pack
     return room.view(seen[0], seen[2])["rs"], lambda: room.view_pack(seen[0], seen[2])
 
 
 def _room_stage_pids(request):
-    """Whose stages the player asking sees (None: everyone's)."""
-    seen = _seen_by(request)
-    return None if seen is None else seen[0]
+    """Whose stages the player asking sees."""
+    return _seen_by(request)[0]
 
 
 def _room_models(request):
     """The models the player asking sees."""
     seen = _seen_by(request)
-    return request.app["models"].ms if seen is None else request.app["models"].view(seen[1], seen[2])
+    return request.app["models"].view(seen[1], seen[2])
 
 
 async def handle_mods(request):
@@ -605,7 +661,7 @@ async def handle_mods(request):
 
 
 def _offer_owner(request):
-    """The player id of whoever offers mods or models (their launcher sends its Steam id; an older one doesn't)."""
+    """The player id of whoever offers mods or models, from the Steam id their launcher sends ("" if none: refused)."""
     sid = request.headers.get("X-CSR-Platform-Id", "")
     if not sid.isdigit():
         return ""
@@ -760,9 +816,12 @@ async def handle_stages_have(request):
         return web.json_response({"error": "too_big"}, status=413)
     try:
         body = await request.json()
-        pid, _ = derived_ids(int(body.get("platform", 3)), str(body["platform_id"]))
-    except (ValueError, KeyError, TypeError):
+        platform_id = str(body.get("platform_id", ""))
+        if not platform_id.isdigit():
+            raise ValueError
+    except (ValueError, TypeError, AttributeError):
         return web.json_response({"error": "bad_request"}, status=400)
+    pid, _ = derived_ids(3, platform_id)
     request.app["stages"].report(pid, body.get("have"), body.get("seen"), bool(body.get("live", True)))
     await request.app["hub"].stage_poll()        # the rooms find out right away
     return web.json_response({"ok": True})
@@ -785,20 +844,11 @@ async def _stage_watch(app):
 IDLE_RESET = 120      # seconds a player has been gone before a standalone server drops their mods, models and stages
 
 
-@web.middleware
-async def _seen(request, handler):
-    """Remembers the last time anyone (a game or a launcher) talked to the server."""
-    request.app["last_seen"][0] = time.time()     # (the app itself can't change once it runs: its list can)
-    return await handler(request)
-
-
 def _mods_kept(app, pid):
     """Whether a player's mods and models stay: their game is connected or left less than IDLE_RESET ago, or they
     hold a seat in a match that isn't over (async or not: the others still see their stamps and characters there,
-    and they may come back). pid "": an older launcher's offer, with no id; it stays while anyone is around."""
+    and they may come back)."""
     hub, now = app["hub"], time.time()
-    if not pid:
-        return bool(hub.sessions) or now - app["last_seen"][0] < IDLE_RESET
     if any(s.player_id == pid for s in hub.sessions) or now - hub.seen.get(pid, 0) < IDLE_RESET:
         return True
     return any(pid in r.members and not r.members[pid].get("bot") and not r.recorded and r.phase != "ended"
@@ -858,8 +908,7 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     os.makedirs(data_dir, exist_ok=True)
     cscrypto._keys()  # fails early if there are no keys
     # big enough for the largest mod pack a player may offer (modpack checks that limit itself, with a clear answer)
-    app = web.Application(client_max_size=max(8 * 1024 * 1024, modpack.MAX_PACK_BYTES), middlewares=[_seen])
-    app["last_seen"] = [time.time()]
+    app = web.Application(client_max_size=max(8 * 1024 * 1024, modpack.MAX_PACK_BYTES))
     api = Api(Store(os.path.join(data_dir, "db.json")), public_url)
     match.DEFAULT_AI_DIFFICULTY = ai_difficulty
     api.hub = match.Hub(api)
