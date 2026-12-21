@@ -4,8 +4,25 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
-El primer bloque (desde el primer `## ` hasta el siguiente) es el que el lanzador enseña al ofrecer una
-actualización.
+## 1.6 (update / actualización) · Portraits for new characters / Retratos para los personajes nuevos
+
+### English
+
+- **Portraits for new characters**: a new character without an image of its own now gets every portrait from its 3D model, framed like the game's, with its seat's letter and the injured and coma looks.
+- **Name plates**: a new character's name plate at its feet looks like the game's, in the game's font.
+- **New characters start unticked**: a character you add while playing starts unticked in the Character Selection, and nothing else changes there.
+- **Joining a room**: a "Joining the room" window waits a moment until the players in the room have your stamps, avatars and 3D models. The host's game also gets only the mods of the room they're in.
+- **Faster mods**: a room's stamps, avatars and 3D models reach you sooner.
+- **Fixes**: a stamp removed during a game no longer stays in the settings' stamp list, and the AI understands mod stamps in rooms with other players' mods.
+
+### Español
+
+- **Retratos para los personajes nuevos**: un personaje nuevo sin imagen propia saca ahora todos sus retratos de su modelo 3D, enmarcados como los del juego, con la letra de su sitio y los aspectos de herido y en coma.
+- **Placas de nombre**: la placa con el nombre a los pies de un personaje nuevo se ve como las del juego, con la letra del juego.
+- **Los personajes nuevos empiezan sin marcar**: un personaje que añades mientras juegas empieza sin marcar en la Selección de personajes, y no cambia nada más.
+- **Entrar en una sala**: una ventana «Entrando en la sala» espera un momento hasta que los jugadores de la sala tienen tus stickers, avatares y modelos 3D. El juego del anfitrión también recibe solo los mods de la sala en la que está.
+- **Mods más rápidos**: los stickers, avatares y modelos 3D de una sala te llegan antes.
+- **Arreglos**: un sticker que quitas durante una partida ya no se queda en la lista de stickers de los ajustes, y la IA entiende los stickers de mods en salas con mods de otros jugadores.
 
 ## 1.6 (update / actualización) · Share your scenarios / Comparte tus escenarios
 
