@@ -4,6 +4,22 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · New models on the Traitor / Modelos nuevos en el Traidor
+
+### English
+
+- **New models on the Traitor**: a 3D model made for another skeleton now works on the Traitor too, with its animations and its entrance through the window.
+- **Feet on the floor**: new models stand on the floor, and no longer sink into it when lying down.
+- **Weapon at the hip**: on new models, the weapon sits close to the hip and turns with it like on the original.
+- **No more swaps at the start**: the original character no longer shows for a moment before its 3D model, and the models are ready before the match starts.
+
+### Español
+
+- **Modelos nuevos en el Traidor**: un modelo 3D hecho para otro esqueleto ahora también funciona en el Traidor, con sus animaciones y su entrada por la ventana.
+- **Pies en el suelo**: los modelos nuevos se apoyan en el suelo y ya no se hunden en él al estar tumbados.
+- **Arma en la cadera**: en los modelos nuevos, el arma queda pegada a la cadera y gira con ella como en el original.
+- **Sin cambios al empezar**: el personaje original ya no se ve un momento antes que su modelo 3D, y los modelos están listos antes de que empiece la partida.
+
 ## 1.6 (update / actualización) · Models from model sites / Modelos de webs de modelos
 
 ### English
