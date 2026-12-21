@@ -165,7 +165,7 @@ namespace CrimeSightRevival.Mods
             List<Link> links = null;
             var proxyTops = new List<GameObject>();
             List<Shoulder> shoulders = null;
-            if (model.proxy) proxy = BuildProxy(root, model, rest, live, proxyTops, out links, out shoulders);
+            if (model.proxy) proxy = BuildProxy(root, model, rest, parents, live, proxyTops, out links, out shoulders);
 
             // .glb bones -> character bones (by name, or the closest existing parent)
             int nj = model.joints.Count;
@@ -275,7 +275,8 @@ namespace CrimeSightRevival.Mods
         const float ShoulderFollow = 0.3f;
 
         static Dictionary<string, (Transform, Matrix4x4)> BuildProxy(GameObject root, Glb.Model model, Dictionary<string, Matrix4x4> rest,
-                                                                     Dictionary<string, Transform> live, List<GameObject> tops, out List<Link> links,
+                                                                     Dictionary<string, string> parents, Dictionary<string, Transform> live,
+                                                                     List<GameObject> tops, out List<Link> links,
                                                                      out List<Shoulder> shoulders)
         {
             links = new List<Link>();
@@ -315,6 +316,47 @@ namespace CrimeSightRevival.Mods
                     links.Add(new Link { own = go.transform, game = g, ownRest = go.transform.localPosition, gameRest = gameRest,
                                          offPos = Quaternion.Inverse(gq) * (P - gp), offRot = Quaternion.Inverse(gq) * R,
                                          mode = par == null ? 2 : jt.name == "SKL_000_WAIST" ? 1 : 0, k = hipK });
+                }
+            }
+            // the character's item points under the copy's bones, at the same spot at the copy's measurements: Pair/LateHeld
+            // then put the items on the model, not on the character (other proportions). The game's item points:
+            // SKL_700_Item_R, SKL_701_Item_L (what it finds, the traitor's axe), SKL_702_Item_W (the weapon at the hip); its
+            // skin lists them among its bones, so they go by their name.
+            foreach (var kv in rest)
+            {
+                if (!kv.Key.Contains("_Item_") || outp.ContainsKey(kv.Key)) continue;
+                if (!live.TryGetValue(kv.Key, out var lt) || lt.GetComponent<Renderer>() != null) continue;
+                var chain = new List<string> { kv.Key };
+                string b = parents.GetValueOrDefault(kv.Key);
+                while (b != null && !outp.ContainsKey(b)) { chain.Add(b); b = parents.GetValueOrDefault(b); }
+                if (b == null || !rest.TryGetValue(b, out var br)) continue;
+                // the bone's size in the copy against the game's (from its child bones)
+                Vector3 wg = br.GetColumn(3), wo = world[b].p;
+                float k = 0; int nk = 0;
+                foreach (var jt in model.joints)
+                {
+                    if (jt.ancestors.Count == 0 || jt.ancestors[0] != b || !rest.TryGetValue(jt.name, out var cr)) continue;
+                    float g = Vector3.Distance(cr.GetColumn(3), wg);
+                    if (g > 1e-5f) { k += Vector3.Distance(V(jt.pos), wo) / g; nk++; }
+                }
+                k = nk > 0 ? k / nk : 1f;
+                Transform at = outp[b].Item1;
+                Vector3 pp = wo; Quaternion pq = world[b].r;
+                for (int i = chain.Count - 1; i >= 0; i--)
+                {
+                    string nm = chain[i];
+                    if (!rest.TryGetValue(nm, out var nr)) break;
+                    Vector3 np = wo + ((Vector3)nr.GetColumn(3) - wg) * k; Quaternion nq = nr.rotation;
+                    var t = at.Find("CSR_" + nm);
+                    if (t == null)
+                    {
+                        t = new GameObject("CSR_" + nm).transform;
+                        t.SetParent(at, false);
+                        var inv = Quaternion.Inverse(pq);
+                        t.localPosition = inv * (np - pp);
+                        t.localRotation = inv * nq;
+                    }
+                    at = t; pp = np; pq = nq;
                 }
             }
             foreach (var (sh, ua, fa) in new[] { ("SKL_010_LSHLD", "SKL_011_LUARM", "SKL_012_LFARM"), ("SKL_020_RSHLD", "SKL_021_RUARM", "SKL_022_RFARM") })
