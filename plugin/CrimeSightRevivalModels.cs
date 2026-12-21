@@ -25,6 +25,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using HarmonyLib;
 using Il2CppInterop.Runtime;
 
 namespace CrimeSightRevival.Mods
@@ -58,6 +59,7 @@ namespace CrimeSightRevival.Mods
             public readonly List<Saved> saved = new();
             public readonly List<(Renderer r, bool enabled)> hidden = new();
             public readonly List<GameObject> created = new();
+            public readonly List<Renderer> shown = new();                          // a .glb's meshes: seen when the game shows its own
         }
 
         static string File_ => Path.Combine(LiveMods.LiveDir, "models.json");
@@ -71,10 +73,69 @@ namespace CrimeSightRevival.Mods
         static bool _killCutAsked;
         static UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle<GameObject> _killCutHandle;
 
+        /// <summary>Custom models of the swaps (id, character) still being read and fitted.</summary>
+        static readonly List<(string id, string key)> _prep = new();
+
+        /// <summary>Characters the game just created, waiting for their model: the game gives a character its visible
+        /// model some seconds later (while the stage loads), or the custom one is still being fitted.</summary>
+        static readonly List<(GameObject owner, string key)> _born = new();
+
+        // A character is dressed as soon as it has its model, so the game's own is never seen (the once-a-second check
+        // left it on screen up to a second): from when the game creates it (Start), it is tried every frame.
+        internal static void Init(Harmony h)
+        {
+            try
+            {
+                var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+                HarmonyMethod M(string n) => new HarmonyMethod(typeof(Models).GetMethod(n, flags));
+                h.Patch(AccessTools.Method(typeof(Pawn), "Start"), postfix: M(nameof(PawnStart)));
+                h.Patch(AccessTools.Method(typeof(Threat), "Start"), postfix: M(nameof(ThreatStart)));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Models] character hooks: " + e.Message); }
+        }
+
+        static void PawnStart(Pawn __instance) { var d = __instance?.pawnTypeData; if (d != null) Born(__instance.gameObject, d.name); }
+        static void ThreatStart(Threat __instance) { var d = __instance?.threatTypeData; if (d != null) Born(__instance.gameObject, d.name); }
+
+        static void Born(GameObject owner, string key)
+        {
+            try
+            {
+                ReadConfig();
+                if (Handle(owner, key)) HandleAnim(owner, key);
+                else _born.Add((owner, key));
+            }
+            catch (Exception e) { Warn("born", "[Models] " + e.Message); }
+        }
+
+        /// <summary>The characters waiting for their model: tried each frame, in Update and again just before it is drawn
+        /// (the game adds a character's model a little after creating it).</summary>
+        static void Waiting()
+        {
+            for (int i = _born.Count - 1; i >= 0; i--)
+            {
+                var (owner, key) = _born[i];
+                bool done;
+                try { done = owner == null || Handle(owner, key); } catch (Exception e) { done = true; Warn("born", "[Models] " + e.Message); }
+                if (!done) continue;
+                _born.RemoveAt(i);                                              // dressed, or gone (end of the match)
+                if (owner != null) HandleAnim(owner, key);
+            }
+        }
+
         public static void Frame()
         {
+            for (int i = _prep.Count - 1; i >= 0; i--)                          // one model's meshes per frame
+            {
+                bool ready, built = false;
+                try { ready = Prefit(_prep[i].id, _prep[i].key); if (ready) built = Premesh(_prep[i].id, _prep[i].key); }
+                catch (Exception e) { ready = true; Warn("prep", "[Models] " + e.Message); }
+                if (ready) _prep.RemoveAt(i);
+                if (built) break;
+            }
+            Waiting();
             if (Time.unscaledTime < _next) return;
-            _next = Time.unscaledTime + (Replays.LookOn ? 0.1f : 1f);    // a replay: its models on as soon as its characters appear
+            _next = Time.unscaledTime + 1f;
             try
             {
                 ReadConfig();
@@ -90,8 +151,7 @@ namespace CrimeSightRevival.Mods
         {
             try
             {
-                ReadConfig();
-                foreach (var v in _swaps.Values) if (v.StartsWith(CustomPrefix)) Prefetch(v.Substring(CustomPrefix.Length));
+                ReadConfig();                                                       // its models start getting ready
             }
             catch (Exception e) { Warn("now", "[Models] " + e.Message); }
             _next = 0f;
@@ -127,6 +187,8 @@ namespace CrimeSightRevival.Mods
                 catch (Exception e) { Plugin.L.LogWarning("[Models] models.json: " + e.Message); }
             _swaps = swaps;
             _anims = anims;
+            _prep.Clear();                                 // its models made ready now, before their characters appear
+            foreach (var kv in swaps) if (kv.Value.StartsWith(CustomPrefix)) _prep.Add((kv.Value.Substring(CustomPrefix.Length), kv.Key));
             _animMaps.Clear();
             foreach (var d in _drivers.Values) { d.map = null; d.fading = null; }
             _sig = json + CustomSigs(swaps) + AnimSigs(anims);
@@ -180,30 +242,37 @@ namespace CrimeSightRevival.Mods
             }
         }
 
-        static void Handle(GameObject owner, string key)
+        static bool InPreview(GameObject owner)
         {
-            if (!_swaps.TryGetValue(key, out var target)) return;
-            for (var t = owner.transform; t != null; t = t.parent)         // a preview (the traitor has its script in
-                if (t.name.StartsWith("CSR_Preview_")) return;              // the prefab): PreviewChar decides
+            for (var t = owner.transform; t != null; t = t.parent) if (t.name.StartsWith("CSR_Preview_")) return true;
+            return false;
+        }
+
+        /// <summary>Puts its model on the character; false while the model isn't ready yet (to try again).</summary>
+        static bool Handle(GameObject owner, string key)
+        {
+            if (!_swaps.TryGetValue(key, out var target)) return true;
+            if (InPreview(owner)) return true;                              // a preview (the traitor has its script in the prefab): PreviewChar decides
             var root = ModelRoot(owner);
-            if (root == null) return;
+            if (root == null) return false;
             int id = root.GetInstanceID();
-            if (_applied.TryGetValue(id, out var a) && a.target == target) return;
+            if (_applied.TryGetValue(id, out var a) && a.target == target) return true;
             if (target.StartsWith(CustomPrefix))
             {
-                if (_customTried.TryGetValue(id, out var tried) && tried == target + "|" + CustomSig(target)) return;   // already failed
-                if (!Prefit(target.Substring(CustomPrefix.Length), key)) return;     // the heavy part, on another thread: assembled when ready
+                if (_customTried.TryGetValue(id, out var tried) && tried == target + "|" + CustomSig(target)) return true;   // already failed
+                if (!Prefit(target.Substring(CustomPrefix.Length), key)) return false;     // the heavy part, on another thread: assembled when ready
                 if (a != null) { Revert(a); _applied.Remove(id); }
                 var ac = ApplyCustom(root, target, key);
                 if (ac != null) { _applied[id] = ac; _customTried.Remove(id); }
                 else _customTried[id] = target + "|" + CustomSig(target);
-                return;
+                return true;
             }
             var tpl = Template(target);
-            if (tpl == null) return;                        // not there yet (Sherlock/Moriarty loading) or doesn't exist
+            if (tpl == null) return target != "sherlock" && target != "moriarty";   // Sherlock/Moriarty still loading: again; doesn't exist: no
             if (a != null) { Revert(a); _applied.Remove(id); }
             var applied = Apply(root, tpl, target, key);
             if (applied != null) _applied[id] = applied;
+            return true;
         }
 
         /// <summary>The model object inside the character (c_hum_XX); if it isn't found, the character
@@ -434,6 +503,7 @@ namespace CrimeSightRevival.Mods
                     s.smr.rootBone = s.rootBone;
                     s.smr.updateWhenOffscreen = s.offscreen;
                     s.smr.enabled = s.enabled;
+                    s.smr.forceRenderingOff = false;
                 }
                 foreach (var (r, en) in a.hidden) if (r != null) r.enabled = en;
                 foreach (var (t, back) in a.moved) if (t != null && back != null) t.SetParent(back, false);   // before the copy goes

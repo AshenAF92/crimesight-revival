@@ -64,6 +64,7 @@ namespace CrimeSightRevival.Mods
             HandItems.Init(h);
             TraitorLines.Init(h);
             Attention.Init(h);
+            Models.Init(h);
             L.LogInfo("[Mods] hot reload on, folder: " + LiveMods.LiveDir);
         }
     }

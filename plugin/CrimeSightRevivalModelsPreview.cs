@@ -107,7 +107,7 @@ namespace CrimeSightRevival.Mods
                     System.Threading.Tasks.Task.WaitAll(jobs);
                     _parsed[id] = (sig, model);
                 }
-                catch { }
+                catch { _parsed[id] = (sig, null); }                                // LoadCustom reads it again and says why
                 finally { _parsing.TryRemove(id, out _); }
             });
         }
@@ -118,6 +118,7 @@ namespace CrimeSightRevival.Mods
         {
             string path = CustomPath(id), sig = FileSigOf(path);
             if (sig == null) return true;                                        // not there: let it fail when assembling it
+            if (_customFailed.Contains(id + "|" + sig)) return true;            // can't be read: nothing to wait for
             if (!(_custom.TryGetValue(id, out var c) && c.sig == sig))
             {
                 if (_parsed.TryGetValue(id, out var p) && p.sig == sig) { LoadCustom(id); return false; }   // textures: here
@@ -148,10 +149,11 @@ namespace CrimeSightRevival.Mods
                 if (live.Contains(kv.Key))
                     game[kv.Key] = new Humanoid.GameBone { name = kv.Key, parent = parents.GetValueOrDefault(kv.Key), pos = new double[] { kv.Value.m03, kv.Value.m13, kv.Value.m23 } };
             var model = c.model;
+            var floor = Floor(root);
             _fitting[fk] = true;
             System.Threading.Tasks.Task.Run(() =>
             {
-                try { var f = Humanoid.Retarget(model, game, out var report); _fits[fk] = (f, report); }
+                try { var f = Humanoid.Retarget(model, game, out var report, floor); _fits[fk] = (f, report); }
                 catch (Exception e) { _fits[fk] = (null, "could not fit it: " + e.Message); }
                 finally { _fitting.TryRemove(fk, out _); }
             });
@@ -307,7 +309,7 @@ namespace CrimeSightRevival.Mods
                 if (_pvLogged.Add(baseKey + "|" + model))
                 {
                     int all = 0, on = 0;
-                    foreach (var r in holder.GetComponentsInChildren<Renderer>(true)) { all++; if (r.enabled && r.gameObject.activeInHierarchy) on++; }
+                    foreach (var r in holder.GetComponentsInChildren<Renderer>(true)) { all++; if (r.enabled && !r.forceRenderingOff && r.gameObject.activeInHierarchy) on++; }
                     Plugin.L.LogInfo($"[Models] preview of {model ?? baseKey}: {on}/{all} meshes visible, idle pose {(pv.idle != null ? pv.idle.name : "none")}");
                 }
                 return pv;

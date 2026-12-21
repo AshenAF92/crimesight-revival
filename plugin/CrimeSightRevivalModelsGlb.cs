@@ -61,7 +61,7 @@ namespace CrimeSightRevival.Mods
             if (_customFailed.Contains(id + "|" + sig)) return null;
             try
             {
-                var model = _parsed.TryRemove(id, out var pre) && pre.sig == sig ? pre.model : Glb.Read(File.ReadAllBytes(path));
+                var model = (_parsed.TryRemove(id, out var pre) && pre.sig == sig ? pre.model : null) ?? Glb.Read(File.ReadAllBytes(path));
                 foreach (var n in model.notes) Plugin.L.LogWarning("[Models] " + id + ": " + n);
                 if (model.parts.Count == 0) { _customFailed.Add(id + "|" + sig); return null; }
                 var c = new Custom { sig = sig, model = model, tex = new Texture2D[model.images.Count] };
@@ -128,6 +128,107 @@ namespace CrimeSightRevival.Mods
             return rest;
         }
 
+        /// <summary>What a model's meshes need for one character: each bone's game bone (by name; null: the model's top),
+        /// its bind matrix and how much it moves, and the scale. Only names and the rest pose, so it also works on the
+        /// character's template, before the match.</summary>
+        class Inputs { public string[] names; public Matrix4x4[] bind; public Vector3[] delta; public float s = 1f; public int exact, real; }
+
+        static Inputs MeshInputs(Glb.Model model, Dictionary<string, Matrix4x4> rest, Func<string, bool> has)
+        {
+            int nj = model.joints.Count;
+            var r = new Inputs { names = new string[nj], bind = new Matrix4x4[nj], delta = new Vector3[nj] };
+            var pGame = new Vector3[nj];
+            var pFile = new Vector3[nj];
+            var pairs = new List<(Vector3 f, Vector3 g)>();
+            for (int j = 0; j < nj; j++)
+            {
+                var jt = model.joints[j];
+                if (model.proxy && jt.name != "<root>")
+                {
+                    // its own skeleton (BuildProxy): each bone where the model has it, turned like the game's at rest
+                    r.real++; r.exact++;
+                    var P = V(jt.pos);
+                    var R = rest.TryGetValue(jt.name, out var rm) ? rm.rotation : Quaternion.identity;
+                    r.bind[j] = Matrix4x4.TRS(P, R, Vector3.one).inverse; pGame[j] = pFile[j] = P;
+                    continue;
+                }
+                string name = null;
+                if (jt.name != "<root>")
+                {
+                    r.real++;
+                    if (has(jt.name) && rest.ContainsKey(jt.name)) { name = jt.name; r.exact++; }
+                    else foreach (var an in jt.ancestors) if (has(an) && rest.ContainsKey(an)) { name = an; break; }
+                }
+                r.names[j] = name;
+                if (name == null) { r.bind[j] = Matrix4x4.identity; pGame[j] = Vector3.zero; pFile[j] = V(jt.pos); continue; }
+                var g = rest[name];
+                r.bind[j] = g.inverse;
+                pGame[j] = new Vector3(g.m03, g.m13, g.m23);
+                pFile[j] = name == jt.name ? V(jt.pos) : (model.nodePos.TryGetValue(name, out var np) ? V(np) : V(jt.pos));
+                if (name == jt.name) pairs.Add((pFile[j], pGame[j]));
+            }
+            // scale: the .glb's relative to the game (in case it was exported in centimetres)
+            if (pairs.Count >= 3)
+            {
+                Vector3 cf = Vector3.zero, cg = Vector3.zero;
+                foreach (var (f, g) in pairs) { cf += f; cg += g; }
+                cf /= pairs.Count; cg /= pairs.Count;
+                double sf = 0, sg = 0;
+                foreach (var (f, g) in pairs) { sf += (f - cf).sqrMagnitude; sg += (g - cg).sqrMagnitude; }
+                if (sf > 1e-12) r.s = (float)Math.Sqrt(sg / sf);
+            }
+            for (int j = 0; j < nj; j++) r.delta[j] = pGame[j] - r.s * pFile[j];
+            return r;
+        }
+
+        /// <summary>The model's meshes for this character, built once (also before the match: Premesh).</summary>
+        static Mesh[] MeshesFor(Custom c, string id, string key, Glb.Model model, Inputs m)
+        {
+            if (c.meshes.TryGetValue(key, out var meshes)) return meshes;
+            meshes = new Mesh[model.parts.Count];
+            for (int i = 0; i < model.parts.Count; i++) meshes[i] = BuildMesh(model.parts[i], m.s, m.delta, m.bind, id + "_" + key);
+            return c.meshes[key] = meshes;
+        }
+
+        /// <summary>Builds a model's meshes for a character from its template, before the match, so putting it on when
+        /// the character appears only attaches them (all the characters appear in the same frame). True if it built
+        /// them now.</summary>
+        internal static bool Premesh(string id, string key)
+        {
+            if (!_custom.TryGetValue(id, out var c) || c.meshes.ContainsKey(key)) return false;
+            var tpl = Template(key);
+            if (tpl == null) return false;
+            var root = ModelRoot(tpl) ?? tpl;
+            var names = new HashSet<string>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) names.Add(t.name);
+            var rest = RestPose(key, root, out _);
+            var model = c.model;
+            if (c.fitted.TryGetValue(key, out var fit)) { if (fit == null) return false; model = fit; }
+            MeshesFor(c, id, key, model, MeshInputs(model, rest, names.Contains));
+            return true;
+        }
+
+        /// <summary>Height of the character's soles relative to its model: the bottom of its own meshes' boxes (the
+        /// game doesn't let its meshes be read, but their boxes it does). Null without meshes.</summary>
+        static double? Floor(GameObject root)
+        {
+            double? low = null;
+            var toRoot = root.transform.worldToLocalMatrix;
+            foreach (var smr in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (!Slot.IsMatch(smr.name.Replace("(Clone)", "")) || smr.sharedMesh == null) continue;
+                var b = smr.sharedMesh.bounds;
+                var m = toRoot * smr.transform.localToWorldMatrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = new Vector3((i & 1) != 0 ? b.max.x : b.min.x, (i & 2) != 0 ? b.max.y : b.min.y, (i & 4) != 0 ? b.max.z : b.min.z);
+                    double y = m.MultiplyPoint3x4(c).y;
+                    if (low == null || y < low) low = y;
+                }
+            }
+            return low;
+        }
+
         static Applied ApplyCustom(GameObject root, string target, string key)
         {
             string id = target.Substring(CustomPrefix.Length);
@@ -150,7 +251,7 @@ namespace CrimeSightRevival.Mods
                     foreach (var kv in rest)
                         if (live.ContainsKey(kv.Key))
                             game[kv.Key] = new Humanoid.GameBone { name = kv.Key, parent = parents.GetValueOrDefault(kv.Key), pos = new double[] { kv.Value.m03, kv.Value.m13, kv.Value.m23 } };
-                    try { fit = Humanoid.Retarget(model, game, out var report); Plugin.L.LogInfo($"[Models] {id} on {key}: {report}"); }
+                    try { fit = Humanoid.Retarget(model, game, out var report, Floor(root)); Plugin.L.LogInfo($"[Models] {id} on {key}: {report}"); }
                     catch (Exception e) { fit = null; Plugin.L.LogWarning($"[Models] {id} on {key}: could not fit it: {e}"); }
                     if (fit == null) Warn("fitc" + key + id, $"[Models] {id} does not use the game skeleton and is not recognised as a humanoid " +
                                           "(see the line above); build it on one of the skeletons in the models folder");
@@ -167,60 +268,16 @@ namespace CrimeSightRevival.Mods
             List<Shoulder> shoulders = null;
             if (model.proxy) proxy = BuildProxy(root, model, rest, parents, live, proxyTops, out links, out shoulders);
 
-            // .glb bones -> character bones (by name, or the closest existing parent)
+            // .glb bones -> character bones (by name, or the closest existing parent), and its meshes for this character
+            var m = MeshInputs(model, rest, live.ContainsKey);
             int nj = model.joints.Count;
             var bones = new Transform[nj];
-            var bind = new Matrix4x4[nj];
-            var pGame = new Vector3[nj];
-            var pFile = new Vector3[nj];
-            int exact = 0, real = 0;
-            var pairs = new List<(Vector3 f, Vector3 g)>();
             for (int j = 0; j < nj; j++)
             {
-                var jt = model.joints[j];
-                string name = null;
-                if (proxy != null && proxy.TryGetValue(jt.name, out var px))
-                {
-                    real++; exact++;
-                    bones[j] = px.t; bind[j] = px.bind; pGame[j] = pFile[j] = V(jt.pos);
-                    continue;
-                }
-                if (jt.name != "<root>")
-                {
-                    real++;
-                    if (live.ContainsKey(jt.name) && rest.ContainsKey(jt.name)) { name = jt.name; exact++; }
-                    else foreach (var an in jt.ancestors) if (live.ContainsKey(an) && rest.ContainsKey(an)) { name = an; break; }
-                }
-                if (name == null) { bones[j] = root.transform; bind[j] = Matrix4x4.identity; pGame[j] = Vector3.zero; pFile[j] = V(jt.pos); continue; }
-                var r = rest[name];
-                bones[j] = live[name];
-                bind[j] = r.inverse;
-                pGame[j] = new Vector3(r.m03, r.m13, r.m23);
-                pFile[j] = name == jt.name ? V(jt.pos) : (model.nodePos.TryGetValue(name, out var np) ? V(np) : V(jt.pos));
-                if (name == jt.name) pairs.Add((pFile[j], pGame[j]));
+                var nm = m.names[j];
+                bones[j] = proxy != null && proxy.TryGetValue(model.joints[j].name, out var px) ? px.t : nm != null ? live[nm] : root.transform;
             }
-
-            // scale: the .glb's relative to the game (in case it was exported in centimetres)
-            float s = 1f;
-            if (pairs.Count >= 3)
-            {
-                Vector3 cf = Vector3.zero, cg = Vector3.zero;
-                foreach (var (f, g) in pairs) { cf += f; cg += g; }
-                cf /= pairs.Count; cg /= pairs.Count;
-                double sf = 0, sg = 0;
-                foreach (var (f, g) in pairs) { sf += (f - cf).sqrMagnitude; sg += (g - cg).sqrMagnitude; }
-                if (sf > 1e-12) s = (float)Math.Sqrt(sg / sf);
-            }
-            var delta = new Vector3[nj];
-            for (int j = 0; j < nj; j++) delta[j] = pGame[j] - s * pFile[j];
-
-            // meshes for this character
-            if (!c.meshes.TryGetValue(key, out var meshes))
-            {
-                meshes = new Mesh[model.parts.Count];
-                for (int i = 0; i < model.parts.Count; i++) meshes[i] = BuildMesh(model.parts[i], s, delta, bind, id + "_" + key);
-                c.meshes[key] = meshes;
-            }
+            var meshes = MeshesFor(c, id, key, model, m);
 
             var a = new Applied { root = root, target = target, key = key, links = links, shoulders = shoulders };
             a.created.AddRange(proxyTops);
@@ -253,12 +310,15 @@ namespace CrimeSightRevival.Mods
                 smr.sharedMaterials = new Il2CppReferenceArray<Material>(new[] { MaterialFor(baseMat, tex, part.color, id) });
                 smr.updateWhenOffscreen = true;
                 a.created.Add(go);
+                a.shown.Add(smr);
             }
-            foreach (var sv in a.saved) sv.smr.enabled = false;
+            // the character's meshes stay on but aren't drawn: the game still turns them on and off (the traitor stays
+            // hidden until it comes in), and the model's follow them in LateShown
+            foreach (var sv in a.saved) sv.smr.forceRenderingOff = true;
             foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
                 if (r.name.StartsWith("mesh_") && r.enabled) { a.hidden.Add((r, r.enabled)); r.enabled = false; }
 
-            Plugin.L.LogInfo($"[Models] {key} with {id}.glb ({exact} of {real} bones, scale {s:0.###})");
+            Plugin.L.LogInfo($"[Models] {key} with {id}.glb ({m.exact} of {m.real} bones, scale {m.s:0.###})");
             return a;
         }
 
@@ -266,7 +326,7 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>A bone of the custom skeleton and the game one it copies from: always the rotation; the position,
         /// the root (in world space) and the hips (at the scale of its legs), so it walks, crouches and jumps the
-        /// same.</summary>
+        /// same; the item points (mode 3), at the scale of their bone.</summary>
         internal class Link { public Transform own, game; public Vector3 ownRest, gameRest, offPos; public Quaternion offRot = Quaternion.identity, fix = Quaternion.identity; public int mode; public float k; }
 
         /// <summary>Custom skeleton shoulder: the clavicle follows the arm's rotation a bit (like in a person and in
@@ -285,9 +345,11 @@ namespace CrimeSightRevival.Mods
             var world = new Dictionary<string, (Vector3 p, Quaternion r)>();          // rest, relative to the model
             var order = new List<Glb.Joint>(model.joints);
             order.Sort((x, y) => x.ancestors.Count.CompareTo(y.ancestors.Count));
-            float hipK = 1f;
-            if (model.nodePos.TryGetValue("SKL_000_WAIST", out var hp) && rest.TryGetValue("SKL_000_WAIST", out var hr) && Math.Abs(hr.m13) > 1e-4f)
-                hipK = hp[1] / hr.m13;
+            // the hips, and the bones between them and the top (the traitor's body hangs from spine1_loResSpine1): they also
+            // follow the game's moves, not only its turns
+            string hips = model.hips ?? "SKL_000_WAIST";
+            var moves = new HashSet<string> { hips };
+            foreach (var jt in model.joints) if (jt.name == hips) moves.UnionWith(jt.ancestors);
             foreach (var jt in order)
             {
                 if (jt.name == "<root>" || outp.ContainsKey(jt.name)) continue;
@@ -315,7 +377,8 @@ namespace CrimeSightRevival.Mods
                     var gp = rm != default ? new Vector3(rm.m03, rm.m13, rm.m23) : Vector3.zero;
                     links.Add(new Link { own = go.transform, game = g, ownRest = go.transform.localPosition, gameRest = gameRest,
                                          offPos = Quaternion.Inverse(gq) * (P - gp), offRot = Quaternion.Inverse(gq) * R,
-                                         mode = par == null ? 2 : jt.name == "SKL_000_WAIST" ? 1 : 0, k = hipK });
+                                         mode = par == null ? 2 : moves.Contains(jt.name) ? 1 : 0,
+                                         k = rm != default && Math.Abs(rm.m13) > 1e-4f ? P.y / rm.m13 : 1f });   // its height against the game's
                 }
             }
             // the character's item points under the copy's bones, at the same spot at the copy's measurements: Pair/LateHeld
@@ -330,18 +393,18 @@ namespace CrimeSightRevival.Mods
                 string b = parents.GetValueOrDefault(kv.Key);
                 while (b != null && !outp.ContainsKey(b)) { chain.Add(b); b = parents.GetValueOrDefault(b); }
                 if (b == null || !rest.TryGetValue(b, out var br)) continue;
-                // the bone's size in the copy against the game's (from its child bones)
+                // the bone's size in the copy against the game's: its child bones' lengths together (one ratio each, a
+                // very short one, like the game's 1 cm from the waist to the spine, outweighed the rest)
                 Vector3 wg = br.GetColumn(3), wo = world[b].p;
-                float k = 0; int nk = 0;
+                float own = 0, gl = 0;
                 foreach (var jt in model.joints)
                 {
                     if (jt.ancestors.Count == 0 || jt.ancestors[0] != b || !rest.TryGetValue(jt.name, out var cr)) continue;
-                    float g = Vector3.Distance(cr.GetColumn(3), wg);
-                    if (g > 1e-5f) { k += Vector3.Distance(V(jt.pos), wo) / g; nk++; }
+                    own += Vector3.Distance(V(jt.pos), wo); gl += Vector3.Distance(cr.GetColumn(3), wg);
                 }
-                k = nk > 0 ? k / nk : 1f;
+                float k = gl > 1e-5f ? own / gl : 1f;
                 Transform at = outp[b].Item1;
-                Vector3 pp = wo; Quaternion pq = world[b].r;
+                Vector3 pp = wo; Quaternion pq = world[b].r; Matrix4x4 gp = br;
                 for (int i = chain.Count - 1; i >= 0; i--)
                 {
                     string nm = chain[i];
@@ -355,8 +418,13 @@ namespace CrimeSightRevival.Mods
                         var inv = Quaternion.Inverse(pq);
                         t.localPosition = inv * (np - pp);
                         t.localRotation = inv * nq;
+                        // the game's animations also turn and move its points (the weapon at the hip): the copy follows,
+                        // its moves at the copy's measurements
+                        if (live.TryGetValue(nm, out var gt))
+                            links.Add(new Link { own = t, game = gt, ownRest = t.localPosition, mode = 3, k = k,
+                                                 gameRest = Quaternion.Inverse(gp.rotation) * ((Vector3)nr.GetColumn(3) - (Vector3)gp.GetColumn(3)) });
                     }
-                    at = t; pp = np; pq = nq;
+                    at = t; pp = np; pq = nq; gp = nr;
                 }
             }
             foreach (var (sh, ua, fa) in new[] { ("SKL_010_LSHLD", "SKL_011_LUARM", "SKL_012_LFARM"), ("SKL_020_RSHLD", "SKL_021_RUARM", "SKL_022_RFARM") })
@@ -369,7 +437,9 @@ namespace CrimeSightRevival.Mods
         /// <summary>After the animations: the custom skeletons copy the pose of the game's.</summary>
         public static void Late()
         {
+            Waiting();
             LateBorrow();
+            LateShown();
             LateLinks();
             LateHeld();
             LateAnims();
@@ -545,6 +615,18 @@ namespace CrimeSightRevival.Mods
         static int _heldErr;
         static readonly HashSet<string> _heldSaid = new();
 
+        /// <summary>A .glb model is seen only while the game shows its character's own meshes.</summary>
+        static void LateShown()
+        {
+            foreach (var a in _applied.Values)
+            {
+                if (a.shown.Count == 0 || a.saved.Count == 0) continue;
+                bool on = false;
+                foreach (var sv in a.saved) if (sv.smr != null && sv.smr.enabled && sv.smr.gameObject.activeInHierarchy) { on = true; break; }
+                foreach (var r in a.shown) if (r != null && r.enabled != on) r.enabled = on;
+            }
+        }
+
         static void LateLinks()
         {
             foreach (var a in _applied.Values)
@@ -573,6 +655,7 @@ namespace CrimeSightRevival.Mods
                         float v = Vector3.Dot(d, up);
                         l.own.localPosition = l.ownRest + d + up * (v * (l.k - 1f));
                     }
+                    else if (l.mode == 3) l.own.localPosition = l.ownRest + (l.game.localPosition - l.gameRest) * l.k;   // an item point
                 }
             }
         }
