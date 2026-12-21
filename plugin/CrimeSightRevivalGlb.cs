@@ -221,19 +221,22 @@ namespace CrimeSightRevival.Mods
                     pi++;
                     if (part == null) continue;
                     int vc = part.pos.Length / 3;
-                    float[] bind;                                     // from the mesh to the scene, at rest
+                    float[][] bind;                                   // per skin bone: from the mesh to the scene, at rest
                     int[] map;                                        // skin bone -> model bone
                     if (node.skin >= 0 && node.skin < skins.Count && joints0 != null)
                     {
                         var (sj, ibm) = skins[node.skin];
-                        bind = Mul(nodes[sj[0]].global, ibm[0]);
+                        // each bone's own matrix: they only all agree when the rest pose is the bind pose and
+                        // every inverse bind matrix matches (Blender); Sketchfab's added root bone does not
+                        bind = new float[sj.Length][];
+                        for (int k = 0; k < sj.Length; k++) bind[k] = Mul(nodes[sj[k]].global, ibm[k]);
                         map = new int[sj.Length];
                         for (int k = 0; k < sj.Length; k++) map[k] = jointOf[sj[k]];
                     }
                     else
                     {
                         // rigid piece (glasses, hat...): stuck to the nearest bone above, or to the model
-                        bind = node.global;
+                        bind = new[] { node.global };
                         int anc = node.parent; while (anc >= 0 && !jointOf.ContainsKey(anc)) anc = nodes[anc].parent;
                         int j = anc >= 0 ? jointOf[anc] : RootJoint(model);
                         joints0 = new int[vc * 4]; weights0 = new float[vc * 4];
@@ -381,14 +384,18 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>Moves the piece to the scene (rest position), to Unity space, and leaves 4 bones per
-        /// vertex.</summary>
-        static void Bake(Part p, float[] bind, int[] j0, float[] w0, int[] j1, float[] w1, int[] map)
+        /// vertex. Each vertex goes to the scene with its own bones' matrices (bind, per skin bone), blended by its
+        /// weights.</summary>
+        static void Bake(Part p, float[][] bind, int[] j0, float[] w0, int[] j1, float[] w1, int[] map)
         {
             int vc = p.pos.Length / 3;
-            var nrmM = Transpose(Inverse(bind));
+            var m = new float[16];
+            float[] last = null, nrmM = null;
             for (int v = 0; v < vc; v++)
             {
-                Point(bind, p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2], out var x, out var y, out var z);
+                VertexBind(bind, v, j0, w0, j1, w1, m);
+                if (last == null || !Same(m, last)) { nrmM = Transpose(Inverse(m)); last = (float[])m.Clone(); }
+                Point(m, p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2], out var x, out var y, out var z);
                 p.pos[v * 3] = -x; p.pos[v * 3 + 1] = y; p.pos[v * 3 + 2] = z;
                 if (p.nrm != null)
                 {
@@ -422,6 +429,30 @@ namespace CrimeSightRevival.Mods
         }
 
         static int Map(int[] map, int j) => j >= 0 && j < map.Length ? map[j] : map[0];
+
+        /// <summary>Vertex v's matrix from the mesh to the scene: its bones' matrices blended by its weights (the first
+        /// bone's without weights).</summary>
+        static void VertexBind(float[][] bind, int v, int[] j0, float[] w0, int[] j1, float[] w1, float[] m)
+        {
+            Array.Clear(m, 0, 16);
+            float sum = 0;
+            void Add(int[] js, float[] ws)
+            {
+                if (js == null) return;
+                for (int k = 0; k < 4; k++)
+                {
+                    float w = ws[v * 4 + k]; if (w <= 0) continue;
+                    int j = js[v * 4 + k]; var b = bind[j >= 0 && j < bind.Length ? j : 0];
+                    for (int i = 0; i < 16; i++) m[i] += b[i] * w;
+                    sum += w;
+                }
+            }
+            Add(j0, w0); Add(j1, w1);
+            if (sum > 0) for (int i = 0; i < 16; i++) m[i] /= sum;
+            else Array.Copy(bind[0], m, 16);
+        }
+
+        static bool Same(float[] a, float[] b) { for (int i = 0; i < 16; i++) if (a[i] != b[i]) return false; return true; }
 
         static float[] Transpose(float[] m)
         {
