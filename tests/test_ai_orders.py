@@ -434,6 +434,7 @@ class RoomSide(unittest.TestCase):
         r.searched = {10: 2, 11: 0, 12: 3}      # furniture -> item found in it
         r.furniture = {10: 44, 11: 45, 12: 46}
         r.turn_ref = {}
+        r.box_finder, r.broken_boxes = {}, set()
         return r
 
     def test_found_fuseboxes_are_the_plan_furniture(self):

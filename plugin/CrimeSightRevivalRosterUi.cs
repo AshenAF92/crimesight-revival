@@ -475,9 +475,14 @@ namespace CrimeSightRevival.Mods
                 t = ColorCard(it.key, out bool later) ?? Roster.LoadImage(Roster.MonoPath(it.key));
                 if (later) { _picsChanged = true; return t; }           // the colour one, in another frame
             }
-            else if (!string.IsNullOrEmpty(it.image)) t = Roster.LoadImage(Path.Combine(LiveMods.LiveDir, it.image));
+            else
+            {
+                // its image, or the one taken from its model (Roster.ImagePath; redrawn when it's ready: PicsReady)
+                string path = Roster.ImagePath(it.image, it.model, BaseOf(it), out _);
+                if (path != null) t = Roster.LoadImage(path);
+            }
             if (t != null) _pics[it.id] = t;
-            return t;                                   // a new character without an image: the silhouette, until one is given
+            return t;                                   // a new character with neither: the silhouette
         }
 
         /// <summary>The unticked card: in black and white (the game's black and white face if there is no colour one
@@ -539,11 +544,14 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Plugin.L.LogWarning("[Selector] colour face of " + key + ": " + e.Message); return null; }
         }
 
-        // photos taken from the model (the original traitor; new characters without an image): kept while the
+        // photos taken from the model (the original traitor's; new characters': Roster.ImagePath): kept while the
         // game runs
         static readonly Dictionary<string, Texture2D> _autoPics = new();
         static readonly HashSet<string> _asked = new();
         static bool _picsChanged;
+
+        /// <summary>A portrait taken from a model is ready: the cards without a picture are drawn again.</summary>
+        internal static void PicsReady() => _picsChanged = true;
 
         /// <summary>The original traitor's face, taken from its model (only the first time: then it is
         /// saved).</summary>

@@ -4,9 +4,11 @@
 // room (the room list, an invite, the room ID search, Quick Match: all go through NetworkManager.EnterRoom), the join
 // waits here and the launcher (sessions._join_check) checks that room with the server. Nothing new: the game joins at
 // once. Otherwise the launcher's question shows over the game: Yes downloads them (a window without buttons while it
-// does) and then the game joins; No doesn't join.
+// does) and then the game joins; No doesn't join. Before joining, the room's players also get yours (a window without
+// buttons while the launcher waits for them).
 // csr_live/join_on: the launcher checks (written for its session); join_check.json: the room the game wants to
-// join; join_reply.json: the launcher's word ("go", "ask", "wait" or "fail"); join_answer.json: Yes or No.
+// join (watch: only to watch its match); join_reply.json: the launcher's word ("go", "ask", "wait" or "fail");
+// join_answer.json: Yes or No.
 using System;
 using System.IO;
 using System.Text.Json;
@@ -35,7 +37,7 @@ namespace CrimeSightRevival.Mods
         const float NoWord = 10f;           // seconds without the launcher's word: joined as without the check
         const float NoDownload = 600f;      // seconds after Download without the launcher's "go": the check gives up
 
-        static string _room, _id, _cleared, _state;
+        static string _room, _id, _cleared, _state, _body;
         static Action _join;                     // joins it again, once checked
         static Action _cancel;                   // tells the game the join failed (it was already "joining")
         static float _quietUntil;                // the game's error window for that failure isn't shown
@@ -49,7 +51,7 @@ namespace CrimeSightRevival.Mods
         /// <summary>From the game's NetworkManager.EnterRoom (Hooks.BeforeEnterRoom): true to join it now, false while
         /// the launcher checks its mods (join: joins it once they're here; cancel: the game's failure answer, so it
         /// stops waiting when you don't join).</summary>
-        internal static bool Allow(string room, Action join, Action cancel)
+        internal static bool Allow(string room, Action join, Action cancel, bool watch = false)
         {
             room = room?.Trim();
             if (string.IsNullOrEmpty(room)) return true;
@@ -68,7 +70,7 @@ namespace CrimeSightRevival.Mods
             {
                 File.Delete(ReplyFile);
                 File.Delete(AnswerFile);
-                File.WriteAllText(CheckFile, JsonSerializer.Serialize(new { id = _id, room }));
+                File.WriteAllText(CheckFile, JsonSerializer.Serialize(new { id = _id, room, watch }));
             }
             catch (Exception e)
             {
@@ -86,7 +88,7 @@ namespace CrimeSightRevival.Mods
         /// declined: you stay on the list).</summary>
         internal static bool AllowWatch(string room, Action watch)
         {
-            return Allow(room, () => { _cleared = null; watch(); }, null);
+            return Allow(room, () => { _cleared = null; watch(); }, null, true);
         }
 
         public static void Frame()
@@ -115,9 +117,21 @@ namespace CrimeSightRevival.Mods
                 Finish();
                 return;
             }
-            if (r.state == _state) return;
+            if (r.state == _state)
+            {
+                // still waiting, for something else now (the download, then the room's players): the same window
+                if (r.state == "wait" && r.body != _body && _gw != null)
+                {
+                    _body = r.body;
+                    _gw.SetText(_gw.Title, r.title);
+                    _gw.SetText(_gw.Body, r.body);
+                    UiParts.FitText(_gw, r.body);
+                }
+                return;
+            }
             if (_state == "answered" && r.state == "ask") return;    // the launcher hasn't read the answer yet
             _state = r.state;
+            _body = r.body;
             if (r.state == "go") Go();
             else if (r.state == "ask") Show(r, true, true);
             else if (r.state == "wait") Show(r, false, false);
@@ -141,7 +155,7 @@ namespace CrimeSightRevival.Mods
             Hide(animate);
             try { File.Delete(CheckFile); } catch { }
             var cancel = _cancel;
-            _id = null; _room = null; _join = null; _cancel = null; _state = null;
+            _id = null; _room = null; _join = null; _cancel = null; _state = null; _body = null;
             if (cancel == null) return;
             _quietUntil = Time.unscaledTime + 3f;
             try { cancel(); }

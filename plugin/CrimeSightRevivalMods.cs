@@ -93,6 +93,11 @@ namespace CrimeSightRevival.Mods
             if (isActive) LiveMods.MenuOpened(__instance);
         }
 
+        // The stamp list in the settings (Communication > stamps) makes a panel per stamp the first time it opens and
+        // only adds more later: one taken out stays at the end as the game's first stamp. Built again when they changed.
+        [HarmonyPrefix, HarmonyPatch(typeof(StampCustomizeMenu), nameof(StampCustomizeMenu.Open))]
+        static void BeforeStampSettings(StampCustomizeMenu __instance) => LiveMods.SettingsOpening(__instance);
+
         [HarmonyPostfix, HarmonyPatch(typeof(CursorAvatarManager), nameof(CursorAvatarManager.RegistCursorAvatarSet))]
         static void AfterAvatarSet() => LiveMods.Instance?.Sync();
 
@@ -542,6 +547,26 @@ namespace CrimeSightRevival.Mods
         {
             if (menu == null || _stampGen == 0) return;
             if (!_menuGen.TryGetValue(menu.Pointer, out var g) || g != _stampGen) RefreshMenu(menu);
+        }
+
+        // The settings' stamp list (Hooks.BeforeStampSettings): its panels are taken out with the game's own
+        // DestroyPanel (what it does when the screen goes away), so Open makes them again like the first time.
+        static readonly Dictionary<IntPtr, int> _settingsGen = new();
+
+        [HideFromIl2Cpp]
+        internal static void SettingsOpening(StampCustomizeMenu menu)
+        {
+            if (menu == null) return;
+            try
+            {
+                if (_settingsGen.TryGetValue(menu.Pointer, out var g) && g != _stampGen && menu.InstantiateObjectLeft?.Count > 0)
+                {
+                    menu.DestroyPanel();
+                    Plugin.L.LogInfo("[Stamps] the stamps changed: the settings' stamp list is made again");
+                }
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Stamps] could not rebuild the settings' stamp list: " + e.Message); }
+            _settingsGen[menu.Pointer] = _stampGen;
         }
 
         // every second: the game's lists have exactly our stamps/avatars (when the scene changes

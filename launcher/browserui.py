@@ -41,7 +41,7 @@ def _take(timeout=25):
 
 
 # ------------------------------------------------------------------ file dialogs
-def dialog(kind, save_filename=None, file_types=None):
+def dialog(kind, save_filename=None):
     """Native file picker: zenity (GNOME/Steam Deck), kdialog (KDE) or tkinter."""
     if shutil.which("zenity"):
         cmd = ["zenity", "--file-selection"]

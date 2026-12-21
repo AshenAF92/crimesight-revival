@@ -112,8 +112,8 @@ async def handle_state(request):
         players[s.player_id] = {"pid": s.player_id,
                                 "name": s.name or names.user(s.player_id).get("name") or s.player_id,
                                 "release": request.app["releases"].get(s.player_id, "?"),
-                                "room": s.room.id if s.room else (s.watching.id if getattr(s, "watching", None) else ""),
-                                "watching": getattr(s, "watching", None) is not None}
+                                "room": s.room.id if s.room else (s.watching.id if s.watching else ""),
+                                "watching": s.watching is not None}
     up = request.app["admin_update"]
     return web.json_response({
         "release": request.app["release"], "uptime": int(now - request.app["started"]),

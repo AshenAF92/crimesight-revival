@@ -30,7 +30,6 @@ class App:
         self.busy = False
         self.cancel = False
         self.steam_id, self.steam_name = core.steam_account()
-        imported = core.import_old_data()
         if not self.cfg.get("game_dir") or not core.is_game_dir(self.cfg.get("game_dir")):
             self.cfg["game_dir"] = core.find_game()
             core.save_config(self.cfg)
@@ -84,8 +83,6 @@ class App:
         except OSError:
             pass
         self.refresh_header()
-        if imported:
-            self.log(t("notice_imported"))
         self.log(t("tagline"))
         root.protocol("WM_DELETE_WINDOW", self.on_close)
         root.after(200, self.pump)

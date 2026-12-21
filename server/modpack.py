@@ -13,8 +13,8 @@ The images adjust themselves: stamps to 128x128 with the game's white border, an
 avatars to 256x256 with the drawing centred like the original icons. Mods only ADD
 new slots; they never touch the game's stamps or avatars (not the paid ones either).
 
-When someone joins a room with mods, the launcher downloads the host's pack as
-temporary mods ("<id>+temp") and deletes them when the session closes. An internal zip travels over the network,
+When someone joins a room with mods, the launcher downloads that room's pack (its players' mods and the server's own)
+as temporary mods ("<id>+temp") and deletes them when the session closes. An internal zip travels over the network,
 but the player never has to zip or unzip anything.
 """
 import hashlib, io, json, os, re, shutil, zipfile
@@ -30,6 +30,7 @@ MAX_AVATARS = 30
 MAX_INPUT_BYTES = 20 * 1024 * 1024  # per original image (it can be a sheet with many stamps)
 MAX_PIECES = 64                     # pieces per sheet
 MAX_PACK_BYTES = 24 * 1024 * 1024
+MAX_MEMBER_BYTES = 1024 * 1024      # per file inside a pack, unzipped (a finished stamp or avatar is far smaller)
 TEMP_SUFFIX = "+temp"
 FIRST_TYPE, LAST_TYPE = 1000, 4095  # free stamp types (the game uses 0-38)
 AVATAR_PREFIX = "Icon_CSR_"
@@ -407,35 +408,24 @@ def load_mod(folder, owner=""):
 def set_text(folder, key, text):
     """Saves a stamp's message in its folder's mod.json (empty = no
     message). From the launcher you can use characters Windows doesn't allow in names (? : " *)."""
-    path = os.path.join(folder, "mod.json")
-    meta = _read_meta(folder)
-    texts = meta.get("texts") if isinstance(meta.get("texts"), dict) else {}
-    value = clean_text(text)
-    if value:
-        texts[str(key)[:40]] = value
-    else:
-        texts.pop(str(key), None)
-    meta["texts"] = texts
-    meta.setdefault("name", "")
-    meta.setdefault("author", "")
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(meta, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
-    return value
+    return _set_stamp_field(folder, "texts", key, clean_text(text))
 
 
 def set_means(folder, key, value):
     """Saves which game stamp a stamp is equivalent to (empty = none: the AIs don't reply to it)."""
+    return _set_stamp_field(folder, "means", key, means_value(value))
+
+
+def _set_stamp_field(folder, field, key, value):
+    """One stamp's entry in a mod.json field ({stamp: value}; an empty value takes it out). Returns the value."""
     path = os.path.join(folder, "mod.json")
     meta = _read_meta(folder)
-    means = meta.get("means") if isinstance(meta.get("means"), dict) else {}
-    value = means_value(value)
+    entries = meta.get(field) if isinstance(meta.get(field), dict) else {}
     if value:
-        means[str(key)[:40]] = value
+        entries[str(key)[:40]] = value
     else:
-        means.pop(str(key), None)
-    meta["means"] = means
+        entries.pop(str(key), None)
+    meta[field] = entries
     meta.setdefault("name", "")
     meta.setdefault("author", "")
     tmp = path + ".tmp"
@@ -545,6 +535,17 @@ _SAFE = re.compile(r"^[a-z0-9-]{1,40}$")
 _SAFE_FILE = re.compile(r"^[A-Za-z0-9_-]{1,40}\.png$")
 
 
+def _member(z, name):
+    """One file of a pack, refused before unzipping if it would be too big (a small zip can unzip to gigabytes)."""
+    try:
+        info = z.getinfo(name)
+    except KeyError:
+        raise ModError("mod pack file missing")
+    if info.file_size > MAX_MEMBER_BYTES:
+        raise ModError("mod pack file too large")
+    return z.read(info)
+
+
 def unpack(data, dest_dir):
     """Saves a downloaded pack as temporary mod folders ("<id>+temp").
     Validates everything: names, sizes and images. Returns the created folders."""
@@ -552,7 +553,9 @@ def unpack(data, dest_dir):
         raise ModError("mod pack too large")
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
-        manifest = json.loads(z.read("manifest.json"))
+        manifest = json.loads(_member(z, "manifest.json"))
+    except ModError:
+        raise
     except Exception as e:  # noqa: BLE001
         raise ModError(f"unreadable mod pack ({e})")
     if manifest.get("format") != "crimesight-revival-mods":
@@ -572,7 +575,7 @@ def unpack(data, dest_dir):
             for fname in files:
                 if not _SAFE_FILE.match(str(fname)):
                     raise ModError("invalid image name")
-                png = z.read(f"{uid}/{kind}/{fname}")
+                png = _member(z, f"{uid}/{kind}/{fname}")
                 check_normalized(kind, png)
                 with open(os.path.join(folder, kind, fname), "wb") as f:
                     f.write(png)

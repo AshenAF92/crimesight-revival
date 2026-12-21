@@ -613,7 +613,7 @@ def awake(view, q):
     return not view.pawns.get(q, {}).get("isBlind")
 
 
-def watched(view, grid, dark, watchers, room_of_target=None):
+def watched(view, grid, dark, watchers):
     """Could anyone see what happens on that square at the end of the turn?
     watchers: {character: list of squares where it can end}. In a blackout only whoever
     ends on the same square counts; with light, anyone in the room. Witness dogs too."""

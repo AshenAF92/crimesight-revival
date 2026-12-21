@@ -113,7 +113,7 @@ class AdminPage(unittest.TestCase):
         self.post("/revival/admin/mods/allow", {"key": f"mod:pa:{bad['uid']}"})
         self.assertEqual(room.offer(data, "Ann", "pa"), "accepted")
         self.assertEqual(sorted(m["name"] for m in room.rs["mods"]), ["bad", "good"])
-        self.assertIsNotNone(room.pack())
+        self.assertIsNotNone(room.view_pack(["pa"]))
 
     def test_launcher_is_told_what_is_refused(self):
         """The offer's answer names the removed mods, so that player's launcher doesn't wait for them to arrive."""
