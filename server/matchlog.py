@@ -136,6 +136,10 @@ class MatchLog:
         """[(player, accused character, is_bot)]"""
         self.rec["accusations"] = [{"player": p, "accused": k, "bot": bool(b)} for p, k, b in items]
 
+    def forfeited(self, player, why):
+        """Who forfeited and why (surrenders, team vote, left, async deadline), as the server log words it."""
+        self.rec["forfeit"] = {"player": player, "why": why}
+
     def finish(self, winner, reason=""):
         if self.done:
             return

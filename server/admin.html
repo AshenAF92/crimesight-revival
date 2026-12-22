@@ -282,10 +282,7 @@ async function backup(){
 
 /* match logs keep the code names (match.py ROLE_KEY); the page shows the characters' names, as in the rooms table */
 const ROLE = {detective:'Sherlock', criminal:'Moriarty', irene:'Irene', watson:'Watson'};
-/* how it ended (match.py conclude / async_expire / admin_close) */
-const END = {deduction:'decided by the accusations', kill:'the target was killed', abandon:'a player quit',
-  expired:'deadline passed, no result', closed:'closed from this page, no result'};
-const SIDE = {sherlock:'Sherlock\'s side', moriarty:'Moriarty\'s side', draw:'Draw'};
+const SIDE = {sherlock:'Sherlock\'s side', moriarty:'Moriarty\'s side', draw:'Draw', none:'No result'};
 async function loadMatches(){
   let m; try { m = await call('/revival/admin/matches'); } catch(e){ return; }
   const when = t => t ? new Date(t*1000).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
@@ -293,7 +290,7 @@ async function loadMatches(){
     <tr><th>Started</th><th>Players</th><th>Result</th><th>Turns</th><th>Took</th></tr>
     ${m.matches.map(x => `<tr><td>${when(x.date)}<br><span class="empty">${esc(x.stage)}</span></td>
       <td>${x.players.map(p => `${esc(p.name)}<span class="role">${esc(ROLE[p.role] || p.role)}${p.bot ? ' · AI ' + esc(p.difficulty || '') : ''}</span>`).join('<br>')}</td>
-      <td><span class="win">${esc(SIDE[x.winner] || x.winner || 'No result')}</span><br><span class="empty">${esc(END[x.end] || x.end || '')}</span></td>
+      <td><span class="win">${esc(SIDE[x.winner] || x.winner || 'No result')}</span><br><span class="empty">${esc(x.how || '')}</span></td>
       <td>${x.turns ?? ''}/${x.max_turn ?? ''}</td><td>${x.ended && x.date ? dur(x.ended - x.date) : ''}</td></tr>`).join('')}</table>`;
 }
 

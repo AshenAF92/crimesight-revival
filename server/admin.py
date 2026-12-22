@@ -174,12 +174,48 @@ def _recent_matches(data_dir, n=30):
                 continue
             out.append({"id": r.get("match_id"), "date": r.get("date"), "ended": r.get("ended"),
                         "stage": r.get("stage"), "turns": r.get("turn_count"), "max_turn": r.get("max_turn"),
-                        "winner": r.get("winner"), "end": r.get("end"),
+                        "winner": r.get("winner"), "end": r.get("end"), "how": _how(r),
                         "players": [{"name": p.get("name"), "role": p.get("role"), "bot": p.get("bot"),
                                      "difficulty": p.get("difficulty")} for p in r.get("players") or []]})
             if len(out) >= n:
                 return out
     return out
+
+
+def _how(r):
+    """How a logged match ended, in a sentence, by the players' names (matchlog: end, kill, accusations, the turns'
+    Assaults, forfeit)."""
+    players = r.get("players") or []
+
+    def who(pid):
+        return next((p.get("name") for p in players if p.get("id") == pid and p.get("name")), "A player")
+    moriarty = next((p.get("name") for p in players if p.get("role") == "criminal" and p.get("name")), "Moriarty")
+
+    end = r.get("end")
+    if end == "kill":
+        return f"{moriarty} killed the target" + (" with an Assault" if (r.get("kill") or {}).get("assault") else "")
+    if end == "deduction":
+        acc = r.get("accusations") or []
+        if acc:
+            def said(a):
+                k = a.get("accused")
+                if not isinstance(k, int) or k < 0:      # -1: the time ran out with nobody chosen
+                    return "accused nobody"
+                return "accused the killer" if k == r.get("killer") else "accused the wrong character"
+            return "; ".join(f"{who(a.get('player'))} {said(a)}" for a in acc)
+        if any(t.get("assault") for t in r.get("turns") or []):
+            return f"{moriarty}'s Assault failed: the killer was arrested"
+        return "The killer was found out and arrested"
+    if end == "abandon":
+        f = r.get("forfeit")
+        if not f:
+            return "Won by forfeit: a player quit"
+        why = str(f.get("why") or "quit")       # as the server log words it, in the present: said in the past here
+        for now, then in (("surrenders", "surrendered"), ("leaves", "left"), ("has not sent", "didn't send")):
+            if why.startswith(now):
+                why = then + why[len(now):]
+        return f"Won by forfeit: {who(f.get('player'))} {why}"
+    return {"expired": "Deadline passed, no result", "closed": "Closed from this page, no result"}.get(end, end or "")
 
 
 async def handle_matches(request):
