@@ -181,6 +181,22 @@ namespace CrimeSightRevival.Mods
             return r;
         }
 
+        /// <summary>Whether a model has to be adapted to the character: it has another skeleton (Mixamo, VRChat, any FBX...),
+        /// or it was built on the skeleton of a character with another body (Agatha's on Berkeley), whose bones would pull it
+        /// apart.</summary>
+        static bool NeedsFit(Glb.Model model, Dictionary<string, Matrix4x4> rest, Func<string, bool> has) => NeedsFit(model, rest, has, out _);
+        static bool NeedsFit(Glb.Model model, Dictionary<string, Matrix4x4> rest, Func<string, bool> has, out bool byName)
+        {
+            var m = MeshInputs(model, rest, has);
+            byName = m.exact >= m.real * 0.5f;                 // the game's bone names: it can also go on by them
+            if (!byName) return true;
+            Vector3 lo = Vector3.positiveInfinity, hi = Vector3.negativeInfinity;       // how far apart the body's bones move
+            for (int j = 0; j < m.names.Length; j++)
+                if (m.names[j] == model.joints[j].name && m.names[j].StartsWith("SKL_0")) { lo = Vector3.Min(lo, m.delta[j]); hi = Vector3.Max(hi, m.delta[j]); }
+            return hi.x - lo.x > SameBody || hi.y - lo.y > SameBody || hi.z - lo.z > SameBody;
+        }
+        const float SameBody = 0.04f;                          // metres (Ellery and Freeman are 7-10 cm off the smaller ones)
+
         /// <summary>The model's meshes for this character, built once (also before the match: Premesh).</summary>
         static Mesh[] MeshesFor(Custom c, string id, string key, Glb.Model model, Inputs m)
         {
@@ -240,10 +256,7 @@ namespace CrimeSightRevival.Mods
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (!live.ContainsKey(t.name)) live[t.name] = t;
             var rest = RestPose(key, root, out var parents);
 
-            // a model with another skeleton (Mixamo, VRChat, any FBX...): it is adapted to the game's
-            int known = 0, named = 0;
-            foreach (var jt in model.joints) if (jt.name != "<root>") { named++; if (live.ContainsKey(jt.name) && rest.ContainsKey(jt.name)) known++; }
-            if (named > 0 && known < named * 0.5f)
+            if (NeedsFit(model, rest, live.ContainsKey, out bool byName))
             {
                 if (!c.fitted.TryGetValue(key, out var fit))
                 {
@@ -253,12 +266,12 @@ namespace CrimeSightRevival.Mods
                             game[kv.Key] = new Humanoid.GameBone { name = kv.Key, parent = parents.GetValueOrDefault(kv.Key), pos = new double[] { kv.Value.m03, kv.Value.m13, kv.Value.m23 } };
                     try { fit = Humanoid.Retarget(model, game, out var report, Floor(root)); Plugin.L.LogInfo($"[Models] {id} on {key}: {report}"); }
                     catch (Exception e) { fit = null; Plugin.L.LogWarning($"[Models] {id} on {key}: could not fit it: {e}"); }
-                    if (fit == null) Warn("fitc" + key + id, $"[Models] {id} does not use the game skeleton and is not recognised as a humanoid " +
+                    if (fit == null && !byName) Warn("fitc" + key + id, $"[Models] {id} does not use the game skeleton and is not recognised as a humanoid " +
                                           "(see the line above); build it on one of the skeletons in the models folder");
                     c.fitted[key] = fit;
                 }
-                if (fit == null) return null;
-                model = fit;
+                if (fit == null && !byName) return null;
+                model = fit ?? model;
             }
 
             // adapted: its own skeleton, with its measurements, which copies the game's rotations every frame (Late)

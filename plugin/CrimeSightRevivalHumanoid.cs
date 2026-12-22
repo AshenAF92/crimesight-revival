@@ -232,9 +232,11 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>Role of each bone of a skeleton (role -> bone), by its name and its place in the chain; bones that
-        /// say the same go by the mesh they move (weight), then the highest.</summary>
+        /// say the same go by the mesh they move (weight), then the highest. One of the game's own skeletons (a model
+        /// built on another character's) goes by the game's names.</summary>
         static Dictionary<string, string> Roles(Dictionary<string, string> parent, Dictionary<string, double[]> pos, Dictionary<string, double> weight)
         {
+            if (parent.ContainsKey(GameRoles["hips"])) return GameRoles.Where(kv => parent.ContainsKey(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value);
             int Depth(string nm) { int d = 0; for (var p = parent.GetValueOrDefault(nm); p != null && d < 512; p = parent.GetValueOrDefault(p)) d++; return d; }
             bool IsAncestor(string a, string of) { for (var p = parent.GetValueOrDefault(of); p != null; p = parent.GetValueOrDefault(p)) if (p == a) return true; return false; }
             // --- roles by name (if two bones say the same, the one that moves the most mesh wins)
