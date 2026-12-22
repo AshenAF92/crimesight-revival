@@ -324,9 +324,40 @@ namespace CrimeSightRevival.Mods
 
         static Vector3 V(float[] p) => new Vector3(p[0], p[1], p[2]);
 
+        /// <summary>The hip point at the model's side: out from its waist the way the character's is, at the waist's
+        /// height, 2 cm inside its outline (as the game's characters have it). Its side as it was made (arms out),
+        /// from what is on its hips, spine and legs only (not the hair hanging there). False: nothing there.</summary>
+        static bool HipSide(Glb.Model model, Vector3 waist, ref Vector3 at)
+        {
+            var dm = new Vector3(at.x - waist.x, 0f, at.z - waist.z);
+            if (dm.sqrMagnitude < 1e-6f) return false;
+            dm.Normalize();
+            var body = new bool[model.joints.Count];
+            bool Upper(string n) => n == "SKL_003_NECK" || n == "SKL_010_LSHLD" || n == "SKL_020_RSHLD" || n.Contains("_Item_");
+            for (int j = 0; j < body.Length; j++)
+            {
+                var jt = model.joints[j];
+                body[j] = jt.name != "<root>" && !Upper(jt.name);
+                foreach (var an in jt.ancestors) if (Upper(an)) body[j] = false;
+            }
+            float side = 0f;
+            foreach (var p in model.parts)
+                for (int v = 0, vc = p.pos.Length / 3; v < vc; v++)
+                {
+                    if (Math.Abs(p.pos[v * 3 + 1] - waist.y) > 0.06f) continue;
+                    int bi = p.boneIdx[v * 4]; float bw = p.boneW[v * 4];
+                    for (int i = 1; i < 4; i++) if (p.boneW[v * 4 + i] > bw) { bw = p.boneW[v * 4 + i]; bi = p.boneIdx[v * 4 + i]; }
+                    if (bi < 0 || bi >= body.Length || !body[bi]) continue;
+                    side = Math.Max(side, (p.pos[v * 3] - waist.x) * dm.x + (p.pos[v * 3 + 2] - waist.z) * dm.z);
+                }
+            if (side < 0.05f) return false;
+            at = waist + dm * (side - 0.02f);
+            return true;
+        }
+
         /// <summary>A bone of the custom skeleton and the game one it copies from: always the rotation; the position,
         /// the root (in world space) and the hips (at the scale of its legs), so it walks, crouches and jumps the
-        /// same; the item points (mode 3), at the scale of their bone.</summary>
+        /// same; the item points (mode 3), as their place was scaled (k; 0: it stays).</summary>
         internal class Link { public Transform own, game; public Vector3 ownRest, gameRest, offPos; public Quaternion offRot = Quaternion.identity, fix = Quaternion.identity; public int mode; public float k; }
 
         /// <summary>Custom skeleton shoulder: the clavicle follows the arm's rotation a bit (like in a person and in
@@ -381,8 +412,8 @@ namespace CrimeSightRevival.Mods
                                          k = rm != default && Math.Abs(rm.m13) > 1e-4f ? P.y / rm.m13 : 1f });   // its height against the game's
                 }
             }
-            // the character's item points under the copy's bones, at the same spot at the copy's measurements: Pair/LateHeld
-            // then put the items on the model, not on the character (other proportions). The game's item points:
+            // the character's item points under the copy's bones, placed for the model (below): Pair/LateHeld then put the
+            // items on the model, not on the character (other proportions). The game's item points:
             // SKL_700_Item_R, SKL_701_Item_L (what it finds, the traitor's axe), SKL_702_Item_W (the weapon at the hip); its
             // skin lists them among its bones, so they go by their name.
             foreach (var kv in rest)
@@ -393,16 +424,17 @@ namespace CrimeSightRevival.Mods
                 string b = parents.GetValueOrDefault(kv.Key);
                 while (b != null && !outp.ContainsKey(b)) { chain.Add(b); b = parents.GetValueOrDefault(b); }
                 if (b == null || !rest.TryGetValue(b, out var br)) continue;
-                // the bone's size in the copy against the game's: its child bones' lengths together (one ratio each, a
-                // very short one, like the game's 1 cm from the waist to the spine, outweighed the rest)
+                // its place: the hand's at the copy's hand size (from the wrist to the middle finger's base: with the
+                // thumb and the rest, a hand the game's size came out 1.4 times bigger, the can past the fingers); the
+                // hip's, at the model's side (HipSide); else, or with neither, where the character has it, as is
                 Vector3 wg = br.GetColumn(3), wo = world[b].p;
-                float own = 0, gl = 0;
+                float k = 1f;
                 foreach (var jt in model.joints)
                 {
-                    if (jt.ancestors.Count == 0 || jt.ancestors[0] != b || !rest.TryGetValue(jt.name, out var cr)) continue;
-                    own += Vector3.Distance(V(jt.pos), wo); gl += Vector3.Distance(cr.GetColumn(3), wg);
+                    if (jt.ancestors.Count == 0 || jt.ancestors[0] != b || !jt.name.EndsWith("F31") || !rest.TryGetValue(jt.name, out var mr)) continue;
+                    float g31 = Vector3.Distance(mr.GetColumn(3), wg);
+                    if (g31 > 1e-4f) k = Vector3.Distance(V(jt.pos), wo) / g31;
                 }
-                float k = gl > 1e-5f ? own / gl : 1f;
                 Transform at = outp[b].Item1;
                 Vector3 pp = wo; Quaternion pq = world[b].r; Matrix4x4 gp = br;
                 for (int i = chain.Count - 1; i >= 0; i--)
@@ -410,6 +442,11 @@ namespace CrimeSightRevival.Mods
                     string nm = chain[i];
                     if (!rest.TryGetValue(nm, out var nr)) break;
                     Vector3 np = wo + ((Vector3)nr.GetColumn(3) - wg) * k; Quaternion nq = nr.rotation;
+                    float kk = k;
+                    // the weapon at the hip: at the side of the model's own hips, where the character has it (left or
+                    // right), and there; it only turns with the game's. Where the character has it is for its body:
+                    // Berkeley's sits on his belly (42 cm out, and up and forward in his pose), off any other model
+                    if (i == 0 && nm.EndsWith("_Item_W") && HipSide(model, wo, ref np)) kk = 0f;
                     var t = at.Find("CSR_" + nm);
                     if (t == null)
                     {
@@ -418,10 +455,10 @@ namespace CrimeSightRevival.Mods
                         var inv = Quaternion.Inverse(pq);
                         t.localPosition = inv * (np - pp);
                         t.localRotation = inv * nq;
-                        // the game's animations also turn and move its points (the weapon at the hip): the copy follows,
-                        // its moves at the copy's measurements
+                        // the game's animations also turn and move its points: the copy turns with them, and moves by
+                        // as much as its place was scaled (the hip at the model's side: it stays there)
                         if (live.TryGetValue(nm, out var gt))
-                            links.Add(new Link { own = t, game = gt, ownRest = t.localPosition, mode = 3, k = k,
+                            links.Add(new Link { own = t, game = gt, ownRest = t.localPosition, mode = 3, k = kk,
                                                  gameRest = Quaternion.Inverse(gp.rotation) * ((Vector3)nr.GetColumn(3) - (Vector3)gp.GetColumn(3)) });
                     }
                     at = t; pp = np; pq = nq; gp = nr;
@@ -620,7 +657,9 @@ namespace CrimeSightRevival.Mods
         {
             foreach (var a in _applied.Values)
             {
-                if (a.shown.Count == 0 || a.saved.Count == 0) continue;
+                // the whole character off (a preview waiting for its photo): nothing to follow, and turning the
+                // model off then would leave it off when the photo is framed
+                if (a.shown.Count == 0 || a.saved.Count == 0 || a.root == null || !a.root.activeInHierarchy) continue;
                 bool on = false;
                 foreach (var sv in a.saved) if (sv.smr != null && sv.smr.enabled && sv.smr.gameObject.activeInHierarchy) { on = true; break; }
                 foreach (var r in a.shown) if (r != null && r.enabled != on) r.enabled = on;

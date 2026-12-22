@@ -3702,6 +3702,7 @@ class Room:
         role = self.members.get(pid, {}).get("role")
         log.info("Room %s: %s %s", self.id, self.members.get(pid, {}).get("name", pid), reason)
         winner = "moriarty" if role in (ROLE_DETECTIVE, ROLE_WATSON) else "sherlock"
+        self.log_call("forfeited", pid, reason)
         self.conclude(winner, quitter=quitters or pid)
         crim = self.players_by_role([ROLE_CRIMINAL])
         det = self.players_by_role([ROLE_DETECTIVE])
