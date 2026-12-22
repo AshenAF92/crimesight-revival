@@ -133,6 +133,7 @@ namespace CrimeSightRevival.Mods
                 cur.Append(c);
             }
             Flush();
+            if (words.Contains("neck") && words.Contains("twist")) return ("neck", "");       // Character Creator: its neck is "NeckTwist01/02"
             string side = "";
             var w = new List<string>();
             var digits = new List<string>();
@@ -454,6 +455,17 @@ namespace CrimeSightRevival.Mods
                         if (!role.TryGetValue(k + side, out var child) || !IsAncestor(nm, child) || !Exact(r) || !Exact(k + side)) continue;
                         var curDir = Apply(delta[nm], Sub(p0[child], p0[nm]));
                         var tgt = Sub(G(k + side), G(r));
+                        if (b == "foot")
+                        {
+                            // the foot: only round to the game's direction, its tilt as modelled (flat on the floor). How
+                            // steep the ankle-to-toe bone is depends on where each rig puts them (the toe bone at the
+                            // ball or on top of the shoe), not on the foot: matched, it lifted the toes
+                            var own = Sub(p0[child], p0[nm]);
+                            double[] up = { 0, 1, 0 };
+                            var hOwn = Sub(own, Scale(up, Dot(own, up))); var hTgt = Sub(tgt, Scale(up, Dot(tgt, up)));
+                            if (Len(hOwn) < 1e-9 || Len(hTgt) < 1e-9) break;          // no way to face: as modelled
+                            tgt = Add(Scale(Norm(hTgt), Len(hOwn)), Scale(up, Dot(own, up)));
+                        }
                         if (Len(curDir) < 1e-9 || Len(tgt) < 1e-9) break;
                         delta[nm] = Mul(FromTo(curDir, tgt), delta[nm]);
                         aimed++;
