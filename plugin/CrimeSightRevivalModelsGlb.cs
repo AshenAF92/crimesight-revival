@@ -620,7 +620,9 @@ namespace CrimeSightRevival.Mods
         {
             foreach (var a in _applied.Values)
             {
-                if (a.shown.Count == 0 || a.saved.Count == 0) continue;
+                // the whole character off (a preview waiting for its photo): nothing to follow, and turning the
+                // model off then would leave it off when the photo is framed
+                if (a.shown.Count == 0 || a.saved.Count == 0 || a.root == null || !a.root.activeInHierarchy) continue;
                 bool on = false;
                 foreach (var sv in a.saved) if (sv.smr != null && sv.smr.enabled && sv.smr.gameObject.activeInHierarchy) { on = true; break; }
                 foreach (var r in a.shown) if (r != null && r.enabled != on) r.enabled = on;

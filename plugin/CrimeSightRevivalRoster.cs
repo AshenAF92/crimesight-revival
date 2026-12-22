@@ -2404,7 +2404,8 @@ namespace CrimeSightRevival.Mods
         {
             if (_job != null)
             {
-                if (++_job.frames < 3) return;                              // already painted (at the end of the previous frame)
+                if (++_job.frames == 2) { _snapRig.Aim(true); return; }       // painted once: framed again by the meshes as drawn
+                if (_job.frames < 4) return;                                // painted (at the end of the previous frame)
                 Texture2D tex = null;
                 try
                 {
@@ -2509,10 +2510,10 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>Frames the content (the top part frac asks for) looking at it from the front.</summary>
-        public void Aim()
+        public void Aim(bool painted = false)
         {
             if (content == null) return;
-            var b = Measure(content);
+            var b = Measure(content, painted);
             float aspect = rt != null ? rt.width / (float)rt.height : 1f;
             if (_frac < 0)
             {
@@ -2543,8 +2544,9 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>What it takes up: the bones of the skinned meshes (their "bounds" aren't valid until they are
-        /// painted once) and the boxes of the rest. Only what is visible.</summary>
-        public static Bounds Measure(GameObject content)
+        /// painted once) and the boxes of the rest. Only what is visible. painted: they have been, so the models' meshes
+        /// (updated as drawn) count as they are, hair and hats beyond the bones included.</summary>
+        public static Bounds Measure(GameObject content, bool painted = false)
         {
             var b = new Bounds();
             bool any = false, skinned = false;
@@ -2555,6 +2557,12 @@ namespace CrimeSightRevival.Mods
                 var smr = r.TryCast<SkinnedMeshRenderer>();
                 if (smr != null)
                 {
+                    if (painted && smr.updateWhenOffscreen && smr.bounds.size.y >= 0.3f)
+                    {
+                        Add(smr.bounds.min); Add(smr.bounds.max);
+                        skinned = true;
+                        continue;
+                    }
                     var bones = smr.bones;
                     if (bones != null && bones.Length > 0)
                     {
