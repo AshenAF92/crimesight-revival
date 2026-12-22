@@ -51,7 +51,7 @@ ROLE_KEY = {ROLE_DETECTIVE: "detective", ROLE_CRIMINAL: "criminal", ROLE_IRENE: 
 REPLAY_ROLE = {ROLE_DETECTIVE: "sherlock", ROLE_CRIMINAL: "moriarty", ROLE_IRENE: "irene", ROLE_WATSON: "watson"}
 
 INSTRUCT_MOVE = 2            # move to a square
-INSTRUCT_TARGET = 5          # Pawn.InstructData.InstructType.TARGET -> Moriarty's "Assault" (Asalto)
+INSTRUCT_TARGET = 5          # Pawn.InstructData.InstructType.TARGET -> Moriarty's Assail order
 INSTRUCT_SEARCH = 3          # search a piece of furniture: the server decides which item turns up
 INSTRUCT_PICK = 7            # pick up an item from the floor
 FOOD_OPEN_COUNT = 2          # MatchSettings.foodOpenCount: food seen by everyone who is not Moriarty

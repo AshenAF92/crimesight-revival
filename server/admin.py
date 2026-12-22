@@ -183,8 +183,8 @@ def _recent_matches(data_dir, n=30):
 
 
 def _how(r):
-    """How a logged match ended, in a sentence, by the players' names (matchlog: end, kill, accusations, the turns'
-    Assaults, forfeit)."""
+    """How a logged match ended, in a sentence, by the players' names (matchlog: end, kill, accusations, the Assail
+    order, forfeit)."""
     players = r.get("players") or []
 
     def who(pid):
@@ -193,7 +193,7 @@ def _how(r):
 
     end = r.get("end")
     if end == "kill":
-        return f"{moriarty} killed the target" + (" with an Assault" if (r.get("kill") or {}).get("assault") else "")
+        return f"{moriarty} killed the target" + (" with the Assail order" if (r.get("kill") or {}).get("assault") else "")
     if end == "deduction":
         acc = r.get("accusations") or []
         if acc:
@@ -204,7 +204,7 @@ def _how(r):
                 return "accused the killer" if k == r.get("killer") else "accused the wrong character"
             return "; ".join(f"{who(a.get('player'))} {said(a)}" for a in acc)
         if any(t.get("assault") for t in r.get("turns") or []):
-            return f"{moriarty}'s Assault failed: the killer was arrested"
+            return f"{moriarty}'s Assail order failed: the killer was arrested"
         return "The killer was found out and arrested"
     if end == "abandon":
         f = r.get("forfeit")
