@@ -2,13 +2,10 @@
 //
 // One entry per topic; {PAGE} splits a long topic into pages (turned with the screen's arrows).
 // In the texts:
-//   {A} {B} {X} {Y} {LB} {RB} {LT} {RT} {LBRB} {LTRT} {START} {BACK} {LS} {RS} {DPAD} {DUP} {DDOWN} {DLEFT} {DRIGHT}:
-//   icon of the button of the gamepad in use (Xbox, PlayStation or Switch);
-//   {ST_IRENE} {ST_SUS} {ST_NOSUS}: the game's stamp image ("Here is your killer", "I suspect they are the killer",
-//   "I don't think they are the killer");
-//   {H}...{/H}: highlighted in green; {GAP}: a small gap line (the same size on every page, see Guide.Gapped).
+//   {B} {LS} {RS} {Y}: icon of the button of the gamepad in use (Xbox, PlayStation or Switch);
+//   {H}...{/H}: highlighted in green.
 // One version per game language, in TextManager order: ja, en, fr, it, de, es, pt, ru, ko, zh-CN, zh-TW.
-// Some pages have a screenshot on top, from side to side, and the text below (see Images and tools/guide_images.py).
+// Every page has a picture, with its short text below (see Pictures).
 namespace CrimeSightRevival.Mods
 {
     static class GuideText
@@ -22,8 +19,6 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] TitlesEs =
         {
-            "¿Qué es Revival?",
-            "Lanzador",
             "Mando",
             "Dificultad de la IA",
             "Irene: dar órdenes a Moriarty",
@@ -39,8 +34,6 @@ namespace CrimeSightRevival.Mods
         };
         static readonly string[] TitlesEn =
         {
-            "What is Revival?",
-            "Launcher",
             "Controller",
             "AI difficulty",
             "Irene: giving Moriarty orders",
@@ -57,170 +50,249 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesEs =
         {
-            "{H}CRIMESIGHT Revival{/H} devuelve el juego en línea con servidores de la comunidad y le añade funciones nuevas. Esta guía explica cómo se usan.\n\n" +
-                "• Se juega desde el {H}lanzador{/H}: contra la IA, con amigos o en servidores de la comunidad.\n" +
-                "• Hay soporte de mando, cinco dificultades de IA, stickers, avatares y escenarios propios, y más.\n\n" +
-                "Revival no incluye archivos de Konami: necesitas tener CRIMESIGHT en Steam.",
-            "Elige uno de los {H}cuatro modos{/H} y pulsa {H}«Jugar»{/H}: el juego se abre ya conectado.\n\n" +
-                "• {H}«Terminar sesión»{/H} o cerrar el juego termina la sesión.\n" +
-                "• Una {H}campana{/H} arriba avisa de una actualización.\n" +
-                "• {H}«Tu progreso»{/H}: partidas, victorias, puntos y {H}«Reiniciar perfil»{/H}.\n" +
-                "• {H}«Reabrir el juego»{/H}: vuelve a tu partida si se cerró el juego.",
-            "{PAGE}Los botones que puedes usar muestran su icono en pantalla, salvo {B}, que siempre vuelve o cierra.\n" +
-                "{GAP}• {H}Menús{/H}: {START} acepta.\n" +
-                "{GAP}• {H}Sala{/H}:\n" +
-                "<indent=3.3em>{Y} elige jugador.\n" +
-                "{GAP}{DLEFT} lo expulsa (en una IA, cambia su dificultad).\n" +
-                "{GAP}{DRIGHT} añade jugadores.\n" +
-                "{GAP}{DDOWN} quita los huecos vacíos.</indent>\n" +
-                "{GAP}• {H}Ajustes y perfil{/H}: {LB} y {RB} cambian de pestaña; {Y} cambia el avatar.\n" +
-                "{GAP}• {H}Partida{/H}: {B} omite los diálogos.\n" +
-                "{GAP}• {H}Velocidad{/H}: pulsa {LS} para cambiar la velocidad del cursor, o {RS} para la de la cámara: lenta, media o rápida (el mando vibra 1, 2 o 3 veces).\n" +
-                "{GAP}Funciona con mandos de Xbox, PlayStation, Switch y Steam Deck a través de Steam Input.",
-            "En la sala, pulsa la {H}llave inglesa{/H} junto a una IA para elegir su dificultad, aplicarla a {H}todas las IA{/H} o {H}dejar el hueco libre{/H} para otro jugador.\n\n" +
-                "• {H}Fácil{/H}: comete errores; ideal para aprender.\n" +
-                "• {H}Normal{/H}: juega con cabeza, sin pasarse.\n" +
-                "• {H}Difícil{/H}: como asesino, solo ataca si es seguro; como detective, nunca deja a un personaje solo.\n" +
-                "• {H}Experto{/H}: piensa más, sin trampas; prevé tus órdenes y usa señuelos.\n" +
-                "• {H}Pesadilla{/H}: como Experto, pero aprende de tus partidas anteriores en ese servidor (necesita al menos 3 partidas tuyas en ese papel).\n\n" +
-                "Cuanto más difícil, más puntos al ganar: de 200 (Fácil) a 1200 (Pesadilla).",
-            "Si llevas a Irene y Moriarty lo controla la IA, le das órdenes con tus stickers:\n\n" +
-                "{ST_IRENE}  Pon el sticker {H}«¡Aquí tienes a tu asesino!»{/H} sobre un personaje y luego el indicador {H}«Moverse»{/H} en el suelo, donde quieras que vaya: Moriarty lo mueve este turno y te contesta «Entendido». Puedes hacerlo con {H}hasta dos personajes por turno{/H}.\n\n" +
-                "• {H}Para matar{/H}: pon el sticker sobre el asesino y {H}«Moverse»{/H} en la casilla del objetivo. Si lleva arma y llega este turno, ataca.\n" +
-                "• Pon {H}«Yo controlaré a…»{/H} sobre un personaje: Moriarty no lo toca este turno.\n" +
-                "• Si no le das órdenes, Moriarty juega solo y ataca cuando puede hacerlo sin que lo vean.\n\n" +
-                "Tu compañero IA juega en Difícil (en Experto contra Experto o Pesadilla).",
-            "Si llevas a Watson y Sherlock lo controla la IA, lo guías con tus stickers:\n\n" +
-                "{ST_SUS}  Pon {H}«Sospecho que es el asesino»{/H} sobre un personaje (o el indicador {H}«Peligro»{/H}): Sherlock aparta de él a quien esté en su habitación, turno tras turno, y al final lo acusa a él. Te contesta «Entendido».\n\n" +
-                "{ST_NOSUS}  Pon {H}«No creo que sea el asesino»{/H} sobre el mismo personaje: Sherlock deja de sospechar de él.\n\n" +
-                "Tu compañero IA juega en Difícil (en Experto contra Experto o Pesadilla).",
-            "Para rendirte durante la fase de mando, abre el menú {H}«Ajustes del sistema»{/H} y elige {H}«Penalización»{/H}. Vale para cualquier papel, desde el primer turno, y cuenta como derrota.\n\n" +
-                "• {H}Con otra persona en tu equipo{/H}: se le pregunta primero y tiene 20 segundos para aceptar; si no, la partida sigue.\n" +
-                "• {H}Si se te cierra el juego o pierdes la conexión{/H}: tu sitio se guarda 15 minutos y, si quedan otras personas, una IA lleva tu papel. Para volver, pulsa {H}«Reabrir el juego»{/H} en el lanzador (anfitrión o solo) o vuelve a unirte al anfitrión (invitado), y elige {H}«Volver»{/H}: la partida se pone al día y recuperas tu papel.\n" +
-                "• {H}«Abandonar»{/H}, o no volver a tiempo: cuenta como derrota.",
-            "En una {H}partida asíncrona{/H} cada uno manda sus órdenes cuando tiene tiempo, y la partida le espera.\n\n" +
-                "• {H}Crear una{/H}: marca {H}«Partida asíncrona»{/H} al crear la sala, en un servidor de la comunidad que lo permita.\n" +
-                "• {H}Salir por ahora{/H}: en {H}«Ajustes del sistema»{/H}, junto a «Penalización». No cuenta como derrota.\n" +
-                "• {H}Volver{/H}: desde {H}Selección de sala{/H}, donde tus partidas enseñan {H}«Tu turno»{/H}. La partida se pone al día y recuperas tu papel.\n" +
-                "• {H}3 días por turno{/H}, o tu bando se rinde. {H}Hasta 5{/H} partidas a la vez.\n" +
-                "• {H}Rendirse desde la lista{/H}: clic derecho en la partida, o {Y} (si estás solo en tu bando).\n" +
-                "• {H}Discord{/H}: {H}«Vincular Discord»{/H} en el panel de Servidor propio del lanzador, si el servidor lo tiene. Te avisa cuando es tu turno y cuando acaba una partida.",
-            "Tus 10 últimas partidas se guardan en tu PC. Ábrelas con el botón {H}«Repeticiones»{/H} de este menú.\n\n" +
-                "• Elige una para verla, o {H}«Eliminar»{/H} para borrarla.\n" +
-                "• {H}El candado{/H} la guarda para siempre: no cuenta entre las 10 y nunca se borra sola. Mientras tenga candado no se puede eliminar. Púlsalo otra vez para quitarlo.\n" +
-                "• Mientras la ves, las flechas cambian de turno y {H}«Abandonar»{/H} vuelve.\n\n" +
-                "Las repeticiones se ven tal como fue la partida, con sus modelos 3D, animaciones y personajes nuevos, y en su escenario propio tal como era si lo tenía. Las guardadas antes de esto se ven con los mods que tienes puestos ahora.",
-            "Las partidas públicas en curso se pueden ver, con hasta {H}4 espectadores{/H}.\n\n" +
-                "• {H}Ver{/H}: en {H}Selección de sala{/H}, haz clic en una partida con {H}«Ver partida»{/H}.\n" +
-                "• Ves la partida como {H}Sherlock{/H}, pero no puedes jugar.\n" +
-                "• {H}Salir{/H}: en {H}«Ajustes del sistema»{/H}, elige {H}«Salir»{/H}.\n\n" +
-                "Las salas privadas y las partidas asíncronas no se pueden ver.",
-            "En la sala, {H}«Modificar ajustes del juego»{/H} tiene tres cambios respecto al original:\n\n" +
-                "• {H}Máximo de turnos{/H}: el original lo escondía; ahora se ve, de 1 a 99 (por defecto 10). Útil en mapas grandes y escenarios propios.\n" +
-                "• {H}Límite de tiempo{/H}: de 10 a 999 segundos en cualquier sala (en las públicas antes iba solo de 60 a 180).\n" +
-                "• {H}Revelar compañero{/H}: nuevo, desactivado por defecto como en el original. Si el anfitrión lo activa, cada Sherlock y Watson ve los iconos de todo el equipo detective en la lista de jugadores.\n\n" +
-                "Los elige el anfitrión y se aplican a todos.",
-            "En el lanzador, abre {H}Mods{/H} para convertir cualquier imagen en un sticker, un avatar o un cursor. Los stickers y los avatares están en la pestaña {H}«Stickers y avatares»{/H}, cada uno con su interruptor; el cursor, en {H}«Ajustes»{/H}.\n\n" +
-                "• {H}Stickers{/H}: una lámina con varios stickers se separa en stickers sueltos, sin fondo. Puedes añadir a cada uno un texto para el registro de la partida.\n" +
-                "• {H}Avatares{/H}: la imagen llena el marco que elijas, sin huecos.\n" +
-                "• {H}Cursor{/H}: elige si hace clic con la punta o con el centro. Solo lo ves tú.\n" +
-                "• {H}En una sala{/H}: todos ven los mods de todos los que están en ella. Si al unirte a una sala te faltan sus mods, el juego te pregunta antes: con {H}«Descargar y unirme»{/H} se descargan y entras.\n\n" +
-                "Los mods nunca modifican los stickers ni avatares originales del juego, tampoco los de pago.",
-            "Activa la {H}«Recarga en caliente»{/H} en {H}Mods → «Ajustes»{/H} y abre la pestaña {H}«Modelos»{/H}:\n\n" +
-                "• {H}Skins{/H}: dale a un personaje otro modelo 3D, del juego o tuyo ({H}.fbx{/H} o {H}.glb{/H}). Solo cambia su aspecto.\n" +
-                "• {H}«Animaciones»{/H}: cambia el reposo, el andar o el correr de un personaje por los tuyos (por ejemplo, de Mixamo).\n" +
-                "• {H}«Personajes nuevos»{/H}: añade un modelo como personaje nuevo, con su nombre, imagen y frases, en vez de sustituir a uno. También puede ser un traidor nuevo.\n" +
-                "• {H}«Selección de personajes»{/H}: un botón en la sala. El anfitrión (en otros servidores, quien creó la sala) marca qué personajes pueden salir (al menos 6); cada partida sortea 6.\n" +
-                "• {H}En una sala{/H}: todos ven los modelos de todos los que están en ella; si dos cambian el mismo personaje, cuenta el de quien entró antes. Los personajes nuevos que traen otros empiezan desmarcados en la Selección de personajes.",
-            "En el lanzador, pulsa {H}«Escenarios»{/H} para recolocar las habitaciones de un escenario y guardarlo como uno nuevo.\n\n" +
-                "• Mueve, gira, quita o repite habitaciones, y elige puertas, ventanas de los perros salvajes, gas y áreas de salida.\n" +
-                "• {H}«Explorar»{/H}: consigue los escenarios que han publicado otros jugadores y publica los tuyos con {H}«Publicar»{/H}.\n" +
-                "• Tus escenarios activados salen en la lista de escenarios del juego; en una sala, la lista junta los de todos los que están en ella, como los mods.\n\n" +
-                "Todos los jugadores de la sala deben activar {H}«Recarga en caliente»{/H} en {H}Mods → «Ajustes»{/H} del lanzador.",
+            "Mueve el cursor, haz clic y controla la cámara.\n" +
+                "Pulsa {LS} o {RS} para cambiar la velocidad." +
+            "{PAGE}Los botones de la partida.\n" +
+                "{B} también omite los diálogos." +
+            "{PAGE}En la sala, añade o quita jugadores\n" +
+                "y cambia la dificultad de la IA." +
+            "{PAGE}Los botones de los Ajustes del sistema.",
+            "En la sala, el anfitrión puede hacer clic en el\n" +
+                "{H}icono de la llave inglesa{/H} junto a una IA para elegir su dificultad." +
+            "{PAGE}Haz clic en una dificultad. La descripción muestra cómo juega esa IA.\n" +
+                "Cuanto más difícil sea, más puntos ganas al vencer." +
+            "{PAGE}Cambia la dificultad de {H}Solo esta IA{/H} o de {H}Todas las IA{/H}.\n" +
+                "{H}Dejar el hueco libre{/H} hace sitio a otro jugador.",
+            "¿Llevas a Irene y Moriarty es una IA? Dale órdenes con tus stickers.\n" +
+                "Pon {H}«¡Aquí tienes a tu asesino!»{/H}\n" +
+                "sobre el personaje que quieras que mueva." +
+            "{PAGE}Luego pon el indicador {H}«Moverse»{/H} donde quieras que vaya.\n" +
+                "Moriarty contesta «Entendido» y lo mueve este turno.\n" +
+                "Puedes hacerlo con {H}hasta dos personajes por turno{/H}." +
+            "{PAGE}{H}Para matar{/H}, pon el sticker sobre el asesino\n" +
+                "y {H}«Moverse»{/H} en la casilla del objetivo.\n" +
+                "Si lleva arma y llega este turno, ataca." +
+            "{PAGE}Pon {H}«Yo controlaré a…»{/H} sobre un personaje:\n" +
+                "Moriarty no lo toca este turno.\n" +
+                "Si no le das órdenes, juega solo.",
+            "¿Llevas a Watson y Sherlock es una IA? Guíalo con tus stickers.\n" +
+                "Pon {H}«Sospecho que es el asesino»{/H} sobre un personaje,\n" +
+                "o el indicador {H}«Peligro»{/H}." +
+            "{PAGE}Turno tras turno, Sherlock aparta de él a quien esté en su habitación.\n" +
+                "Al final, lo acusa." +
+            "{PAGE}¿Has cambiado de idea?\n" +
+                "Pon {H}«No creo que sea el asesino»{/H} sobre el mismo personaje:\n" +
+                "Sherlock deja de sospechar de él.",
+            "Para rendirte, abre {H}«Ajustes del sistema»{/H}\n" +
+                "durante la fase de mando." +
+            "{PAGE}Elige {H}«Penalización»{/H}. Cuenta como derrota.\n" +
+                "{H}Con otra persona en tu equipo{/H}, se le pregunta primero:\n" +
+                "si no acepta en 20 segundos, la partida sigue." +
+            "{PAGE}{H}Si se te cierra el juego o pierdes la conexión{/H}, tu sitio se guarda\n" +
+                "15 minutos. Si quedan otras personas, una IA lleva tu papel.\n" +
+                "Para volver, pulsa {H}«Reabrir el juego»{/H} en el lanzador\n" +
+                "(anfitrión o solo) o vuelve a unirte al anfitrión (invitado)." +
+            "{PAGE}En el juego, elige {H}«Volver»{/H}:\n" +
+                "la partida se pone al día y recuperas tu papel.\n" +
+                "{H}«Abandonar»{/H}, o no volver a tiempo, cuenta como derrota.",
+            "En una {H}partida asíncrona{/H}, cada uno manda sus órdenes\n" +
+                "cuando tiene tiempo, y la partida le espera.\n" +
+                "Marca {H}«Partida asíncrona»{/H} al crear la sala,\n" +
+                "en un servidor de la comunidad que lo permita." +
+            "{PAGE}Para salir, abre {H}«Ajustes del sistema»{/H} y elige {H}«Salir por ahora»{/H}.\n" +
+                "No cuenta como derrota." +
+            "{PAGE}Para volver, abre {H}Selección de sala{/H} y pulsa tu partida.\n" +
+                "Se pone al día y recuperas tu papel.\n" +
+                "{H}«Tu turno»{/H} significa que la partida te espera.\n" +
+                "Puedes estar en {H}hasta 5{/H} partidas a la vez." +
+            "{PAGE}Tienes {H}3 días por turno{/H}, o tu bando se rinde.\n" +
+                "{H}Para rendirte desde la lista{/H}, haz clic derecho en la partida\n" +
+                "o pulsa {Y} (si estás solo en tu bando)." +
+            "{PAGE}Pulsa {H}«Vincular Discord»{/H} en el panel de Servidor propio\n" +
+                "del lanzador. Te avisa cuando es tu turno\n" +
+                "y cuando acaba una partida.",
+            "Tus {H}10 últimas partidas{/H} se guardan en tu PC.\n" +
+                "Ábrelas con {H}«Repeticiones»{/H} en el menú de jugar.\n" +
+                "Cada una se ve tal como fue, con sus mods y su escenario." +
+            "{PAGE}Pulsa una repetición para {H}verla{/H}, o {H}«Eliminar»{/H} para borrarla." +
+            "{PAGE}{H}El candado{/H} la guarda para siempre: no cuenta entre las 10\n" +
+                "y no se puede eliminar. Púlsalo otra vez para quitarlo." +
+            "{PAGE}Mientras la ves, {H}las flechas{/H} cambian de turno\n" +
+                "y {H}«Abandonar»{/H} vuelve.",
+            "En {H}Selección de sala{/H}, haz clic en una partida con {H}«Ver partida»{/H}.\n" +
+                "Una partida pública en curso admite {H}hasta 4 espectadores{/H}.\n" +
+                "Las salas privadas y las partidas asíncronas no se pueden ver." +
+            "{PAGE}Ves la partida como {H}Sherlock{/H}, pero no puedes jugar.\n" +
+                "{H}El icono del ojo{/H} indica cuántos la están viendo." +
+            "{PAGE}Para dejar de verla, abre {H}«Ajustes del sistema»{/H} y elige {H}«Salir»{/H}.",
+            "Revival añade o cambia {H}estos tres ajustes{/H} de la sala.\n" +
+                "Los elige el anfitrión y se aplican a todos." +
+            "{PAGE}{H}Límite de tiempo{/H}: ahora de 10 a 999 segundos en cualquier sala.\n" +
+                "{H}Máximo de turnos{/H}: de 1 a 99.\n" +
+                "Útil en mapas grandes y escenarios propios." +
+            "{PAGE}{H}Revelar compañero{/H}: si está activado, cada Sherlock y Watson\n" +
+                "ve los iconos de todo el equipo detective en la lista de jugadores.",
+            "En el lanzador, abre {H}Mods{/H} y pon tus imágenes en la carpeta de mods.\n" +
+                "Los stickers y avatares originales del juego nunca cambian." +
+            "{PAGE}Una imagen con varios {H}stickers{/H} se separa en stickers sueltos,\n" +
+                "sin fondo.\n" +
+                "En {H}«Mensajes»{/H} eliges qué dice cada sticker en la partida." +
+            "{PAGE}En el juego, tus stickers están en {H}«Ajustes del sistema»{/H},\n" +
+                "dentro de {H}«Ajustes de comunicación»{/H}.\n" +
+                "Ponlos en cualquiera de tus cuatro páginas." +
+            "{PAGE}Tus {H}avatares{/H} están en el mismo sitio, tras los iconos del juego." +
+            "{PAGE}En {H}Mods → «Ajustes»{/H} del lanzador, elige tu propio {H}cursor{/H}.\n" +
+                "Solo lo ves tú." +
+            "{PAGE}En una sala, todos ven {H}los mods de todos{/H}.\n" +
+                "Si te falta alguno, el juego te pregunta antes:\n" +
+                "elige {H}«Descargar y unirme»{/H}.",
+            "En {H}Mods → «Modelos»{/H} del lanzador, dale a un personaje\n" +
+                "otro modelo 3D, del juego o tuyo ({H}.fbx{/H} o {H}.glb{/H}).\n" +
+                "Solo cambia su aspecto." +
+            "{PAGE}{H}«Animaciones»{/H}: cambia el reposo, el andar o el correr\n" +
+                "de un personaje por los tuyos." +
+            "{PAGE}{H}«Personajes nuevos»{/H}: añade un modelo como personaje nuevo,\n" +
+                "con su nombre, imagen y frases.\n" +
+                "También puede ser un traidor nuevo." +
+            "{PAGE}En la sala, abre {H}«Selección de personajes»{/H}.\n" +
+                "El anfitrión marca quién puede salir ({H}al menos 6{/H});\n" +
+                "cada partida sortea 6." +
+            "{PAGE}En una sala, todos ven {H}los modelos de todos{/H}.\n" +
+                "Si dos jugadores cambian el mismo personaje,\n" +
+                "cuenta el de quien entró antes.",
+            "En el lanzador, pulsa {H}«Escenarios»{/H}.\n" +
+                "En {H}«Plantilla»{/H}, elige un escenario del juego como punto de partida,\n" +
+                "o abre uno de los tuyos." +
+            "{PAGE}Haz {H}clic{/H} en una habitación de la lista para añadirla.\n" +
+                "Arrastra las habitaciones para moverlas y pulsa {H}R{/H} para girarlas." +
+            "{PAGE}Haz {H}clic derecho{/H} en una puerta, una ventana o una habitación\n" +
+                "para poner pasadizos ({H}?{/H}), entradas de perros salvajes ({H}W{/H})\n" +
+                "y escapes de gas ({H}G{/H}). Arrastra las áreas de salida ({H}S{/H}) para moverlas." +
+            "{PAGE}{H}«Explorar»{/H}: consigue los escenarios que han publicado otros.\n" +
+                "Comparte los tuyos con {H}«Publicar»{/H}." +
+            "{PAGE}Los escenarios que tengas activados salen en {H}la lista de la sala{/H},\n" +
+                "junto con los de todos los que están en ella.",
         };
 
         static readonly string[] PagesEn =
         {
-            "{H}CRIMESIGHT Revival{/H} brings online play back with community servers and adds new features. This guide explains how to use them.\n\n" +
-                "• You play from the {H}launcher{/H}: against the AI, with friends or on community servers.\n" +
-                "• There's controller support, five AI difficulties, your own stamps, avatars and scenarios, and more.\n\n" +
-                "Revival includes no Konami files: you need to own CRIMESIGHT on Steam.",
-            "Pick one of the {H}four modes{/H} and click {H}\"Play\"{/H}: the game opens already connected.\n\n" +
-                "• {H}\"End session\"{/H} or closing the game ends the session.\n" +
-                "• A {H}bell{/H} at the top means there's an update.\n" +
-                "• {H}\"Your progress\"{/H}: matches, wins, points and {H}\"Reset profile\"{/H}.\n" +
-                "• {H}\"Reopen game\"{/H}: back to your match if the game closed.",
-            "{PAGE}Buttons you can use show their icon on screen, except {B}, which always goes back or closes.\n" +
-                "{GAP}• {H}Menus{/H}: {START} accepts.\n" +
-                "{GAP}• {H}Room{/H}:\n" +
-                "<indent=4.1em>{Y} picks a player.\n" +
-                "{GAP}{DLEFT} kicks them (on an AI, it changes the difficulty).\n" +
-                "{GAP}{DRIGHT} adds players.\n" +
-                "{GAP}{DDOWN} removes empty seats.</indent>\n" +
-                "{GAP}• {H}Settings and profile{/H}: {LB} and {RB} switch tabs; {Y} changes your avatar.\n" +
-                "{GAP}• {H}Match{/H}: {B} skips dialogue.\n" +
-                "{GAP}• {H}Speed{/H}: press {LS} to change the cursor speed, or {RS} for the camera: slow, medium or fast (the controller vibrates 1, 2 or 3 times).\n" +
-                "{GAP}It works with Xbox, PlayStation, Switch and Steam Deck controllers through Steam Input.",
-            "In the room, click the {H}wrench{/H} next to an AI to pick its difficulty, apply it to {H}every AI{/H}, or {H}free the seat{/H} for another player.\n\n" +
-                "• {H}Easy{/H}: makes mistakes; good for learning.\n" +
-                "• {H}Normal{/H}: plays sensibly, without going overboard.\n" +
-                "• {H}Hard{/H}: as the villain, only strikes when it's safe; as a detective, never leaves a character alone.\n" +
-                "• {H}Expert{/H}: thinks harder, no cheating; predicts your orders and uses decoys.\n" +
-                "• {H}Nightmare{/H}: like Expert, but learns from your previous matches on that server (it needs at least 3 of yours in that role).\n\n" +
-                "The harder the AI, the more points you get for winning: from 200 (Easy) to 1200 (Nightmare).",
-            "If you play Irene and Moriarty is controlled by the AI, you give him orders with your stamps:\n\n" +
-                "{ST_IRENE}  Place the {H}\"Here is your villain!\"{/H} stamp on a character, then the {H}\"Move\"{/H} ping on the floor where you want them to go: Moriarty moves them this turn and answers \"Understood\". You can do this with {H}up to two characters per turn{/H}.\n\n" +
-                "• {H}To kill{/H}: place the stamp on the villain and {H}\"Move\"{/H} on the target's tile. If they're armed and can get there this turn, they strike.\n" +
-                "• Place {H}\"I'll command…\"{/H} on a character: Moriarty leaves them alone this turn.\n" +
-                "• If you give no orders, Moriarty plays on his own and strikes when he can do so unseen.\n\n" +
-                "Your AI partner plays on Hard (Expert against Expert or Nightmare).",
-            "If you play Watson and Sherlock is controlled by the AI, you guide him with your stamps:\n\n" +
-                "{ST_SUS}  Place {H}\"I suspect they are the villain\"{/H} on a character (or the {H}\"Danger\"{/H} ping): Sherlock moves everyone in their room away from them, turn after turn, and accuses them at the end. He answers \"Understood\".\n\n" +
-                "{ST_NOSUS}  Place {H}\"I don't think they are the villain\"{/H} on the same character: Sherlock stops suspecting them.\n\n" +
-                "Your AI partner plays on Hard (Expert against Expert or Nightmare).",
-            "To forfeit during the command phase, open the {H}\"System Settings\"{/H} menu and choose {H}\"Forfeit\"{/H}. It works for any role, from the first turn, and counts as a loss.\n\n" +
-                "• {H}With another person on your team{/H}: they're asked first and have 20 seconds to agree; otherwise the match goes on.\n" +
-                "• {H}If your game closes or you lose your connection{/H}: your seat is kept for 15 minutes, and if others are still playing, an AI covers your role. To go back, click {H}\"Reopen game\"{/H} in the launcher (host or solo) or join the host again (guest), then choose {H}\"Rejoin\"{/H}: the match catches up and you take your role back.\n" +
-                "• {H}\"Abandon\"{/H}, or not back in time: it counts as a loss.",
-            "In an {H}async match{/H} everyone sends their commands when they have time, and the match waits for them.\n\n" +
-                "• {H}Create one{/H}: tick {H}\"Async match\"{/H} when you create the room, on a community server that allows it.\n" +
-                "• {H}Leave for now{/H}: in {H}\"System Settings\"{/H}, next to \"Forfeit\". It isn't a loss.\n" +
-                "• {H}Come back{/H}: from {H}Room Selection{/H}, where your matches show {H}\"Your turn\"{/H}. The match catches up and you take your role back.\n" +
-                "• {H}3 days per turn{/H}, or your side forfeits. {H}Up to 5{/H} matches at once.\n" +
-                "• {H}Forfeit from the list{/H}: right-click the match, or {Y} (when you're alone on your side).\n" +
-                "• {H}Discord{/H}: {H}\"Link Discord\"{/H} in the launcher's Custom server panel, if the server has it. It pings you when it's your turn and when a match ends.",
-            "Your last 10 matches are saved on your PC. Open them with the {H}\"Replays\"{/H} button in this menu.\n\n" +
-                "• Pick one to watch it, or {H}\"Delete\"{/H} to remove it.\n" +
-                "• {H}The lock{/H} keeps it for good: it doesn't count in the 10 and is never removed on its own. While locked it can't be deleted. Click it again to unlock it.\n" +
-                "• While watching, the arrows change the turn and {H}\"Quit\"{/H} goes back.\n\n" +
-                "Replays show each match as it was played, with its 3D models, animations and new characters, and on its custom scenario as it was, if it had one. Replays saved before this show the mods you have on now.",
-            "Public matches in progress can be watched, by up to {H}4 spectators{/H}.\n\n" +
-                "• {H}Watch{/H}: in {H}Room Selection{/H}, click a match marked {H}\"Watch\"{/H}.\n" +
-                "• You see the match as {H}Sherlock{/H} does, but you can't play.\n" +
-                "• {H}Leave{/H}: in {H}\"System Settings\"{/H}, choose {H}\"Leave\"{/H}.\n\n" +
-                "Private rooms and async matches can't be watched.",
-            "In the room, {H}\"Edit Game Settings\"{/H} has three changes from the original:\n\n" +
-                "• {H}Max. Turns{/H}: the original hid it; now it's shown, from 1 to 99 (10 by default). Handy for big maps and custom scenarios.\n" +
-                "• {H}Time Limit{/H}: from 10 to 999 seconds in any room (public rooms used to allow only 60 to 180).\n" +
-                "• {H}Reveal Partner{/H}: new, off by default as in the original. If the host turns it on, every Sherlock and Watson sees the whole detective team's icons in the player list.\n\n" +
-                "The host sets them, and they apply to everyone.",
-            "In the launcher, open {H}Mods{/H} to turn any image into a stamp, an avatar or a cursor. Stamps and avatars are in the {H}\"Stamps & avatars\"{/H} tab, each with its own switch; the cursor is in {H}\"Settings\"{/H}.\n\n" +
-                "• {H}Stamps{/H}: a sheet of several stamps is split into separate stamps, with the background removed. You can add a caption to each one for the match log.\n" +
-                "• {H}Avatars{/H}: the image fills the frame you choose, with no gaps.\n" +
-                "• {H}Cursor{/H}: choose whether it clicks at the tip or the centre. Only you see it.\n" +
-                "• {H}In a room{/H}: everyone sees the mods of everyone in it. If you join a room whose mods you don't have, the game asks first: with {H}\"Download and join\"{/H} they're downloaded and you join.\n\n" +
-                "Mods never change the game's original stamps or avatars, including paid ones.",
-            "Turn on {H}\"Hot reload\"{/H} in {H}Mods → \"Settings\"{/H}, then open the {H}\"Models\"{/H} tab:\n\n" +
-                "• {H}Skins{/H}: give a character another 3D model, from the game or your own ({H}.fbx{/H} or {H}.glb{/H}). Only its look changes.\n" +
-                "• {H}\"Animations\"{/H}: replace a character's idle, walk or run with your own (for example from Mixamo).\n" +
-                "• {H}\"New characters\"{/H}: add a model as a new character, with its own name, image and lines, instead of replacing one. It can also be a new traitor.\n" +
-                "• {H}\"Character Selection\"{/H}: a button in the room. The host (on other servers, the room's creator) ticks which characters can appear (at least 6); each match draws 6 of them.\n" +
-                "• {H}In a room{/H}: everyone sees the models of everyone in it; if two players change the same character, the one who came in first counts. New characters others bring start unticked in Character Selection.",
-            "In the launcher, press {H}\"Scenarios\"{/H} to rearrange the rooms of a scenario and save it as a new one.\n\n" +
-                "• Move, rotate, remove or repeat rooms, and choose doors, wild dog windows, gas and starting areas.\n" +
-                "• {H}\"Browse\"{/H}: get the scenarios other players published, and publish yours with {H}\"Publish\"{/H}.\n" +
-                "• Your turned-on scenarios appear in the game's scenario list; in a room, the list has the scenarios of everyone in it, like mods.\n\n" +
-                "Every player in the room must turn on {H}\"Hot reload\"{/H} in the launcher's {H}Mods → \"Settings\"{/H}.",
+            "Move the cursor, click, and control the camera.\n" +
+                "Press {LS} or {RS} to change the speed." +
+            "{PAGE}The buttons for a match.\n" +
+                "{B} also skips dialogue." +
+            "{PAGE}In the room, add or remove players\n" +
+                "and set an AI's difficulty." +
+            "{PAGE}The buttons in System Settings.",
+            "In the room, the host can click the {H}wrench icon{/H} next to an AI\n" +
+                "to choose its difficulty." +
+            "{PAGE}Click a difficulty. The description shows how that AI plays.\n" +
+                "The harder it is, the more points you get for winning." +
+            "{PAGE}Set the difficulty for {H}This AI only{/H} or for {H}All AIs{/H}.\n" +
+                "{H}Free the seat{/H} makes room for another player.",
+            "Playing Irene with an AI Moriarty? Give him orders with your stamps.\n" +
+                "Place {H}\"Here is your villain!\"{/H} on the character you want him to move." +
+            "{PAGE}Then place the {H}\"Move\"{/H} ping where they should go.\nMoriarty answers \"Understood\" and moves them this turn.\n" +
+                "You can do this with {H}up to two characters per turn{/H}." +
+            "{PAGE}{H}To kill{/H}, place the stamp on the villain and {H}\"Move\"{/H} on the target's tile.\n" +
+                "If they're armed and can get there this turn, they strike." +
+            "{PAGE}Place {H}\"I'll command…\"{/H} on a character:\nMoriarty leaves them alone this turn.\n" +
+                "If you give no orders, he plays on his own.",
+            "Playing Watson with an AI Sherlock? Guide him with your stamps.\n" +
+                "Place {H}\"I suspect they are the villain\"{/H} on a character,\n" +
+                "or the {H}\"Danger\"{/H} ping." +
+            "{PAGE}Turn after turn, Sherlock moves whoever is in their room away from them.\n" +
+                "At the end, he accuses them." +
+            "{PAGE}Changed your mind?\n" +
+                "Place {H}\"I don't think they are the villain\"{/H} on the same character:\n" +
+                "Sherlock stops suspecting them.",
+            "To forfeit a match, open {H}\"System Settings\"{/H}\n" +
+                "during the Command Phase." +
+            "{PAGE}Choose {H}\"Forfeit\"{/H}. It counts as a loss.\n" +
+                "{H}With another person on your team{/H}, they're asked first:\n" +
+                "if they don't agree within 20 seconds, the match goes on." +
+            "{PAGE}{H}If your game closes or you lose your connection{/H}, your seat is kept\n" +
+                "for 15 minutes. If others are still playing, an AI covers your role.\n" +
+                "To go back, click {H}\"Reopen game\"{/H} in the launcher (host or solo)\n" +
+                "or join the host again (guest)." +
+            "{PAGE}In the game, choose {H}\"Rejoin\"{/H}:\n" +
+                "the match catches up and you take your role back.\n" +
+                "{H}\"Abandon\"{/H}, or not back in time, counts as a loss.",
+            "In an {H}async match{/H}, everyone sends their commands\n" +
+                "when they have time, and the match waits for them.\n" +
+                "Tick {H}\"Async match\"{/H} when you create the room,\n" +
+                "on a community server that allows it." +
+            "{PAGE}To leave, open {H}\"System Settings\"{/H} and choose {H}\"Leave for now\"{/H}.\n" +
+                "It isn't a loss." +
+            "{PAGE}To come back, open {H}Room Selection{/H} and click your match.\n" +
+                "It catches up and you take your role back.\n" +
+                "{H}\"Your turn\"{/H} means the match is waiting for you.\n" +
+                "You can be in {H}up to 5{/H} matches at once." +
+            "{PAGE}You have {H}3 days per turn{/H}, or your side forfeits.\n" +
+                "{H}To forfeit from the list{/H}, right-click the match, or press {Y}\n" +
+                "(when you're alone on your side)." +
+            "{PAGE}Click {H}\"Link Discord\"{/H} in the launcher's Custom server panel.\n" +
+                "It pings you when it's your turn and when a match ends.",
+            "Your {H}last 10 matches{/H} are saved on your PC.\n" +
+                "Open them with {H}\"Replays\"{/H} in the Play menu.\n" +
+                "Each one is shown as it was played, with its mods and scenario." +
+            "{PAGE}Click a replay to {H}watch it{/H}, or {H}\"Delete\"{/H} to remove it." +
+            "{PAGE}{H}The lock{/H} keeps a replay for good: it doesn't count in the 10\n" +
+                "and can't be deleted. Click it again to unlock it." +
+            "{PAGE}While watching, {H}the arrows{/H} change the turn\n" +
+                "and {H}\"Quit\"{/H} goes back.",
+            "In {H}Room Selection{/H}, click a match marked {H}\"Watch\"{/H}.\n" +
+                "{H}Up to 4 spectators{/H} can watch a public match in progress.\n" +
+                "Private rooms and async matches can't be watched." +
+            "{PAGE}You see the match as {H}Sherlock{/H} does, but you can't play.\n" +
+                "{H}The eye icon{/H} shows how many are watching." +
+            "{PAGE}To stop watching, open {H}\"System Settings\"{/H} and choose {H}\"Leave\"{/H}.",
+            "Revival adds or changes {H}these three settings{/H} of the room.\n" +
+                "The host picks them, and they apply to everyone." +
+            "{PAGE}{H}Time Limit{/H}: now from 10 to 999 seconds in any room.\n" +
+                "{H}Max. Turns{/H}: from 1 to 99.\n" +
+                "Handy for big maps and custom scenarios." +
+            "{PAGE}{H}Reveal Partner{/H}: when it's on, every Sherlock and Watson\n" +
+                "sees the whole detective team's icons in the player list.",
+            "In the launcher, open {H}Mods{/H} and put your images in the mods folder.\n" +
+                "The game's own stamps and avatars are never changed." +
+            "{PAGE}An image with several {H}stamps{/H} is split into separate ones,\n" +
+                "and its background is removed.\n" +
+                "{H}\"Messages\"{/H} sets what each stamp says in the match." +
+            "{PAGE}In the game, your stamps are in {H}\"System Settings\"{/H},\n" +
+                "under {H}\"Communication Settings\"{/H}.\n" +
+                "Put them on any of your four pages." +
+            "{PAGE}Your {H}avatars{/H} are in the same place, after the game's icons." +
+            "{PAGE}In the launcher's {H}Mods → \"Settings\"{/H}, choose your own {H}cursor{/H}.\n" +
+                "Only you see it." +
+            "{PAGE}In a room, everyone sees {H}everyone's mods{/H}.\n" +
+                "If you're missing any, the game asks first:\n" +
+                "choose {H}\"Download and join\"{/H}.",
+            "In the launcher's {H}Mods → \"Models\"{/H}, give a character\n" +
+                "another 3D model, from the game or your own\n" +
+                "({H}.fbx{/H} or {H}.glb{/H}). Only its look changes." +
+            "{PAGE}{H}\"Animations\"{/H}: replace a character's idle, walk or run\n" +
+                "with your own." +
+            "{PAGE}{H}\"New characters\"{/H}: add a model as a new character,\n" +
+                "with its own name, image and lines.\n" +
+                "It can also be a new traitor." +
+            "{PAGE}In the room, open {H}\"Character Selection\"{/H}.\n" +
+                "The host ticks who can appear ({H}at least 6{/H});\n" +
+                "each match draws 6 of them." +
+            "{PAGE}In a room, everyone sees {H}everyone's models{/H}.\n" +
+                "If two players change the same character,\n" +
+                "the one who came in first counts.",
+            "In the launcher, press {H}\"Scenarios\"{/H}.\n" +
+                "In {H}\"Template\"{/H}, pick one of the game's scenarios to start from,\n" +
+                "or open one of yours." +
+            "{PAGE}{H}Click{/H} a room in the list to add it.\n" +
+                "Drag the rooms to move them, and press {H}R{/H} to rotate them." +
+            "{PAGE}{H}Right-click{/H} a door, a window or a room to set\n" +
+                "the secret passages ({H}?{/H}), wild dog entrances ({H}W{/H}) and gas leaks ({H}G{/H}).\n" +
+                "Drag the starting areas ({H}S{/H}) to move them." +
+            "{PAGE}{H}\"Browse\"{/H}: get the scenarios other players published.\n" +
+                "Share yours with {H}\"Publish\"{/H}." +
+            "{PAGE}The scenarios you have turned on appear in {H}the room's list{/H},\n" +
+                "along with those of everyone in the room.",
         };
 
         static readonly string[] Helps =
@@ -239,38 +311,8 @@ namespace CrimeSightRevival.Mods
         };
         public static string Help(int lang) => Helps[L(lang)];
 
-        // Topic -> picture shown above the text: a screenshot (name in GuideImages) or the gamepad drawing
-        // (PadImage). If the topics are reordered, this table goes with them.
-        public const string PadImage = "controller";
-        static readonly System.Collections.Generic.Dictionary<int, string> Images = new()
-        {
-            [1] = "launcher",         // The launcher
-            [2] = PadImage,           // Controller (drawing in plugin/guide_controller.png, see tools/guide_controller.py)
-        };
-
-        // What each button does, at the end of its line in the gamepad drawing ("Gamepad" page): first the 8 on the
-        // left (LT, LB, Back, D-pad up / right / left / down, left stick) and then the 8 on the
-        // right (RT, RB, Start, Y, X, B, A, right stick). Short so they read well; the room and menu ones go
-        // on the second page.
-        static readonly string[] PadEs =
-        {
-            "Alejar", "Girar · Pestaña", "Registro", "Ajustes",
-            "Personaje siguiente", "Personaje anterior", "Quitar huecos", "Cursor",
-            "Acercar", "Girar · Pestaña", "Fin turno · Aceptar", "Sospechosos",
-            "Stickers", "Cancelar · Atrás", "Clic", "Cámara",
-        };
-        static readonly string[] PadEn =
-        {
-            "Zoom out", "Rotate · Tab", "Log", "Settings",
-            "Next character", "Previous character", "Remove seats", "Cursor",
-            "Zoom in", "Rotate · Tab", "End turn · Accept", "Suspects",
-            "Stamps", "Cancel · Back", "Click", "Camera",
-        };
-
         static readonly string[] TitlesJa =
         {
-            "Revivalとは？",
-            "ランチャー",
             "コントローラー",
             "AIの難易度",
             "Irene：Moriartyに指示する",
@@ -287,100 +329,137 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesJa =
         {
-            "{H}CRIMESIGHT Revival{/H}は、コミュニティサーバーでオンライン対戦を復活させ、新しい機能を追加します。このガイドではその使い方を説明します。\n\n" +
-                "• {H}ランチャー{/H}から遊びます：AIと、友達と、またはコミュニティサーバーで。\n" +
-                "• コントローラー対応、5段階のAI難易度、オリジナルのスタンプ・アバター・ステージなどがあります。\n\n" +
-                "RevivalにKONAMIのファイルは含まれていません：SteamでCRIMESIGHTを持っている必要があります。",
-            "{H}4つのモード{/H}から1つ選んで{H}「プレイ」{/H}を押すと、接続済みのゲームが開きます。\n\n" +
-                "• {H}「セッションを終了」{/H}かゲームを閉じると、セッションが終わります。\n" +
-                "• 上の{H}ベル{/H}は更新のお知らせです。\n" +
-                "• {H}「進行状況」{/H}：対戦数、勝利数、ポイントと{H}「プロフィールをリセット」{/H}。\n" +
-                "• {H}「ゲームを再度開く」{/H}：ゲームが閉じたとき、対戦に戻ります。",
-            "{PAGE}画面上の操作できる場所には、使うボタンのアイコンが表示されます（{B}は常に戻る・閉じるなので表示されません）。\n" +
-                "{GAP}• {H}メニュー{/H}：{START}で決定。\n" +
-                "{GAP}• {H}ルーム{/H}：\n" +
-                "<indent=5.5em>{Y}でプレイヤーを選択。\n" +
-                "{GAP}{DLEFT}でキック（AIなら難易度を変更）。\n" +
-                "{GAP}{DRIGHT}でプレイヤーを追加。\n" +
-                "{GAP}{DDOWN}で空き枠を削除。</indent>\n" +
-                "{GAP}• {H}設定とプロフィール{/H}：{LB}と{RB}でタブを切り替え、{Y}でアバターを変更。\n" +
-                "{GAP}• {H}対戦{/H}：{B}で会話をスキップ。\n" +
-                "{GAP}• {H}速度{/H}：{LS}を押すとカーソル、{RS}を押すとカメラの速度が変わります：遅い・普通・速い（コントローラーが1・2・3回振動）。\n" +
-                "{GAP}Steam入力を通じて、Xbox、PlayStation、Switch、Steam Deckのコントローラーに対応しています。",
-            "ルームでAIの横の{H}レンチ{/H}を押すと、難易度を選んだり、{H}すべてのAI{/H}に適用したり、{H}枠を空けて{/H}他のプレイヤーを入れたりできます。\n\n" +
-                "• {H}かんたん{/H}：ミスをします。慣れるのに最適です。\n" +
-                "• {H}ふつう{/H}：無理をせず、よく考えて遊びます。\n" +
-                "• {H}むずかしい{/H}：Moriarty側では安全なときだけ襲い、Sherlock側ではキャラを決して1人にしません。\n" +
-                "• {H}エキスパート{/H}：ズルなしでより深く考え、あなたの指示を読んでおとりも使います。\n" +
-                "• {H}ナイトメア{/H}：エキスパートと同じですが、そのサーバーでのあなたの過去の対戦から学びます（その役でのあなたの対戦が3回以上必要）。\n\n" +
-                "難しいほど勝利時のポイントが増えます：200（かんたん）から1200（ナイトメア）まで。",
-            "IreneでプレイしていてMoriartyをAIが操作している場合、スタンプで指示を出せます：\n\n" +
-                "{ST_IRENE}  キャラに{H}「キラーは任せろ！」{/H}スタンプを置き、行かせたい床に{H}「移動」{/H}Pingを置きます：Moriartyはこのターンそのキャラを動かし、「了解」と答えます。{H}1ターンに2キャラまで{/H}指示できます。\n\n" +
-                "• {H}殺害するには{/H}：キラーにスタンプを置き、ターゲットのマスに{H}「移動」{/H}を置きます。武器を持っていてこのターンにたどり着ければ襲います。\n" +
-                "• キャラに{H}「〜を制御します」{/H}を置くと、Moriartyはこのターンそのキャラを動かしません。\n" +
-                "• 指示を出さなければ、Moriartyは自分で動き、見られずに襲えるときに襲います。\n\n" +
-                "AIの味方はむずかしいでプレイします（相手がエキスパートかナイトメアならエキスパート）。",
-            "WatsonでプレイしていてSherlockをAIが操作している場合、スタンプで導けます：\n\n" +
-                "{ST_SUS}  キャラに{H}「キラーだと疑っています」{/H}（または{H}「危険」{/H}Ping）を置くと、Sherlockは毎ターン同じ部屋の人をそのキャラから離し、最後にそのキャラを指名します。「了解」と答えます。\n\n" +
-                "{ST_NOSUS}  同じキャラに{H}「キラーではないと言っています」{/H}を置くと、Sherlockは疑うのをやめます。\n\n" +
-                "AIの味方はむずかしいでプレイします（相手がエキスパートかナイトメアならエキスパート）。",
-            "コマンドフェイズ中に降参するには、{H}「システム設定」{/H}メニューを開いて{H}「降参」{/H}を選びます。どの役でも1ターン目からでき、敗北になります。\n\n" +
-                "• {H}チームに他の人がいる場合{/H}：先にその人に確認し、20秒以内に同意がなければ対戦は続きます。\n" +
-                "• {H}ゲームが閉じたり接続が切れたりした場合{/H}：席は15分間残り、他の人がプレイしていればAIがあなたの役を務めます。戻るには、ランチャーで{H}「ゲームを再度開く」{/H}を押すか（オーナー・ソロ）、もう一度オーナーに参加して（ゲスト）、{H}「復帰する」{/H}を選びます：対戦が追いつき、あなたの役に戻ります。\n" +
-                "• {H}「放棄する」{/H}、または時間内に戻らなかった場合：敗北になります。",
-            "{H}非同期対戦{/H}では、各自が空いた時間にコマンドを送り、対戦はそれを待ちます。\n\n" +
-                "• {H}作り方{/H}：対応しているコミュニティサーバーで、ルーム作成時に{H}「非同期対戦」{/H}にチェック。\n" +
-                "• {H}いったん抜ける{/H}：{H}「システム設定」{/H}の「降参」の隣。敗北にはなりません。\n" +
-                "• {H}戻る{/H}：{H}ルーム選択{/H}から。あなたを待つ対戦には{H}「あなたの番」{/H}と出ます。対戦が追いつき、あなたの役に戻ります。\n" +
-                "• {H}1ターンにつき3日{/H}、過ぎるとその側の降参。{H}同時に5つまで{/H}。\n" +
-                "• {H}一覧から降参{/H}：対戦を右クリック、または{Y}（自分の側にあなたしかいない場合）。\n" +
-                "• {H}Discord{/H}：サーバーが対応していれば、ランチャーの独自サーバー欄の{H}「Discordを連携」{/H}。あなたの番のときと対戦が終わったときに通知します。",
-            "最新10件の対戦がPCに保存されます。このメニューの{H}「リプレイ」{/H}ボタンから開けます。\n\n" +
-                "• 選ぶと再生、{H}「削除」{/H}で消せます。\n" +
-                "• {H}鍵{/H}を押すとずっと保存されます。10件には数えず、自動では消えません。鍵がかかっている間は削除できません。もう一度押すと解除します。\n" +
-                "• 再生中は矢印でターンを切り替え、{H}「終了」{/H}で戻ります。\n\n" +
-                "リプレイは、3Dモデル・アニメーション・新キャラクターも含めて、対戦のときのとおりに表示されます。オリジナルステージの対戦は、そのときのステージで表示されます。この機能より前に保存されたリプレイは、今使っているMODで表示されます。",
-            "進行中の公開対戦は観戦できます（{H}4人まで{/H}）。\n\n" +
-                "• {H}観戦{/H}：{H}ルーム選択{/H}で{H}「観戦」{/H}と出ている対戦をクリック。\n" +
-                "• {H}Sherlock{/H}の視点で見られますが、プレイはできません。\n" +
-                "• {H}抜ける{/H}：{H}「システム設定」{/H}で{H}「退出する」{/H}を選びます。\n\n" +
-                "非公開のルームと非同期対戦は観戦できません。",
-            "ルームの{H}「ゲーム設定変更」{/H}には、オリジナルとの違いが3つあります：\n\n" +
-                "• {H}最大ターン数{/H}：オリジナルでは隠れていましたが、表示されるようになりました。1〜99（標準は10）。広いマップやオリジナルステージに便利です。\n" +
-                "• {H}制限時間{/H}：どのルームでも10〜999秒（以前は公開ルームでは60〜180秒のみ）。\n" +
-                "• {H}パートナーを表示{/H}：新しい設定で、オリジナルと同じく標準はオフ。オーナーがオンにすると、すべてのSherlockとWatsonがプレイヤー一覧で探偵チーム全員のアイコンを見られます。\n\n" +
-                "オーナーが決め、全員に適用されます。",
-            "ランチャーで{H}MOD{/H}を開くと、どんな画像もスタンプ、アバター、カーソルにできます。スタンプとアバターは{H}「スタンプとアバター」{/H}タブにあり、それぞれにスイッチがあります。カーソルは{H}「設定」{/H}にあります。\n\n" +
-                "• {H}スタンプ{/H}：複数のスタンプが並んだ画像は、背景を消して1つずつに分けられます。それぞれに対戦ログ用のテキストを付けられます。\n" +
-                "• {H}アバター{/H}：選んだ枠いっぱいに、すき間なく画像が入ります。\n" +
-                "• {H}カーソル{/H}：先端と中央のどちらでクリックするか選べます。見えるのはあなただけです。\n" +
-                "• {H}ルームでは{/H}：ルームにいる全員のMODが全員に表示されます。持っていないMODがあるルームに参加しようとすると、先にゲームが確認します。{H}「ダウンロードして参加」{/H}でダウンロードして参加します。\n\n" +
-                "MODがゲーム本来のスタンプやアバター（有料のものも含む）を変えることはありません。",
-            "{H}MOD →「設定」{/H}で{H}「ホットリロード」{/H}をオンにして、{H}「モデル」{/H}タブを開きます：\n\n" +
-                "• {H}スキン{/H}：キャラに別の3Dモデルを付けます。ゲームのものでも自作（{H}.fbx{/H}か{H}.glb{/H}）でも使えます。見た目だけが変わります。\n" +
-                "• {H}「アニメーション」{/H}：キャラの待機・歩き・走りを自分のものに変えます（Mixamoなど）。\n" +
-                "• {H}「新キャラクター」{/H}：誰かと置き換えずに、名前・画像・セリフを持つ新しいキャラとしてモデルを加えます。新しいトレイターにもできます。\n" +
-                "• {H}「キャラクター選択」{/H}：ルームにあるボタンです。オーナー（ほかのサーバーではルームを作った人）が登場できるキャラにチェックを入れ（6人以上）、対戦ごとに6人が選ばれます。\n" +
-                "• {H}ルームでは{/H}：全員がルームにいる全員のモデルを見ます。同じキャラを2人が変えている場合は、先に入った人のものになります。ほかの人が持ち込んだ新キャラは、キャラクター選択でチェックなしから始まります。",
-            "ランチャーで{H}「ステージ」{/H}を押すと、ステージの部屋を並べ替えて新しいステージとして保存できます。\n\n" +
-                "• 部屋の移動・回転・削除・複製ができ、ドア、野犬の窓、ガス、スタートエリアも選べます。\n" +
-                "• {H}「さがす」{/H}：ほかのプレイヤーが公開したステージを入手でき、{H}「公開」{/H}で自分のステージも公開できます。\n" +
-                "• オンにしたステージはゲームのステージ一覧に表示されます。ルームではMODと同じく、ルームにいる全員のステージが一覧に入ります。\n\n" +
-                "ルームの全員が、ランチャーの{H}MOD →「設定」{/H}で{H}「ホットリロード」{/H}をオンにする必要があります。",
-        };
-
-        static readonly string[] PadJa =
-        {
-            "ズームアウト", "回転 · タブ", "ログ", "設定",
-            "次のキャラ", "前のキャラ", "空き枠を削除", "カーソル",
-            "ズームイン", "回転 · タブ", "ターン終了 · 決定", "容疑者",
-            "スタンプ", "キャンセル · 戻る", "クリック", "カメラ",
+            "カーソルの移動、クリック、カメラの操作。\n" +
+                "{LS}や{RS}を押すと速度が変わります。" +
+            "{PAGE}対戦で使うボタン。\n" +
+                "{B}で会話もスキップできます。" +
+            "{PAGE}ルームでは、プレイヤーの追加や削除、\n" +
+                "AIの難易度の変更ができます。" +
+            "{PAGE}「システム設定」で使うボタン。",
+            "ルームでは、オーナーがAIの横の{H}レンチのアイコン{/H}を押すと、\n" +
+                "難易度を選べます。" +
+            "{PAGE}難易度をクリックします。説明文でそのAIの特徴がわかります。\n" +
+                "難しいほど、勝利時のポイントが増えます。" +
+            "{PAGE}難易度は{H}このAIだけ{/H}か{H}すべてのAI{/H}に設定できます。\n" +
+                "{H}枠を空ける{/H}で、他のプレイヤーが入れるようになります。",
+            "IreneでプレイしていてMoriartyがAIなら、スタンプで指示を出せます。\n" +
+                "動かしてほしいキャラに{H}「キラーは任せろ！」{/H}を置きます。" +
+            "{PAGE}次に、行かせたい場所に{H}「移動」{/H}Pingを置きます。\n" +
+                "Moriartyは「了解」と答え、このターンそのキャラを動かします。\n" +
+                "{H}1ターンに2キャラまで{/H}指示できます。" +
+            "{PAGE}{H}殺害するには{/H}、キラーにスタンプを、\n" +
+                "ターゲットのマスに{H}「移動」{/H}を置きます。\n" +
+                "武器を持っていてこのターンにたどり着ければ襲います。" +
+            "{PAGE}キャラに{H}「〜を制御します」{/H}を置くと、\n" +
+                "Moriartyはこのターンそのキャラを動かしません。\n" +
+                "指示を出さなければ、自分で動きます。",
+            "WatsonでプレイしていてSherlockがAIなら、スタンプで導けます。\n" +
+                "キャラに{H}「キラーだと疑っています」{/H}か、\n" +
+                "{H}「危険」{/H}Pingを置きます。" +
+            "{PAGE}Sherlockは毎ターン、同じ部屋の人をそのキャラから離します。\n" +
+                "最後にそのキャラを指名します。" +
+            "{PAGE}考えが変わったら、\n" +
+                "同じキャラに{H}「キラーではないと言っています」{/H}を置きます。\n" +
+                "Sherlockは疑うのをやめます。",
+            "降参するには、コマンドフェイズ中に\n" +
+                "{H}「システム設定」{/H}を開きます。" +
+            "{PAGE}{H}「降参」{/H}を選びます。敗北になります。\n" +
+                "{H}チームに他の人がいる場合{/H}は、先にその人に確認します。\n" +
+                "20秒以内に同意がなければ対戦は続きます。" +
+            "{PAGE}{H}ゲームが閉じたり接続が切れたりした場合{/H}、席は15分間残ります。\n" +
+                "他の人がプレイしていれば、AIがあなたの役を務めます。\n" +
+                "戻るには、ランチャーで{H}「ゲームを再度開く」{/H}を押すか\n" +
+                "（オーナー・ソロ）、もう一度オーナーに参加します（ゲスト）。" +
+            "{PAGE}ゲームで{H}「復帰する」{/H}を選びます。\n" +
+                "対戦が追いつき、あなたの役に戻ります。\n" +
+                "{H}「放棄する」{/H}か、時間内に戻らなければ敗北になります。",
+            "{H}非同期対戦{/H}では、各自が空いた時間にコマンドを送り、\n" +
+                "対戦はそれを待ちます。\n" +
+                "対応しているコミュニティサーバーで、\n" +
+                "ルーム作成時に{H}「非同期対戦」{/H}にチェックします。" +
+            "{PAGE}抜けるには、{H}「システム設定」{/H}を開き、\n" +
+                "{H}「いったん抜ける」{/H}を選びます。\n" +
+                "敗北にはなりません。" +
+            "{PAGE}戻るには、{H}ルーム選択{/H}で自分の対戦をクリックします。\n" +
+                "対戦が追いつき、あなたの役に戻ります。\n" +
+                "{H}「あなたの番」{/H}は、対戦があなたを待っている印です。\n" +
+                "{H}同時に5つまで{/H}参加できます。" +
+            "{PAGE}{H}1ターンにつき3日{/H}です。過ぎるとその側の降参になります。\n" +
+                "{H}一覧から降参するには{/H}、対戦を右クリックするか{Y}を押します\n" +
+                "（自分の側にあなたしかいない場合）。" +
+            "{PAGE}ランチャーの独自サーバー欄で\n" +
+                "{H}「Discordを連携」{/H}をクリックします。\n" +
+                "あなたの番のときと対戦が終わったときに通知します。",
+            "{H}最新10件の対戦{/H}がPCに保存されます。\n" +
+                "プレイメニューの{H}「リプレイ」{/H}から開けます。\n" +
+                "MODやステージも、対戦のときのまま表示されます。" +
+            "{PAGE}リプレイをクリックすると{H}再生{/H}、\n" +
+                "{H}「削除」{/H}で消せます。" +
+            "{PAGE}{H}鍵{/H}をかけるとずっと保存されます。10件には数えず、\n" +
+                "削除もできません。もう一度押すと解除します。" +
+            "{PAGE}再生中は{H}矢印{/H}でターンを切り替え、\n" +
+                "{H}「終了」{/H}で戻ります。",
+            "{H}ルーム選択{/H}で{H}「観戦」{/H}と出ている対戦をクリックします。\n" +
+                "進行中の公開対戦を{H}4人まで{/H}観戦できます。\n" +
+                "非公開のルームと非同期対戦は観戦できません。" +
+            "{PAGE}{H}Sherlock{/H}の視点で見られますが、プレイはできません。\n" +
+                "{H}目のアイコン{/H}は観戦している人数です。" +
+            "{PAGE}観戦をやめるには、{H}「システム設定」{/H}を開き、\n" +
+                "{H}「退出する」{/H}を選びます。",
+            "Revivalでは、ルームの{H}この3つの設定{/H}が\n" +
+                "追加または変更されています。\n" +
+                "オーナーが決め、全員に適用されます。" +
+            "{PAGE}{H}制限時間{/H}：どのルームでも10〜999秒になりました。\n" +
+                "{H}最大ターン数{/H}：1〜99。\n" +
+                "広いマップやオリジナルステージに便利です。" +
+            "{PAGE}{H}パートナーを表示{/H}：オンにすると、\n" +
+                "すべてのSherlockとWatsonがプレイヤー一覧で\n" +
+                "探偵チーム全員のアイコンを見られます。",
+            "ランチャーで{H}MOD{/H}を開き、画像をMODフォルダーに入れます。\n" +
+                "ゲーム本来のスタンプやアバターは変わりません。" +
+            "{PAGE}複数の{H}スタンプ{/H}が並んだ画像は、\n" +
+                "背景を消して1つずつに分けられます。\n" +
+                "{H}「メッセージ」{/H}で、対戦中に表示される言葉を決められます。" +
+            "{PAGE}ゲームでは、{H}「システム設定」{/H}の\n" +
+                "{H}「コミュニケーション設定」{/H}にスタンプがあります。\n" +
+                "4つのページのどこにでも入れられます。" +
+            "{PAGE}{H}アバター{/H}も同じ場所の、ゲームのアイコンの後にあります。" +
+            "{PAGE}ランチャーの{H}MOD→「設定」{/H}で、\n" +
+                "自分の{H}カーソル{/H}を選べます。\n" +
+                "見えるのはあなただけです。" +
+            "{PAGE}ルームでは、{H}全員のMOD{/H}が全員に表示されます。\n" +
+                "持っていないMODがあると、先にゲームが確認します。\n" +
+                "{H}「ダウンロードして参加」{/H}を選んでください。",
+            "ランチャーの{H}MOD→「モデル」{/H}で、キャラに別の3Dモデルを付けます。\n" +
+                "ゲームのものでも自作（{H}.fbx{/H}か{H}.glb{/H}）でも使えます。\n" +
+                "見た目だけが変わります。" +
+            "{PAGE}{H}「アニメーション」{/H}：キャラの待機・歩き・走りを\n" +
+                "自分のものに変えます。" +
+            "{PAGE}{H}「新キャラクター」{/H}：名前・画像・セリフを持つ\n" +
+                "新しいキャラとしてモデルを加えます。\n" +
+                "新しいトレイターにもできます。" +
+            "{PAGE}ルームで{H}「キャラクター選択」{/H}を開きます。\n" +
+                "オーナーが登場できるキャラにチェックを入れ（{H}6人以上{/H}）、\n" +
+                "対戦ごとに6人が選ばれます。" +
+            "{PAGE}ルームでは、{H}全員のモデル{/H}が全員に表示されます。\n" +
+                "同じキャラを2人が変えている場合は、\n" +
+                "先に入った人のものになります。",
+            "ランチャーで{H}「ステージ」{/H}を押します。\n" +
+                "{H}「テンプレート」{/H}で元にするゲームのステージを選ぶか、\n" +
+                "自分のステージを開きます。" +
+            "{PAGE}一覧の部屋を{H}クリック{/H}すると追加できます。\n" +
+                "部屋はドラッグで移動、{H}R{/H}キーで回転できます。" +
+            "{PAGE}ドア・窓・部屋を{H}右クリック{/H}すると、\n" +
+                "隠し通路（{H}?{/H}）、野犬の侵入口（{H}W{/H}）、ガス漏れ（{H}G{/H}）を設定できます。\n" +
+                "スタートエリア（{H}S{/H}）はドラッグで移動します。" +
+            "{PAGE}{H}「さがす」{/H}：ほかのプレイヤーが公開したステージを入手できます。\n" +
+                "自分のステージは{H}「公開」{/H}で共有できます。" +
+            "{PAGE}オンにしたステージは{H}ルームのステージ一覧{/H}に表示されます。\n" +
+                "ルームにいる全員のステージも一覧に入ります。",
         };
 
         static readonly string[] TitlesFr =
         {
-            "Qu'est-ce que Revival ?",
-            "Lanceur",
             "Manette",
             "Difficulté de l'IA",
             "Irene : donner des ordres à Moriarty",
@@ -397,100 +476,137 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesFr =
         {
-            "{H}CRIMESIGHT Revival{/H} fait revivre le jeu en ligne grâce à des serveurs communautaires et ajoute de nouvelles fonctions. Ce guide explique comment les utiliser.\n\n" +
-                "• On joue depuis le {H}lanceur{/H} : contre l'IA, avec des amis ou sur des serveurs communautaires.\n" +
-                "• Prise en charge de la manette, cinq difficultés d'IA, vos propres stickers, avatars et scénarios, et plus encore.\n\n" +
-                "Revival ne contient aucun fichier de Konami : vous devez posséder CRIMESIGHT sur Steam.",
-            "Choisissez l'un des {H}quatre modes{/H} et cliquez sur {H}\"Jouer\"{/H} : le jeu s'ouvre déjà connecté.\n\n" +
-                "• {H}\"Terminer la session\"{/H} ou fermer le jeu termine la session.\n" +
-                "• Une {H}cloche{/H} en haut signale une mise à jour.\n" +
-                "• {H}\"Votre progression\"{/H} : parties, victoires, points et {H}\"Réinitialiser le profil\"{/H}.\n" +
-                "• {H}\"Rouvrir le jeu\"{/H} : retour à votre partie si le jeu s'est fermé.",
-            "{PAGE}Les boutons utilisables affichent leur icône à l'écran, sauf {B}, qui revient ou ferme toujours.\n" +
-                "{GAP}• {H}Menus{/H} : {START} valide.\n" +
-                "{GAP}• {H}Salon{/H} :\n" +
-                "<indent=4.3em>{Y} choisit un joueur.\n" +
-                "{GAP}{DLEFT} l'expulse (sur une IA, change sa difficulté).\n" +
-                "{GAP}{DRIGHT} ajoute des joueurs.\n" +
-                "{GAP}{DDOWN} retire les places vides.</indent>\n" +
-                "{GAP}• {H}Paramètres et profil{/H} : {LB} et {RB} changent d'onglet ; {Y} change l'avatar.\n" +
-                "{GAP}• {H}Partie{/H} : {B} passe les dialogues.\n" +
-                "{GAP}• {H}Vitesse{/H} : appuyez sur {LS} pour la vitesse du curseur, ou sur {RS} pour celle de la caméra : lente, moyenne ou rapide (la manette vibre 1, 2 ou 3 fois).\n" +
-                "{GAP}Compatible avec les manettes Xbox, PlayStation, Switch et Steam Deck via Steam Input.",
-            "Dans le salon, cliquez sur la {H}clé à molette{/H} à côté d'une IA pour choisir sa difficulté, l'appliquer à {H}toutes les IA{/H} ou {H}libérer la place{/H} pour un autre joueur.\n\n" +
-                "• {H}Facile{/H} : fait des erreurs ; idéal pour apprendre.\n" +
-                "• {H}Normal{/H} : joue avec bon sens, sans excès.\n" +
-                "• {H}Difficile{/H} : côté Moriarty, n'attaque que sans risque ; côté Sherlock, ne laisse jamais un personnage seul.\n" +
-                "• {H}Expert{/H} : réfléchit davantage, sans tricher ; anticipe vos ordres et utilise des leurres.\n" +
-                "• {H}Cauchemar{/H} : comme Expert, mais apprend de vos parties précédentes sur ce serveur (il lui faut au moins 3 de vos parties dans ce rôle).\n\n" +
-                "Plus l'IA est difficile, plus une victoire rapporte de points : de 200 (Facile) à 1200 (Cauchemar).",
-            "Si vous jouez Irene et que Moriarty est contrôlé par l'IA, vous lui donnez des ordres avec vos stickers :\n\n" +
-                "{ST_IRENE}  Placez le sticker {H}\"Je contrôle l'assassin !\"{/H} sur un personnage, puis le marquage {H}\"Déplacement\"{/H} au sol, là où il doit aller : Moriarty le déplace ce tour-ci et répond \"Compris\". {H}Deux personnages par tour au maximum{/H}.\n\n" +
-                "• {H}Pour tuer{/H} : placez le sticker sur l'assassin et {H}\"Déplacement\"{/H} sur la case de la cible. S'il est armé et l'atteint ce tour-ci, il attaque.\n" +
-                "• Placez {H}\"Je vais contrôler…\"{/H} sur un personnage : Moriarty n'y touche pas ce tour-ci.\n" +
-                "• Sans ordres, Moriarty joue seul et attaque sans être vu.\n\n" +
-                "Votre partenaire IA joue en Difficile (en Expert face à Expert ou Cauchemar).",
-            "Si vous jouez Watson et que Sherlock est contrôlé par l'IA, vous le guidez avec vos stickers :\n\n" +
-                "{ST_SUS}  Placez {H}\"Je pense que c'est l'assassin.\"{/H} sur un personnage (ou le marquage {H}\"Danger\"{/H}) : tour après tour, Sherlock éloigne de lui tous ceux de sa pièce, puis l'accuse à la fin. Il répond \"Compris\".\n\n" +
-                "{ST_NOSUS}  Placez {H}\"Je ne pense pas que ce soit l'assassin.\"{/H} sur le même personnage : Sherlock cesse de le soupçonner.\n\n" +
-                "Votre partenaire IA joue en Difficile (en Expert face à Expert ou Cauchemar).",
-            "Pour abandonner pendant la phase d'ordre, ouvrez le menu {H}\"Configuration\"{/H} et choisissez {H}\"Abandonner\"{/H}. C'est possible dans tous les rôles dès le premier tour, et cela compte comme une défaite.\n\n" +
-                "• {H}Avec une autre personne dans votre équipe{/H} : on lui demande d'abord, et elle a 20 secondes pour accepter ; sinon, la partie continue.\n" +
-                "• {H}Si votre jeu se ferme ou si vous perdez la connexion{/H} : votre place est gardée 15 minutes et, s'il reste d'autres personnes, une IA tient votre rôle. Pour revenir, cliquez sur {H}\"Rouvrir le jeu\"{/H} dans le lanceur (hôte ou seul) ou rejoignez de nouveau l'hôte (invité), puis choisissez {H}\"Rejoindre\"{/H} : la partie se rattrape et vous reprenez votre rôle.\n" +
-                "• {H}\"Abandonner\"{/H}, ou pas de retour à temps : cela compte comme une défaite.",
-            "Dans une {H}partie asynchrone{/H}, chacun envoie ses ordres quand il a le temps, et la partie l'attend.\n\n" +
-                "• {H}En créer une{/H} : cochez {H}\"Partie asynchrone\"{/H} en créant le salon, sur un serveur communautaire qui l'autorise.\n" +
-                "• {H}Partir pour l'instant{/H} : dans {H}\"Configuration\"{/H}, à côté de \"Abandonner\". Ce n'est pas une défaite.\n" +
-                "• {H}Revenir{/H} : depuis le {H}choix du salon{/H}, où vos parties affichent {H}\"À vous de jouer\"{/H}. La partie se rattrape et vous reprenez votre rôle.\n" +
-                "• {H}3 jours par tour{/H}, sinon votre camp abandonne. {H}Jusqu'à 5{/H} parties à la fois.\n" +
-                "• {H}Abandonner depuis la liste{/H} : clic droit sur la partie, ou {Y} (si vous êtes seul dans votre camp).\n" +
-                "• {H}Discord{/H} : {H}\"Lier Discord\"{/H} dans le panneau Serveur privé du lanceur, si le serveur le propose. Il vous prévient quand c'est à vous et quand une partie se termine.",
-            "Vos 10 dernières parties sont enregistrées sur votre PC. Ouvrez-les avec le bouton {H}\"Replays\"{/H} de ce menu.\n\n" +
-                "• Choisissez-en une pour la regarder, ou {H}\"Supprimer\"{/H} pour l'effacer.\n" +
-                "• {H}Le cadenas{/H} la garde pour de bon : elle ne compte pas dans les 10 et n'est jamais effacée d'elle-même. Tant qu'elle est verrouillée, elle ne peut pas être supprimée. Cliquez à nouveau pour la déverrouiller.\n" +
-                "• Pendant le replay, les flèches changent de tour et {H}\"Quitter\"{/H} revient.\n\n" +
-                "Les replays montrent chaque partie telle qu'elle a été jouée, avec ses modèles 3D, ses animations et ses nouveaux personnages, et sur son scénario perso tel qu'il était, s'il en avait un. Ceux enregistrés avant cela utilisent les mods que vous avez maintenant.",
-            "Les parties publiques en cours peuvent être regardées, par {H}4 spectateurs{/H} au maximum.\n\n" +
-                "• {H}Regarder{/H} : dans le {H}choix du salon{/H}, cliquez sur une partie marquée {H}\"Regarder\"{/H}.\n" +
-                "• Vous voyez la partie comme {H}Sherlock{/H}, mais vous ne pouvez pas jouer.\n" +
-                "• {H}Partir{/H} : dans {H}\"Configuration\"{/H}, choisissez {H}\"Quitter\"{/H}.\n\n" +
-                "Les salons privés et les parties asynchrones ne peuvent pas être regardés.",
-            "Dans le salon, {H}\"Modifier les paramètres de partie\"{/H} apporte trois changements par rapport à l'original :\n\n" +
-                "• {H}Tours max{/H} : l'original le cachait ; il est maintenant affiché, de 1 à 99 (10 par défaut). Pratique pour les grandes cartes et les scénarios perso.\n" +
-                "• {H}Limite de temps{/H} : de 10 à 999 secondes dans tous les salons (les salons publics n'allaient que de 60 à 180).\n" +
-                "• {H}Révéler le partenaire{/H} : nouveau, désactivé par défaut comme dans l'original. Si l'hôte l'active, chaque Sherlock et Watson voit les icônes de toute l'équipe des détectives dans la liste des joueurs.\n\n" +
-                "L'hôte les choisit, et ils s'appliquent à tous.",
-            "Dans le lanceur, ouvrez {H}Mods{/H} pour transformer n'importe quelle image en sticker, en avatar ou en curseur. Les stickers et les avatars sont dans l'onglet {H}\"Stickers et avatars\"{/H}, chacun avec son interrupteur ; le curseur, dans {H}\"Paramètres\"{/H}.\n\n" +
-                "• {H}Stickers{/H} : une planche de plusieurs stickers est découpée en stickers séparés, sans fond. Vous pouvez ajouter à chacun un texte pour le journal de la partie.\n" +
-                "• {H}Avatars{/H} : l'image remplit le cadre choisi, sans vide.\n" +
-                "• {H}Curseur{/H} : choisissez s'il clique avec la pointe ou le centre. Vous seul le voyez.\n" +
-                "• {H}Dans un salon{/H} : tout le monde voit les mods de tous ceux qui y sont. Si vous rejoignez un salon dont il vous manque les mods, le jeu vous le demande d'abord : avec {H}\"Télécharger et rejoindre\"{/H}, ils sont téléchargés et vous entrez.\n\n" +
-                "Les mods ne modifient jamais les stickers ni les avatars d'origine du jeu, payants compris.",
-            "Activez le {H}\"Rechargement à chaud\"{/H} dans {H}Mods → \"Paramètres\"{/H}, puis ouvrez l'onglet {H}\"Modèles\"{/H} :\n\n" +
-                "• {H}Skins{/H} : donnez à un personnage un autre modèle 3D, du jeu ou le vôtre ({H}.fbx{/H} ou {H}.glb{/H}). Seule son apparence change.\n" +
-                "• {H}\"Animations\"{/H} : remplacez l'attente, la marche ou la course d'un personnage par les vôtres (par exemple de Mixamo).\n" +
-                "• {H}\"Nouveaux personnages\"{/H} : ajoutez un modèle comme nouveau personnage, avec son nom, son image et ses répliques, au lieu d'en remplacer un. Il peut aussi être un nouveau traître.\n" +
-                "• {H}\"Sélection des personnages\"{/H} : un bouton dans le salon. L'hôte (sur les autres serveurs, le créateur du salon) coche les personnages qui peuvent apparaître (au moins 6) ; chaque partie en tire 6.\n" +
-                "• {H}Dans un salon{/H} : tout le monde voit les modèles de tous ses joueurs ; si deux joueurs changent le même personnage, celui arrivé en premier l'emporte. Les nouveaux personnages apportés par les autres commencent décochés dans la Sélection des personnages.",
-            "Dans le lanceur, appuyez sur {H}\"Scénarios\"{/H} pour réorganiser les pièces d'un scénario et l'enregistrer comme nouveau scénario.\n\n" +
-                "• Déplacez, tournez, retirez ou dupliquez des pièces, et choisissez les portes, les fenêtres des chiens sauvages, le gaz et les zones de départ.\n" +
-                "• {H}\"Parcourir\"{/H} : récupérez les scénarios publiés par les autres joueurs, et publiez les vôtres avec {H}\"Publier\"{/H}.\n" +
-                "• Vos scénarios activés apparaissent dans la liste des scénarios du jeu ; dans un salon, la liste réunit ceux de tous ses joueurs, comme les mods.\n\n" +
-                "Tous les joueurs du salon doivent activer le {H}\"Rechargement à chaud\"{/H} dans {H}Mods → \"Paramètres\"{/H} du lanceur.",
-        };
-
-        static readonly string[] PadFr =
-        {
-            "Zoom arrière", "Pivoter · Onglet", "Journal", "Paramètres",
-            "Perso suivant", "Perso précédent", "Retirer places", "Curseur",
-            "Zoom avant", "Pivoter · Onglet", "Fin du tour · Valider", "Suspects",
-            "Stickers", "Annuler · Retour", "Clic", "Caméra",
+            "Déplacez le curseur, cliquez et contrôlez la caméra.\n" +
+                "Appuyez sur {LS} ou {RS} pour changer la vitesse." +
+            "{PAGE}Les boutons pendant une partie.\n" +
+                "{B} passe aussi les dialogues." +
+            "{PAGE}Dans le salon, ajoutez ou retirez des joueurs\n" +
+                "et réglez la difficulté de l'IA." +
+            "{PAGE}Les boutons dans la Configuration.",
+            "Dans le salon, l'hôte peut cliquer sur l'{H}icône de clé à molette{/H}\n" +
+                "à côté d'une IA pour choisir sa difficulté." +
+            "{PAGE}Cliquez sur une difficulté. La description montre comment joue l'IA.\n" +
+                "Plus elle est difficile, plus une victoire rapporte de points." +
+            "{PAGE}Réglez la difficulté pour {H}Cette IA seulement{/H} ou {H}Toutes les IA{/H}.\n" +
+                "{H}Libérer la place{/H} laisse entrer un autre joueur.",
+            "Vous jouez Irene avec un Moriarty IA ?\n" +
+                "Donnez-lui des ordres avec vos stickers.\n" +
+                "Placez {H}\"Je contrôle l'assassin !\"{/H} sur le personnage à déplacer." +
+            "{PAGE}Placez ensuite le marquage {H}\"Déplacement\"{/H} là où il doit aller.\n" +
+                "Moriarty répond \"Compris\" et le déplace ce tour-ci.\n" +
+                "{H}Deux personnages par tour au maximum{/H}." +
+            "{PAGE}{H}Pour tuer{/H}, placez le sticker sur l'assassin\n" +
+                "et {H}\"Déplacement\"{/H} sur la case de la cible.\n" +
+                "S'il est armé et l'atteint ce tour-ci, il attaque." +
+            "{PAGE}Placez {H}\"Je vais contrôler…\"{/H} sur un personnage :\n" +
+                "Moriarty n'y touche pas ce tour-ci.\n" +
+                "Sans ordres, il joue seul.",
+            "Vous jouez Watson avec un Sherlock IA ? Guidez-le avec vos stickers.\n" +
+                "Placez {H}\"Je pense que c'est l'assassin.\"{/H} sur un personnage,\n" +
+                "ou le marquage {H}\"Danger\"{/H}." +
+            "{PAGE}Tour après tour, Sherlock éloigne de lui tous ceux de sa pièce.\n" +
+                "À la fin, il l'accuse." +
+            "{PAGE}Vous avez changé d'avis ?\n" +
+                "Placez {H}\"Je ne pense pas que ce soit l'assassin.\"{/H} sur ce personnage :\n" +
+                "Sherlock cesse de le soupçonner.",
+            "Pour abandonner une partie, ouvrez {H}\"Configuration\"{/H}\n" +
+                "pendant la phase d'ordre." +
+            "{PAGE}Choisissez {H}\"Abandonner\"{/H}. Cela compte comme une défaite.\n" +
+                "{H}Avec une autre personne dans votre équipe{/H}, on lui demande d'abord :\n" +
+                "sans son accord en 20 secondes, la partie continue." +
+            "{PAGE}{H}Si votre jeu se ferme ou si vous perdez la connexion{/H}, votre place\n" +
+                "est gardée 15 minutes. S'il reste des joueurs, une IA tient votre rôle.\n" +
+                "Pour revenir, cliquez sur {H}\"Rouvrir le jeu\"{/H} dans le lanceur\n" +
+                "(hôte ou seul) ou rejoignez de nouveau l'hôte (invité)." +
+            "{PAGE}Dans le jeu, choisissez {H}\"Rejoindre\"{/H} :\n" +
+                "la partie se rattrape et vous reprenez votre rôle.\n" +
+                "{H}\"Abandonner\"{/H}, ou pas de retour à temps : c'est une défaite.",
+            "Dans une {H}partie asynchrone{/H}, chacun envoie ses ordres\n" +
+                "quand il a le temps, et la partie l'attend.\n" +
+                "Cochez {H}\"Partie asynchrone\"{/H} en créant le salon,\n" +
+                "sur un serveur communautaire qui l'autorise." +
+            "{PAGE}Pour partir, ouvrez {H}\"Configuration\"{/H} et choisissez\n" +
+                "{H}\"Partir pour l'instant\"{/H}.\n" +
+                "Ce n'est pas une défaite." +
+            "{PAGE}Pour revenir, ouvrez le {H}choix du salon{/H} et cliquez sur votre partie.\n" +
+                "Elle se rattrape et vous reprenez votre rôle.\n" +
+                "{H}\"À vous de jouer\"{/H} signifie que la partie vous attend.\n" +
+                "Vous pouvez avoir {H}jusqu'à 5{/H} parties à la fois." +
+            "{PAGE}Vous avez {H}3 jours par tour{/H}, sinon votre camp abandonne.\n" +
+                "{H}Pour abandonner depuis la liste{/H}, faites un clic droit sur la partie\n" +
+                "ou appuyez sur {Y} (si vous êtes seul dans votre camp)." +
+            "{PAGE}Cliquez sur {H}\"Lier Discord\"{/H} dans le panneau Serveur privé\n" +
+                "du lanceur. Il vous prévient quand c'est à vous\n" +
+                "et quand une partie se termine.",
+            "Vos {H}10 dernières parties{/H} sont enregistrées sur votre PC.\n" +
+                "Ouvrez-les avec {H}\"Replays\"{/H} dans le menu de jeu.\n" +
+                "Chacune est montrée telle quelle, avec ses mods et son scénario." +
+            "{PAGE}Cliquez sur un replay pour {H}le regarder{/H},\n" +
+                "ou sur {H}\"Supprimer\"{/H} pour l'effacer." +
+            "{PAGE}{H}Le cadenas{/H} garde un replay pour de bon : il ne compte pas\n" +
+                "dans les 10 et ne peut pas être supprimé.\n" +
+                "Cliquez à nouveau pour le déverrouiller." +
+            "{PAGE}Pendant le replay, {H}les flèches{/H} changent de tour\n" +
+                "et {H}\"Quitter\"{/H} revient.",
+            "Dans le {H}choix du salon{/H}, cliquez sur une partie marquée {H}\"Regarder\"{/H}.\n" +
+                "{H}Jusqu'à 4 spectateurs{/H} par partie publique en cours.\n" +
+                "Les salons privés et les parties asynchrones ne se regardent pas." +
+            "{PAGE}Vous voyez la partie comme {H}Sherlock{/H}, mais vous ne pouvez pas jouer.\n" +
+                "{H}L'icône de l'œil{/H} indique combien de personnes regardent." +
+            "{PAGE}Pour arrêter, ouvrez {H}\"Configuration\"{/H} et choisissez {H}\"Quitter\"{/H}.",
+            "Revival ajoute ou modifie {H}ces trois paramètres{/H} du salon.\n" +
+                "L'hôte les choisit, et ils s'appliquent à tous." +
+            "{PAGE}{H}Limite de temps{/H} : désormais de 10 à 999 secondes partout.\n" +
+                "{H}Tours max{/H} : de 1 à 99.\n" +
+                "Pratique pour les grandes cartes et les scénarios perso." +
+            "{PAGE}{H}Révéler le partenaire{/H} : s'il est activé, chaque Sherlock\n" +
+                "et Watson voit les icônes de toute l'équipe des détectives\n" +
+                "dans la liste des joueurs.",
+            "Dans le lanceur, ouvrez {H}Mods{/H} et mettez vos images\n" +
+                "dans le dossier des mods. Les stickers et avatars d'origine du jeu\n" +
+                "ne changent jamais." +
+            "{PAGE}Une image avec plusieurs {H}stickers{/H} est découpée en stickers séparés,\n" +
+                "sans fond.\n" +
+                "{H}\"Messages\"{/H} définit ce que dit chaque sticker en partie." +
+            "{PAGE}Dans le jeu, vos stickers sont dans {H}\"Configuration\"{/H},\n" +
+                "sous {H}\"Paramètres communication\"{/H}.\n" +
+                "Placez-les sur l'une de vos quatre pages." +
+            "{PAGE}Vos {H}avatars{/H} sont au même endroit, après les icônes du jeu." +
+            "{PAGE}Dans {H}Mods → \"Paramètres\"{/H} du lanceur, choisissez votre {H}curseur{/H}.\n" +
+                "Vous seul le voyez." +
+            "{PAGE}Dans un salon, tout le monde voit {H}les mods de tous{/H}.\n" +
+                "S'il vous en manque, le jeu vous le demande d'abord :\n" +
+                "choisissez {H}\"Télécharger et rejoindre\"{/H}.",
+            "Dans {H}Mods → \"Modèles\"{/H} du lanceur, donnez à un personnage\n" +
+                "un autre modèle 3D, du jeu ou le vôtre ({H}.fbx{/H} ou {H}.glb{/H}).\n" +
+                "Seule son apparence change." +
+            "{PAGE}{H}\"Animations\"{/H} : remplacez l'attente, la marche ou la course\n" +
+                "d'un personnage par les vôtres." +
+            "{PAGE}{H}\"Nouveaux personnages\"{/H} : ajoutez un modèle comme nouveau\n" +
+                "personnage, avec son nom, son image et ses répliques.\n" +
+                "Il peut aussi être un nouveau traître." +
+            "{PAGE}Dans le salon, ouvrez {H}\"Sélection des personnages\"{/H}.\n" +
+                "L'hôte coche ceux qui peuvent apparaître ({H}au moins 6{/H}) ;\n" +
+                "chaque partie en tire 6." +
+            "{PAGE}Dans un salon, tout le monde voit {H}les modèles de tous{/H}.\n" +
+                "Si deux joueurs changent le même personnage,\n" +
+                "celui arrivé en premier l'emporte.",
+            "Dans le lanceur, appuyez sur {H}\"Scénarios\"{/H}.\n" +
+                "Dans {H}\"Modèle\"{/H}, choisissez un scénario du jeu comme point de départ,\n" +
+                "ou ouvrez l'un des vôtres." +
+            "{PAGE}{H}Cliquez{/H} sur une pièce de la liste pour l'ajouter.\n" +
+                "Faites glisser les pièces pour les déplacer, {H}R{/H} pour les tourner." +
+            "{PAGE}Faites un {H}clic droit{/H} sur une porte, une fenêtre ou une pièce :\n" +
+                "passages secrets ({H}?{/H}), entrées des chiens sauvages ({H}W{/H}),\n" +
+                "fuites de gaz ({H}G{/H}). Faites glisser les zones de départ ({H}S{/H})." +
+            "{PAGE}{H}\"Parcourir\"{/H} : obtenez les scénarios publiés par les autres joueurs.\n" +
+                "Partagez les vôtres avec {H}\"Publier\"{/H}." +
+            "{PAGE}Vos scénarios activés apparaissent dans {H}la liste du salon{/H},\n" +
+                "avec ceux de tous les joueurs présents.",
         };
 
         static readonly string[] TitlesIt =
         {
-            "Cos'è Revival?",
-            "Launcher",
             "Controller",
             "Difficoltà dell'IA",
             "Irene: dare ordini a Moriarty",
@@ -507,100 +623,133 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesIt =
         {
-            "{H}CRIMESIGHT Revival{/H} riporta il gioco online con server della community e aggiunge nuove funzioni. Questa guida spiega come usarle.\n\n" +
-                "• Si gioca dal {H}launcher{/H}: contro l'IA, con gli amici o sui server della community.\n" +
-                "• Supporto per controller, cinque difficoltà dell'IA, sticker, avatar e scenari tuoi, e altro ancora.\n\n" +
-                "Revival non include file di Konami: devi possedere CRIMESIGHT su Steam.",
-            "Scegli una delle {H}quattro modalità{/H} e premi {H}\"Gioca\"{/H}: il gioco si apre già connesso.\n\n" +
-                "• {H}\"Termina sessione\"{/H} o chiudere il gioco termina la sessione.\n" +
-                "• Una {H}campanella{/H} in alto segnala un aggiornamento.\n" +
-                "• {H}\"I tuoi progressi\"{/H}: partite, vittorie, punti e {H}\"Reimposta profilo\"{/H}.\n" +
-                "• {H}\"Riapri il gioco\"{/H}: torni alla partita se il gioco si è chiuso.",
-            "{PAGE}I tasti che puoi usare mostrano la loro icona sullo schermo, tranne {B}, che torna sempre indietro o chiude.\n" +
-                "{GAP}• {H}Menu{/H}: {START} conferma.\n" +
-                "{GAP}• {H}Stanza{/H}:\n" +
-                "<indent=4.6em>{Y} sceglie un giocatore.\n" +
-                "{GAP}{DLEFT} lo espelle (su un'IA, ne cambia la difficoltà).\n" +
-                "{GAP}{DRIGHT} aggiunge giocatori.\n" +
-                "{GAP}{DDOWN} toglie i posti vuoti.</indent>\n" +
-                "{GAP}• {H}Impostazioni e profilo{/H}: {LB} e {RB} cambiano scheda; {Y} cambia l'avatar.\n" +
-                "{GAP}• {H}Partita{/H}: {B} salta i dialoghi.\n" +
-                "{GAP}• {H}Velocità{/H}: premi {LS} per la velocità del cursore, o {RS} per quella della telecamera: lenta, media o veloce (il controller vibra 1, 2 o 3 volte).\n" +
-                "{GAP}Funziona con i controller Xbox, PlayStation, Switch e Steam Deck tramite Steam Input.",
-            "Nella stanza, premi la {H}chiave inglese{/H} accanto a un'IA per sceglierne la difficoltà, applicarla a {H}tutte le IA{/H} o {H}liberare il posto{/H} per un altro giocatore.\n\n" +
-                "• {H}Facile{/H}: commette errori; ideale per imparare.\n" +
-                "• {H}Normale{/H}: gioca con criterio, senza esagerare.\n" +
-                "• {H}Difficile{/H}: con Moriarty attacca solo se è sicuro; con Sherlock non lascia mai solo un personaggio.\n" +
-                "• {H}Esperto{/H}: ragiona di più, senza barare; prevede i tuoi ordini e usa esche.\n" +
-                "• {H}Incubo{/H}: come Esperto, ma impara dalle tue partite precedenti su quel server (servono almeno 3 tue partite in quel ruolo).\n\n" +
-                "Più è difficile, più punti ottieni vincendo: da 200 (Facile) a 1200 (Incubo).",
-            "Se giochi con Irene e Moriarty è controllato dall'IA, gli dai ordini con i tuoi sticker:\n\n" +
-                "{ST_IRENE}  Metti lo sticker {H}\"Ecco l'aggressore!\"{/H} su un personaggio, poi il segnale {H}\"Sposta\"{/H} sul pavimento, dove vuoi che vada: Moriarty lo muove in questo turno e risponde \"Capito\". {H}Al massimo due personaggi per turno{/H}.\n\n" +
-                "• {H}Per uccidere{/H}: metti lo sticker sull'aggressore e {H}\"Sposta\"{/H} sulla casella del bersaglio. Se è armato e ci arriva in questo turno, attacca.\n" +
-                "• Metti {H}\"Io impartirò comandi a…\"{/H} su un personaggio: Moriarty non lo tocca in questo turno.\n" +
-                "• Senza ordini, Moriarty gioca da solo e attacca senza farsi vedere.\n\n" +
-                "Il tuo compagno IA gioca a Difficile (a Esperto contro Esperto o Incubo).",
-            "Se giochi con Watson e Sherlock è controllato dall'IA, lo guidi con i tuoi sticker:\n\n" +
-                "{ST_SUS}  Metti {H}\"Sospetto che sia l'aggressore.\"{/H} su un personaggio (o il segnale {H}\"Pericolo\"{/H}): turno dopo turno, Sherlock allontana da lui chi si trova nella sua stessa stanza e alla fine lo accusa. Risponde \"Capito\".\n\n" +
-                "{ST_NOSUS}  Metti {H}\"Non penso che sia l'aggressore.\"{/H} sullo stesso personaggio: Sherlock smette di sospettare di lui.\n\n" +
-                "Il tuo compagno IA gioca a Difficile (a Esperto contro Esperto o Incubo).",
-            "Per dichiarare forfait durante la fase di comando, apri il menu {H}\"Impostazioni sistema\"{/H} e scegli {H}\"Forfait\"{/H}. Vale per qualsiasi ruolo, dal primo turno, e conta come sconfitta.\n\n" +
-                "• {H}Con un'altra persona nella tua squadra{/H}: prima viene chiesto a lei, che ha 20 secondi per accettare; altrimenti la partita continua.\n" +
-                "• {H}Se il gioco si chiude o perdi la connessione{/H}: il tuo posto viene tenuto per 15 minuti e, se restano altre persone, un'IA copre il tuo ruolo. Per tornare, premi {H}\"Riapri il gioco\"{/H} nel launcher (host o da solo) o unisciti di nuovo all'host (ospite), poi scegli {H}\"Rientra\"{/H}: la partita si mette in pari e riprendi il tuo ruolo.\n" +
-                "• {H}\"Abbandona\"{/H}, o se non torni in tempo: conta come sconfitta.",
-            "In una {H}partita asincrona{/H} ognuno invia i suoi comandi quando ha tempo, e la partita lo aspetta.\n\n" +
-                "• {H}Crearne una{/H}: spunta {H}\"Partita asincrona\"{/H} quando crei la stanza, su un server della community che lo permette.\n" +
-                "• {H}Esci per ora{/H}: in {H}\"Impostazioni sistema\"{/H}, accanto a \"Forfait\". Non è una sconfitta.\n" +
-                "• {H}Tornare{/H}: da {H}Selezione stanza{/H}, dove le tue partite mostrano {H}\"Tocca a te\"{/H}. La partita si mette in pari e riprendi il tuo ruolo.\n" +
-                "• {H}3 giorni per turno{/H}, altrimenti la tua squadra dichiara forfait. {H}Fino a 5{/H} partite alla volta.\n" +
-                "• {H}Forfait dalla lista{/H}: clic destro sulla partita, o {Y} (se sei solo nella tua squadra).\n" +
-                "• {H}Discord{/H}: {H}\"Collega Discord\"{/H} nel pannello Server privato del launcher, se il server lo offre. Ti avvisa quando tocca a te e quando una partita finisce.",
-            "Le tue ultime 10 partite vengono salvate sul tuo PC. Aprile con il pulsante {H}\"Replay\"{/H} di questo menu.\n\n" +
-                "• Scegline uno per guardarlo, oppure {H}\"Elimina\"{/H} per cancellarlo.\n" +
-                "• {H}Il lucchetto{/H} lo conserva per sempre: non conta nei 10 e non viene mai cancellato da solo. Finché è bloccato non si può eliminare. Cliccalo di nuovo per sbloccarlo.\n" +
-                "• Durante il replay, le frecce cambiano turno ed {H}\"Esci\"{/H} torna indietro.\n\n" +
-                "I replay mostrano ogni partita così come è stata giocata, con i suoi modelli 3D, animazioni e nuovi personaggi, e sul suo scenario personalizzato com'era, se ne aveva uno. Quelli salvati prima di questo usano le mod che hai attive ora.",
-            "Le partite pubbliche in corso si possono guardare, fino a {H}4 spettatori{/H}.\n\n" +
-                "• {H}Guardare{/H}: in {H}Selezione stanza{/H}, clicca una partita con {H}\"Guarda\"{/H}.\n" +
-                "• Vedi la partita come {H}Sherlock{/H}, ma non puoi giocare.\n" +
-                "• {H}Uscire{/H}: in {H}\"Impostazioni sistema\"{/H}, scegli {H}\"Esci\"{/H}.\n\n" +
-                "Le stanze private e le partite asincrone non si possono guardare.",
-            "Nella stanza, {H}\"Modifica impostazioni gioco\"{/H} ha tre novità rispetto all'originale:\n\n" +
-                "• {H}Numero max turni{/H}: l'originale lo nascondeva; ora è visibile, da 1 a 99 (10 di base). Utile per mappe grandi e scenari personalizzati.\n" +
-                "• {H}Limite di tempo{/H}: da 10 a 999 secondi in qualsiasi stanza (nelle stanze pubbliche prima si andava solo da 60 a 180).\n" +
-                "• {H}Mostra il partner{/H}: nuova, disattivata di base come nell'originale. Se l'host la attiva, ogni Sherlock e Watson vede le icone di tutta la squadra dei detective nell'elenco dei giocatori.\n\n" +
-                "Le sceglie l'host e valgono per tutti.",
-            "Nel launcher, apri {H}Mod{/H} per trasformare qualsiasi immagine in uno sticker, un avatar o un cursore. Sticker e avatar sono nella scheda {H}\"Sticker e avatar\"{/H}, ognuno con il suo interruttore; il cursore è in {H}\"Impostazioni\"{/H}.\n\n" +
-                "• {H}Sticker{/H}: un foglio con più sticker viene diviso in sticker singoli, senza sfondo. A ognuno puoi aggiungere un testo per il registro della partita.\n" +
-                "• {H}Avatar{/H}: l'immagine riempie la cornice che scegli, senza spazi vuoti.\n" +
-                "• {H}Cursore{/H}: scegli se clicca con la punta o con il centro. Lo vedi solo tu.\n" +
-                "• {H}In una stanza{/H}: tutti vedono le mod di tutti quelli che ci sono. Se entri in una stanza di cui ti mancano le mod, il gioco te lo chiede prima: con {H}\"Scarica ed entra\"{/H} vengono scaricate ed entri.\n\n" +
-                "Le mod non cambiano mai gli sticker e gli avatar originali del gioco, nemmeno quelli a pagamento.",
-            "Attiva la {H}\"Ricarica a caldo\"{/H} in {H}Mod → \"Impostazioni\"{/H}, poi apri la scheda {H}\"Modelli\"{/H}:\n\n" +
-                "• {H}Skin{/H}: dai a un personaggio un altro modello 3D, del gioco o tuo ({H}.fbx{/H} o {H}.glb{/H}). Cambia solo l'aspetto.\n" +
-                "• {H}\"Animazioni\"{/H}: sostituisci la posa da fermo, la camminata o la corsa di un personaggio con le tue (per esempio da Mixamo).\n" +
-                "• {H}\"Nuovi personaggi\"{/H}: aggiungi un modello come nuovo personaggio, con nome, immagine e battute sue, invece di sostituirne uno. Può anche essere un nuovo traditore.\n" +
-                "• {H}\"Selezione dei personaggi\"{/H}: un pulsante nella stanza. L'host (sugli altri server, chi ha creato la stanza) spunta i personaggi che possono comparire (almeno 6); ogni partita ne estrae 6.\n" +
-                "• {H}In una stanza{/H}: tutti vedono i modelli di tutti i presenti; se due giocatori cambiano lo stesso personaggio, vale quello di chi è entrato prima. I personaggi nuovi portati dagli altri partono non spuntati nella Selezione dei personaggi.",
-            "Nel launcher, premi {H}\"Scenari\"{/H} per risistemare le stanze di uno scenario e salvarlo come nuovo.\n\n" +
-                "• Sposta, ruota, togli o ripeti le stanze, e scegli porte, finestre dei cani selvatici, gas e aree iniziali.\n" +
-                "• {H}\"Sfoglia\"{/H}: ottieni gli scenari pubblicati dagli altri giocatori e pubblica i tuoi con {H}\"Pubblica\"{/H}.\n" +
-                "• I tuoi scenari attivi compaiono nell'elenco degli scenari del gioco; in una stanza, l'elenco riunisce quelli di tutti i presenti, come le mod.\n\n" +
-                "Tutti i giocatori nella stanza devono attivare la {H}\"Ricarica a caldo\"{/H} in {H}Mod → \"Impostazioni\"{/H} nel launcher.",
-        };
-
-        static readonly string[] PadIt =
-        {
-            "Riduci zoom", "Ruota · Scheda", "Registro", "Impostazioni",
-            "Personaggio succ.", "Personaggio prec.", "Togli posti", "Cursore",
-            "Aumenta zoom", "Ruota · Scheda", "Fine turno · Conferma", "Sospettati",
-            "Sticker", "Annulla · Indietro", "Clic", "Telecamera",
+            "Muovi il cursore, fai clic e controlla la telecamera.\n" +
+                "Premi {LS} o {RS} per cambiare la velocità." +
+            "{PAGE}I tasti durante una partita.\n" +
+                "{B} salta anche i dialoghi." +
+            "{PAGE}Nella stanza, aggiungi o togli giocatori\n" +
+                "e cambia la difficoltà dell'IA." +
+            "{PAGE}I tasti nelle Impostazioni sistema.",
+            "Nella stanza, l'host può premere l'{H}icona della chiave inglese{/H}\n" +
+                "accanto a un'IA per sceglierne la difficoltà." +
+            "{PAGE}Premi una difficoltà. La descrizione mostra come gioca quell'IA.\n" +
+                "Più è difficile, più punti ottieni vincendo." +
+            "{PAGE}Imposta la difficoltà per {H}Solo questa IA{/H} o per {H}Tutte le IA{/H}.\n" +
+                "{H}Libera il posto{/H} fa spazio a un altro giocatore.",
+            "Giochi con Irene e Moriarty è un'IA? Dagli ordini con i tuoi sticker.\n" +
+                "Metti {H}\"Ecco l'aggressore!\"{/H} sul personaggio che vuoi fargli muovere." +
+            "{PAGE}Poi metti il segnale {H}\"Sposta\"{/H} dove vuoi che vada.\n" +
+                "Moriarty risponde \"Capito\" e lo muove in questo turno.\n" +
+                "{H}Al massimo due personaggi per turno{/H}." +
+            "{PAGE}{H}Per uccidere{/H}, metti lo sticker sull'aggressore\n" +
+                "e {H}\"Sposta\"{/H} sulla casella del bersaglio.\n" +
+                "Se è armato e ci arriva in questo turno, attacca." +
+            "{PAGE}Metti {H}\"Io impartirò comandi a…\"{/H} su un personaggio:\n" +
+                "Moriarty non lo tocca in questo turno.\n" +
+                "Senza ordini, gioca da solo.",
+            "Giochi con Watson e Sherlock è un'IA? Guidalo con i tuoi sticker.\n" +
+                "Metti {H}\"Sospetto che sia l'aggressore.\"{/H} su un personaggio,\n" +
+                "o il segnale {H}\"Pericolo\"{/H}." +
+            "{PAGE}Turno dopo turno, Sherlock allontana da lui\n" +
+                "chi si trova nella sua stanza.\n" +
+                "Alla fine lo accusa." +
+            "{PAGE}Hai cambiato idea?\n" +
+                "Metti {H}\"Non penso che sia l'aggressore.\"{/H} sullo stesso personaggio:\n" +
+                "Sherlock smette di sospettare di lui.",
+            "Per dichiarare forfait, apri {H}\"Impostazioni sistema\"{/H}\n" +
+                "durante la fase di comando." +
+            "{PAGE}Scegli {H}\"Forfait\"{/H}. Conta come sconfitta.\n" +
+                "{H}Con un'altra persona nella tua squadra{/H}, prima viene chiesto a lei:\n" +
+                "se non accetta entro 20 secondi, la partita continua." +
+            "{PAGE}{H}Se il gioco si chiude o perdi la connessione{/H}, il tuo posto resta\n" +
+                "tuo per 15 minuti. Se restano altre persone, un'IA copre il tuo ruolo.\n" +
+                "Per tornare, premi {H}\"Riapri il gioco\"{/H} nel launcher\n" +
+                "(host o da solo) o unisciti di nuovo all'host (ospite)." +
+            "{PAGE}Nel gioco, scegli {H}\"Rientra\"{/H}:\n" +
+                "la partita si mette in pari e riprendi il tuo ruolo.\n" +
+                "{H}\"Abbandona\"{/H}, o non tornare in tempo, conta come sconfitta.",
+            "In una {H}partita asincrona{/H}, ognuno invia i suoi comandi\n" +
+                "quando ha tempo, e la partita lo aspetta.\n" +
+                "Spunta {H}\"Partita asincrona\"{/H} quando crei la stanza,\n" +
+                "su un server della community che lo permette." +
+            "{PAGE}Per uscire, apri {H}\"Impostazioni sistema\"{/H} e scegli {H}\"Esci per ora\"{/H}.\n" +
+                "Non è una sconfitta." +
+            "{PAGE}Per tornare, apri {H}Selezione stanza{/H} e clicca sulla tua partita.\n" +
+                "Si mette in pari e riprendi il tuo ruolo.\n" +
+                "{H}\"Tocca a te\"{/H} significa che la partita ti aspetta.\n" +
+                "Puoi avere {H}fino a 5{/H} partite alla volta." +
+            "{PAGE}Hai {H}3 giorni per turno{/H}, altrimenti la tua squadra dichiara forfait.\n" +
+                "{H}Per il forfait dalla lista{/H}, fai clic destro sulla partita\n" +
+                "o premi {Y} (se sei solo nella tua squadra)." +
+            "{PAGE}Clicca {H}\"Collega Discord\"{/H} nel pannello Server privato\n" +
+                "del launcher. Ti avvisa quando tocca a te\n" +
+                "e quando una partita finisce.",
+            "Le tue {H}ultime 10 partite{/H} vengono salvate sul tuo PC.\n" +
+                "Aprile con {H}\"Replay\"{/H} nel menu di gioco.\n" +
+                "Ognuna si vede com'è stata giocata, con i suoi mod e il suo scenario." +
+            "{PAGE}Clicca su un replay per {H}guardarlo{/H}, o su {H}\"Elimina\"{/H} per cancellarlo." +
+            "{PAGE}{H}Il lucchetto{/H} conserva un replay per sempre: non conta nei 10\n" +
+                "e non si può eliminare. Cliccalo di nuovo per sbloccarlo." +
+            "{PAGE}Durante il replay, {H}le frecce{/H} cambiano turno\n" +
+                "ed {H}\"Esci\"{/H} torna indietro.",
+            "In {H}Selezione stanza{/H}, clicca una partita con {H}\"Guarda\"{/H}.\n" +
+                "Una partita pubblica in corso ammette {H}fino a 4 spettatori{/H}.\n" +
+                "Le stanze private e le partite asincrone non si possono guardare." +
+            "{PAGE}Vedi la partita come {H}Sherlock{/H}, ma non puoi giocare.\n" +
+                "{H}L'icona dell'occhio{/H} indica quanti stanno guardando." +
+            "{PAGE}Per smettere, apri {H}\"Impostazioni sistema\"{/H} e scegli {H}\"Esci\"{/H}.",
+            "Revival aggiunge o cambia {H}queste tre impostazioni{/H} della stanza.\n" +
+                "Le sceglie l'host e valgono per tutti." +
+            "{PAGE}{H}Limite di tempo{/H}: ora da 10 a 999 secondi in qualsiasi stanza.\n" +
+                "{H}Numero max turni{/H}: da 1 a 99.\n" +
+                "Utile per mappe grandi e scenari personalizzati." +
+            "{PAGE}{H}Mostra il partner{/H}: se è attiva, ogni Sherlock e Watson\n" +
+                "vede le icone di tutta la squadra dei detective\n" +
+                "nell'elenco dei giocatori.",
+            "Nel launcher, apri {H}Mod{/H} e metti le immagini nella cartella dei mod.\n" +
+                "Gli sticker e gli avatar originali del gioco non cambiano mai." +
+            "{PAGE}Un'immagine con più {H}sticker{/H} viene divisa in sticker singoli,\n" +
+                "senza sfondo.\n" +
+                "In {H}\"Messaggi\"{/H} scegli cosa dice ogni sticker in partita." +
+            "{PAGE}Nel gioco, i tuoi sticker sono in {H}\"Impostazioni sistema\"{/H},\n" +
+                "sotto {H}\"Impostazioni comunicazione\"{/H}.\n" +
+                "Mettili in una delle tue quattro pagine." +
+            "{PAGE}I tuoi {H}avatar{/H} sono nello stesso posto, dopo le icone del gioco." +
+            "{PAGE}In {H}Mod → \"Impostazioni\"{/H} del launcher, scegli il tuo {H}cursore{/H}.\n" +
+                "Lo vedi solo tu." +
+            "{PAGE}In una stanza, tutti vedono {H}i mod di tutti{/H}.\n" +
+                "Se te ne manca qualcuno, il gioco te lo chiede prima:\n" +
+                "scegli {H}\"Scarica ed entra\"{/H}.",
+            "In {H}Mod → \"Modelli\"{/H} del launcher, dai a un personaggio\n" +
+                "un altro modello 3D, del gioco o tuo ({H}.fbx{/H} o {H}.glb{/H}).\n" +
+                "Cambia solo l'aspetto." +
+            "{PAGE}{H}\"Animazioni\"{/H}: sostituisci la posa da fermo, la camminata\n" +
+                "o la corsa di un personaggio con le tue." +
+            "{PAGE}{H}\"Nuovi personaggi\"{/H}: aggiungi un modello come nuovo personaggio,\n" +
+                "con nome, immagine e battute sue.\n" +
+                "Può anche essere un nuovo traditore." +
+            "{PAGE}Nella stanza, apri {H}\"Selezione dei personaggi\"{/H}.\n" +
+                "L'host spunta chi può comparire ({H}almeno 6{/H});\n" +
+                "ogni partita ne estrae 6." +
+            "{PAGE}In una stanza, tutti vedono {H}i modelli di tutti{/H}.\n" +
+                "Se due giocatori cambiano lo stesso personaggio,\n" +
+                "vale quello di chi è entrato prima.",
+            "Nel launcher, premi {H}\"Scenari\"{/H}.\n" +
+                "In {H}\"Modello\"{/H}, scegli uno scenario del gioco da cui partire,\n" +
+                "o apri uno dei tuoi." +
+            "{PAGE}Fai {H}clic{/H} su una stanza dell'elenco per aggiungerla.\n" +
+                "Trascina le stanze per spostarle e premi {H}R{/H} per ruotarle." +
+            "{PAGE}Fai {H}clic destro{/H} su una porta, una finestra o una stanza per mettere\n" +
+                "passaggi segreti ({H}?{/H}), ingressi dei cani selvatici ({H}W{/H})\n" +
+                "e fughe di gas ({H}G{/H}). Trascina le aree iniziali ({H}S{/H}) per spostarle." +
+            "{PAGE}{H}\"Sfoglia\"{/H}: ottieni gli scenari pubblicati dagli altri giocatori.\n" +
+                "Condividi i tuoi con {H}\"Pubblica\"{/H}." +
+            "{PAGE}Gli scenari che hai attivato compaiono {H}nell'elenco della stanza{/H},\n" +
+                "insieme a quelli di tutti i presenti.",
         };
 
         static readonly string[] TitlesDe =
         {
-            "Was ist Revival?",
-            "Launcher",
             "Controller",
             "KI-Schwierigkeit",
             "Irene: Moriarty Befehle geben",
@@ -617,100 +766,136 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesDe =
         {
-            "{H}CRIMESIGHT Revival{/H} bringt das Online-Spiel mit Community-Servern zurück und fügt neue Funktionen hinzu. Diese Anleitung erklärt, wie sie funktionieren.\n\n" +
-                "• Gespielt wird über den {H}Launcher{/H}: gegen die KI, mit Freunden oder auf Community-Servern.\n" +
-                "• Controller-Unterstützung, fünf KI-Schwierigkeitsgrade, eigene Sticker, Avatare und Szenarien und mehr.\n\n" +
-                "Revival enthält keine Dateien von Konami: Du brauchst CRIMESIGHT auf Steam.",
-            "Wähle einen der {H}vier Modi{/H} und klicke auf {H}„Spielen“{/H}: Das Spiel öffnet sich bereits verbunden.\n\n" +
-                "• {H}„Sitzung beenden“{/H} oder das Schließen des Spiels beendet die Sitzung.\n" +
-                "• Eine {H}Glocke{/H} oben zeigt ein Update an.\n" +
-                "• {H}„Dein Fortschritt“{/H}: Spiele, Siege, Punkte und {H}„Profil zurücksetzen“{/H}.\n" +
-                "• {H}„Spiel erneut öffnen“{/H}: zurück in dein Spiel, wenn es sich geschlossen hat.",
-            "{PAGE}Tasten, die du benutzen kannst, zeigen ihr Symbol auf dem Bildschirm, außer {B}: Sie geht immer zurück oder schließt.\n" +
-                "{GAP}• {H}Menüs{/H}: {START} bestätigt.\n" +
-                "{GAP}• {H}Raum{/H}:\n" +
-                "<indent=4.0em>{Y} wählt einen Spieler.\n" +
-                "{GAP}{DLEFT} wirft ihn raus (bei einer KI: ändert die Schwierigkeit).\n" +
-                "{GAP}{DRIGHT} fügt Spieler hinzu.\n" +
-                "{GAP}{DDOWN} entfernt leere Plätze.</indent>\n" +
-                "{GAP}• {H}Einstellungen und Profil{/H}: {LB} und {RB} wechseln den Reiter; {Y} ändert den Avatar.\n" +
-                "{GAP}• {H}Spiel{/H}: {B} überspringt Dialoge.\n" +
-                "{GAP}• {H}Tempo{/H}: Drücke {LS} für das Cursortempo oder {RS} für das Kameratempo: langsam, mittel oder schnell (der Controller vibriert 1-, 2- oder 3-mal).\n" +
-                "{GAP}Funktioniert mit Xbox-, PlayStation-, Switch- und Steam-Deck-Controllern über Steam Input.",
-            "Klicke im Raum auf den {H}Schraubenschlüssel{/H} neben einer KI, um ihre Schwierigkeit zu wählen, sie auf {H}alle KIs{/H} anzuwenden oder {H}den Platz freizugeben{/H}.\n\n" +
-                "• {H}Leicht{/H}: macht Fehler; ideal zum Lernen.\n" +
-                "• {H}Normal{/H}: spielt mit Verstand, ohne zu übertreiben.\n" +
-                "• {H}Schwer{/H}: auf Moriartys Seite greift sie nur an, wenn es sicher ist; auf Sherlocks Seite lässt sie nie eine Figur allein.\n" +
-                "• {H}Experte{/H}: denkt mehr nach, ohne zu schummeln; sieht deine Befehle voraus und nutzt Köder.\n" +
-                "• {H}Albtraum{/H}: wie Experte, lernt aber aus deinen bisherigen Spielen auf diesem Server (braucht mindestens 3 deiner Spiele in dieser Rolle).\n\n" +
-                "Je schwerer die KI, desto mehr Punkte gibt ein Sieg: von 200 (Leicht) bis 1200 (Albtraum).",
-            "Wenn du Irene spielst und Moriarty von der KI gesteuert wird, gibst du ihm mit deinen Stickern Befehle:\n\n" +
-                "{ST_IRENE}  Setze den Sticker {H}„Das ist der Schurke!“{/H} auf eine Figur und dann den Ping {H}„Bewegen“{/H} auf den Boden, wohin sie gehen soll: Moriarty bewegt sie in dieser Runde und antwortet „Verstanden“. {H}Bis zu zwei Figuren pro Runde{/H}.\n\n" +
-                "• {H}Zum Töten{/H}: Setze den Sticker auf den Schurken und {H}„Bewegen“{/H} auf das Feld des Ziels. Ist er bewaffnet und kommt in dieser Runde hin, greift er an.\n" +
-                "• Setze {H}„Ich kontrolliere …“{/H} auf eine Figur: Moriarty rührt sie in dieser Runde nicht an.\n" +
-                "• Ohne Befehle spielt Moriarty allein und greift unbemerkt an.\n\n" +
-                "Dein KI-Partner spielt auf Schwer (gegen Experte oder Albtraum auf Experte).",
-            "Wenn du Watson spielst und Sherlock von der KI gesteuert wird, lenkst du ihn mit deinen Stickern:\n\n" +
-                "{ST_SUS}  Setze {H}„Ich glaube, dass diese Figur der Schurke ist.“{/H} auf eine Figur (oder den Ping {H}„Gefahr“{/H}): Sherlock bringt Runde für Runde alle in ihrem Zimmer von ihr weg und beschuldigt sie am Ende. Er antwortet „Verstanden“.\n\n" +
-                "{ST_NOSUS}  Setze {H}„Ich glaube nicht, dass diese Figur der Schurke ist.“{/H} auf dieselbe Figur: Sherlock verdächtigt sie nicht mehr.\n\n" +
-                "Dein KI-Partner spielt auf Schwer (gegen Experte oder Albtraum auf Experte).",
-            "Um in der Befehlsphase aufzugeben, öffne das Menü {H}„Systemeinstellungen“{/H} und wähle {H}„Aufgeben“{/H}. Das geht mit jeder Rolle ab der ersten Runde und zählt als Niederlage.\n\n" +
-                "• {H}Mit einer anderen Person im Team{/H}: Sie wird zuerst gefragt und hat 20 Sekunden zum Zustimmen; sonst geht das Spiel weiter.\n" +
-                "• {H}Wenn sich dein Spiel schließt oder die Verbindung abbricht{/H}: Dein Platz wird 15 Minuten freigehalten, und wenn noch andere spielen, übernimmt eine KI deine Rolle. Zum Zurückkehren klickst du im Launcher auf {H}„Spiel erneut öffnen“{/H} (Host oder allein) oder trittst dem Host wieder bei (Gast) und wählst {H}„Wieder beitreten“{/H}: Das Spiel holt auf, und du übernimmst wieder deine Rolle.\n" +
-                "• {H}„Aufgeben“{/H} oder nicht rechtzeitig zurück: Es zählt als Niederlage.",
-            "In einem {H}asynchronen Spiel{/H} schickt jeder seine Befehle, wenn er Zeit hat, und das Spiel wartet auf ihn.\n\n" +
-                "• {H}Erstellen{/H}: Hake beim Erstellen des Raums {H}„Asynchrones Spiel“{/H} an, auf einem Community-Server, der es erlaubt.\n" +
-                "• {H}Vorerst verlassen{/H}: in den {H}„Systemeinstellungen“{/H}, neben „Aufgeben“. Das ist keine Niederlage.\n" +
-                "• {H}Zurückkehren{/H}: über {H}„Raum wählen“{/H}, wo deine Spiele {H}„Du bist dran“{/H} zeigen. Das Spiel holt auf, und du übernimmst wieder deine Rolle.\n" +
-                "• {H}3 Tage pro Runde{/H}, sonst gibt deine Seite auf. {H}Bis zu 5{/H} Spiele gleichzeitig.\n" +
-                "• {H}Aus der Liste aufgeben{/H}: Rechtsklick auf das Spiel oder {Y} (wenn du allein auf deiner Seite bist).\n" +
-                "• {H}Discord{/H}: {H}„Discord verknüpfen“{/H} im Bereich Eigener Server des Launchers, falls der Server es anbietet. Er meldet sich, wenn du dran bist und wenn ein Spiel endet.",
-            "Deine letzten 10 Spiele werden auf deinem PC gespeichert. Öffne sie mit der Schaltfläche {H}„Wiederholungen“{/H} in diesem Menü.\n\n" +
-                "• Wähle eine aus, um sie anzusehen, oder {H}„Löschen“{/H}, um sie zu entfernen.\n" +
-                "• {H}Das Schloss{/H} behält sie dauerhaft: Sie zählt nicht zu den 10 und wird nie von selbst entfernt. Solange sie gesperrt ist, lässt sie sich nicht löschen. Erneut klicken gibt sie wieder frei.\n" +
-                "• Beim Ansehen wechseln die Pfeile die Runde, und {H}„Beenden“{/H} geht zurück.\n\n" +
-                "Wiederholungen zeigen jedes Spiel so, wie es gespielt wurde, mit seinen 3D-Modellen, Animationen und neuen Charakteren, und auf seinem eigenen Szenario, so wie es war, falls es eins hatte. Davor gespeicherte nutzen die Mods, die du jetzt eingestellt hast.",
-            "Laufenden öffentlichen Spielen kann man zuschauen, mit bis zu {H}4 Zuschauern{/H}.\n\n" +
-                "• {H}Zuschauen{/H}: Klicke unter {H}„Raum wählen“{/H} auf ein Spiel mit {H}„Zuschauen“{/H}.\n" +
-                "• Du siehst das Spiel wie {H}Sherlock{/H}, kannst aber nicht spielen.\n" +
-                "• {H}Verlassen{/H}: Wähle in den {H}„Systemeinstellungen“{/H} die Option {H}„Verlassen“{/H}.\n\n" +
-                "Privaten Räumen und asynchronen Spielen kann man nicht zuschauen.",
-            "Im Raum hat {H}„Spieleinstellungen bearbeiten“{/H} drei Änderungen gegenüber dem Original:\n\n" +
-                "• {H}Max. Runden{/H}: Das Original hat sie versteckt; jetzt wird sie angezeigt, 1 bis 99 (Standard: 10). Praktisch für große Karten und eigene Szenarien.\n" +
-                "• {H}Zeitlimit{/H}: 10 bis 999 Sekunden in jedem Raum (öffentliche Räume erlaubten früher nur 60 bis 180).\n" +
-                "• {H}Partner anzeigen{/H}: neu, standardmäßig aus wie im Original. Schaltet der Host es ein, sieht jeder Sherlock und Watson in der Spielerliste die Symbole des ganzen Detektiv-Teams.\n\n" +
-                "Der Host legt sie fest, und sie gelten für alle.",
-            "Öffne im Launcher {H}Mods{/H}, um jedes Bild in einen Sticker, einen Avatar oder einen Cursor zu verwandeln. Sticker und Avatare sind im Tab {H}„Sticker & Avatare“{/H}, jeweils mit eigenem Schalter; der Cursor ist in {H}„Einstellungen“{/H}.\n\n" +
-                "• {H}Sticker{/H}: Ein Bogen mit mehreren Stickern wird in einzelne Sticker ohne Hintergrund zerlegt. Zu jedem kannst du einen Text für das Spielprotokoll hinzufügen.\n" +
-                "• {H}Avatare{/H}: Das Bild füllt den gewählten Rahmen ohne Lücken.\n" +
-                "• {H}Cursor{/H}: Wähle, ob er mit der Spitze oder der Mitte klickt. Nur du siehst ihn.\n" +
-                "• {H}In einem Raum{/H}: Alle sehen die Mods aller, die drin sind. Trittst du einem Raum bei, dessen Mods dir fehlen, fragt das Spiel zuerst: Mit {H}„Herunterladen und beitreten“{/H} werden sie heruntergeladen und du trittst bei.\n\n" +
-                "Mods ändern nie die Original-Sticker oder -Avatare des Spiels, auch nicht die kostenpflichtigen.",
-            "Schalte unter {H}Mods → „Einstellungen“{/H} den {H}„Hot Reload“{/H} ein und öffne den Tab {H}„Modelle“{/H}:\n\n" +
-                "• {H}Skins{/H}: Gib einer Figur ein anderes 3D-Modell, aus dem Spiel oder dein eigenes ({H}.fbx{/H} oder {H}.glb{/H}). Nur das Aussehen ändert sich.\n" +
-                "• {H}„Animationen“{/H}: Ersetze Stehen, Gehen oder Laufen einer Figur durch deine eigenen (zum Beispiel von Mixamo).\n" +
-                "• {H}„Neue Figuren“{/H}: Füge ein Modell als neue Figur mit eigenem Namen, Bild und Sätzen hinzu, statt eine zu ersetzen. Es kann auch ein neuer Verräter sein.\n" +
-                "• {H}„Figurenauswahl“{/H}: ein Knopf im Raum. Der Host (auf anderen Servern, wer den Raum erstellt hat) hakt an, welche Figuren vorkommen dürfen (mindestens 6); jedes Spiel lost 6 davon aus.\n" +
-                "• {H}In einem Raum{/H}: Alle sehen die Modelle aller Spieler darin; ändern zwei dieselbe Figur, zählt, wer zuerst da war. Neue Figuren, die andere mitbringen, sind in der Figurenauswahl zuerst nicht angehakt.",
-            "Drücke im Launcher auf {H}„Szenarien“{/H}, um die Zimmer eines Szenarios neu anzuordnen und es als neues zu speichern.\n\n" +
-                "• Verschiebe, drehe, entferne oder wiederhole Zimmer und wähle Türen, Fenster für wilde Hunde, Gas und Startbereiche.\n" +
-                "• {H}„Durchsuchen“{/H}: Hol dir Szenarien, die andere Spieler veröffentlicht haben, und veröffentliche deine mit {H}„Veröffentlichen“{/H}.\n" +
-                "• Deine eingeschalteten Szenarien erscheinen in der Szenarioliste des Spiels; in einem Raum enthält die Liste, wie bei Mods, die Szenarien aller Spieler darin.\n\n" +
-                "Alle Spieler im Raum müssen im Launcher unter {H}Mods → „Einstellungen“{/H} den {H}„Hot Reload“{/H} einschalten.",
-        };
-
-        static readonly string[] PadDe =
-        {
-            "Rauszoomen", "Drehen · Reiter", "Protokoll", "Einstellungen",
-            "Nächste Figur", "Vorherige Figur", "Plätze entfernen", "Cursor",
-            "Reinzoomen", "Drehen · Reiter", "Rundenende · OK", "Verdächtige",
-            "Sticker", "Abbrechen · Zurück", "Klick", "Kamera",
+            "Bewege den Cursor, klicke und steuere die Kamera.\n" +
+                "Drücke {LS} oder {RS}, um das Tempo zu ändern." +
+            "{PAGE}Die Tasten während eines Spiels.\n" +
+                "{B} überspringt auch Dialoge." +
+            "{PAGE}Im Raum: Spieler hinzufügen oder entfernen\n" +
+                "und die Schwierigkeit der KI ändern." +
+            "{PAGE}Die Tasten in den Systemeinstellungen.",
+            "Im Raum kann der Host auf das {H}Schraubenschlüssel-Symbol{/H}\n" +
+                "neben einer KI klicken, um ihre Schwierigkeit zu wählen." +
+            "{PAGE}Klicke auf eine Schwierigkeit. Die Beschreibung zeigt die Spielweise.\n" +
+                "Je schwerer sie ist, desto mehr Punkte gibt ein Sieg." +
+            "{PAGE}Lege die Schwierigkeit für {H}Nur diese KI{/H} oder {H}Alle KIs{/H} fest.\n" +
+                "{H}Platz freigeben{/H} macht Platz für einen anderen Spieler.",
+            "Du spielst Irene mit einem KI-Moriarty?\n" +
+                "Gib ihm mit deinen Stickern Befehle.\n" +
+                "Setze {H}„Das ist der Schurke!“{/H} auf die Figur, die er bewegen soll." +
+            "{PAGE}Setze dann den Ping {H}„Bewegen“{/H} dorthin, wohin sie gehen soll.\n" +
+                "Moriarty antwortet „Verstanden“ und bewegt sie in dieser Runde.\n" +
+                "Das geht mit {H}bis zu zwei Figuren pro Runde{/H}." +
+            "{PAGE}{H}Zum Töten{/H} setze den Sticker auf den Schurken\n" +
+                "und {H}„Bewegen“{/H} auf das Feld des Ziels.\n" +
+                "Ist er bewaffnet und kommt in dieser Runde hin, greift er an." +
+            "{PAGE}Setze {H}„Ich kontrolliere …“{/H} auf eine Figur:\n" +
+                "Moriarty rührt sie in dieser Runde nicht an.\n" +
+                "Ohne Befehle spielt er allein.",
+            "Du spielst Watson mit einem KI-Sherlock?\n" +
+                "Lenke ihn mit deinen Stickern.\n" +
+                "Setze {H}„Ich glaube, dass diese Figur der Schurke ist.“{/H}\n" +
+                "oder den Ping {H}„Gefahr“{/H} auf eine Figur." +
+            "{PAGE}Runde für Runde bringt Sherlock alle in ihrem Zimmer von ihr weg.\n" +
+                "Am Ende beschuldigt er sie." +
+            "{PAGE}Meinung geändert? Setze auf dieselbe Figur\n" +
+                "{H}„Ich glaube nicht, dass diese Figur der Schurke ist.“{/H}\n" +
+                "Sherlock verdächtigt sie dann nicht mehr.",
+            "Um aufzugeben, öffne in der Befehlsphase\n" +
+                "die {H}„Systemeinstellungen“{/H}." +
+            "{PAGE}Wähle {H}„Aufgeben“{/H}. Das zählt als Niederlage.\n" +
+                "{H}Mit einer anderen Person im Team{/H} wird sie zuerst gefragt:\n" +
+                "Stimmt sie nicht in 20 Sekunden zu, geht das Spiel weiter." +
+            "{PAGE}{H}Wenn sich dein Spiel schließt oder die Verbindung abbricht{/H}, bleibt\n" +
+                "dein Platz 15 Minuten frei. Spielen noch andere, übernimmt eine KI.\n" +
+                "Zum Zurückkehren klickst du im Launcher auf {H}„Spiel erneut öffnen“{/H}\n" +
+                "(Host oder allein) oder trittst dem Host wieder bei (Gast)." +
+            "{PAGE}Wähle im Spiel {H}„Wieder beitreten“{/H}:\n" +
+                "Das Spiel holt auf, und du übernimmst wieder deine Rolle.\n" +
+                "{H}„Aufgeben“{/H} oder nicht rechtzeitig zurück: Das ist eine Niederlage.",
+            "In einem {H}asynchronen Spiel{/H} schickt jeder seine Befehle,\n" +
+                "wenn er Zeit hat, und das Spiel wartet auf ihn.\n" +
+                "Hake beim Erstellen des Raums {H}„Asynchrones Spiel“{/H} an,\n" +
+                "auf einem Community-Server, der es erlaubt." +
+            "{PAGE}Zum Verlassen öffne die {H}„Systemeinstellungen“{/H} und wähle\n" +
+                "{H}„Vorerst verlassen“{/H}. Das ist keine Niederlage." +
+            "{PAGE}Zum Zurückkehren öffne {H}„Raum wählen“{/H} und klicke auf dein Spiel.\n" +
+                "Es holt auf, und du übernimmst wieder deine Rolle.\n" +
+                "{H}„Du bist dran“{/H} heißt, dass das Spiel auf dich wartet.\n" +
+                "Du kannst {H}bis zu 5{/H} Spiele gleichzeitig haben." +
+            "{PAGE}Du hast {H}3 Tage pro Runde{/H}, sonst gibt deine Seite auf.\n" +
+                "{H}Zum Aufgeben aus der Liste{/H} klicke rechts auf das Spiel\n" +
+                "oder drücke {Y} (wenn du allein auf deiner Seite bist)." +
+            "{PAGE}Klicke auf {H}„Discord verknüpfen“{/H} im Bereich Eigener Server\n" +
+                "des Launchers.\n" +
+                "Er meldet sich, wenn du dran bist und wenn ein Spiel endet.",
+            "Deine {H}letzten 10 Spiele{/H} werden auf deinem PC gespeichert.\n" +
+                "Öffne sie mit {H}„Wiederholungen“{/H} im Spielmenü.\n" +
+                "Jedes wird so gezeigt, wie es war, mit seinen Mods und Szenario." +
+            "{PAGE}Klicke auf eine Wiederholung, um sie {H}anzusehen{/H},\n" +
+                "oder auf {H}„Löschen“{/H}, um sie zu entfernen." +
+            "{PAGE}{H}Das Schloss{/H} behält eine Wiederholung dauerhaft: Sie zählt nicht\n" +
+                "zu den 10 und lässt sich nicht löschen.\n" +
+                "Erneut klicken gibt sie wieder frei." +
+            "{PAGE}Beim Ansehen wechseln {H}die Pfeile{/H} die Runde,\n" +
+                "und {H}„Beenden“{/H} geht zurück.",
+            "Klicke unter {H}„Raum wählen“{/H} auf ein Spiel mit {H}„Zuschauen“{/H}.\n" +
+                "{H}Bis zu 4 Zuschauer{/H} pro laufendem öffentlichen Spiel.\n" +
+                "Privaten Räumen und asynchronen Spielen kann man nicht zuschauen." +
+            "{PAGE}Du siehst das Spiel wie {H}Sherlock{/H}, kannst aber nicht spielen.\n" +
+                "{H}Das Augensymbol{/H} zeigt, wie viele zuschauen." +
+            "{PAGE}Zum Beenden öffne die {H}„Systemeinstellungen“{/H}\n" +
+                "und wähle {H}„Verlassen“{/H}.",
+            "Revival ergänzt oder ändert {H}diese drei Einstellungen{/H} des Raums.\n" +
+                "Der Host legt sie fest, und sie gelten für alle." +
+            "{PAGE}{H}Zeitlimit{/H}: jetzt 10 bis 999 Sekunden in jedem Raum.\n" +
+                "{H}Max. Runden{/H}: 1 bis 99.\n" +
+                "Praktisch für große Karten und eigene Szenarien." +
+            "{PAGE}{H}Partner anzeigen{/H}: Ist es an, sieht jeder Sherlock und Watson\n" +
+                "in der Spielerliste die Symbole des ganzen Detektiv-Teams.",
+            "Öffne im Launcher {H}Mods{/H} und lege deine Bilder in den Mod-Ordner.\n" +
+                "Die Original-Sticker und -Avatare des Spiels ändern sich nie." +
+            "{PAGE}Ein Bild mit mehreren {H}Stickern{/H} wird in einzelne Sticker\n" +
+                "ohne Hintergrund zerlegt.\n" +
+                "Unter {H}„Nachrichten“{/H} legst du fest, was jeder Sticker im Spiel sagt." +
+            "{PAGE}Im Spiel findest du deine Sticker in {H}„Systemeinstellungen“{/H}\n" +
+                "unter {H}„Kommunikationseinstellungen“{/H}.\n" +
+                "Lege sie auf eine deiner vier Seiten." +
+            "{PAGE}Deine {H}Avatare{/H} sind am selben Ort, nach den Symbolen des Spiels." +
+            "{PAGE}Wähle im Launcher unter {H}Mods → „Einstellungen“{/H}\n" +
+                "deinen eigenen {H}Cursor{/H}. Nur du siehst ihn." +
+            "{PAGE}In einem Raum sehen alle {H}die Mods von allen{/H}.\n" +
+                "Fehlen dir welche, fragt das Spiel zuerst:\n" +
+                "Wähle {H}„Herunterladen und beitreten“{/H}.",
+            "Gib im Launcher unter {H}Mods → „Modelle“{/H} einer Figur\n" +
+                "ein anderes 3D-Modell, aus dem Spiel oder dein eigenes\n" +
+                "({H}.fbx{/H} oder {H}.glb{/H}). Nur das Aussehen ändert sich." +
+            "{PAGE}{H}„Animationen“{/H}: Ersetze Stehen, Gehen oder Laufen einer Figur\n" +
+                "durch deine eigenen." +
+            "{PAGE}{H}„Neue Figuren“{/H}: Füge ein Modell als neue Figur hinzu,\n" +
+                "mit eigenem Namen, Bild und eigenen Sätzen.\n" +
+                "Es kann auch ein neuer Verräter sein." +
+            "{PAGE}Öffne im Raum die {H}„Figurenauswahl“{/H}.\n" +
+                "Der Host hakt an, wer vorkommen darf ({H}mindestens 6{/H});\n" +
+                "jedes Spiel lost 6 davon aus." +
+            "{PAGE}In einem Raum sehen alle {H}die Modelle von allen{/H}.\n" +
+                "Ändern zwei Spieler dieselbe Figur,\n" +
+                "zählt, wer zuerst da war.",
+            "Drücke im Launcher auf {H}„Szenarien“{/H}.\n" +
+                "Wähle unter {H}„Vorlage“{/H} ein Szenario des Spiels als Ausgangspunkt\n" +
+                "oder öffne eines von deinen." +
+            "{PAGE}{H}Klicke{/H} auf ein Zimmer in der Liste, um es hinzuzufügen.\n" +
+                "Ziehe die Zimmer, um sie zu verschieben, und drehe sie mit {H}R{/H}." +
+            "{PAGE}{H}Rechtsklicke{/H} auf eine Tür, ein Fenster oder ein Zimmer für\n" +
+                "Geheimgänge ({H}?{/H}), Eingänge für wilde Hunde ({H}W{/H}) und Gaslecks ({H}G{/H}).\n" +
+                "Ziehe die Startbereiche ({H}S{/H}), um sie zu verschieben." +
+            "{PAGE}{H}„Durchsuchen“{/H}: Hol dir Szenarien anderer Spieler.\n" +
+                "Teile deine mit {H}„Veröffentlichen“{/H}." +
+            "{PAGE}Deine eingeschalteten Szenarien erscheinen {H}in der Liste des Raums{/H},\n" +
+                "zusammen mit denen aller Spieler im Raum.",
         };
 
         static readonly string[] TitlesPt =
         {
-            "O que é o Revival?",
-            "Launcher",
             "Controle",
             "Dificuldade da IA",
             "Irene: dar ordens a Moriarty",
@@ -727,100 +912,133 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesPt =
         {
-            "O {H}CRIMESIGHT Revival{/H} traz de volta o jogo on-line com servidores da comunidade e adiciona novos recursos. Este guia explica como usá-los.\n\n" +
-                "• Você joga pelo {H}launcher{/H}: contra a IA, com amigos ou em servidores da comunidade.\n" +
-                "• Há suporte a controle, cinco dificuldades de IA, seus próprios emojis, avatares e cenários, e mais.\n\n" +
-                "O Revival não inclui arquivos da Konami: você precisa ter CRIMESIGHT na Steam.",
-            "Escolha um dos {H}quatro modos{/H} e clique em {H}\"Jogar\"{/H}: o jogo abre já conectado.\n\n" +
-                "• {H}\"Encerrar sessão\"{/H} ou fechar o jogo encerra a sessão.\n" +
-                "• Um {H}sino{/H} no topo avisa de uma atualização.\n" +
-                "• {H}\"Seu progresso\"{/H}: partidas, vitórias, pontos e {H}\"Redefinir perfil\"{/H}.\n" +
-                "• {H}\"Reabrir o jogo\"{/H}: volta à sua partida se o jogo fechou.",
-            "{PAGE}Os botões que você pode usar mostram seu ícone na tela, exceto {B}, que sempre volta ou fecha.\n" +
-                "{GAP}• {H}Menus{/H}: {START} confirma.\n" +
-                "{GAP}• {H}Sala{/H}:\n" +
-                "<indent=3.3em>{Y} escolhe um jogador.\n" +
-                "{GAP}{DLEFT} o expulsa (em uma IA, muda a dificuldade).\n" +
-                "{GAP}{DRIGHT} adiciona jogadores.\n" +
-                "{GAP}{DDOWN} remove as vagas vazias.</indent>\n" +
-                "{GAP}• {H}Configurações e perfil{/H}: {LB} e {RB} trocam de aba; {Y} muda o avatar.\n" +
-                "{GAP}• {H}Partida{/H}: {B} pula os diálogos.\n" +
-                "{GAP}• {H}Velocidade{/H}: aperte {LS} para mudar a velocidade do cursor, ou {RS} para a da câmera: lenta, média ou rápida (o controle vibra 1, 2 ou 3 vezes).\n" +
-                "{GAP}Funciona com controles de Xbox, PlayStation, Switch e Steam Deck pelo Steam Input.",
-            "Na sala, clique na {H}chave inglesa{/H} ao lado de uma IA para escolher a dificuldade, aplicá-la a {H}todas as IAs{/H} ou {H}liberar a vaga{/H} para outro jogador.\n\n" +
-                "• {H}Fácil{/H}: comete erros; ideal para aprender.\n" +
-                "• {H}Normal{/H}: joga com bom senso, sem exageros.\n" +
-                "• {H}Difícil{/H}: do lado de Moriarty, só ataca quando é seguro; do lado de Sherlock, nunca deixa um personagem sozinho.\n" +
-                "• {H}Especialista{/H}: pensa mais, sem trapacear; prevê suas ordens e usa iscas.\n" +
-                "• {H}Pesadelo{/H}: como Especialista, mas aprende com suas partidas anteriores naquele servidor (precisa de pelo menos 3 partidas suas naquele papel).\n\n" +
-                "Quanto mais difícil, mais pontos por vitória: de 200 (Fácil) a 1200 (Pesadelo).",
-            "Se você joga com Irene e Moriarty é controlado pela IA, você dá ordens a ele com seus emojis:\n\n" +
-                "{ST_IRENE}  Coloque o emoji {H}\"Aqui está o assassino!\"{/H} em um personagem e depois a marca {H}\"Mover\"{/H} no chão, onde quer que ele vá: Moriarty o move nesta rodada e responde \"Entendido\". {H}Até dois personagens por rodada{/H}.\n\n" +
-                "• {H}Para matar{/H}: coloque o emoji no assassino e {H}\"Mover\"{/H} no espaço do alvo. Se ele estiver armado e chegar lá nesta rodada, ataca.\n" +
-                "• Coloque {H}\"Vou controlar…\"{/H} em um personagem: Moriarty não mexe nele nesta rodada.\n" +
-                "• Sem ordens, Moriarty joga sozinho e ataca sem ser visto.\n\n" +
-                "Seu parceiro IA joga no Difícil (no Especialista contra Especialista ou Pesadelo).",
-            "Se você joga com Watson e Sherlock é controlado pela IA, você o guia com seus emojis:\n\n" +
-                "{ST_SUS}  Coloque {H}\"Suspeito que seja o assassino.\"{/H} em um personagem (ou a marca {H}\"Perigo\"{/H}): rodada após rodada, Sherlock afasta dele quem estiver no mesmo cômodo e, no final, o acusa. Ele responde \"Entendido\".\n\n" +
-                "{ST_NOSUS}  Coloque {H}\"Não acho que seja o assassino.\"{/H} no mesmo personagem: Sherlock deixa de suspeitar dele.\n\n" +
-                "Seu parceiro IA joga no Difícil (no Especialista contra Especialista ou Pesadelo).",
-            "Para desistir durante a fase de comando, abra o menu {H}\"Configurações do sistema\"{/H} e escolha {H}\"Desistir\"{/H}. Vale para qualquer papel, desde a primeira rodada, e conta como derrota.\n\n" +
-                "• {H}Com outra pessoa na sua equipe{/H}: ela é consultada primeiro e tem 20 segundos para aceitar; se não, a partida continua.\n" +
-                "• {H}Se o jogo fechar ou você perder a conexão{/H}: seu lugar fica guardado por 15 minutos e, se ainda houver outras pessoas, uma IA cobre o seu papel. Para voltar, clique em {H}\"Reabrir o jogo\"{/H} no launcher (host ou sozinho) ou entre de novo na sala do host (convidado) e escolha {H}\"Voltar\"{/H}: a partida se atualiza e você retoma o seu papel.\n" +
-                "• {H}\"Abandonar\"{/H}, ou não voltar a tempo: conta como derrota.",
-            "Em uma {H}partida assíncrona{/H} cada um envia seus comandos quando tem tempo, e a partida espera.\n\n" +
-                "• {H}Criar uma{/H}: marque {H}\"Partida assíncrona\"{/H} ao criar a sala, em um servidor da comunidade que permita.\n" +
-                "• {H}Sair por enquanto{/H}: em {H}\"Configurações do sistema\"{/H}, ao lado de \"Desistir\". Não conta como derrota.\n" +
-                "• {H}Voltar{/H}: pela {H}Seleção de sala{/H}, onde suas partidas mostram {H}\"Sua vez\"{/H}. A partida se atualiza e você retoma o seu papel.\n" +
-                "• {H}3 dias por rodada{/H}, ou o seu lado desiste. {H}Até 5{/H} partidas ao mesmo tempo.\n" +
-                "• {H}Desistir pela lista{/H}: clique direito na partida, ou {Y} (se você estiver sozinho no seu lado).\n" +
-                "• {H}Discord{/H}: {H}\"Vincular Discord\"{/H} no painel Servidor próprio do launcher, se o servidor tiver. Ele avisa quando é sua vez e quando uma partida termina.",
-            "Suas 10 últimas partidas ficam salvas no seu PC. Abra-as pelo botão {H}\"Replays\"{/H} deste menu.\n\n" +
-                "• Escolha um para assistir, ou {H}\"Excluir\"{/H} para apagá-lo.\n" +
-                "• {H}O cadeado{/H} guarda-o para sempre: não conta entre os 10 e nunca é apagado sozinho. Enquanto estiver trancado, não pode ser excluído. Clique de novo para destrancá-lo.\n" +
-                "• Durante o replay, as setas mudam a rodada e {H}\"Sair\"{/H} volta.\n\n" +
-                "Os replays mostram cada partida como foi jogada, com seus modelos 3D, animações e personagens novos, e no seu cenário próprio como era, se tinha um. Os salvos antes disso usam os mods que você usa agora.",
-            "As partidas públicas em andamento podem ser assistidas, por até {H}4 espectadores{/H}.\n\n" +
-                "• {H}Assistir{/H}: na {H}Seleção de sala{/H}, clique em uma partida com {H}\"Assistir\"{/H}.\n" +
-                "• Você vê a partida como {H}Sherlock{/H}, mas não pode jogar.\n" +
-                "• {H}Sair{/H}: em {H}\"Configurações do sistema\"{/H}, escolha {H}\"Sair\"{/H}.\n\n" +
-                "Salas privadas e partidas assíncronas não podem ser assistidas.",
-            "Na sala, {H}\"Editar configurações do jogo\"{/H} tem três mudanças em relação ao original:\n\n" +
-                "• {H}Máximo de rodadas{/H}: o original a escondia; agora ela aparece, de 1 a 99 (10 por padrão). Útil em mapas grandes e cenários próprios.\n" +
-                "• {H}Limite de tempo{/H}: de 10 a 999 segundos em qualquer sala (nas salas públicas ia só de 60 a 180).\n" +
-                "• {H}Revelar parceiro{/H}: nova, desligada por padrão como no original. Se o host a ligar, cada Sherlock e Watson vê os ícones de toda a equipe de detetives na lista de jogadores.\n\n" +
-                "O host define essas opções, e elas valem para todos.",
-            "No launcher, abra {H}Mods{/H} para transformar qualquer imagem em emoji, avatar ou cursor. Emojis e avatares ficam na aba {H}\"Emojis e avatares\"{/H}, cada um com seu interruptor; o cursor fica em {H}\"Configurações\"{/H}.\n\n" +
-                "• {H}Emojis{/H}: uma folha com vários emojis é separada em emojis avulsos, sem fundo. Você pode adicionar a cada um deles um texto para o registro da partida.\n" +
-                "• {H}Avatares{/H}: a imagem preenche a moldura escolhida, sem espaços vazios.\n" +
-                "• {H}Cursor{/H}: escolha se ele clica com a ponta ou com o centro. Só você o vê.\n" +
-                "• {H}Em uma sala{/H}: todos veem os mods de todos que estão nela. Se você entrar em uma sala cujos mods você não tem, o jogo pergunta antes: com {H}\"Baixar e entrar\"{/H} eles são baixados e você entra.\n\n" +
-                "Os mods nunca alteram os emojis nem os avatares originais do jogo, nem mesmo os pagos.",
-            "Ative a {H}\"Recarga instantânea\"{/H} em {H}Mods → \"Configurações\"{/H} e abra a aba {H}\"Modelos\"{/H}:\n\n" +
-                "• {H}Skins{/H}: dê a um personagem outro modelo 3D, do jogo ou seu ({H}.fbx{/H} ou {H}.glb{/H}). Só a aparência muda.\n" +
-                "• {H}\"Animações\"{/H}: troque a pose parada, o andar ou a corrida de um personagem pelos seus (por exemplo, do Mixamo).\n" +
-                "• {H}\"Novos personagens\"{/H}: adicione um modelo como personagem novo, com nome, imagem e falas próprios, em vez de substituir um. Também pode ser um novo traidor.\n" +
-                "• {H}\"Seleção de personagens\"{/H}: um botão na sala. O host (em outros servidores, quem criou a sala) marca quais personagens podem aparecer (pelo menos 6); cada partida sorteia 6.\n" +
-                "• {H}Em uma sala{/H}: todos veem os modelos de todos que estão nela; se dois jogadores mudam o mesmo personagem, vale o de quem entrou primeiro. Os personagens novos trazidos por outros começam desmarcados na Seleção de personagens.",
-            "No launcher, aperte {H}\"Cenários\"{/H} para reorganizar os cômodos de um cenário e salvá-lo como um novo.\n\n" +
-                "• Mova, gire, remova ou repita cômodos, e escolha portas, janelas dos cães selvagens, gás e áreas iniciais.\n" +
-                "• {H}\"Explorar\"{/H}: obtenha os cenários que outros jogadores publicaram e publique os seus com {H}\"Publicar\"{/H}.\n" +
-                "• Seus cenários ativados aparecem na lista de cenários do jogo; em uma sala, a lista reúne os de todos que estão nela, como os mods.\n\n" +
-                "Todos os jogadores da sala devem ativar a {H}\"Recarga instantânea\"{/H} em {H}Mods → \"Configurações\"{/H} no launcher.",
-        };
-
-        static readonly string[] PadPt =
-        {
-            "Afastar", "Girar · Aba", "Registro", "Configurações",
-            "Próximo personagem", "Personagem anterior", "Remover vagas", "Cursor",
-            "Aproximar", "Girar · Aba", "Fim da rodada · OK", "Suspeitos",
-            "Emojis", "Cancelar · Voltar", "Clique", "Câmera",
+            "Mova o cursor, clique e controle a câmera.\n" +
+                "Aperte {LS} ou {RS} para mudar a velocidade." +
+            "{PAGE}Os botões durante uma partida.\n" +
+                "{B} também pula os diálogos." +
+            "{PAGE}Na sala, adicione ou remova jogadores\n" +
+                "e mude a dificuldade da IA." +
+            "{PAGE}Os botões nas Configurações do sistema.",
+            "Na sala, o host pode clicar no {H}ícone de chave inglesa{/H}\n" +
+                "ao lado de uma IA para escolher a dificuldade." +
+            "{PAGE}Clique em uma dificuldade. A descrição mostra como essa IA joga.\n" +
+                "Quanto mais difícil, mais pontos você ganha ao vencer." +
+            "{PAGE}Defina a dificuldade para {H}Só esta IA{/H} ou {H}Todas as IAs{/H}.\n" +
+                "{H}Liberar a vaga{/H} abre espaço para outro jogador.",
+            "Joga com Irene e Moriarty é uma IA? Dê ordens a ele com seus emojis.\n" +
+                "Coloque {H}\"Aqui está o assassino!\"{/H} no personagem que quer que ele mova." +
+            "{PAGE}Depois coloque a marca {H}\"Mover\"{/H} onde quer que ele vá.\n" +
+                "Moriarty responde \"Entendido\" e o move nesta rodada.\n" +
+                "{H}Até dois personagens por rodada{/H}." +
+            "{PAGE}{H}Para matar{/H}, coloque o emoji no assassino\n" +
+                "e {H}\"Mover\"{/H} no espaço do alvo.\n" +
+                "Se ele estiver armado e chegar lá nesta rodada, ataca." +
+            "{PAGE}Coloque {H}\"Vou controlar…\"{/H} em um personagem:\n" +
+                "Moriarty não mexe nele nesta rodada.\n" +
+                "Sem ordens, ele joga sozinho.",
+            "Joga com Watson e Sherlock é uma IA? Guie-o com seus emojis.\n" +
+                "Coloque {H}\"Suspeito que seja o assassino.\"{/H} em um personagem,\n" +
+                "ou a marca {H}\"Perigo\"{/H}." +
+            "{PAGE}Rodada após rodada, Sherlock afasta dele quem estiver no mesmo cômodo.\n" +
+                "No final, ele o acusa." +
+            "{PAGE}Mudou de ideia?\n" +
+                "Coloque {H}\"Não acho que seja o assassino.\"{/H} no mesmo personagem:\n" +
+                "Sherlock deixa de suspeitar dele.",
+            "Para desistir, abra {H}\"Configurações do sistema\"{/H}\n" +
+                "durante a fase de comando." +
+            "{PAGE}Escolha {H}\"Desistir\"{/H}. Conta como derrota.\n" +
+                "{H}Com outra pessoa na sua equipe{/H}, ela é consultada primeiro:\n" +
+                "se não aceitar em 20 segundos, a partida continua." +
+            "{PAGE}{H}Se o jogo fechar ou você perder a conexão{/H}, seu lugar fica guardado\n" +
+                "por 15 minutos. Se houver outras pessoas, uma IA cobre o seu papel.\n" +
+                "Para voltar, clique em {H}\"Reabrir o jogo\"{/H} no launcher\n" +
+                "(host ou sozinho) ou entre de novo na sala do host (convidado)." +
+            "{PAGE}No jogo, escolha {H}\"Voltar\"{/H}:\n" +
+                "a partida se atualiza e você retoma o seu papel.\n" +
+                "{H}\"Abandonar\"{/H}, ou não voltar a tempo, conta como derrota.",
+            "Em uma {H}partida assíncrona{/H}, cada um envia seus comandos\n" +
+                "quando tem tempo, e a partida espera.\n" +
+                "Marque {H}\"Partida assíncrona\"{/H} ao criar a sala,\n" +
+                "em um servidor da comunidade que permita." +
+            "{PAGE}Para sair, abra {H}\"Configurações do sistema\"{/H} e escolha\n" +
+                "{H}\"Sair por enquanto\"{/H}.\n" +
+                "Não conta como derrota." +
+            "{PAGE}Para voltar, abra a {H}Seleção de sala{/H} e clique na sua partida.\n" +
+                "Ela se atualiza e você retoma o seu papel.\n" +
+                "{H}\"Sua vez\"{/H} significa que a partida espera por você.\n" +
+                "Você pode ter {H}até 5{/H} partidas ao mesmo tempo." +
+            "{PAGE}Você tem {H}3 dias por rodada{/H}, ou o seu lado desiste.\n" +
+                "{H}Para desistir pela lista{/H}, clique com o botão direito na partida\n" +
+                "ou aperte {Y} (se você estiver sozinho no seu lado)." +
+            "{PAGE}Clique em {H}\"Vincular Discord\"{/H} no painel Servidor próprio\n" +
+                "do launcher. Ele avisa quando é sua vez\n" +
+                "e quando uma partida termina.",
+            "Suas {H}10 últimas partidas{/H} ficam salvas no seu PC.\n" +
+                "Abra-as com {H}\"Replays\"{/H} no menu de jogo.\n" +
+                "Cada uma aparece como foi jogada, com seus mods e cenário." +
+            "{PAGE}Clique em um replay para {H}assistir{/H},\n" +
+                "ou em {H}\"Excluir\"{/H} para apagá-lo." +
+            "{PAGE}{H}O cadeado{/H} guarda um replay para sempre: não conta entre os 10\n" +
+                "e não pode ser excluído. Clique de novo para destrancá-lo." +
+            "{PAGE}Durante o replay, {H}as setas{/H} mudam a rodada\n" +
+                "e {H}\"Sair\"{/H} volta.",
+            "Na {H}Seleção de sala{/H}, clique em uma partida com {H}\"Assistir\"{/H}.\n" +
+                "Uma partida pública em andamento aceita {H}até 4 espectadores{/H}.\n" +
+                "Salas privadas e partidas assíncronas não podem ser assistidas." +
+            "{PAGE}Você vê a partida como {H}Sherlock{/H}, mas não pode jogar.\n" +
+                "{H}O ícone do olho{/H} mostra quantos estão assistindo." +
+            "{PAGE}Para parar, abra {H}\"Configurações do sistema\"{/H} e escolha {H}\"Sair\"{/H}.",
+            "O Revival adiciona ou muda {H}estas três configurações{/H} da sala.\n" +
+                "O host as define, e elas valem para todos." +
+            "{PAGE}{H}Limite de tempo{/H}: agora de 10 a 999 segundos em qualquer sala.\n" +
+                "{H}Máximo de rodadas{/H}: de 1 a 99.\n" +
+                "Útil em mapas grandes e cenários próprios." +
+            "{PAGE}{H}Revelar parceiro{/H}: se estiver ligada, cada Sherlock e Watson\n" +
+                "vê os ícones de toda a equipe de detetives na lista de jogadores.",
+            "No launcher, abra {H}Mods{/H} e coloque suas imagens na pasta de mods.\n" +
+                "Os emojis e avatares originais do jogo nunca mudam." +
+            "{PAGE}Uma imagem com vários {H}emojis{/H} é separada em emojis avulsos,\n" +
+                "sem fundo.\n" +
+                "Em {H}\"Mensagens\"{/H}, você escolhe o que cada emoji diz na partida." +
+            "{PAGE}No jogo, seus emojis ficam em {H}\"Configurações do sistema\"{/H},\n" +
+                "dentro de {H}\"Configurações de comunicação\"{/H}.\n" +
+                "Coloque-os em qualquer uma das suas quatro páginas." +
+            "{PAGE}Seus {H}avatares{/H} ficam no mesmo lugar, depois dos ícones do jogo." +
+            "{PAGE}Em {H}Mods → \"Configurações\"{/H} do launcher, escolha seu {H}cursor{/H}.\n" +
+                "Só você o vê." +
+            "{PAGE}Em uma sala, todos veem {H}os mods de todos{/H}.\n" +
+                "Se faltar algum para você, o jogo pergunta antes:\n" +
+                "escolha {H}\"Baixar e entrar\"{/H}.",
+            "Em {H}Mods → \"Modelos\"{/H} do launcher, dê a um personagem\n" +
+                "outro modelo 3D, do jogo ou seu ({H}.fbx{/H} ou {H}.glb{/H}).\n" +
+                "Só a aparência muda." +
+            "{PAGE}{H}\"Animações\"{/H}: troque a pose parada, o andar ou a corrida\n" +
+                "de um personagem pelos seus." +
+            "{PAGE}{H}\"Novos personagens\"{/H}: adicione um modelo como personagem novo,\n" +
+                "com nome, imagem e falas próprios.\n" +
+                "Também pode ser um novo traidor." +
+            "{PAGE}Na sala, abra {H}\"Seleção de personagens\"{/H}.\n" +
+                "O host marca quem pode aparecer ({H}pelo menos 6{/H});\n" +
+                "cada partida sorteia 6." +
+            "{PAGE}Em uma sala, todos veem {H}os modelos de todos{/H}.\n" +
+                "Se dois jogadores mudam o mesmo personagem,\n" +
+                "vale o de quem entrou primeiro.",
+            "No launcher, aperte {H}\"Cenários\"{/H}.\n" +
+                "Em {H}\"Modelo\"{/H}, escolha um cenário do jogo como ponto de partida,\n" +
+                "ou abra um dos seus." +
+            "{PAGE}{H}Clique{/H} em um cômodo da lista para adicioná-lo.\n" +
+                "Arraste os cômodos para movê-los e aperte {H}R{/H} para girá-los." +
+            "{PAGE}{H}Clique com o botão direito{/H} em uma porta, janela ou cômodo para pôr\n" +
+                "passagens secretas ({H}?{/H}), entradas dos cães selvagens ({H}W{/H})\n" +
+                "e vazamentos de gás ({H}G{/H}). Arraste as áreas iniciais ({H}S{/H})." +
+            "{PAGE}{H}\"Explorar\"{/H}: obtenha os cenários que outros jogadores publicaram.\n" +
+                "Compartilhe os seus com {H}\"Publicar\"{/H}." +
+            "{PAGE}Os cenários que você ativou aparecem {H}na lista da sala{/H},\n" +
+                "junto com os de todos que estão nela.",
         };
 
         static readonly string[] TitlesRu =
         {
-            "Что такое Revival?",
-            "Лаунчер",
             "Геймпад",
             "Сложность ИИ",
             "Irene: приказы для Moriarty",
@@ -837,100 +1055,134 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesRu =
         {
-            "{H}CRIMESIGHT Revival{/H} возвращает онлайн-игру на серверах сообщества и добавляет новые функции. Это руководство объясняет, как ими пользоваться.\n\n" +
-                "• Играют через {H}лаунчер{/H}: против ИИ, с друзьями или на серверах сообщества.\n" +
-                "• Поддержка геймпада, пять уровней сложности ИИ, свои шаблоны, аватары и сценарии и многое другое.\n\n" +
-                "Revival не содержит файлов Konami: вам нужна своя копия CRIMESIGHT в Steam.",
-            "Выберите один из {H}четырех режимов{/H} и нажмите {H}«Играть»{/H}: игра откроется уже подключенной.\n\n" +
-                "• {H}«Завершить сеанс»{/H} или закрытие игры завершает сеанс.\n" +
-                "• {H}Колокольчик{/H} вверху сообщает об обновлении.\n" +
-                "• {H}«Ваш прогресс»{/H}: партии, победы, очки и {H}«Сбросить профиль»{/H}.\n" +
-                "• {H}«Открыть игру снова»{/H}: возврат в партию, если игра закрылась.",
-            "{PAGE}У кнопок, которые можно нажать, на экране видна иконка, кроме {B}: она всегда возвращает назад или закрывает.\n" +
-                "{GAP}• {H}Меню{/H}: {START} подтверждает.\n" +
-                "{GAP}• {H}Комната{/H}:\n" +
-                "<indent=5.6em>{Y} выбирает игрока.\n" +
-                "{GAP}{DLEFT} выгоняет его (у ИИ — меняет сложность).\n" +
-                "{GAP}{DRIGHT} добавляет игроков.\n" +
-                "{GAP}{DDOWN} убирает пустые места.</indent>\n" +
-                "{GAP}• {H}Настройки и профиль{/H}: {LB} и {RB} переключают вкладки; {Y} меняет аватар.\n" +
-                "{GAP}• {H}Партия{/H}: {B} пропускает диалоги.\n" +
-                "{GAP}• {H}Скорость{/H}: нажмите {LS}, чтобы сменить скорость курсора, или {RS} — скорость камеры: медленно, средне или быстро (геймпад вибрирует 1, 2 или 3 раза).\n" +
-                "{GAP}Работает с геймпадами Xbox, PlayStation, Switch и Steam Deck через Steam Input.",
-            "В комнате нажмите {H}гаечный ключ{/H} рядом с ИИ, чтобы выбрать его сложность, применить ее ко {H}всем ИИ{/H} или {H}освободить место{/H} для другого игрока.\n\n" +
-                "• {H}Легко{/H}: ошибается; подходит для обучения.\n" +
-                "• {H}Нормально{/H}: играет разумно, без крайностей.\n" +
-                "• {H}Сложно{/H}: за Moriarty нападает, только когда это безопасно; за Sherlock никогда не оставляет персонажа одного.\n" +
-                "• {H}Эксперт{/H}: думает дольше, без жульничества; предугадывает ваши приказы и использует приманки.\n" +
-                "• {H}Кошмар{/H}: как Эксперт, но учится на ваших прошлых партиях на этом сервере (нужно минимум 3 ваши партии в этой роли).\n\n" +
-                "Чем сложнее ИИ, тем больше очков за победу: от 200 (Легко) до 1200 (Кошмар).",
-            "Если вы играете за Irene, а Moriarty управляет ИИ, вы отдаете ему приказы шаблонами:\n\n" +
-                "{ST_IRENE}  Поставьте шаблон {H}«вот он, злодей!»{/H} на персонажа, а затем сигнал {H}«Перемещение»{/H} на пол, куда он должен пойти: Moriarty передвинет его в этот ход и ответит «Ясно». Так можно сделать {H}не более чем с двумя персонажами за ход{/H}.\n\n" +
-                "• {H}Чтобы убить{/H}: поставьте шаблон на убийцу и {H}«Перемещение»{/H} на клетку жертвы. Если он вооружен и дойдет туда в этот ход, он нападет.\n" +
-                "• Поставьте {H}«Я отдам приказ…»{/H} на персонажа: Moriarty не тронет его в этот ход.\n" +
-                "• Без приказов Moriarty играет сам и нападает, когда его никто не видит.\n\n" +
-                "Ваш напарник-ИИ играет на уровне Сложно (против Эксперта или Кошмара — на уровне Эксперт).",
-            "Если вы играете за Watson, а Sherlock управляет ИИ, вы направляете его шаблонами:\n\n" +
-                "{ST_SUS}  Поставьте {H}«Я подозреваю, что этот фигурант — убийца.»{/H} на персонажа (или сигнал {H}«Опасность»{/H}): ход за ходом Sherlock уводит от него всех, кто с ним в одной комнате, а в конце обвиняет его. Он отвечает «Ясно».\n\n" +
-                "{ST_NOSUS}  Поставьте {H}«Я не думаю, что этот фигурант — убийца.»{/H} на того же персонажа: Sherlock перестанет его подозревать.\n\n" +
-                "Ваш напарник-ИИ играет на уровне Сложно (против Эксперта или Кошмара — на уровне Эксперт).",
-            "Чтобы сдаться в фазе команд, откройте меню {H}«Системные настройки»{/H} и выберите {H}«Сдаться»{/H}. Это можно сделать в любой роли с первого хода, и это считается поражением.\n\n" +
-                "• {H}Если в вашей команде есть другой человек{/H}: сначала спрашивают его, и у него 20 секунд, чтобы согласиться; иначе партия продолжится.\n" +
-                "• {H}Если игра закрылась или пропала связь{/H}: ваше место сохраняется 15 минут, и если остались другие люди, вашу роль ведет ИИ. Чтобы вернуться, нажмите {H}«Открыть игру снова»{/H} в лаунчере (организатор или один) или снова присоединитесь к организатору (гость) и выберите {H}«Вернуться»{/H}: партия догонится, и вы снова получите свою роль.\n" +
-                "• {H}«Покинуть»{/H} или не успели вернуться: это поражение.",
-            "В {H}асинхронной партии{/H} каждый отправляет команды, когда есть время, и партия его ждет.\n\n" +
-                "• {H}Как создать{/H}: при создании комнаты отметьте {H}«Асинхронная партия»{/H} — на сервере сообщества, где это разрешено.\n" +
-                "• {H}Выйти пока{/H}: в {H}«Системных настройках»{/H}, рядом со «Сдаться». Это не поражение.\n" +
-                "• {H}Вернуться{/H}: через {H}«Выберите комнату»{/H}, где у ваших партий стоит {H}«Ваш ход»{/H}. Партия догонится, и вы снова получите свою роль.\n" +
-                "• {H}3 дня на ход{/H}, иначе ваша сторона сдается. {H}До 5{/H} партий одновременно.\n" +
-                "• {H}Сдаться из списка{/H}: правый клик по партии или {Y} (если вы один на своей стороне).\n" +
-                "• {H}Discord{/H}: {H}«Привязать Discord»{/H} в панели «Свой сервер» лаунчера, если сервер это поддерживает. Он сообщит, когда ваш ход и когда партия закончится.",
-            "Ваши последние 10 партий сохраняются на ПК. Откройте их кнопкой {H}«Повторы»{/H} в этом меню.\n\n" +
-                "• Выберите повтор, чтобы посмотреть его, или {H}«Удалить»{/H}, чтобы стереть.\n" +
-                "• {H}Замок{/H} сохраняет повтор навсегда: он не входит в 10 и сам не удаляется. Пока он под замком, его нельзя удалить. Нажмите ещё раз, чтобы снять замок.\n" +
-                "• Во время просмотра стрелки меняют ход, а {H}«Выйти»{/H} возвращает назад.\n\n" +
-                "Повторы показывают каждую партию такой, какой она была сыграна, с её 3D-моделями, анимациями и новыми персонажами, а партия на своём сценарии — на нём, каким он был тогда. Сохранённые раньше показываются с модами, которые включены у вас сейчас.",
-            "Идущие публичные партии можно смотреть, до {H}4 зрителей{/H}.\n\n" +
-                "• {H}Смотреть{/H}: в {H}«Выберите комнату»{/H} нажмите на партию с пометкой {H}«Смотреть»{/H}.\n" +
-                "• Вы видите партию так же, как {H}Sherlock{/H}, но играть не можете.\n" +
-                "• {H}Выйти{/H}: в {H}«Системных настройках»{/H} выберите {H}«Выйти»{/H}.\n\n" +
-                "Приватные комнаты и асинхронные партии смотреть нельзя.",
-            "В комнате в окне {H}«Изменить настройки игры»{/H} три отличия от оригинала:\n\n" +
-                "• {H}Макс. ходов{/H}: в оригинале эта настройка была скрыта; теперь она видна, от 1 до 99 (по умолчанию 10). Удобно для больших карт и своих сценариев.\n" +
-                "• {H}Лимит времени{/H}: от 10 до 999 секунд в любой комнате (в публичных раньше было только от 60 до 180).\n" +
-                "• {H}Показать напарника{/H}: новая настройка, по умолчанию выключена, как в оригинале. Если организатор ее включит, каждый Sherlock и Watson видит в списке игроков значки всей команды детективов.\n\n" +
-                "Их выбирает организатор, и они действуют для всех.",
-            "В лаунчере откройте {H}Моды{/H}, чтобы превратить любое изображение в шаблон, аватар или курсор. Шаблоны и аватары — на вкладке {H}«Шаблоны и аватары»{/H}, у каждого свой переключатель; курсор — в {H}«Настройках»{/H}.\n\n" +
-                "• {H}Шаблоны{/H}: лист с несколькими шаблонами делится на отдельные шаблоны без фона. К каждому можно добавить текст для журнала партии.\n" +
-                "• {H}Аватары{/H}: изображение заполняет выбранную рамку без пустых мест.\n" +
-                "• {H}Курсор{/H}: выберите, чем он нажимает — кончиком или центром. Его видите только вы.\n" +
-                "• {H}В комнате{/H}: все видят моды всех, кто в ней находится. Если у вас нет модов комнаты, в которую вы входите, игра сначала спросит: с {H}«Скачать и войти»{/H} они скачаются, и вы войдёте.\n\n" +
-                "Моды никогда не меняют оригинальные шаблоны и аватары игры, в том числе платные.",
-            "Включите {H}«Горячую перезагрузку»{/H} в {H}Моды → «Настройки»{/H} и откройте вкладку {H}«Модели»{/H}:\n\n" +
-                "• {H}Скины{/H}: дайте персонажу другую 3D-модель, из игры или свою ({H}.fbx{/H} или {H}.glb{/H}). Меняется только внешний вид.\n" +
-                "• {H}«Анимации»{/H}: замените стойку, ходьбу или бег персонажа своими (например, из Mixamo).\n" +
-                "• {H}«Новые персонажи»{/H}: добавьте модель как нового персонажа со своим именем, изображением и репликами, а не вместо другого. Это может быть и новый предатель.\n" +
-                "• {H}«Выбор персонажей»{/H}: кнопка в комнате. Организатор (на других серверах — создатель комнаты) отмечает, кто может появиться (не меньше 6); в каждой партии выбираются 6 из них.\n" +
-                "• {H}В комнате{/H}: все видят модели всех её игроков; если двое меняют одного персонажа, действует модель того, кто вошёл раньше. Новые персонажи, которых приносят другие, в «Выборе персонажей» сначала не отмечены.",
-            "В лаунчере нажмите {H}«Сценарии»{/H}, чтобы переставить комнаты сценария и сохранить его как новый.\n\n" +
-                "• Перемещайте, поворачивайте, убирайте или повторяйте комнаты, выбирайте двери, окна для диких собак, газ и стартовые области.\n" +
-                "• {H}«Обзор»{/H}: получайте сценарии, опубликованные другими игроками, и публикуйте свои кнопкой {H}«Опубликовать»{/H}.\n" +
-                "• Включённые сценарии появляются в списке сценариев игры; в комнате, как и моды, в списке есть сценарии всех её игроков.\n\n" +
-                "Все игроки в комнате должны включить {H}«Горячую перезагрузку»{/H} в лаунчере: {H}Моды → «Настройки»{/H}.",
-        };
-
-        static readonly string[] PadRu =
-        {
-            "Отдалить", "Поворот · Вкладка", "Журнал", "Настройки",
-            "След. персонаж", "Пред. персонаж", "Убрать места", "Курсор",
-            "Приблизить", "Поворот · Вкладка", "Конец хода · ОК", "Подозреваемые",
-            "Шаблоны", "Отмена · Назад", "Клик", "Камера",
+            "Двигайте курсор, кликайте и управляйте камерой.\n" +
+                "Нажмите {LS} или {RS}, чтобы изменить скорость." +
+            "{PAGE}Кнопки во время партии.\n" +
+                "{B} также пропускает диалоги." +
+            "{PAGE}В комнате можно добавлять и убирать игроков\n" +
+                "и менять сложность ИИ." +
+            "{PAGE}Кнопки в системных настройках.",
+            "В комнате организатор может нажать на {H}значок гаечного ключа{/H}\n" +
+                "рядом с ИИ, чтобы выбрать его сложность." +
+            "{PAGE}Нажмите на сложность. Описание показывает, как играет этот ИИ.\n" +
+                "Чем он сложнее, тем больше очков за победу." +
+            "{PAGE}Задайте сложность: {H}Только этот ИИ{/H} или {H}Все ИИ{/H}.\n" +
+                "{H}Освободить место{/H} — место для другого игрока.",
+            "Играете за Irene, а Moriarty — ИИ? Отдавайте ему приказы шаблонами.\n" +
+                "Поставьте {H}«вот он, злодей!»{/H}\n" +
+                "на персонажа, которого он должен передвинуть." +
+            "{PAGE}Затем поставьте сигнал {H}«Перемещение»{/H} туда, куда он должен пойти.\n" +
+                "Moriarty ответит «Ясно» и передвинет его в этот ход.\n" +
+                "{H}Не более двух персонажей за ход{/H}." +
+            "{PAGE}{H}Чтобы убить{/H}, поставьте шаблон на убийцу\n" +
+                "и {H}«Перемещение»{/H} на клетку жертвы.\n" +
+                "Если он вооружен и дойдет туда в этот ход, он нападет." +
+            "{PAGE}Поставьте {H}«Я отдам приказ…»{/H} на персонажа:\n" +
+                "Moriarty не тронет его в этот ход.\n" +
+                "Без приказов он играет сам.",
+            "Играете за Watson, а Sherlock — ИИ? Направляйте его шаблонами.\n" +
+                "Поставьте {H}«Я подозреваю, что этот фигурант — убийца.»{/H}\n" +
+                "или сигнал {H}«Опасность»{/H} на персонажа." +
+            "{PAGE}Ход за ходом Sherlock уводит от него всех, кто с ним в одной комнате.\n" +
+                "В конце он обвиняет его." +
+            "{PAGE}Передумали? Поставьте на того же персонажа\n" +
+                "{H}«Я не думаю, что этот фигурант — убийца.»{/H}\n" +
+                "Sherlock перестанет его подозревать.",
+            "Чтобы сдаться, откройте {H}«Системные настройки»{/H}\n" +
+                "в фазе команд." +
+            "{PAGE}Выберите {H}«Сдаться»{/H}. Это считается поражением.\n" +
+                "{H}Если в вашей команде есть другой человек{/H}, сначала спрашивают его:\n" +
+                "если он не согласится за 20 секунд, партия продолжится." +
+            "{PAGE}{H}Если игра закрылась или пропала связь{/H}, место сохраняется 15 минут.\n" +
+                "Если остались другие люди, вашу роль ведет ИИ.\n" +
+                "Чтобы вернуться, нажмите {H}«Открыть игру снова»{/H} в лаунчере\n" +
+                "(организатор или один) или снова присоединитесь к нему (гость)." +
+            "{PAGE}В игре выберите {H}«Вернуться»{/H}:\n" +
+                "партия догонится, и вы снова получите свою роль.\n" +
+                "{H}«Покинуть»{/H} или не успели вернуться: это поражение.",
+            "В {H}асинхронной партии{/H} каждый отправляет команды,\n" +
+                "когда есть время, и партия его ждет.\n" +
+                "При создании комнаты отметьте {H}«Асинхронная партия»{/H}\n" +
+                "на сервере сообщества, где это разрешено." +
+            "{PAGE}Чтобы выйти, откройте {H}«Системные настройки»{/H} и выберите\n" +
+                "{H}«Выйти пока»{/H}. Это не поражение." +
+            "{PAGE}Чтобы вернуться, откройте {H}«Выберите комнату»{/H}\n" +
+                "и нажмите на свою партию: она догонится, и вы получите свою роль.\n" +
+                "{H}«Ваш ход»{/H} значит, что партия ждет вас.\n" +
+                "Можно играть {H}до 5{/H} партий одновременно." +
+            "{PAGE}У вас {H}3 дня на ход{/H}, иначе ваша сторона сдается.\n" +
+                "{H}Чтобы сдаться из списка{/H}, нажмите на партию правой кнопкой\n" +
+                "или {Y} (если вы один на своей стороне)." +
+            "{PAGE}Нажмите {H}«Привязать Discord»{/H} в панели «Свой сервер» лаунчера.\n" +
+                "Он сообщит, когда ваш ход и когда партия закончится.",
+            "Ваши {H}последние 10 партий{/H} сохраняются на ПК.\n" +
+                "Откройте их кнопкой {H}«Повторы»{/H} в меню игры.\n" +
+                "Каждая показана такой, какой была, с её модами и сценарием." +
+            "{PAGE}Нажмите на повтор, чтобы {H}посмотреть{/H} его,\n" +
+                "или {H}«Удалить»{/H}, чтобы стереть." +
+            "{PAGE}{H}Замок{/H} сохраняет повтор навсегда: он не входит в 10,\n" +
+                "и его нельзя удалить. Нажмите ещё раз, чтобы снять замок." +
+            "{PAGE}Во время просмотра {H}стрелки{/H} меняют ход,\n" +
+                "а {H}«Выйти»{/H} возвращает назад.",
+            "В {H}«Выберите комнату»{/H} нажмите на партию с пометкой {H}«Смотреть»{/H}.\n" +
+                "У идущей публичной партии может быть {H}до 4 зрителей{/H}.\n" +
+                "Приватные комнаты и асинхронные партии смотреть нельзя." +
+            "{PAGE}Вы видите партию так же, как {H}Sherlock{/H}, но играть не можете.\n" +
+                "{H}Значок глаза{/H} показывает, сколько человек смотрит." +
+            "{PAGE}Чтобы выйти, откройте {H}«Системные настройки»{/H}\n" +
+                "и выберите {H}«Выйти»{/H}.",
+            "Revival добавляет или меняет {H}эти три настройки{/H} комнаты.\n" +
+                "Их выбирает организатор, и они действуют для всех." +
+            "{PAGE}{H}Лимит времени{/H}: теперь от 10 до 999 секунд в любой комнате.\n" +
+                "{H}Макс. ходов{/H}: от 1 до 99.\n" +
+                "Удобно для больших карт и своих сценариев." +
+            "{PAGE}{H}Показать напарника{/H}: если настройка включена,\n" +
+                "каждый Sherlock и Watson видит в списке игроков\n" +
+                "значки всей команды детективов.",
+            "В лаунчере откройте {H}Моды{/H} и положите картинки в папку модов.\n" +
+                "Оригинальные шаблоны и аватары игры никогда не меняются." +
+            "{PAGE}Картинка с несколькими {H}шаблонами{/H} делится на отдельные,\n" +
+                "без фона.\n" +
+                "В {H}«Сообщениях»{/H} можно задать, что говорит каждый шаблон в партии." +
+            "{PAGE}В игре ваши шаблоны — в разделе {H}«Системные настройки»{/H},\n" +
+                "на вкладке {H}«Настройки взаимодействий»{/H}.\n" +
+                "Поместите их на любую из четырёх страниц." +
+            "{PAGE}Ваши {H}аватары{/H} — там же, после иконок игры." +
+            "{PAGE}В лаунчере, в {H}Моды → «Настройки»{/H}, выберите свой {H}курсор{/H}.\n" +
+                "Его видите только вы." +
+            "{PAGE}В комнате все видят {H}моды всех игроков{/H}.\n" +
+                "Если каких-то у вас нет, игра сначала спросит:\n" +
+                "выберите {H}«Скачать и войти»{/H}.",
+            "В лаунчере, в {H}Моды → «Модели»{/H}, дайте персонажу\n" +
+                "другую 3D-модель, из игры или свою ({H}.fbx{/H} или {H}.glb{/H}).\n" +
+                "Меняется только внешний вид." +
+            "{PAGE}{H}«Анимации»{/H}: замените стойку, ходьбу или бег персонажа\n" +
+                "своими." +
+            "{PAGE}{H}«Новые персонажи»{/H}: добавьте модель как нового персонажа\n" +
+                "со своим именем, изображением и репликами.\n" +
+                "Это может быть и новый предатель." +
+            "{PAGE}В комнате откройте {H}«Выбор персонажей»{/H}.\n" +
+                "Организатор отмечает, кто может появиться ({H}не меньше 6{/H});\n" +
+                "в каждой партии выбираются 6 из них." +
+            "{PAGE}В комнате все видят {H}модели всех игроков{/H}.\n" +
+                "Если двое меняют одного персонажа,\n" +
+                "действует модель того, кто вошёл раньше.",
+            "В лаунчере нажмите {H}«Сценарии»{/H}.\n" +
+                "В поле {H}«Шаблон»{/H} выберите сценарий игры за основу\n" +
+                "или откройте свой." +
+            "{PAGE}{H}Щёлкните{/H} по комнате в списке, чтобы добавить её.\n" +
+                "Комнаты можно перетаскивать, а клавиша {H}R{/H} их поворачивает." +
+            "{PAGE}{H}Щёлкните правой кнопкой{/H} по двери, окну или комнате:\n" +
+                "тайные ходы ({H}?{/H}), входы для диких собак ({H}W{/H}), утечки газа ({H}G{/H}).\n" +
+                "Стартовые области ({H}S{/H}) можно перетаскивать." +
+            "{PAGE}{H}«Обзор»{/H}: получайте сценарии, опубликованные другими игроками.\n" +
+                "Делитесь своими кнопкой {H}«Опубликовать»{/H}." +
+            "{PAGE}Включённые сценарии появляются {H}в списке комнаты{/H}\n" +
+                "вместе со сценариями всех её игроков.",
         };
 
         static readonly string[] TitlesKo =
         {
-            "Revival이란?",
-            "런처",
             "컨트롤러",
             "AI 난이도",
             "Irene: Moriarty에게 지시하기",
@@ -947,100 +1199,132 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesKo =
         {
-            "{H}CRIMESIGHT Revival{/H}은 커뮤니티 서버로 온라인 대전을 되살리고 새로운 기능을 더합니다. 이 가이드에서 사용법을 설명합니다.\n\n" +
-                "• {H}런처{/H}에서 플레이합니다: AI와, 친구와, 또는 커뮤니티 서버에서.\n" +
-                "• 컨트롤러 지원, 5단계 AI 난이도, 나만의 스탬프·아바타·스테이지 등이 있습니다.\n\n" +
-                "Revival에는 Konami 파일이 포함되어 있지 않습니다: Steam에서 CRIMESIGHT를 보유해야 합니다.",
-            "{H}네 가지 모드{/H} 중 하나를 고르고 {H}'플레이'{/H}를 누르면 연결된 게임이 열립니다.\n\n" +
-                "• {H}'세션 종료'{/H}를 누르거나 게임을 닫으면 세션이 끝납니다.\n" +
-                "• 위쪽의 {H}종{/H}은 업데이트 알림입니다.\n" +
-                "• {H}'내 진행 상황'{/H}: 대전 수, 승리, 포인트와 {H}'프로필 초기화'{/H}.\n" +
-                "• {H}'게임 다시 열기'{/H}: 게임이 닫혔을 때 대전으로 돌아갑니다.",
-            "{PAGE}화면에서 조작할 수 있는 곳에는 사용할 버튼의 아이콘이 표시됩니다({B}는 항상 뒤로 가기·닫기라서 표시되지 않습니다).\n" +
-                "{GAP}• {H}메뉴{/H}: {START}로 결정.\n" +
-                "{GAP}• {H}방{/H}:\n" +
-                "<indent=2.4em>{Y}로 플레이어 선택.\n" +
-                "{GAP}{DLEFT}로 추방(AI는 난이도 변경).\n" +
-                "{GAP}{DRIGHT}로 플레이어 추가.\n" +
-                "{GAP}{DDOWN}로 빈자리 제거.</indent>\n" +
-                "{GAP}• {H}설정과 프로필{/H}: {LB}와 {RB}로 탭 전환, {Y}로 아바타 변경.\n" +
-                "{GAP}• {H}대전{/H}: {B}로 대화 건너뛰기.\n" +
-                "{GAP}• {H}속도{/H}: {LS}를 누르면 커서 속도, {RS}를 누르면 카메라 속도가 바뀝니다: 느림, 보통, 빠름(컨트롤러가 1, 2, 3번 진동).\n" +
-                "{GAP}Steam 입력을 통해 Xbox, PlayStation, Switch, Steam Deck 컨트롤러를 지원합니다.",
-            "방에서 AI 옆의 {H}렌치{/H}를 누르면 난이도를 고르거나, {H}모든 AI{/H}에 적용하거나, {H}자리를 비워{/H} 다른 플레이어를 받을 수 있습니다.\n\n" +
-                "• {H}쉬움{/H}: 실수를 합니다. 배우기에 좋습니다.\n" +
-                "• {H}보통{/H}: 무리하지 않고 생각하며 플레이합니다.\n" +
-                "• {H}어려움{/H}: Moriarty 쪽에서는 안전할 때만 공격하고, Sherlock 쪽에서는 캐릭터를 절대 혼자 두지 않습니다.\n" +
-                "• {H}전문가{/H}: 속임수 없이 더 깊이 생각하며, 당신의 지시를 예측하고 미끼를 씁니다.\n" +
-                "• {H}악몽{/H}: 전문가와 같지만, 그 서버에서 당신이 했던 대전에서 배웁니다(그 역할로 최소 3번 대전해야 함).\n\n" +
-                "어려울수록 승리 시 포인트가 많습니다: 200(쉬움)부터 1200(악몽)까지.",
-            "Irene으로 플레이하고 Moriarty를 AI가 조종할 때, 스탬프로 지시를 내릴 수 있습니다:\n\n" +
-                "{ST_IRENE}  캐릭터에 {H}'킬러는 내가 맡겠어!'{/H} 스탬프를 놓고, 보내고 싶은 바닥에 {H}'이동'{/H} Ping을 놓으세요: Moriarty가 이번 턴에 그 캐릭터를 움직이고 '알겠습니다'라고 답합니다. {H}한 턴에 캐릭터 2명까지{/H} 가능합니다.\n\n" +
-                "• {H}살해하려면{/H}: 킬러에게 스탬프를, 타깃이 있는 칸에 {H}'이동'{/H}을 놓으세요. 무기를 들고 있고 이번 턴에 도착할 수 있으면 공격합니다.\n" +
-                "• 캐릭터에 {H}'~(을)를 제어합니다'{/H}를 놓으면, Moriarty는 이번 턴에 그 캐릭터를 건드리지 않습니다.\n" +
-                "• 지시가 없으면 Moriarty는 혼자 플레이하며, 들키지 않을 때 공격합니다.\n\n" +
-                "AI 파트너는 어려움으로 플레이합니다(상대가 전문가나 악몽이면 전문가).",
-            "Watson으로 플레이하고 Sherlock을 AI가 조종할 때, 스탬프로 이끌 수 있습니다:\n\n" +
-                "{ST_SUS}  캐릭터에 {H}'킬러로 의심하고 있습니다.'{/H}(또는 {H}'위험'{/H} Ping)를 놓으면, Sherlock이 매 턴 같은 방에 있는 사람들을 그 캐릭터에게서 떼어 놓고, 마지막에 그 캐릭터를 지목합니다. '알겠습니다'라고 답합니다.\n\n" +
-                "{ST_NOSUS}  같은 캐릭터에 {H}'킬러가 아니라고 생각합니다.'{/H}를 놓으면 Sherlock이 의심을 멈춥니다.\n\n" +
-                "AI 파트너는 어려움으로 플레이합니다(상대가 전문가나 악몽이면 전문가).",
-            "지시 단계 중에 기권하려면 {H}'시스템 설정'{/H} 메뉴를 열고 {H}'기권'{/H}을 고르세요. 어떤 역할이든 첫 턴부터 할 수 있으며, 패배로 처리됩니다.\n\n" +
-                "• {H}팀에 다른 사람이 있으면{/H}: 먼저 그 사람에게 묻고, 20초 안에 동의하지 않으면 대전은 계속됩니다.\n" +
-                "• {H}게임이 닫히거나 연결이 끊기면{/H}: 자리는 15분 동안 유지되고, 다른 사람이 플레이 중이면 AI가 역할을 맡습니다. 돌아가려면 런처에서 {H}'게임 다시 열기'{/H}를 누르거나(방장·혼자) 방장에게 다시 참가한 뒤(게스트) {H}'다시 참가'{/H}를 고르세요. 대전을 따라잡고 역할을 되찾습니다.\n" +
-                "• {H}'포기'{/H}하거나 제시간에 돌아오지 않으면: 패배로 처리됩니다.",
-            "{H}비동기 대전{/H}에서는 각자 시간이 날 때 지시를 보내고, 대전은 그것을 기다립니다.\n\n" +
-                "• {H}만들기{/H}: 허용하는 커뮤니티 서버에서 방을 만들 때 {H}'비동기 대전'{/H}에 체크.\n" +
-                "• {H}잠시 나가기{/H}: {H}'시스템 설정'{/H}의 '기권' 옆. 패배가 아닙니다.\n" +
-                "• {H}돌아가기{/H}: {H}방 선택{/H}에서. 당신을 기다리는 대전에는 {H}'당신의 차례'{/H}가 뜹니다. 대전을 따라잡고 역할을 되찾습니다.\n" +
-                "• {H}턴마다 3일{/H}, 넘기면 그쪽이 기권. {H}동시에 5개까지{/H}.\n" +
-                "• {H}목록에서 기권{/H}: 대전을 우클릭하거나 {Y}(내 편에 나 혼자일 때).\n" +
-                "• {H}Discord{/H}: 서버가 지원하면 런처 개인 서버 패널의 {H}'Discord 연동'{/H}. 당신의 차례일 때와 대전이 끝날 때 알려 줍니다.",
-            "최근 10개의 대전이 PC에 저장됩니다. 이 메뉴의 {H}'리플레이'{/H} 버튼으로 엽니다.\n\n" +
-                "• 하나를 골라 보거나, {H}'삭제'{/H}로 지웁니다.\n" +
-                "• {H}자물쇠{/H}를 누르면 계속 보관됩니다. 10개에 포함되지 않고 자동으로 지워지지 않습니다. 잠겨 있는 동안은 삭제할 수 없습니다. 다시 누르면 해제됩니다.\n" +
-                "• 보는 중에는 화살표로 턴을 바꾸고, {H}'종료'{/H}로 돌아갑니다.\n\n" +
-                "리플레이는 3D 모델, 애니메이션, 새 캐릭터까지 대전 당시 그대로 나옵니다. 나만의 스테이지에서 한 대전은 그때의 스테이지로 나옵니다. 이 기능 전에 저장된 리플레이는 지금 쓰고 있는 모드로 나옵니다.",
-            "진행 중인 공개 대전은 관전할 수 있습니다({H}4명까지{/H}).\n\n" +
-                "• {H}관전{/H}: {H}방 선택{/H}에서 {H}'관전'{/H}이 뜬 대전을 클릭하세요.\n" +
-                "• {H}Sherlock{/H}의 시점으로 보지만, 플레이는 할 수 없습니다.\n" +
-                "• {H}나가기{/H}: {H}'시스템 설정'{/H}에서 {H}'나가기'{/H}를 고르세요.\n\n" +
-                "비공개 방과 비동기 대전은 관전할 수 없습니다.",
-            "방의 {H}'게임 설정 변경'{/H}에는 원작과 다른 점이 3가지 있습니다:\n\n" +
-                "• {H}최대 턴 수{/H}: 원작에서는 숨겨져 있었지만 이제 표시됩니다. 1~99(기본 10). 큰 맵과 나만의 스테이지에 유용합니다.\n" +
-                "• {H}제한 시간{/H}: 어떤 방에서든 10~999초(예전에는 공개 방에서 60~180초만 가능).\n" +
-                "• {H}파트너 공개{/H}: 새 설정으로, 원작처럼 기본은 꺼져 있습니다. 방장이 켜면 모든 Sherlock과 Watson이 플레이어 목록에서 탐정 팀 전원의 아이콘을 볼 수 있습니다.\n\n" +
-                "방장이 정하며 모두에게 적용됩니다.",
-            "런처에서 {H}모드{/H}를 열면 어떤 이미지든 스탬프, 아바타, 커서로 만들 수 있습니다. 스탬프와 아바타는 {H}'스탬프와 아바타'{/H} 탭에 있고 각각 스위치가 있습니다. 커서는 {H}'설정'{/H}에 있습니다.\n\n" +
-                "• {H}스탬프{/H}: 여러 스탬프가 담긴 이미지는 배경 없이 하나씩 나뉩니다. 각각에 대전 기록용 텍스트를 붙일 수 있습니다.\n" +
-                "• {H}아바타{/H}: 이미지가 고른 틀을 빈틈없이 채웁니다.\n" +
-                "• {H}커서{/H}: 끝으로 클릭할지 가운데로 클릭할지 고릅니다. 나에게만 보입니다.\n" +
-                "• {H}방에서는{/H}: 방에 있는 모두의 모드가 모두에게 보입니다. 없는 모드가 있는 방에 들어가려고 하면 게임이 먼저 묻습니다. {H}'내려받고 참가'{/H}를 누르면 내려받고 들어갑니다.\n\n" +
-                "모드는 게임의 원래 스탬프나 아바타(유료 포함)를 절대 바꾸지 않습니다.",
-            "{H}모드 → '설정'{/H}에서 {H}'실시간 반영'{/H}을 켜고 {H}'모델'{/H} 탭을 여세요:\n\n" +
-                "• {H}스킨{/H}: 캐릭터에 다른 3D 모델을 입힙니다. 게임의 모델이나 직접 만든 모델({H}.fbx{/H} 또는 {H}.glb{/H})을 쓸 수 있습니다. 모습만 바뀝니다.\n" +
-                "• {H}'애니메이션'{/H}: 캐릭터의 대기, 걷기, 달리기를 내 것으로 바꿉니다(예: Mixamo).\n" +
-                "• {H}'새 캐릭터'{/H}: 다른 캐릭터를 바꾸지 않고, 이름·이미지·대사를 가진 새 캐릭터로 모델을 추가합니다. 새 배신자로도 만들 수 있습니다.\n" +
-                "• {H}'캐릭터 선택'{/H}: 방에 있는 버튼입니다. 방장(다른 서버에서는 방을 만든 사람)이 나올 수 있는 캐릭터를 체크하면(6명 이상), 대전마다 6명이 뽑힙니다.\n" +
-                "• {H}방에서는{/H}: 모두가 방에 있는 모두의 모델을 봅니다. 두 사람이 같은 캐릭터를 바꿨다면 먼저 들어온 사람의 것이 적용됩니다. 다른 사람이 가져온 새 캐릭터는 캐릭터 선택에서 체크되지 않은 상태로 시작합니다.",
-            "런처에서 {H}'스테이지'{/H}를 누르면 스테이지의 방 배치를 바꿔 새 스테이지로 저장할 수 있습니다.\n\n" +
-                "• 방을 옮기고, 돌리고, 지우고, 반복할 수 있으며, 문, 들개 창문, 가스, 시작 칸도 고를 수 있습니다.\n" +
-                "• {H}'둘러보기'{/H}: 다른 플레이어가 공개한 스테이지를 받고, {H}'공개'{/H}로 내 스테이지도 공개할 수 있습니다.\n" +
-                "• 켜 둔 스테이지는 게임의 스테이지 목록에 나옵니다. 방에서는 모드처럼 방에 있는 모두의 스테이지가 목록에 들어갑니다.\n\n" +
-                "방의 모든 플레이어가 런처의 {H}모드 → '설정'{/H}에서 {H}'실시간 반영'{/H}을 켜야 합니다.",
-        };
-
-        static readonly string[] PadKo =
-        {
-            "축소", "회전 · 탭", "대화 내역", "설정",
-            "다음 캐릭터", "이전 캐릭터", "빈자리 제거", "커서",
-            "확대", "회전 · 탭", "턴 종료 · 결정", "용의자",
-            "스탬프", "취소 · 뒤로", "클릭", "카메라",
+            "커서 이동, 클릭, 카메라 조작.\n" +
+                "{LS}나 {RS}를 누르면 속도가 바뀝니다." +
+            "{PAGE}대전에서 쓰는 버튼입니다.\n" +
+                "{B}로 대화도 건너뛸 수 있습니다." +
+            "{PAGE}방에서는 플레이어를 추가하거나 제거하고\n" +
+                "AI의 난이도를 바꿀 수 있습니다." +
+            "{PAGE}시스템 설정에서 쓰는 버튼입니다.",
+            "방에서 방장은 AI 옆의 {H}렌치 아이콘{/H}을 눌러\n" +
+                "난이도를 고를 수 있습니다." +
+            "{PAGE}난이도를 클릭하세요. 설명에서 그 AI의 특징을 볼 수 있습니다.\n" +
+                "어려울수록 승리 시 포인트가 많습니다." +
+            "{PAGE}난이도는 {H}이 AI만{/H} 또는 {H}모든 AI{/H}에 적용할 수 있습니다.\n" +
+                "{H}자리 비우기{/H}로 다른 플레이어가 들어올 자리를 만듭니다.",
+            "Irene으로 플레이하는데 Moriarty가 AI인가요? 스탬프로 지시를 내리세요.\n" +
+                "움직이게 할 캐릭터에 {H}'킬러는 내가 맡겠어!'{/H}를 놓으세요." +
+            "{PAGE}그다음 보내고 싶은 곳에 {H}'이동'{/H} Ping을 놓으세요.\n" +
+                "Moriarty가 '알겠습니다'라고 답하고 이번 턴에 움직입니다.\n" +
+                "{H}한 턴에 캐릭터 2명까지{/H} 가능합니다." +
+            "{PAGE}{H}살해하려면{/H} 킬러에게 스탬프를,\n" +
+                "타깃이 있는 칸에 {H}'이동'{/H}을 놓으세요.\n" +
+                "무기를 들고 있고 이번 턴에 도착할 수 있으면 공격합니다." +
+            "{PAGE}캐릭터에 {H}'~(을)를 제어합니다'{/H}를 놓으면\n" +
+                "Moriarty는 이번 턴에 그 캐릭터를 건드리지 않습니다.\n" +
+                "지시가 없으면 혼자 플레이합니다.",
+            "Watson으로 플레이하는데 Sherlock이 AI인가요? 스탬프로 이끄세요.\n" +
+                "캐릭터에 {H}'킬러로 의심하고 있습니다.'{/H}나\n" +
+                "{H}'위험'{/H} Ping을 놓으세요." +
+            "{PAGE}Sherlock이 매 턴 같은 방에 있는 사람들을\n" +
+                "그 캐릭터에게서 떼어 놓습니다.\n" +
+                "마지막에는 그 캐릭터를 지목합니다." +
+            "{PAGE}생각이 바뀌었나요?\n" +
+                "같은 캐릭터에 {H}'킬러가 아니라고 생각합니다.'{/H}를 놓으면\n" +
+                "Sherlock이 의심을 멈춥니다.",
+            "기권하려면 지시 단계 중에\n" +
+                "{H}'시스템 설정'{/H}을 여세요." +
+            "{PAGE}{H}'기권'{/H}을 고르세요. 패배로 처리됩니다.\n" +
+                "{H}팀에 다른 사람이 있으면{/H} 먼저 그 사람에게 묻습니다.\n" +
+                "20초 안에 동의하지 않으면 대전은 계속됩니다." +
+            "{PAGE}{H}게임이 닫히거나 연결이 끊기면{/H} 자리는 15분 동안 유지됩니다.\n" +
+                "다른 사람이 플레이 중이면 AI가 역할을 맡습니다.\n" +
+                "돌아가려면 런처에서 {H}'게임 다시 열기'{/H}를 누르거나(방장·혼자)\n" +
+                "방장에게 다시 참가하세요(게스트)." +
+            "{PAGE}게임에서 {H}'다시 참가'{/H}를 고르세요.\n" +
+                "대전을 따라잡고 역할을 되찾습니다.\n" +
+                "{H}'포기'{/H}하거나 제시간에 돌아오지 않으면 패배로 처리됩니다.",
+            "{H}비동기 대전{/H}에서는 각자 시간이 날 때 지시를 보내고,\n" +
+                "대전은 그것을 기다립니다.\n" +
+                "허용하는 커뮤니티 서버에서 방을 만들 때\n" +
+                "{H}'비동기 대전'{/H}에 체크하세요." +
+            "{PAGE}나가려면 {H}'시스템 설정'{/H}을 열고\n" +
+                "{H}'잠시 나가기'{/H}를 고르세요. 패배가 아닙니다." +
+            "{PAGE}돌아가려면 {H}방 선택{/H}에서 내 대전을 클릭하세요.\n" +
+                "대전을 따라잡고 역할을 되찾습니다.\n" +
+                "{H}'당신의 차례'{/H}는 대전이 당신을 기다린다는 뜻입니다.\n" +
+                "{H}동시에 5개까지{/H} 할 수 있습니다." +
+            "{PAGE}{H}턴마다 3일{/H}이며, 넘기면 그쪽이 기권합니다.\n" +
+                "{H}목록에서 기권하려면{/H} 대전을 우클릭하거나 {Y}를 누르세요\n" +
+                "(내 편에 나 혼자일 때)." +
+            "{PAGE}런처의 개인 서버 패널에서\n" +
+                "{H}'Discord 연동'{/H}을 클릭하세요.\n" +
+                "당신의 차례일 때와 대전이 끝날 때 알려 줍니다.",
+            "{H}최근 10개의 대전{/H}이 PC에 저장됩니다.\n" +
+                "플레이 메뉴의 {H}'리플레이'{/H}로 엽니다.\n" +
+                "모드와 스테이지까지 대전 당시 그대로 나옵니다." +
+            "{PAGE}리플레이를 클릭하면 {H}볼 수 있고{/H},\n" +
+                "{H}'삭제'{/H}로 지웁니다." +
+            "{PAGE}{H}자물쇠{/H}를 누르면 계속 보관됩니다. 10개에 포함되지 않고\n" +
+                "삭제할 수 없습니다. 다시 누르면 해제됩니다." +
+            "{PAGE}보는 중에는 {H}화살표{/H}로 턴을 바꾸고,\n" +
+                "{H}'종료'{/H}로 돌아갑니다.",
+            "{H}방 선택{/H}에서 {H}'관전'{/H}이 뜬 대전을 클릭하세요.\n" +
+                "진행 중인 공개 대전을 {H}4명까지{/H} 관전할 수 있습니다.\n" +
+                "비공개 방과 비동기 대전은 관전할 수 없습니다." +
+            "{PAGE}{H}Sherlock{/H}의 시점으로 보지만, 플레이는 할 수 없습니다.\n" +
+                "{H}눈 아이콘{/H}은 관전 중인 인원입니다." +
+            "{PAGE}그만 보려면 {H}'시스템 설정'{/H}을 열고\n" +
+                "{H}'나가기'{/H}를 고르세요.",
+            "Revival은 방의 {H}이 세 가지 설정{/H}을 추가하거나 바꿨습니다.\n" +
+                "방장이 정하며 모두에게 적용됩니다." +
+            "{PAGE}{H}제한 시간{/H}: 이제 어떤 방에서든 10~999초.\n" +
+                "{H}최대 턴 수{/H}: 1~99.\n" +
+                "큰 맵과 나만의 스테이지에 유용합니다." +
+            "{PAGE}{H}파트너 공개{/H}: 켜면 모든 Sherlock과 Watson이\n" +
+                "플레이어 목록에서 탐정 팀 전원의 아이콘을 볼 수 있습니다.",
+            "런처에서 {H}모드{/H}를 열고 이미지를 모드 폴더에 넣으세요.\n" +
+                "게임의 원래 스탬프와 아바타는 절대 바뀌지 않습니다." +
+            "{PAGE}여러 {H}스탬프{/H}가 담긴 이미지는 배경 없이 하나씩 나뉩니다.\n" +
+                "{H}'메시지'{/H}에서 각 스탬프가 대전 중에 할 말을 정할 수 있습니다." +
+            "{PAGE}게임에서는 {H}'시스템 설정'{/H}의 {H}'의사소통 설정'{/H}에 스탬프가 있습니다.\n" +
+                "네 페이지 중 어디에나 넣을 수 있습니다." +
+            "{PAGE}{H}아바타{/H}도 같은 곳, 게임의 아이콘 뒤에 있습니다." +
+            "{PAGE}런처의 {H}모드 → '설정'{/H}에서 나만의 {H}커서{/H}를 고르세요.\n" +
+                "나에게만 보입니다." +
+            "{PAGE}방에서는 {H}모두의 모드{/H}가 모두에게 보입니다.\n" +
+                "없는 모드가 있으면 게임이 먼저 묻습니다.\n" +
+                "{H}'내려받고 참가'{/H}를 고르세요.",
+            "런처의 {H}모드 → '모델'{/H}에서 캐릭터에 다른 3D 모델을 입힙니다.\n" +
+                "게임의 모델이나 내 모델({H}.fbx{/H} 또는 {H}.glb{/H})을 쓸 수 있습니다.\n" +
+                "모습만 바뀝니다." +
+            "{PAGE}{H}'애니메이션'{/H}: 캐릭터의 대기, 걷기, 달리기를\n" +
+                "내 것으로 바꿉니다." +
+            "{PAGE}{H}'새 캐릭터'{/H}: 이름·이미지·대사를 가진\n" +
+                "새 캐릭터로 모델을 추가합니다.\n" +
+                "새 배신자로도 만들 수 있습니다." +
+            "{PAGE}방에서 {H}'캐릭터 선택'{/H}을 여세요.\n" +
+                "방장이 나올 수 있는 캐릭터를 체크하면({H}6명 이상{/H}),\n" +
+                "대전마다 6명이 뽑힙니다." +
+            "{PAGE}방에서는 {H}모두의 모델{/H}이 모두에게 보입니다.\n" +
+                "두 사람이 같은 캐릭터를 바꿨다면\n" +
+                "먼저 들어온 사람의 것이 적용됩니다.",
+            "런처에서 {H}'스테이지'{/H}를 누르세요.\n" +
+                "{H}'템플릿'{/H}에서 바탕이 될 게임의 스테이지를 고르거나\n" +
+                "내 스테이지를 여세요." +
+            "{PAGE}목록의 방을 {H}클릭{/H}하면 추가됩니다.\n" +
+                "방은 드래그해서 옮기고, {H}R{/H} 키로 돌립니다." +
+            "{PAGE}문, 창문, 방을 {H}오른쪽 클릭{/H}하면\n" +
+                "비밀 통로({H}?{/H}), 들개 입구({H}W{/H}), 가스 누출({H}G{/H})을 정할 수 있습니다.\n" +
+                "시작 칸({H}S{/H})은 드래그해서 옮깁니다." +
+            "{PAGE}{H}'둘러보기'{/H}: 다른 플레이어가 공개한 스테이지를 받습니다.\n" +
+                "내 스테이지는 {H}'공개'{/H}로 공유하세요." +
+            "{PAGE}켜 둔 스테이지는 {H}방의 스테이지 목록{/H}에 나옵니다.\n" +
+                "방에 있는 모두의 스테이지도 함께 나옵니다.",
         };
 
         static readonly string[] TitlesZhCn =
         {
-            "什么是Revival？",
-            "启动器",
             "手柄",
             "AI难度",
             "Irene：向Moriarty下令",
@@ -1057,100 +1341,130 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesZhCn =
         {
-            "{H}CRIMESIGHT Revival{/H}通过社区服务器恢复在线对战，并加入新功能。本指南介绍它们的用法。\n\n" +
-                "• 通过{H}启动器{/H}游玩：与AI对战、与好友一起，或在社区服务器上。\n" +
-                "• 支持手柄、五种AI难度、自制表情、头像和场景等。\n\n" +
-                "Revival不含任何Konami文件：你需要在Steam上拥有CRIMESIGHT。",
-            "从{H}四种模式{/H}中选择一种，点击{H}“开始游戏”{/H}：游戏会以已连接状态打开。\n\n" +
-                "• 点击{H}“结束会话”{/H}或关闭游戏即结束会话。\n" +
-                "• 顶部的{H}铃铛{/H}表示有更新。\n" +
-                "• {H}“我的进度”{/H}：对战数、胜场、积分和{H}“重置档案”{/H}。\n" +
-                "• {H}“重新打开游戏”{/H}：游戏关闭后回到对战。",
-            "{PAGE}屏幕上可操作的地方会显示对应按钮的图标（{B}始终是返回或关闭，因此不显示）。\n" +
-                "{GAP}• {H}菜单{/H}：{START}确认。\n" +
-                "{GAP}• {H}房间{/H}：\n" +
-                "<indent=4.4em>{Y}选择玩家。\n" +
-                "{GAP}{DLEFT}踢出（对AI则更改难度）。\n" +
-                "{GAP}{DRIGHT}添加玩家。\n" +
-                "{GAP}{DDOWN}移除空位。</indent>\n" +
-                "{GAP}• {H}设置与个人资料{/H}：{LB}和{RB}切换标签页；{Y}更换头像。\n" +
-                "{GAP}• {H}对战{/H}：{B}跳过对话。\n" +
-                "{GAP}• {H}速度{/H}：按下{LS}更改光标速度，按下{RS}更改视角速度：慢、中、快（手柄振动1、2或3次）。\n" +
-                "{GAP}通过Steam输入支持Xbox、PlayStation、Switch和Steam Deck手柄。",
-            "在房间中点击AI旁的{H}扳手{/H}，可以选择其难度、应用到{H}所有 AI{/H}，或{H}空出位置{/H}给其他玩家。\n\n" +
-                "• {H}简单{/H}：会犯错，适合学习。\n" +
-                "• {H}普通{/H}：认真思考，但不过分。\n" +
-                "• {H}困难{/H}：在Moriarty一方时只在安全时出手；在Sherlock一方时绝不让任何角色落单。\n" +
-                "• {H}专家{/H}：想得更多，绝不作弊；会预判你的指令并使用诱饵。\n" +
-                "• {H}噩梦{/H}：与专家相同，但会从你在该服务器上的过往对战中学习（需要你以该身份至少玩过3局）。\n\n" +
-                "难度越高，获胜积分越多：从200（简单）到1200（噩梦）。",
-            "如果你扮演Irene，而Moriarty由AI控制，你可以用表情向他下令：\n\n" +
-                "{ST_IRENE}  把{H}“我来控制杀手！”{/H}表情放在一个角色上，再把{H}“移动”{/H}Ping放在希望其前往的地面上：Moriarty会在本回合移动该角色，并回答“明白”。{H}每回合最多两个角色{/H}。\n\n" +
-                "• {H}刺杀{/H}：把表情放在杀手身上，并把{H}“移动”{/H}放在刺杀目标所在的格子上。若杀手持有武器且本回合能到达，就会出手。\n" +
-                "• 把{H}“我要控制……”{/H}放在角色上：Moriarty本回合不会动该角色。\n" +
-                "• 若你不下令，Moriarty会自行行动，在不被看到时出手。\n\n" +
-                "你的AI搭档以困难难度游玩（若对手为专家或噩梦，则为专家）。",
-            "如果你扮演Watson，而Sherlock由AI控制，你可以用表情引导他：\n\n" +
-                "{ST_SUS}  把{H}“怀疑是杀手。”{/H}（或{H}“危险”{/H}Ping）放在一个角色上：Sherlock会每回合把同一房间里的人从该角色身边带走，最后指认该角色。他会回答“明白”。\n\n" +
-                "{ST_NOSUS}  把{H}“声称不是杀手。”{/H}放在同一角色上：Sherlock就不再怀疑该角色。\n\n" +
-                "你的AI搭档以困难难度游玩（若对手为专家或噩梦，则为专家）。",
-            "要在指令阶段认输，请打开{H}“系统设置”{/H}菜单并选择{H}“认输”{/H}。任何身份从第一回合起都可以认输，计为失败。\n\n" +
-                "• {H}队伍中有其他真人玩家时{/H}：会先询问对方，对方20秒内未同意则对战继续。\n" +
-                "• {H}如果游戏关闭或断线{/H}：你的位置会保留15分钟，若仍有其他真人玩家，AI会接替你的身份。要回来，请在启动器中点击{H}“重新打开游戏”{/H}（房主或单人），或再次加入房主（客人），然后选择{H}“重新加入”{/H}：对战会追上进度，你接回自己的身份。\n" +
-                "• {H}“放弃”{/H}或未及时回来：计为失败。",
-            "在{H}异步对战{/H}中，每个人有空时再发送指令，对战会等他们。\n\n" +
-                "• {H}创建{/H}：在允许的社区服务器上，创建房间时勾选{H}“异步对战”{/H}。\n" +
-                "• {H}暂时离开{/H}：在{H}“系统设置”{/H}中“认输”的旁边。不算失败。\n" +
-                "• {H}回来{/H}：从{H}选择房间{/H}进入，等你的对战会显示{H}“轮到你了”{/H}。对战会追上进度，你接回自己的身份。\n" +
-                "• {H}每回合3天{/H}，超时则该方认输。最多{H}同时5场{/H}。\n" +
-                "• {H}从列表认输{/H}：右键点击对战，或按{Y}（你方只有你一人时）。\n" +
-                "• {H}Discord{/H}：如果服务器支持，点击启动器自建服务器栏中的{H}“关联Discord”{/H}。轮到你时和对战结束时会通知你。",
-            "最近10场对战会保存在你的电脑上。可从本菜单的{H}“回放”{/H}按钮打开。\n\n" +
-                "• 选择一场即可观看，{H}“删除”{/H}可将其删除。\n" +
-                "• {H}锁{/H}可永久保留：不计入 10 场，也不会被自动删除。锁定期间无法删除。再点一次即可解锁。\n" +
-                "• 观看时，箭头切换回合，{H}“结束”{/H}返回。\n\n" +
-                "回放会按对战当时的样子显示，包括 3D 模型、动画和新角色；在自制场景上的对战也会显示当时的场景。在此之前保存的回放使用你现在启用的模组。",
-            "进行中的公开对战可以观战，最多{H}4人{/H}。\n\n" +
-                "• {H}观战{/H}：在{H}选择房间{/H}中，点击标有{H}“观战”{/H}的对战。\n" +
-                "• 你会以{H}Sherlock{/H}的视角观看，但无法游玩。\n" +
-                "• {H}离开{/H}：在{H}“系统设置”{/H}中选择{H}“离开”{/H}。\n\n" +
-                "私人房间和异步对战无法观战。",
-            "在房间中，{H}“变更游戏设置”{/H}与原版相比有三处变化：\n\n" +
-                "• {H}最大回合数{/H}：原版中被隐藏，现在会显示，可设为1到99（默认10）。适合大地图和自制场景。\n" +
-                "• {H}限制时间{/H}：任何房间都可设为10到999秒（原本公开房间只能设为60到180秒）。\n" +
-                "• {H}显示搭档{/H}：新增设置，与原版一样默认关闭。房主开启后，所有Sherlock和Watson都能在玩家列表中看到整个侦探阵营的图标。\n\n" +
-                "由房主设定，对所有人生效。",
-            "在启动器中打开{H}模组{/H}，可以把任何图片变成表情、头像或光标。表情和头像在{H}“表情与头像”{/H}标签页中，各有自己的开关；光标在{H}“设置”{/H}中。\n\n" +
-                "• {H}表情{/H}：包含多个表情的图片会被拆分成单独的表情并去除背景。可为每个表情添加用于对战记录的文字。\n" +
-                "• {H}头像{/H}：图片会填满你选择的边框，不留空隙。\n" +
-                "• {H}光标{/H}：选择用尖端还是中心点击。只有你能看到。\n" +
-                "• {H}在房间中{/H}：房间里所有人的模组大家都能看到。加入一个你缺少其模组的房间时，游戏会先询问：选择{H}“下载并加入”{/H}即可下载并进入。\n\n" +
-                "模组绝不会更改游戏原有的表情和头像，包括付费的。",
-            "在{H}模组 → “设置”{/H}中开启{H}“热重载”{/H}，再打开{H}“模型”{/H}标签页：\n\n" +
-                "• {H}皮肤{/H}：给角色换上另一个3D模型，游戏中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）均可。只改变外观。\n" +
-                "• {H}“动画”{/H}：把角色的待机、行走或奔跑换成你自己的（例如来自Mixamo）。\n" +
-                "• {H}“新角色”{/H}：把模型作为新角色加入，拥有自己的名字、图片和台词，而不是替换某个角色。也可以作为新的背叛者。\n" +
-                "• {H}“角色选择”{/H}：房间中的一个按钮。房主（在其他服务器上是创建房间的人）勾选可以出场的角色（至少6个），每场对战抽取6个。\n" +
-                "• {H}在房间中{/H}：所有人都会看到房间里所有人的模型；如果两人改了同一个角色，以先进入的人为准。其他人带来的新角色在角色选择中一开始不勾选。",
-            "在启动器中点击{H}“场景”{/H}，可以重新排列场景中的房间，并另存为新场景。\n\n" +
-                "• 可移动、旋转、删除或重复房间，并选择门、野狗窗、燃气和起始区域。\n" +
-                "• {H}“浏览”{/H}：获取其他玩家发布的场景，也可以用{H}“发布”{/H}发布你自己的场景。\n" +
-                "• 你启用的场景会出现在游戏的场景列表中；在房间里，和模组一样，列表包含房间里所有人的场景。\n\n" +
-                "房间里所有玩家都必须在启动器的{H}模组 → “设置”{/H}中开启{H}“热重载”{/H}。",
-        };
-
-        static readonly string[] PadZhCn =
-        {
-            "缩小", "旋转 · 标签页", "记录", "设置",
-            "下一个角色", "上一个角色", "移除空位", "光标",
-            "放大", "旋转 · 标签页", "结束回合 · 确认", "嫌疑人",
-            "表情", "取消 · 返回", "点击", "视角",
+            "移动光标、点击和控制视角。\n" +
+                "按下{LS}或{RS}可更改速度。" +
+            "{PAGE}对战中使用的按钮。\n" +
+                "{B}也可以跳过对话。" +
+            "{PAGE}在房间里，可以添加或移除玩家，\n" +
+                "并更改AI的难度。" +
+            "{PAGE}系统设置中使用的按钮。",
+            "在房间中，房主可以点击AI旁的{H}扳手图标{/H}\n" +
+                "来选择它的难度。" +
+            "{PAGE}点击难度。说明会显示该AI的特点。\n" +
+                "难度越高，获胜时得到的积分越多。" +
+            "{PAGE}难度可以应用于{H}仅此 AI{/H}或{H}所有 AI{/H}。\n" +
+                "{H}空出位置{/H}可以让其他玩家加入。",
+            "扮演Irene，而Moriarty是AI？用表情向他下令。\n" +
+                "把{H}“我来控制杀手！”{/H}放在希望他移动的角色上。" +
+            "{PAGE}再把{H}“移动”{/H}Ping放在希望该角色前往的地方。\n" +
+                "Moriarty会回答“明白”，并在本回合移动该角色。\n" +
+                "{H}每回合最多两个角色{/H}。" +
+            "{PAGE}{H}要刺杀{/H}，把表情放在杀手身上，\n" +
+                "并把{H}“移动”{/H}放在刺杀目标所在的格子上。\n" +
+                "若杀手持有武器且本回合能到达，就会出手。" +
+            "{PAGE}把{H}“我要控制……”{/H}放在角色上：\n" +
+                "Moriarty本回合不会动该角色。\n" +
+                "若你不下令，他会自行行动。",
+            "扮演Watson，而Sherlock是AI？用表情引导他。\n" +
+                "把{H}“怀疑是杀手。”{/H}或{H}“危险”{/H}Ping\n" +
+                "放在一个角色上。" +
+            "{PAGE}Sherlock会每回合把同一房间里的人从该角色身边带走。\n" +
+                "最后，他会指认该角色。" +
+            "{PAGE}改变主意了？\n" +
+                "把{H}“声称不是杀手。”{/H}放在同一角色上：\n" +
+                "Sherlock就不再怀疑该角色。",
+            "要认输，请在指令阶段\n" +
+                "打开{H}“系统设置”{/H}。" +
+            "{PAGE}选择{H}“认输”{/H}，计为失败。\n" +
+                "{H}队伍中有其他真人玩家时{/H}，会先询问对方：\n" +
+                "对方20秒内未同意则对战继续。" +
+            "{PAGE}{H}如果游戏关闭或断线{/H}，你的位置会保留15分钟。\n" +
+                "若仍有其他真人玩家，AI会接替你的身份。\n" +
+                "要回来，请在启动器中点击{H}“重新打开游戏”{/H}（房主或单人），\n" +
+                "或再次加入房主（客人）。" +
+            "{PAGE}在游戏中选择{H}“重新加入”{/H}：\n" +
+                "对战会追上进度，你接回自己的身份。\n" +
+                "{H}“放弃”{/H}或未及时回来，计为失败。",
+            "在{H}异步对战{/H}中，每个人有空时再发送指令，\n" +
+                "对战会等他们。\n" +
+                "在允许的社区服务器上，\n" +
+                "创建房间时勾选{H}“异步对战”{/H}。" +
+            "{PAGE}要离开，请打开{H}“系统设置”{/H}，\n" +
+                "选择{H}“暂时离开”{/H}。不算失败。" +
+            "{PAGE}要回来，请打开{H}选择房间{/H}并点击你的对战。\n" +
+                "对战会追上进度，你接回自己的身份。\n" +
+                "{H}“轮到你了”{/H}表示对战正在等你。\n" +
+                "最多可{H}同时进行5场{/H}。" +
+            "{PAGE}{H}每回合3天{/H}，超时则该方认输。\n" +
+                "{H}要从列表认输{/H}，请右键点击对战，或按{Y}\n" +
+                "（你方只有你一人时）。" +
+            "{PAGE}请在启动器的自建服务器栏中\n" +
+                "点击{H}“关联Discord”{/H}。\n" +
+                "轮到你时和对战结束时会通知你。",
+            "{H}最近10场对战{/H}会保存在你的电脑上。\n" +
+                "可从游戏菜单的{H}“回放”{/H}打开。\n" +
+                "回放按对战当时的样子显示，包括模组和场景。" +
+            "{PAGE}点击回放即可{H}观看{/H}，{H}“删除”{/H}可将其删除。" +
+            "{PAGE}{H}锁{/H}可永久保留回放：不计入10场，也无法删除。\n" +
+                "再点一次即可解锁。" +
+            "{PAGE}观看时，{H}箭头{/H}切换回合，{H}“结束”{/H}返回。",
+            "在{H}选择房间{/H}中，点击标有{H}“观战”{/H}的对战。\n" +
+                "进行中的公开对战{H}最多4人{/H}观战。\n" +
+                "私人房间和异步对战无法观战。" +
+            "{PAGE}你会以{H}Sherlock{/H}的视角观看，但无法游玩。\n" +
+                "{H}眼睛图标{/H}显示观战人数。" +
+            "{PAGE}要停止观战，请打开{H}“系统设置”{/H}，选择{H}“离开”{/H}。",
+            "Revival新增或更改了房间的{H}这三项设置{/H}。\n" +
+                "由房主设定，对所有人生效。" +
+            "{PAGE}{H}限制时间{/H}：现在任何房间都可设为10到999秒。\n" +
+                "{H}最大回合数{/H}：1到99。\n" +
+                "适合大地图和自制场景。" +
+            "{PAGE}{H}显示搭档{/H}：开启后，所有Sherlock和Watson\n" +
+                "都能在玩家列表中看到整个侦探阵营的图标。",
+            "在启动器中打开{H}模组{/H}，把图片放进模组文件夹。\n" +
+                "游戏原有的表情和头像绝不会改变。" +
+            "{PAGE}包含多个{H}表情{/H}的图片会被拆分成单独的表情，\n" +
+                "并去除背景。\n" +
+                "在{H}“消息”{/H}中可设定每个表情在对战中说的话。" +
+            "{PAGE}在游戏中，你的表情在{H}“系统设置”{/H}的\n" +
+                "{H}“交流设置”{/H}里。\n" +
+                "可以放到四个页面中的任意一页。" +
+            "{PAGE}你的{H}头像{/H}也在同一处，排在游戏的图标之后。" +
+            "{PAGE}在启动器的{H}模组 → “设置”{/H}中，选择你自己的{H}光标{/H}。\n" +
+                "只有你能看到。" +
+            "{PAGE}在房间里，大家都能看到{H}所有人的模组{/H}。\n" +
+                "如果你缺少其中的模组，游戏会先询问：\n" +
+                "选择{H}“下载并加入”{/H}。",
+            "在启动器的{H}模组 → “模型”{/H}中，给角色换上另一个3D模型，\n" +
+                "游戏中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）均可。\n" +
+                "只改变外观。" +
+            "{PAGE}{H}“动画”{/H}：把角色的待机、行走或奔跑\n" +
+                "换成你自己的。" +
+            "{PAGE}{H}“新角色”{/H}：把模型作为新角色加入，\n" +
+                "拥有自己的名字、图片和台词。\n" +
+                "也可以作为新的背叛者。" +
+            "{PAGE}在房间中打开{H}“角色选择”{/H}。\n" +
+                "房主勾选可以出场的角色（{H}至少6个{/H}），\n" +
+                "每场对战抽取6个。" +
+            "{PAGE}在房间中，所有人都会看到{H}所有人的模型{/H}。\n" +
+                "如果两人改了同一个角色，\n" +
+                "以先进入的人为准。",
+            "在启动器中点击{H}“场景”{/H}。\n" +
+                "在{H}“模板”{/H}中选择一个游戏场景作为起点，\n" +
+                "或打开你自己的场景。" +
+            "{PAGE}{H}点击{/H}列表中的房间即可添加。\n" +
+                "拖动房间可以移动，按{H}R{/H}键可以旋转。" +
+            "{PAGE}{H}右键点击{/H}门、窗或房间，\n" +
+                "可设置密道（{H}?{/H}）、野狗的入口（{H}W{/H}）和燃气泄漏（{H}G{/H}）。\n" +
+                "拖动起始区域（{H}S{/H}）可以移动。" +
+            "{PAGE}{H}“浏览”{/H}：获取其他玩家发布的场景。\n" +
+                "用{H}“发布”{/H}分享你自己的场景。" +
+            "{PAGE}你启用的场景会出现在{H}房间的场景列表{/H}中，\n" +
+                "房间里所有人的场景也会一起显示。",
         };
 
         static readonly string[] TitlesZhTw =
         {
-            "什麼是Revival？",
-            "啟動器",
             "控制器",
             "AI難度",
             "Irene：對Moriarty下指示",
@@ -1167,104 +1481,160 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] PagesZhTw =
         {
-            "{H}CRIMESIGHT Revival{/H}透過社群伺服器讓線上對戰復活，並加入新功能。本指南說明這些功能的用法。\n\n" +
-                "• 從{H}啟動器{/H}遊玩：與AI對戰、和好友一起，或在社群伺服器上。\n" +
-                "• 支援控制器、五種AI難度、自製貼圖、頭像與場景等。\n\n" +
-                "Revival不含任何Konami檔案：你需要在Steam上擁有CRIMESIGHT。",
-            "從{H}四種模式{/H}中選一種，點擊{H}「開始遊戲」{/H}：遊戲會以已連線狀態開啟。\n\n" +
-                "• 點擊{H}「結束工作階段」{/H}或關閉遊戲即結束工作階段。\n" +
-                "• 上方的{H}鈴鐺{/H}表示有更新。\n" +
-                "• {H}「我的進度」{/H}：對戰數、勝場、點數與{H}「重設檔案」{/H}。\n" +
-                "• {H}「重新開啟遊戲」{/H}：遊戲關閉後回到對戰。",
-            "{PAGE}畫面上可操作的地方會顯示對應按鈕的圖示（{B}一律是返回或關閉，因此不顯示）。\n" +
-                "{GAP}• {H}選單{/H}：{START}確認。\n" +
-                "{GAP}• {H}房間{/H}：\n" +
-                "<indent=4.4em>{Y}選擇玩家。\n" +
-                "{GAP}{DLEFT}踢出（對AI則變更難度）。\n" +
-                "{GAP}{DRIGHT}新增玩家。\n" +
-                "{GAP}{DDOWN}移除空位。</indent>\n" +
-                "{GAP}• {H}設定與個人檔案{/H}：{LB}和{RB}切換分頁；{Y}更換頭像。\n" +
-                "{GAP}• {H}對戰{/H}：{B}略過對話。\n" +
-                "{GAP}• {H}速度{/H}：按下{LS}變更游標速度，按下{RS}變更鏡頭速度：慢、中、快（控制器震動1、2或3次）。\n" +
-                "{GAP}透過Steam輸入支援Xbox、PlayStation、Switch與Steam Deck控制器。",
-            "在房間中點擊AI旁的{H}扳手{/H}，可選擇其難度、套用到{H}所有 AI{/H}，或{H}空出位置{/H}給其他玩家。\n\n" +
-                "• {H}簡單{/H}：會犯錯，適合學習。\n" +
-                "• {H}普通{/H}：用心思考，但不過頭。\n" +
-                "• {H}困難{/H}：在Moriarty這方時只在安全時出手；在Sherlock這方時絕不讓角色落單。\n" +
-                "• {H}專家{/H}：想得更多，絕不作弊；會預判你的指示並使用誘餌。\n" +
-                "• {H}噩夢{/H}：與專家相同，但會從你在該伺服器的過往對戰中學習（需要你以該角色對戰至少3次）。\n\n" +
-                "難度越高，獲勝點數越多：從200（簡單）到1200（噩夢）。",
-            "如果你扮演Irene，而Moriarty由AI操控，你可以用貼圖對他下指示：\n\n" +
-                "{ST_IRENE}  把{H}「兇手交給我！」{/H}貼圖放在角色上，再把{H}「移動」{/H}Ping放在希望其前往的地面上：Moriarty會在本回合移動該角色，並回答「了解」。{H}每回合最多兩個角色{/H}。\n\n" +
-                "• {H}殺害{/H}：把貼圖放在兇手身上，並把{H}「移動」{/H}放在目標所在的格子。若兇手持有武器且本回合能抵達，就會出手。\n" +
-                "• 把{H}「我要指揮……」{/H}放在角色上：Moriarty本回合不會動該角色。\n" +
-                "• 若你不下指示，Moriarty會自行行動，在不被看見時出手。\n\n" +
-                "你的AI夥伴以困難難度遊玩（若對手為專家或噩夢，則為專家）。",
-            "如果你扮演Watson，而Sherlock由AI操控，你可以用貼圖引導他：\n\n" +
-                "{ST_SUS}  把{H}「懷疑是兇手。」{/H}（或{H}「危險」{/H}Ping）放在角色上：Sherlock會每回合把同一房間的人從該角色身邊帶開，最後指認該角色。他會回答「了解」。\n\n" +
-                "{ST_NOSUS}  把{H}「澄清不是兇手。」{/H}放在同一角色上：Sherlock便不再懷疑該角色。\n\n" +
-                "你的AI夥伴以困難難度遊玩（若對手為專家或噩夢，則為專家）。",
-            "要在指令階段投降，請開啟{H}「系統設定」{/H}選單並選擇{H}「投降」{/H}。任何角色從第一回合起都能投降，並記為敗北。\n\n" +
-                "• {H}隊伍中有其他真人玩家時{/H}：會先詢問對方，對方20秒內未同意則對戰繼續。\n" +
-                "• {H}如果遊戲關閉或斷線{/H}：你的位置會保留15分鐘，若還有其他真人玩家，AI會接替你的角色。要回來，請在啟動器中點擊{H}「重新開啟遊戲」{/H}（房主或單人），或再次加入房主（客人），然後選擇{H}「重新加入」{/H}：對戰會追上進度，你接回自己的角色。\n" +
-                "• {H}「放棄」{/H}或未及時回來：記為敗北。",
-            "在{H}非同步對戰{/H}中，每個人有空時再送出指令，對戰會等他們。\n\n" +
-                "• {H}建立{/H}：在允許的社群伺服器上，建立房間時勾選{H}「非同步對戰」{/H}。\n" +
-                "• {H}暫時離開{/H}：在{H}「系統設定」{/H}中「投降」的旁邊。不算敗北。\n" +
-                "• {H}回來{/H}：從{H}選擇房間{/H}進入，等你的對戰會顯示{H}「輪到你了」{/H}。對戰會追上進度，你接回自己的角色。\n" +
-                "• {H}每回合3天{/H}，逾時則該方投降。最多{H}同時5場{/H}。\n" +
-                "• {H}從列表投降{/H}：按右鍵點擊對戰，或按{Y}（己方只有你一人時）。\n" +
-                "• {H}Discord{/H}：如果伺服器支援，點擊啟動器自架伺服器欄中的{H}「連結Discord」{/H}。輪到你時和對戰結束時會通知你。",
-            "最近10場對戰會保存在你的電腦上。可從本選單的{H}「重播」{/H}按鈕開啟。\n\n" +
-                "• 選擇一場即可觀看，{H}「刪除」{/H}可將其刪除。\n" +
-                "• {H}鎖{/H}可永久保留：不計入 10 場，也不會被自動刪除。鎖定期間無法刪除。再點一次即可解鎖。\n" +
-                "• 觀看時，箭頭切換回合，{H}「結束」{/H}返回。\n\n" +
-                "重播會按對戰當時的樣子顯示，包括 3D 模型、動畫和新角色；在自製場景上的對戰也會顯示當時的場景。在此之前儲存的重播使用你現在啟用的模組。",
-            "進行中的公開對戰可以觀戰，最多{H}4人{/H}。\n\n" +
-                "• {H}觀戰{/H}：在{H}選擇房間{/H}中，點擊標有{H}「觀戰」{/H}的對戰。\n" +
-                "• 你會以{H}Sherlock{/H}的視角觀看，但無法遊玩。\n" +
-                "• {H}離開{/H}：在{H}「系統設定」{/H}中選擇{H}「離開」{/H}。\n\n" +
-                "私人房間和非同步對戰無法觀戰。",
-            "在房間中，{H}「變更遊戲設定」{/H}與原版相比有三處不同：\n\n" +
-                "• {H}最多回合數{/H}：原版中被隱藏，現在會顯示，可設為1到99（預設10）。適合大地圖與自製場景。\n" +
-                "• {H}限制時間{/H}：任何房間都能設為10到999秒（原本公開房間只能設為60到180秒）。\n" +
-                "• {H}顯示搭檔{/H}：新增設定，與原版一樣預設關閉。房主開啟後，所有Sherlock與Watson都能在玩家列表中看到整個偵探陣營的圖示。\n\n" +
-                "由房主設定，套用到所有人。",
-            "在啟動器中開啟{H}模組{/H}，就能把任何圖片做成貼圖、頭像或游標。貼圖與頭像在{H}「貼圖與頭像」{/H}分頁中，各有自己的開關；游標在{H}「設定」{/H}中。\n\n" +
-                "• {H}貼圖{/H}：含有多張貼圖的圖片會被拆成單張貼圖並去除背景。可為每張貼圖加上用於對戰記錄的文字。\n" +
-                "• {H}頭像{/H}：圖片會填滿你選擇的框，不留空隙。\n" +
-                "• {H}游標{/H}：選擇用尖端還是中心點擊。只有你看得到。\n" +
-                "• {H}在房間中{/H}：房間裡所有人的模組大家都看得到。加入一個你缺少其模組的房間時，遊戲會先詢問：選擇{H}「下載並加入」{/H}即可下載並進入。\n\n" +
-                "模組絕不會更改遊戲原本的貼圖和頭像，包括付費的。",
-            "在{H}模組 →「設定」{/H}中開啟{H}「熱重載」{/H}，再開啟{H}「模型」{/H}分頁：\n\n" +
-                "• {H}外觀{/H}：替角色換上另一個3D模型，遊戲中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）皆可。只改變外觀。\n" +
-                "• {H}「動畫」{/H}：把角色的待機、走路或跑步換成你自己的（例如來自Mixamo）。\n" +
-                "• {H}「新角色」{/H}：把模型作為新角色加入，擁有自己的名字、圖片與台詞，而不是取代某個角色。也可以作為新的背叛者。\n" +
-                "• {H}「角色選擇」{/H}：房間中的一個按鈕。房主（在其他伺服器上是建立房間的人）勾選可以登場的角色（至少6個），每場對戰抽出6個。\n" +
-                "• {H}在房間中{/H}：所有人都會看到房間內所有人的模型；如果兩人改了同一個角色，以先進入的人為準。其他人帶來的新角色在角色選擇中一開始不勾選。",
-            "在啟動器中點選{H}「場景」{/H}，即可重新排列場景的房間並另存為新場景。\n\n" +
-                "• 可移動、旋轉、移除或重複房間，並選擇門、野狗窗、瓦斯與起始區塊。\n" +
-                "• {H}「瀏覽」{/H}：取得其他玩家發布的場景，也可以用{H}「發布」{/H}發布你自己的場景。\n" +
-                "• 你啟用的場景會出現在遊戲的場景列表中；在房間裡，和模組一樣，列表包含房間內所有人的場景。\n\n" +
-                "房間內所有玩家都必須在啟動器的{H}模組 →「設定」{/H}中開啟{H}「熱重載」{/H}。",
-        };
-
-        static readonly string[] PadZhTw =
-        {
-            "縮小", "旋轉 · 分頁", "履歷", "設定",
-            "下一個角色", "上一個角色", "移除空位", "游標",
-            "放大", "旋轉 · 分頁", "結束回合 · 確認", "嫌疑人",
-            "貼圖", "取消 · 返回", "點擊", "鏡頭",
+            "移動游標、點擊和控制鏡頭。\n" +
+                "按下{LS}或{RS}可變更速度。" +
+            "{PAGE}對戰中使用的按鈕。\n" +
+                "{B}也可以略過對話。" +
+            "{PAGE}在房間裡，可以新增或移除玩家，\n" +
+                "並變更AI的難度。" +
+            "{PAGE}系統設定中使用的按鈕。",
+            "在房間中，房主可以點擊AI旁的{H}扳手圖示{/H}\n" +
+                "來選擇它的難度。" +
+            "{PAGE}點擊難度。說明會顯示該AI的特點。\n" +
+                "難度越高，獲勝時得到的點數越多。" +
+            "{PAGE}難度可以套用到{H}僅此 AI{/H}或{H}所有 AI{/H}。\n" +
+                "{H}空出位置{/H}可以讓其他玩家加入。",
+            "扮演Irene，而Moriarty是AI？用貼圖對他下指示。\n" +
+                "把{H}「兇手交給我！」{/H}放在希望他移動的角色上。" +
+            "{PAGE}再把{H}「移動」{/H}Ping放在希望該角色前往的地方。\n" +
+                "Moriarty會回答「了解」，並在本回合移動該角色。\n" +
+                "{H}每回合最多兩個角色{/H}。" +
+            "{PAGE}{H}要殺害{/H}，把貼圖放在兇手身上，\n" +
+                "並把{H}「移動」{/H}放在目標所在的格子。\n" +
+                "若兇手持有武器且本回合能抵達，就會出手。" +
+            "{PAGE}把{H}「我要指揮……」{/H}放在角色上：\n" +
+                "Moriarty本回合不會動該角色。\n" +
+                "若你不下指示，他會自行行動。",
+            "扮演Watson，而Sherlock是AI？用貼圖引導他。\n" +
+                "把{H}「懷疑是兇手。」{/H}或{H}「危險」{/H}Ping\n" +
+                "放在角色上。" +
+            "{PAGE}Sherlock會每回合把同一房間的人從該角色身邊帶開。\n" +
+                "最後，他會指認該角色。" +
+            "{PAGE}改變主意了？\n" +
+                "把{H}「澄清不是兇手。」{/H}放在同一角色上：\n" +
+                "Sherlock便不再懷疑該角色。",
+            "要投降，請在指令階段\n" +
+                "開啟{H}「系統設定」{/H}。" +
+            "{PAGE}選擇{H}「投降」{/H}，記為敗北。\n" +
+                "{H}隊伍中有其他真人玩家時{/H}，會先詢問對方：\n" +
+                "對方20秒內未同意則對戰繼續。" +
+            "{PAGE}{H}如果遊戲關閉或斷線{/H}，你的位置會保留15分鐘。\n" +
+                "若還有其他真人玩家，AI會接替你的角色。\n" +
+                "要回來，請在啟動器中點擊{H}「重新開啟遊戲」{/H}（房主或單人），\n" +
+                "或再次加入房主（客人）。" +
+            "{PAGE}在遊戲中選擇{H}「重新加入」{/H}：\n" +
+                "對戰會追上進度，你接回自己的角色。\n" +
+                "{H}「放棄」{/H}或未及時回來，記為敗北。",
+            "在{H}非同步對戰{/H}中，每個人有空時再送出指令，\n" +
+                "對戰會等他們。\n" +
+                "在允許的社群伺服器上，\n" +
+                "建立房間時勾選{H}「非同步對戰」{/H}。" +
+            "{PAGE}要離開，請開啟{H}「系統設定」{/H}，\n" +
+                "選擇{H}「暫時離開」{/H}。不算敗北。" +
+            "{PAGE}要回來，請開啟{H}選擇房間{/H}並點擊你的對戰。\n" +
+                "對戰會追上進度，你接回自己的角色。\n" +
+                "{H}「輪到你了」{/H}表示對戰正在等你。\n" +
+                "最多可{H}同時進行5場{/H}。" +
+            "{PAGE}{H}每回合3天{/H}，逾時則該方投降。\n" +
+                "{H}要從列表投降{/H}，請按右鍵點擊對戰，或按{Y}\n" +
+                "（己方只有你一人時）。" +
+            "{PAGE}請在啟動器的自架伺服器欄中\n" +
+                "點擊{H}「連結Discord」{/H}。\n" +
+                "輪到你時和對戰結束時會通知你。",
+            "{H}最近10場對戰{/H}會保存在你的電腦上。\n" +
+                "可從遊戲選單的{H}「重播」{/H}開啟。\n" +
+                "重播按對戰當時的樣子顯示，包括模組和場景。" +
+            "{PAGE}點擊重播即可{H}觀看{/H}，{H}「刪除」{/H}可將其刪除。" +
+            "{PAGE}{H}鎖{/H}可永久保留重播：不計入10場，也無法刪除。\n" +
+                "再點一次即可解鎖。" +
+            "{PAGE}觀看時，{H}箭頭{/H}切換回合，{H}「結束」{/H}返回。",
+            "在{H}選擇房間{/H}中，點擊標有{H}「觀戰」{/H}的對戰。\n" +
+                "進行中的公開對戰{H}最多4人{/H}觀戰。\n" +
+                "私人房間和非同步對戰無法觀戰。" +
+            "{PAGE}你會以{H}Sherlock{/H}的視角觀看，但無法遊玩。\n" +
+                "{H}眼睛圖示{/H}顯示觀戰人數。" +
+            "{PAGE}要停止觀戰，請開啟{H}「系統設定」{/H}，選擇{H}「離開」{/H}。",
+            "Revival新增或更改了房間的{H}這三項設定{/H}。\n" +
+                "由房主設定，套用到所有人。" +
+            "{PAGE}{H}限制時間{/H}：現在任何房間都能設為10到999秒。\n" +
+                "{H}最多回合數{/H}：1到99。\n" +
+                "適合大地圖與自製場景。" +
+            "{PAGE}{H}顯示搭檔{/H}：開啟後，所有Sherlock與Watson\n" +
+                "都能在玩家列表中看到整個偵探陣營的圖示。",
+            "在啟動器中開啟{H}模組{/H}，把圖片放進模組資料夾。\n" +
+                "遊戲原本的貼圖和頭像絕不會改變。" +
+            "{PAGE}含有多張{H}貼圖{/H}的圖片會被拆成單張貼圖，\n" +
+                "並去除背景。\n" +
+                "在{H}「訊息」{/H}中可設定每張貼圖在對戰中說的話。" +
+            "{PAGE}在遊戲中，你的貼圖在{H}「系統設定」{/H}的\n" +
+                "{H}「對話設定」{/H}裡。\n" +
+                "可以放到四個頁面中的任何一頁。" +
+            "{PAGE}你的{H}頭像{/H}也在同一處，排在遊戲的圖示之後。" +
+            "{PAGE}在啟動器的{H}模組 → 「設定」{/H}中，選擇你自己的{H}游標{/H}。\n" +
+                "只有你看得到。" +
+            "{PAGE}在房間裡，大家都看得到{H}所有人的模組{/H}。\n" +
+                "如果你缺少其中的模組，遊戲會先詢問：\n" +
+                "選擇{H}「下載並加入」{/H}。",
+            "在啟動器的{H}模組 → 「模型」{/H}中，替角色換上另一個3D模型，\n" +
+                "遊戲中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）皆可。\n" +
+                "只改變外觀。" +
+            "{PAGE}{H}「動畫」{/H}：把角色的待機、走路或跑步\n" +
+                "換成你自己的。" +
+            "{PAGE}{H}「新角色」{/H}：把模型作為新角色加入，\n" +
+                "擁有自己的名字、圖片與台詞。\n" +
+                "也可以作為新的背叛者。" +
+            "{PAGE}在房間中開啟{H}「角色選擇」{/H}。\n" +
+                "房主勾選可以登場的角色（{H}至少6個{/H}），\n" +
+                "每場對戰抽出6個。" +
+            "{PAGE}在房間中，所有人都會看到{H}所有人的模型{/H}。\n" +
+                "如果兩人改了同一個角色，\n" +
+                "以先進入的人為準。",
+            "在啟動器中點選{H}「場景」{/H}。\n" +
+                "在{H}「範本」{/H}中選擇一個遊戲場景作為起點，\n" +
+                "或開啟你自己的場景。" +
+            "{PAGE}{H}點選{/H}列表中的房間即可新增。\n" +
+                "拖曳房間可以移動，按{H}R{/H}鍵可以旋轉。" +
+            "{PAGE}{H}右鍵點選{/H}門、窗或房間，\n" +
+                "可設定密道（{H}?{/H}）、野狗的入口（{H}W{/H}）和瓦斯外洩（{H}G{/H}）。\n" +
+                "拖曳起始區塊（{H}S{/H}）可以移動。" +
+            "{PAGE}{H}「瀏覽」{/H}：取得其他玩家發布的場景。\n" +
+                "用{H}「發布」{/H}分享你自己的場景。" +
+            "{PAGE}你啟用的場景會出現在{H}房間的場景列表{/H}中，\n" +
+                "房間內所有人的場景也會一起顯示。",
         };
 
         static readonly string[][] TitlesAll = { TitlesJa, TitlesEn, TitlesFr, TitlesIt, TitlesDe, TitlesEs, TitlesPt, TitlesRu, TitlesKo, TitlesZhCn, TitlesZhTw };
         static readonly string[][] PagesAll = { PagesJa, PagesEn, PagesFr, PagesIt, PagesDe, PagesEs, PagesPt, PagesRu, PagesKo, PagesZhCn, PagesZhTw };
-        static readonly string[][] PadAll = { PadJa, PadEn, PadFr, PadIt, PadDe, PadEs, PadPt, PadRu, PadKo, PadZhCn, PadZhTw };
 
-        public static string[] PadLabels(int lang) => PadAll[L(lang)];
+        // One picture per page, like the game's own tips (plugin/guide/<name>.jpg, 860x480), in the topics' order.
+        static readonly string[][] Pictures =
+        {
+            new[] { "controller1", "controller2", "controller3", "controller4" },   // Controller
+            new[] { "ai1", "ai2", "ai3" },   // AI difficulty
+            new[] { "irene1", "irene2", "irene3", "irene4" },   // Irene: giving Moriarty orders
+            new[] { "watson1", "watson2", "watson3" },   // Watson: guiding Sherlock
+            new[] { "forfeit1", "forfeit2", "forfeit3", "forfeit4" },   // Forfeiting and leaving a match
+            new[] { "async1", "async2", "async3", "async4", "async5" },   // Async matches
+            new[] { "replays1", "replays2", "replays3", "replays4" },   // Replays
+            new[] { "watching1", "watching2", "watching3" },   // Watching matches
+            new[] { "room1", "room2", "room3" },   // Room settings
+            new[] { "mods1", "mods2", "mods3", "mods4", "mods5", "mods6" },   // Mods
+            new[] { "models1", "models2", "models3", "models4", "models5" },   // 3D models and characters
+            new[] { "scenarios1", "scenarios2", "scenarios3", "scenarios4", "scenarios5" },   // Custom scenarios
+        };
+        public static string Picture(int t, int page) => Pictures[t][page];
 
-        /// <summary>The page's screenshot, or null if it has none.</summary>
-        public static string Image(int t) => Images.TryGetValue(t, out var n) ? n : null;
+        // The controller's pictures don't have its buttons drawn: they go on top, with the icons of the controller in use.
+        // Button, centre and size, in pixels of the picture (860x480).
+        static readonly System.Collections.Generic.Dictionary<string, (string btn, float x, float y, float size)[]> Icons = new()
+        {
+            ["controller1"] = new[] { ("lstick", 180f, 160f, 58f), ("a", 136f, 400f, 54f), ("rstick", 610f, 236f, 58f), ("lb", 474f, 346f, 60f), ("rb", 746f, 346f, 60f), ("lt", 430f, 112f, 50f), ("rt", 804f, 112f, 50f) },
+            ["controller2"] = new[] { ("back", 184f, 67f, 44f), ("dpad_left", 520f, 94f, 48f), ("dpad_right", 584f, 94f, 48f), ("dpad_up", 784f, 38f, 44f), ("start", 692f, 70f, 44f), ("x", 80f, 441f, 46f), ("b", 396f, 441f, 46f), ("y", 598f, 441f, 46f) },
+            ["controller3"] = new[] { ("y", 721f, 175f, 44f), ("dpad_left", 775f, 175f, 46f), ("dpad_down", 775f, 254f, 46f), ("dpad_right", 775f, 331f, 46f) },
+            ["controller4"] = new[] { ("lb", 55f, 68f, 28f), ("rb", 829f, 68f, 28f), ("back", 58f, 451f, 27f), ("start", 588f, 451f, 27f), ("b", 730f, 451f, 27f) },
+        };
+        public static (string btn, float x, float y, float size)[] PictureIcons(string picture) =>
+            picture != null && Icons.TryGetValue(picture, out var i) ? i : null;
 
         public static int Count => TitlesEs.Length;
         public static string TopicTitle(int t, int lang) => TitlesAll[L(lang)][t];

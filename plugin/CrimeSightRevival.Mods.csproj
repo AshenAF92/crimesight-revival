@@ -37,7 +37,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="pad_icons.png" LogicalName="CrimeSightRevival.PadIcons.png" />
-    <EmbeddedResource Include="guide_controller.png" LogicalName="CrimeSightRevival.GuideController.png" />
+    <EmbeddedResource Include="guide\*.jpg" LogicalName="CrimeSightRevival.Guide.%(Filename).jpg" />
     <EmbeddedResource Include="partner_icon.png" LogicalName="CrimeSightRevival.PartnerIcon.png" />
     <EmbeddedResource Include="tile_labels.png" LogicalName="CrimeSightRevival.TileLabels.png" />
     <GameRef Include="$(GameDir)\dotnet\*.dll" />
