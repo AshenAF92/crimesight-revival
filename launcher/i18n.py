@@ -597,10 +597,10 @@ _MODS = {
         mods_desc="Add your own stamps and avatars. They're added as new ones: the game's originals are never changed.",
         mods_how_stamps="Put your stamp images (PNG, JPG…) in the “stamps” folder inside the mods folder. They're added to the game's stamps. Any size works: they're adjusted automatically.", mods_how_avatars="Put your avatar images (PNG, JPG…) in the “avatars” folder inside the mods folder. They're added to the game's avatars, to use as your profile picture. Any size works: they're adjusted automatically.",
         cursor_none="No custom cursor", cursor_on="Custom cursor on", cursor_off="Custom cursor off", cursor_desc_on="{size} · applied when you open the game from the launcher (or within a few seconds if it's already open). {extra} extra cursor(s).", cursor_desc_none="Choose an image (a transparent PNG works best) to use as the game's cursor. Only you can see it. Requires BepInEx.", cursor_hot_tip="Click point: tip (arrow)", cursor_hot_center="Click point: centre (crosshair)", cursor_hot_custom="Click point: custom", cursor_pick="Choose image…", cursor_folder="Folder", cursor_enable="Turn on", cursor_disable="Turn off", cursor_bad_image="That image can't be read ({err}).", mods_cursor="Cursor", mods_open="Open mods folder", mods_reload="Reload", mods_empty="Your mods folder is empty.",
-        mods_count="{stamps} stamps · {avatars} avatars", mods_on="On", mods_off="Off", mods_by="by {author}",
-        mods_bad_images="{n} images couldn't be read",
+        mods_count="{stamps} {stamps:stamp|stamps} · {avatars} {avatars:avatar|avatars}", mods_on="On", mods_off="Off", mods_by="by {author}",
+        mods_bad_images="{n} {n:image|images} couldn't be read",
         mods_restart="Changes apply the next time you open the game from the launcher.",
-        mods_installing="Installing mods: {stamps} stamps and {avatars} avatars…",
+        mods_installing="Installing mods: {stamps} {stamps:stamp|stamps} and {avatars} {avatars:avatar|avatars}…",
         mods_removed="Mods removed from the game.", mods_failed="Couldn't install the mods ({err}).",
         mods_download_failed="Couldn't download the room's mods ({err}).",
         mods_downloading="Downloading your stamps and avatars from the server…",
@@ -612,10 +612,10 @@ _MODS = {
         mods_desc="Añade tus propios stickers y avatares. Son huecos nuevos: los del juego no se tocan nunca.",
         mods_how_stamps="Pon las imágenes de tus stickers (PNG, JPG…) en la carpeta “stamps” de la carpeta de mods. Se añaden a los stickers del juego. Sirve cualquier tamaño: se ajustan solas.", mods_how_avatars="Pon las imágenes de tus avatares (PNG, JPG…) en la carpeta “avatars” de la carpeta de mods. Se añaden a los avatares del juego, para usarlos como imagen de perfil. Sirve cualquier tamaño: se ajustan solas.",
         cursor_none="Sin cursor propio", cursor_on="Cursor propio activado", cursor_off="Cursor propio desactivado", cursor_desc_on="{size} · se aplica al abrir el juego desde el lanzador (o en unos segundos si ya está abierto). {extra} cursor(es) extra.", cursor_desc_none="Elige una imagen (mejor un PNG con transparencia) y será el cursor del juego. Solo lo ves tú. Necesita BepInEx.", cursor_hot_tip="Clic: punta (flecha)", cursor_hot_center="Clic: centro (mira)", cursor_hot_custom="Clic: personalizado", cursor_pick="Elegir imagen…", cursor_folder="Carpeta", cursor_enable="Activar", cursor_disable="Desactivar", cursor_bad_image="No se puede leer esa imagen ({err}).", mods_cursor="Cursor", mods_open="Abrir carpeta de mods", mods_reload="Recargar", mods_empty="Tu carpeta de mods está vacía.",
-        mods_count="{stamps} stickers · {avatars} avatares", mods_on="Activado", mods_off="Desactivado",
-        mods_by="de {author}", mods_bad_images="{n} imágenes no se han podido leer",
+        mods_count="{stamps} {stamps:sticker|stickers} · {avatars} {avatars:avatar|avatares}", mods_on="Activado", mods_off="Desactivado",
+        mods_by="de {author}", mods_bad_images="{n} {n:imagen no se ha|imágenes no se han} podido leer",
         mods_restart="Los cambios se aplican la próxima vez que abras el juego desde el lanzador.",
-        mods_installing="Instalando mods: {stamps} stickers y {avatars} avatares…",
+        mods_installing="Instalando mods: {stamps} {stamps:sticker|stickers} y {avatars} {avatars:avatar|avatares}…",
         mods_removed="Mods quitados del juego.", mods_failed="No se pudieron instalar los mods ({err}).",
         mods_download_failed="No se pudieron descargar los mods de la sala ({err}).",
         mods_downloading="Descargando tus stickers y avatares del servidor…",
@@ -627,10 +627,10 @@ _MODS = {
         mods_desc="Ajoutez vos propres stickers et avatars. Ce sont de nouveaux emplacements : ceux du jeu ne sont jamais modifiés.",
         mods_how_stamps="Mettez les images de vos stickers (PNG, JPG…) dans le dossier « stamps » du dossier des mods. Elles s'ajoutent aux stickers du jeu. Toutes les tailles conviennent : elles sont ajustées automatiquement.", mods_how_avatars="Mettez les images de vos avatars (PNG, JPG…) dans le dossier « avatars » du dossier des mods. Elles s'ajoutent aux avatars du jeu, comme image de profil. Toutes les tailles conviennent : elles sont ajustées automatiquement.",
         cursor_none="Pas de curseur perso", cursor_on="Curseur perso activé", cursor_off="Curseur perso désactivé", cursor_desc_on="{size} · appliqué en ouvrant le jeu depuis le lanceur (ou en quelques secondes s'il est déjà ouvert). {extra} curseur(s) en plus.", cursor_desc_none="Choisissez une image (de préférence un PNG transparent) et ce sera le curseur du jeu. Vous seul le voyez. Nécessite BepInEx.", cursor_hot_tip="Clic : pointe (flèche)", cursor_hot_center="Clic : centre (viseur)", cursor_hot_custom="Clic : personnalisé", cursor_pick="Choisir une image…", cursor_folder="Dossier", cursor_enable="Activer", cursor_disable="Désactiver", cursor_bad_image="Impossible de lire cette image ({err}).", mods_cursor="Curseur", mods_open="Ouvrir le dossier des mods", mods_reload="Actualiser", mods_empty="Votre dossier des mods est vide.",
-        mods_count="{stamps} stickers · {avatars} avatars", mods_on="Activé", mods_off="Désactivé",
-        mods_by="par {author}", mods_bad_images="{n} images n'ont pas pu être lues",
+        mods_count="{stamps} {stamps:sticker|stickers} · {avatars} {avatars:avatar|avatars}", mods_on="Activé", mods_off="Désactivé",
+        mods_by="par {author}", mods_bad_images="{n} {n:image n'a pas pu être lue|images n'ont pas pu être lues}",
         mods_restart="Les changements s'appliquent la prochaine fois que vous ouvrez le jeu depuis le lanceur.",
-        mods_installing="Installation des mods : {stamps} stickers et {avatars} avatars…",
+        mods_installing="Installation des mods : {stamps} {stamps:sticker|stickers} et {avatars} {avatars:avatar|avatars}…",
         mods_removed="Mods retirés du jeu.", mods_failed="Impossible d'installer les mods ({err}).",
         mods_download_failed="Impossible de télécharger les mods du salon ({err}).",
         mods_downloading="Téléchargement de vos stickers et avatars depuis le serveur…",
@@ -643,7 +643,7 @@ _MODS = {
         mods_how_stamps="Metti le immagini dei tuoi sticker (PNG, JPG…) nella cartella “stamps” della cartella dei mod. Si aggiungono agli sticker del gioco. Va bene qualsiasi dimensione: vengono adattate da sole.", mods_how_avatars="Metti le immagini dei tuoi avatar (PNG, JPG…) nella cartella “avatars” della cartella dei mod. Si aggiungono agli avatar del gioco, da usare come immagine del profilo. Va bene qualsiasi dimensione: vengono adattate da sole.",
         cursor_none="Nessun cursore personalizzato", cursor_on="Cursore personalizzato attivo", cursor_off="Cursore personalizzato disattivato", cursor_desc_on="{size} · si applica aprendo il gioco dal launcher (o in pochi secondi se è già aperto). {extra} cursore/i extra.", cursor_desc_none="Scegli un'immagine (meglio un PNG trasparente) e diventerà il cursore del gioco. Lo vedi solo tu. Serve BepInEx.", cursor_hot_tip="Clic: punta (freccia)", cursor_hot_center="Clic: centro (mirino)", cursor_hot_custom="Clic: personalizzato", cursor_pick="Scegli immagine…", cursor_folder="Cartella", cursor_enable="Attiva", cursor_disable="Disattiva", cursor_bad_image="Impossibile leggere l'immagine ({err}).", mods_cursor="Cursore", mods_open="Apri la cartella dei mod", mods_reload="Ricarica", mods_empty="La tua cartella dei mod è vuota.",
         mods_count="{stamps} sticker · {avatars} avatar", mods_on="Attivo", mods_off="Disattivato",
-        mods_by="di {author}", mods_bad_images="{n} immagini non sono leggibili",
+        mods_by="di {author}", mods_bad_images="{n} {n:immagine non è leggibile|immagini non sono leggibili}",
         mods_restart="Le modifiche si applicano la prossima volta che apri il gioco dal launcher.",
         mods_installing="Installazione dei mod: {stamps} sticker e {avatars} avatar…",
         mods_removed="Mod rimossi dal gioco.", mods_failed="Impossibile installare i mod ({err}).",
@@ -657,10 +657,10 @@ _MODS = {
         mods_desc="Füge eigene Sticker und Avatare hinzu. Es sind neue Plätze: Die des Spiels werden nie verändert.",
         mods_how_stamps="Lege deine Sticker-Bilder (PNG, JPG…) in den Ordner „stamps“ im Mod-Ordner. Sie kommen zu den Stickern des Spiels dazu. Jede Größe funktioniert: Sie werden automatisch angepasst.", mods_how_avatars="Lege deine Avatar-Bilder (PNG, JPG…) in den Ordner „avatars“ im Mod-Ordner. Sie kommen zu den Avataren des Spiels dazu, als Profilbild. Jede Größe funktioniert: Sie werden automatisch angepasst.",
         cursor_none="Kein eigener Cursor", cursor_on="Eigener Cursor an", cursor_off="Eigener Cursor aus", cursor_desc_on="{size} · wird beim Start des Spiels über den Launcher angewendet (oder in Sekunden, wenn es schon läuft). {extra} weitere Cursor.", cursor_desc_none="Wähle ein Bild (am besten ein transparentes PNG) und es wird zum Cursor des Spiels. Nur du siehst ihn. Braucht BepInEx.", cursor_hot_tip="Klick: Spitze (Pfeil)", cursor_hot_center="Klick: Mitte (Fadenkreuz)", cursor_hot_custom="Klick: eigener", cursor_pick="Bild wählen…", cursor_folder="Ordner", cursor_enable="Einschalten", cursor_disable="Ausschalten", cursor_bad_image="Das Bild kann nicht gelesen werden ({err}).", mods_cursor="Cursor", mods_open="Mod-Ordner öffnen", mods_reload="Neu laden", mods_empty="Dein Mod-Ordner ist leer.",
-        mods_count="{stamps} Sticker · {avatars} Avatare", mods_on="An", mods_off="Aus",
-        mods_by="von {author}", mods_bad_images="{n} Bilder konnten nicht gelesen werden",
+        mods_count="{stamps} Sticker · {avatars} {avatars:Avatar|Avatare}", mods_on="An", mods_off="Aus",
+        mods_by="von {author}", mods_bad_images="{n} {n:Bild konnte|Bilder konnten} nicht gelesen werden",
         mods_restart="Änderungen gelten ab dem nächsten Spielstart über den Launcher.",
-        mods_installing="Mods werden installiert: {stamps} Sticker und {avatars} Avatare…",
+        mods_installing="Mods werden installiert: {stamps} Sticker und {avatars} {avatars:Avatar|Avatare}…",
         mods_removed="Mods aus dem Spiel entfernt.", mods_failed="Die Mods konnten nicht installiert werden ({err}).",
         mods_download_failed="Die Mods des Raums konnten nicht heruntergeladen werden ({err}).",
         mods_downloading="Lade deine Sticker und Avatare vom Server herunter…",
@@ -672,10 +672,10 @@ _MODS = {
         mods_desc="Adicione seus próprios emojis e avatares. São espaços novos: os do jogo nunca são alterados.",
         mods_how_stamps="Coloque as imagens dos seus emojis (PNG, JPG…) na pasta “stamps” da pasta de mods. Elas se somam aos emojis do jogo. Qualquer tamanho serve: elas são ajustadas sozinhas.", mods_how_avatars="Coloque as imagens dos seus avatares (PNG, JPG…) na pasta “avatars” da pasta de mods. Elas se somam aos avatares do jogo, para usar como imagem de perfil. Qualquer tamanho serve: elas são ajustadas sozinhas.",
         cursor_none="Sem cursor próprio", cursor_on="Cursor próprio ativado", cursor_off="Cursor próprio desativado", cursor_desc_on="{size} · aplicado ao abrir o jogo pelo launcher (ou em segundos se já estiver aberto). {extra} cursor(es) extra.", cursor_desc_none="Escolha uma imagem (de preferência um PNG transparente) e ela será o cursor do jogo. Só você vê. Precisa do BepInEx.", cursor_hot_tip="Clique: ponta (seta)", cursor_hot_center="Clique: centro (mira)", cursor_hot_custom="Clique: personalizado", cursor_pick="Escolher imagem…", cursor_folder="Pasta", cursor_enable="Ativar", cursor_disable="Desativar", cursor_bad_image="Não foi possível ler a imagem ({err}).", mods_cursor="Cursor", mods_open="Abrir pasta de mods", mods_reload="Recarregar", mods_empty="Sua pasta de mods está vazia.",
-        mods_count="{stamps} emojis · {avatars} avatares", mods_on="Ativado", mods_off="Desativado",
-        mods_by="de {author}", mods_bad_images="{n} imagens não puderam ser lidas",
+        mods_count="{stamps} {stamps:emoji|emojis} · {avatars} {avatars:avatar|avatares}", mods_on="Ativado", mods_off="Desativado",
+        mods_by="de {author}", mods_bad_images="{n} {n:imagem não pôde ser lida|imagens não puderam ser lidas}",
         mods_restart="As mudanças valem a partir da próxima vez que abrir o jogo pelo launcher.",
-        mods_installing="Instalando mods: {stamps} emojis e {avatars} avatares…",
+        mods_installing="Instalando mods: {stamps} {stamps:emoji|emojis} e {avatars} {avatars:avatar|avatares}…",
         mods_removed="Mods removidos do jogo.", mods_failed="Não foi possível instalar os mods ({err}).",
         mods_download_failed="Não foi possível baixar os mods da sala ({err}).",
         mods_downloading="Baixando seus emojis e avatares do servidor…",
@@ -1135,22 +1135,22 @@ S['zh-TW'].update(invite_unreachable='來自 {name} 的 Discord 邀請：從這�
 _MODTABS = {
     "en": dict(mods_tab_general="Settings", mods_tab_stamps="Stamps", mods_tab_avatars="Avatars",
                mods_none_stamps="You don't have any stamps yet.", mods_none_avatars="You don't have any avatars yet.",
-               mods_n_stamps="{n} stamps", mods_n_avatars="{n} avatars", mods_tab_images="Stamps & avatars"),
+               mods_n_stamps="{n} {n:stamp|stamps}", mods_n_avatars="{n} {n:avatar|avatars}", mods_tab_images="Stamps & avatars"),
     "es": dict(mods_tab_general="Ajustes", mods_tab_stamps="Stickers", mods_tab_avatars="Avatares",
                mods_none_stamps="Todavía no tienes stickers.", mods_none_avatars="Todavía no tienes avatares.",
-               mods_n_stamps="{n} stickers", mods_n_avatars="{n} avatares", mods_tab_images="Stickers y avatares"),
+               mods_n_stamps="{n} {n:sticker|stickers}", mods_n_avatars="{n} {n:avatar|avatares}", mods_tab_images="Stickers y avatares"),
     "fr": dict(mods_tab_general="Paramètres", mods_tab_stamps="Stickers", mods_tab_avatars="Avatars",
                mods_none_stamps="Vous n'avez encore aucun sticker.", mods_none_avatars="Vous n'avez encore aucun avatar.",
-               mods_n_stamps="{n} stickers", mods_n_avatars="{n} avatars", mods_tab_images="Stickers et avatars"),
+               mods_n_stamps="{n} {n:sticker|stickers}", mods_n_avatars="{n} {n:avatar|avatars}", mods_tab_images="Stickers et avatars"),
     "it": dict(mods_tab_general="Impostazioni", mods_tab_stamps="Sticker", mods_tab_avatars="Avatar",
                mods_none_stamps="Non hai ancora nessuno sticker.", mods_none_avatars="Non hai ancora nessun avatar.",
                mods_n_stamps="{n} sticker", mods_n_avatars="{n} avatar", mods_tab_images="Sticker e avatar"),
     "de": dict(mods_tab_general="Einstellungen", mods_tab_stamps="Sticker", mods_tab_avatars="Avatare",
                mods_none_stamps="Du hast noch keine Sticker.", mods_none_avatars="Du hast noch keine Avatare.",
-               mods_n_stamps="{n} Sticker", mods_n_avatars="{n} Avatare", mods_tab_images="Sticker & Avatare"),
+               mods_n_stamps="{n} Sticker", mods_n_avatars="{n} {n:Avatar|Avatare}", mods_tab_images="Sticker & Avatare"),
     "pt": dict(mods_tab_general="Configurações", mods_tab_stamps="Emojis", mods_tab_avatars="Avatares",
                mods_none_stamps="Você ainda não tem emojis.", mods_none_avatars="Você ainda não tem avatares.",
-               mods_n_stamps="{n} emojis", mods_n_avatars="{n} avatares", mods_tab_images="Emojis e avatares"),
+               mods_n_stamps="{n} {n:emoji|emojis}", mods_n_avatars="{n} {n:avatar|avatares}", mods_tab_images="Emojis e avatares"),
     "ru": dict(mods_tab_general="Настройки", mods_tab_stamps="Шаблоны", mods_tab_avatars="Аватары",
                mods_none_stamps="У вас пока нет шаблонов.", mods_none_avatars="У вас пока нет аватаров.",
                mods_n_stamps="Шаблоны: {n}", mods_n_avatars="Аватары: {n}", mods_tab_images="Шаблоны и аватары"),
@@ -1347,7 +1347,7 @@ for _l, _d in _MODELS_ANIMS.items():
 _MODELS_SYNC = {
     "en": dict(join_mods_done="✓ The room's mods are in the game.",
                models_offer_failed="✗ Your 3D models didn't reach the server (the host may have hot reload off): the other players won't see them.",
-               models_room_entry="3D models and animations", models_room_count="{models} models · {anims} animations · {mb} MB",
+               models_room_entry="3D models and animations", models_room_count="{models} {models:model|models} · {anims} {anims:animation|animations} · {mb} MB",
                models_offer_ok="✓ Your 3D models are on the server: they go with you into the rooms you join.",
                models_downloading="Downloading the room's 3D models ({mb} MB)…", models_uploading="Sending your 3D models to the server ({mb} MB)…",
                models_download_failed="Couldn't download the room's 3D models ({err}).", models_upload_failed="Couldn't send your 3D models ({err}).",
@@ -1355,7 +1355,7 @@ _MODELS_SYNC = {
                models_desc="Change a character's 3D model and animations to those of another character from the game, or to your own model. In a room, everyone sees the choices of everyone in it; if two players change the same character, the one who came in first counts. The 2D portraits don't change."),
     "es": dict(join_mods_done="✓ Los mods de la sala ya están en el juego.",
                models_offer_failed="✗ Tus modelos 3D no han llegado al servidor (puede que el anfitrión tenga la recarga en caliente desactivada): los demás jugadores no los verán.",
-               models_room_entry="Modelos 3D y animaciones", models_room_count="{models} modelos · {anims} animaciones · {mb} MB",
+               models_room_entry="Modelos 3D y animaciones", models_room_count="{models} {models:modelo|modelos} · {anims} {anims:animación|animaciones} · {mb} MB",
                models_offer_ok="✓ Tus modelos 3D están en el servidor: van contigo a las salas en las que entres.",
                models_downloading="Descargando los modelos 3D de la sala ({mb} MB)…", models_uploading="Enviando tus modelos 3D al servidor ({mb} MB)…",
                models_download_failed="No he podido descargar los modelos 3D de la sala ({err}).", models_upload_failed="No he podido enviar tus modelos 3D ({err}).",
@@ -1363,7 +1363,7 @@ _MODELS_SYNC = {
                models_desc="Cambia el modelo 3D y las animaciones de un personaje: por otro personaje del juego o por un modelo tuyo. En una sala, todos ven lo de todos los que están en ella; si dos cambian el mismo personaje, cuenta el de quien entró antes. Los retratos 2D no cambian."),
     "fr": dict(join_mods_done="✓ Les mods du salon sont dans le jeu.",
                models_offer_failed="✗ Vos modèles 3D ne sont pas arrivés au serveur (l'hôte a peut-être désactivé le rechargement à chaud) : les autres joueurs ne les verront pas.",
-               models_room_entry="Modèles 3D et animations", models_room_count="{models} modèles · {anims} animations · {mb} Mo",
+               models_room_entry="Modèles 3D et animations", models_room_count="{models} {models:modèle|modèles} · {anims} {anims:animation|animations} · {mb} Mo",
                models_offer_ok="✓ Vos modèles 3D sont sur le serveur : ils vous suivent dans les salons que vous rejoignez.",
                models_downloading="Téléchargement des modèles 3D du salon ({mb} Mo)…", models_uploading="Envoi de vos modèles 3D au serveur ({mb} Mo)…",
                models_download_failed="Impossible de télécharger les modèles 3D du salon ({err}).", models_upload_failed="Impossible d'envoyer vos modèles 3D ({err}).",
@@ -1371,7 +1371,7 @@ _MODELS_SYNC = {
                models_desc="Changez le modèle 3D et les animations d'un personnage : par un autre personnage du jeu ou par votre propre modèle. Dans un salon, tout le monde voit les choix de tous ses joueurs ; si deux joueurs changent le même personnage, celui arrivé en premier l'emporte. Les portraits 2D ne changent pas."),
     "it": dict(join_mods_done="✓ I mod della stanza sono nel gioco.",
                models_offer_failed="✗ I tuoi modelli 3D non sono arrivati al server (forse l'host ha la ricarica a caldo disattivata): gli altri giocatori non li vedranno.",
-               models_room_entry="Modelli 3D e animazioni", models_room_count="{models} modelli · {anims} animazioni · {mb} MB",
+               models_room_entry="Modelli 3D e animazioni", models_room_count="{models} {models:modello|modelli} · {anims} {anims:animazione|animazioni} · {mb} MB",
                models_offer_ok="✓ I tuoi modelli 3D sono sul server: vengono con te nelle stanze in cui entri.",
                models_downloading="Download dei modelli 3D della stanza ({mb} MB)…", models_uploading="Invio dei tuoi modelli 3D al server ({mb} MB)…",
                models_download_failed="Impossibile scaricare i modelli 3D della stanza ({err}).", models_upload_failed="Impossibile inviare i tuoi modelli 3D ({err}).",
@@ -1379,7 +1379,7 @@ _MODELS_SYNC = {
                models_desc="Cambia il modello 3D e le animazioni di un personaggio: con un altro personaggio del gioco o con un tuo modello. In una stanza tutti vedono le scelte di tutti i presenti; se due giocatori cambiano lo stesso personaggio, vale quella di chi è entrato prima. I ritratti 2D non cambiano."),
     "de": dict(join_mods_done="✓ Die Mods des Raums sind im Spiel.",
                models_offer_failed="✗ Deine 3D-Modelle sind nicht auf dem Server angekommen (der Host hat Hot Reload vielleicht aus): Die anderen Spieler sehen sie nicht.",
-               models_room_entry="3D-Modelle und Animationen", models_room_count="{models} Modelle · {anims} Animationen · {mb} MB",
+               models_room_entry="3D-Modelle und Animationen", models_room_count="{models} {models:Modell|Modelle} · {anims} {anims:Animation|Animationen} · {mb} MB",
                models_offer_ok="✓ Deine 3D-Modelle sind auf dem Server: Sie kommen mit dir in die Räume, denen du beitrittst.",
                models_downloading="Lade die 3D-Modelle des Raums herunter ({mb} MB)…", models_uploading="Sende deine 3D-Modelle an den Server ({mb} MB)…",
                models_download_failed="Die 3D-Modelle des Raums konnten nicht geladen werden ({err}).", models_upload_failed="Deine 3D-Modelle konnten nicht gesendet werden ({err}).",
@@ -1387,7 +1387,7 @@ _MODELS_SYNC = {
                models_desc="Ändere das 3D-Modell und die Animationen einer Figur: in eine andere Figur des Spiels oder in dein eigenes Modell. In einem Raum sehen alle die Auswahl aller Spieler darin; ändern zwei dieselbe Figur, zählt, wer zuerst da war. Die 2D-Porträts ändern sich nicht."),
     "pt": dict(join_mods_done="✓ Os mods da sala estão no jogo.",
                models_offer_failed="✗ Seus modelos 3D não chegaram ao servidor (talvez o host esteja com a recarga instantânea desligada): os outros jogadores não vão vê-los.",
-               models_room_entry="Modelos 3D e animações", models_room_count="{models} modelos · {anims} animações · {mb} MB",
+               models_room_entry="Modelos 3D e animações", models_room_count="{models} {models:modelo|modelos} · {anims} {anims:animação|animações} · {mb} MB",
                models_offer_ok="✓ Seus modelos 3D estão no servidor: eles vão com você para as salas em que você entrar.",
                models_downloading="Baixando os modelos 3D da sala ({mb} MB)…", models_uploading="Enviando seus modelos 3D ao servidor ({mb} MB)…",
                models_download_failed="Não foi possível baixar os modelos 3D da sala ({err}).", models_upload_failed="Não foi possível enviar seus modelos 3D ({err}).",
@@ -1446,7 +1446,7 @@ _CHARS = {
                chars_image="Image (portraits)", chars_image_none="Generate from the model", chars_anims="Animations",
                chars_talk="Lines", chars_talk_hint="Only fill in the ones you want to change; empty ones keep the lines of the character whose slot it takes. Traitors don't speak.",
                chars_talk_keep="(keeps the original line)", chars_active_on="On: shared with the rooms you join or host, and it can appear in matches.", chars_active_off="Off: not shared with any room (nothing is uploaded) and it never appears.", chars_need_model="Choose a 3D model from the models folder.",
-               chars_has_anims="custom animations", chars_has_talk="{n} lines", chars_has_image="image", roster_saved="Character Selection saved."),
+               chars_has_anims="custom animations", chars_has_talk="{n} {n:line|lines}", chars_has_image="image", roster_saved="Character Selection saved."),
     "es": dict(chars_title="Personajes nuevos", chars_desc="Un personaje nuevo no sustituye a nadie: entra en el sorteo de cada partida con la misma probabilidad que los originales (eliges quién puede salir con la «Selección de personajes» de la sala de espera del juego). Si no tiene nombre, animaciones o frases propias, usa los del personaje cuyo sitio ocupa, y siempre juega como él. Para una skin que sustituya siempre a un personaje, usa la lista de arriba.",
                chars_add="Añadir personaje", chars_edit="Editar", chars_images_open="Abrir carpeta de imágenes",
                chars_none="Aún no hay personajes nuevos.", chars_name="Nombre", chars_name_keep="(se queda el del sitio que ocupe)",
@@ -1454,7 +1454,7 @@ _CHARS = {
                chars_image="Imagen (retratos)", chars_image_none="Sacarla del modelo", chars_anims="Animaciones",
                chars_talk="Frases", chars_talk_hint="Escribe solo las que quieras cambiar; las vacías se quedan con las del personaje cuyo sitio ocupe. Un traidor no habla.",
                chars_talk_keep="(se queda la frase original)", chars_active_on="Activado: se comparte con las salas en las que entras o que creas, y puede salir en las partidas.", chars_active_off="Desactivado: no se comparte con ninguna sala (no se sube nada) y no sale nunca.", chars_need_model="Elige un modelo 3D de la carpeta de modelos.",
-               chars_has_anims="animaciones propias", chars_has_talk="{n} frases", chars_has_image="imagen", roster_saved="Selección de personajes guardada."),
+               chars_has_anims="animaciones propias", chars_has_talk="{n} {n:frase|frases}", chars_has_image="imagen", roster_saved="Selección de personajes guardada."),
     "fr": dict(chars_title="Nouveaux personnages", chars_desc="Un nouveau personnage ne remplace personne : il entre dans le tirage de chaque partie, avec la même chance que les originaux (choisissez qui peut apparaître avec la « Sélection des personnages » du salon d'attente). Il joue comme le personnage dont il prend la place, mais bouge comme celui que vous choisissez dans « Animations de » (ou avec vos propres animations). Sans nom ni répliques à lui, il utilise ceux du personnage dont il prend la place. Pour un skin qui remplace toujours un personnage, utilisez la liste ci-dessus.",
                chars_add="Ajouter un personnage", chars_edit="Modifier", chars_images_open="Ouvrir le dossier des images",
                chars_none="Aucun nouveau personnage pour l'instant.", chars_name="Nom", chars_name_keep="(garde le nom de la place prise)",
@@ -1462,7 +1462,7 @@ _CHARS = {
                chars_image="Image (portraits)", chars_image_none="La tirer du modèle", chars_anims="Animations",
                chars_talk="Répliques", chars_talk_hint="N'écrivez que celles à changer ; les vides gardent celles du personnage dont il prend la place. Un traître ne parle pas.",
                chars_talk_keep="(garde la réplique d'origine)", chars_active_on="Activé : partagé avec les salons que vous rejoignez ou créez, et il peut apparaître dans les parties.", chars_active_off="Désactivé : il n'est partagé avec aucun salon (rien n'est envoyé) et il n'apparaît jamais.", chars_need_model="Choisissez un modèle 3D du dossier des modèles.",
-               chars_has_anims="animations propres", chars_has_talk="{n} répliques", chars_has_image="image", roster_saved="Sélection des personnages enregistrée."),
+               chars_has_anims="animations propres", chars_has_talk="{n} {n:réplique|répliques}", chars_has_image="image", roster_saved="Sélection des personnages enregistrée."),
     "it": dict(chars_title="Nuovi personaggi", chars_desc="Un nuovo personaggio non sostituisce nessuno: entra nel sorteggio di ogni partita, con la stessa probabilità degli originali (scegli chi può comparire con la «Selezione dei personaggi» della sala d'attesa). Gioca come il personaggio di cui prende il posto, ma si muove come quello che scegli in «Animazioni di» (o con le tue animazioni). Senza nome o battute proprie usa quelli del personaggio di cui prende il posto. Per una skin che sostituisce sempre un personaggio, usa l'elenco qui sopra.",
                chars_add="Aggiungi personaggio", chars_edit="Modifica", chars_images_open="Apri cartella delle immagini",
                chars_none="Ancora nessun nuovo personaggio.", chars_name="Nome", chars_name_keep="(resta quello del posto che occupa)",
@@ -1470,7 +1470,7 @@ _CHARS = {
                chars_image="Immagine (ritratti)", chars_image_none="Ricavarla dal modello", chars_anims="Animazioni",
                chars_talk="Battute", chars_talk_hint="Scrivi solo quelle da cambiare; quelle vuote restano quelle del personaggio di cui prende il posto. Un traditore non parla.",
                chars_talk_keep="(resta la battuta originale)", chars_active_on="Attivo: condiviso con le stanze in cui entri o che crei, e può apparire nelle partite.", chars_active_off="Disattivato: non è condiviso con nessuna stanza (non si carica nulla) e non appare mai.", chars_need_model="Scegli un modello 3D dalla cartella dei modelli.",
-               chars_has_anims="animazioni proprie", chars_has_talk="{n} battute", chars_has_image="immagine", roster_saved="Selezione dei personaggi salvata."),
+               chars_has_anims="animazioni proprie", chars_has_talk="{n} {n:battuta|battute}", chars_has_image="immagine", roster_saved="Selezione dei personaggi salvata."),
     "de": dict(chars_title="Neue Figuren", chars_desc="Eine neue Figur ersetzt niemanden: Sie kommt in die Auslosung jedes Spiels, mit derselben Chance wie die Originale (wer erscheinen darf, wählst du mit der „Figurenauswahl“ im Warteraum). Sie spielt wie die Figur, deren Platz sie einnimmt, bewegt sich aber wie die, die du bei „Animationen von“ wählst (oder mit deinen eigenen Animationen). Ohne eigenen Namen oder Sätze nutzt sie die der Figur, deren Platz sie einnimmt. Für einen Skin, der eine Figur immer ersetzt, nimm die Liste oben.",
                chars_add="Figur hinzufügen", chars_edit="Bearbeiten", chars_images_open="Bilderordner öffnen",
                chars_none="Noch keine neuen Figuren.", chars_name="Name", chars_name_keep="(behält den Namen des Platzes)",
@@ -1478,7 +1478,7 @@ _CHARS = {
                chars_image="Bild (Porträts)", chars_image_none="Aus dem Modell erzeugen", chars_anims="Animationen",
                chars_talk="Sätze", chars_talk_hint="Schreib nur die, die du ändern willst; leere behalten die Sätze der Figur, deren Platz sie einnimmt. Ein Verräter spricht nicht.",
                chars_talk_keep="(behält den Originalsatz)", chars_active_on="An: wird mit den Räumen geteilt, denen du beitrittst oder die du erstellst, und kann in Spielen vorkommen.", chars_active_off="Aus: wird mit keinem Raum geteilt (nichts wird hochgeladen) und kommt nie vor.", chars_need_model="Wähle ein 3D-Modell aus dem Modellordner.",
-               chars_has_anims="eigene Animationen", chars_has_talk="{n} Sätze", chars_has_image="Bild", roster_saved="Figurenauswahl gespeichert."),
+               chars_has_anims="eigene Animationen", chars_has_talk="{n} {n:Satz|Sätze}", chars_has_image="Bild", roster_saved="Figurenauswahl gespeichert."),
     "pt": dict(chars_title="Novos personagens", chars_desc="Um novo personagem não substitui ninguém: entra no sorteio de cada partida, com a mesma chance dos originais (escolha quem pode aparecer com a «Seleção de personagens» da sala de espera). Ele joga como o personagem cujo lugar ocupa, mas se move como o que você escolher em «Animações de» (ou com suas próprias animações). Sem nome ou falas próprios, usa os do personagem cujo lugar ocupa. Para uma skin que substitui sempre um personagem, use a lista acima.",
                chars_add="Adicionar personagem", chars_edit="Editar", chars_images_open="Abrir pasta de imagens",
                chars_none="Ainda não há novos personagens.", chars_name="Nome", chars_name_keep="(fica o do lugar que ocupar)",
@@ -1486,7 +1486,7 @@ _CHARS = {
                chars_image="Imagem (retratos)", chars_image_none="Tirar do modelo", chars_anims="Animações",
                chars_talk="Falas", chars_talk_hint="Escreva só as que quer mudar; as vazias ficam com as do personagem cujo lugar ocupa. Um traidor não fala.",
                chars_talk_keep="(fica a fala original)", chars_active_on="Ativado: é compartilhado com as salas em que você entra ou que cria, e pode aparecer nas partidas.", chars_active_off="Desativado: não é compartilhado com nenhuma sala (nada é enviado) e nunca aparece.", chars_need_model="Escolha um modelo 3D da pasta de modelos.",
-               chars_has_anims="animações próprias", chars_has_talk="{n} falas", chars_has_image="imagem", roster_saved="Seleção de personagens salva."),
+               chars_has_anims="animações próprias", chars_has_talk="{n} {n:fala|falas}", chars_has_image="imagem", roster_saved="Seleção de personagens salva."),
     "ru": dict(chars_title="Новые персонажи", chars_desc="Новый персонаж никого не заменяет: он участвует в жеребьёвке каждой партии с тем же шансом, что и оригиналы (кто может появиться, выбирается в «Выборе персонажей» в зале ожидания). Он играет как персонаж, чьё место занимает, но двигается как тот, кого вы выберете в «Анимации от» (или с вашими анимациями). Без своего имени или реплик он использует те, что у персонажа, чьё место занимает. Для скина, который всегда заменяет персонажа, используйте список выше.",
                chars_add="Добавить персонажа", chars_edit="Изменить", chars_images_open="Открыть папку изображений",
                chars_none="Новых персонажей пока нет.", chars_name="Имя", chars_name_keep="(остаётся имя занятого места)",
@@ -1701,7 +1701,7 @@ S["en"].update(
     stage_l_gas='Gas leak',
     stage_l_spawn='Starting area',
     stage_ok='No problems.',
-    stage_stats='{rooms} rooms · {doors} doors · {wolves} wild dog entrances · {gas} gas leaks · {byways} secret passages',
+    stage_stats='{rooms} {rooms:room|rooms} · {doors} {doors:door|doors} · {wolves} {wolves:wild dog entrance|wild dog entrances} · {gas} {gas:gas leak|gas leaks} · {byways} {byways:secret passage|secret passages}',
     stage_p_no_rooms='Add at least one room.',
     stage_p_out_of_bounds='Room {room} is partly off the grid.',
     stage_p_overlap='Rooms {room} and {other} overlap.',
@@ -1751,7 +1751,7 @@ S["es"].update(
     stage_l_gas='Escape de gas',
     stage_l_spawn='Área de salida',
     stage_ok='Sin problemas.',
-    stage_stats='{rooms} habitaciones · {doors} puertas · {wolves} entradas de perros salvajes · {gas} escapes de gas · {byways} pasadizos',
+    stage_stats='{rooms} {rooms:habitación|habitaciones} · {doors} {doors:puerta|puertas} · {wolves} {wolves:entrada de perros salvajes|entradas de perros salvajes} · {gas} {gas:escape de gas|escapes de gas} · {byways} {byways:pasadizo|pasadizos}',
     stage_p_no_rooms='Añade al menos una habitación.',
     stage_p_out_of_bounds='La habitación {room} se sale de la cuadrícula.',
     stage_p_overlap='Las habitaciones {room} y {other} se pisan.',
@@ -1801,7 +1801,7 @@ S["fr"].update(
     stage_l_gas='Fuite de gaz',
     stage_l_spawn='Zone de départ',
     stage_ok='Aucun problème.',
-    stage_stats='{rooms} pièces · {doors} portes · {wolves} entrées de chiens sauvages · {gas} fuites de gaz · {byways} passages secrets',
+    stage_stats='{rooms} {rooms:pièce|pièces} · {doors} {doors:porte|portes} · {wolves} {wolves:entrée de chiens sauvages|entrées de chiens sauvages} · {gas} {gas:fuite de gaz|fuites de gaz} · {byways} {byways:passage secret|passages secrets}',
     stage_p_no_rooms='Ajoutez au moins une pièce.',
     stage_p_out_of_bounds='La pièce {room} dépasse de la grille.',
     stage_p_overlap='Les pièces {room} et {other} se chevauchent.',
@@ -1851,7 +1851,7 @@ S["it"].update(
     stage_l_gas='Fuga di gas',
     stage_l_spawn='Area iniziale',
     stage_ok='Nessun problema.',
-    stage_stats='{rooms} stanze · {doors} porte · {wolves} ingressi dei cani selvatici · {gas} fughe di gas · {byways} passaggi segreti',
+    stage_stats='{rooms} {rooms:stanza|stanze} · {doors} {doors:porta|porte} · {wolves} {wolves:ingresso dei cani selvatici|ingressi dei cani selvatici} · {gas} {gas:fuga di gas|fughe di gas} · {byways} {byways:passaggio segreto|passaggi segreti}',
     stage_p_no_rooms='Aggiungi almeno una stanza.',
     stage_p_out_of_bounds='La stanza {room} esce in parte dalla griglia.',
     stage_p_overlap='Le stanze {room} e {other} si sovrappongono.',
@@ -1901,7 +1901,7 @@ S["de"].update(
     stage_l_gas='Gasleck',
     stage_l_spawn='Startbereich',
     stage_ok='Keine Probleme.',
-    stage_stats='{rooms} Räume · {doors} Türen · {wolves} Eingänge für wilde Hunde · {gas} Gaslecks · {byways} Geheimgänge',
+    stage_stats='{rooms} {rooms:Raum|Räume} · {doors} {doors:Tür|Türen} · {wolves} {wolves:Eingang für wilde Hunde|Eingänge für wilde Hunde} · {gas} {gas:Gasleck|Gaslecks} · {byways} {byways:Geheimgang|Geheimgänge}',
     stage_p_no_rooms='Füge mindestens einen Raum hinzu.',
     stage_p_out_of_bounds='Raum {room} ragt über das Raster hinaus.',
     stage_p_overlap='Die Räume {room} und {other} überlappen sich.',
@@ -1951,7 +1951,7 @@ S["pt"].update(
     stage_l_gas='Vazamento de gás',
     stage_l_spawn='Área inicial',
     stage_ok='Nenhum problema.',
-    stage_stats='{rooms} salas · {doors} portas · {wolves} entradas de cães selvagens · {gas} vazamentos de gás · {byways} passagens secretas',
+    stage_stats='{rooms} {rooms:sala|salas} · {doors} {doors:porta|portas} · {wolves} {wolves:entrada de cães selvagens|entradas de cães selvagens} · {gas} {gas:vazamento de gás|vazamentos de gás} · {byways} {byways:passagem secreta|passagens secretas}',
     stage_p_no_rooms='Adicione pelo menos uma sala.',
     stage_p_out_of_bounds='A sala {room} está parcialmente fora da grade.',
     stage_p_overlap='As salas {room} e {other} se sobrepõem.',
@@ -2294,8 +2294,13 @@ def get_lang():
     return _lang
 
 
+# "{n} {n:avatar|avatars}": the word for 1 or for any other number (index.html's T does the same)
+_BY_NUMBER = re.compile(r"\{(\w+):([^{}|]*)\|([^{}|]*)\}")
+
+
 def t(key, **kw):
     text = S.get(_lang, {}).get(key) or S["en"].get(key) or key
+    text = _BY_NUMBER.sub(lambda m: m[2 if str(kw.get(m[1])) == "1" else 3], text)
     try:
         return text.format(**kw)
     except (KeyError, IndexError, ValueError):
@@ -4146,8 +4151,8 @@ _CREATOR3 = {
     "es": ("{n} habitación(es) copiada(s). Ctrl+V las pega.", "No queda sitio libre en la cuadrícula para pegarlas."),
     "fr": ("{n} pièce(s) copiée(s). Ctrl+V les colle.", "Il n'y a plus de place libre sur la grille pour les coller."),
     "it": ("{n} stanza/e copiata/e. Ctrl+V le incolla.", "Non c'è spazio libero sulla griglia per incollarle."),
-    "de": ("{n} Zimmer kopiert. Strg+V fügt sie ein.", "Auf dem Raster ist kein Platz frei, um sie einzufügen."),
-    "pt": ("{n} cômodo(s) copiado(s). Ctrl+V cola.", "Não há espaço livre na grade para colá-los."),
+    "de": ("{n} {n:Raum|Räume} kopiert. Strg+V fügt sie ein.", "Auf dem Raster ist kein Platz frei, um sie einzufügen."),
+    "pt": ("{n} sala(s) copiada(s). Ctrl+V cola.", "Não há espaço livre na grade para colá-las."),
     "ru": ("Скопировано комнат: {n}. Ctrl+V — вставить.", "На сетке нет свободного места, чтобы их вставить."),
     "ja": ("{n}部屋をコピーしました。Ctrl+Vで貼り付けます。", "グリッドに貼り付ける空きがありません。"),
     "ko": ("방 {n}개를 복사했습니다. Ctrl+V로 붙여 넣으세요.", "그리드에 붙여 넣을 빈 자리가 없습니다."),
@@ -4159,15 +4164,15 @@ for _l, (_cp, _np) in _CREATOR3.items():
 
 # --- the Scenario Creator: its limits ---
 _LIMITS = {
-    'en': ('{n} starting areas', 'A scenario can have at most {max} rooms.', 'A scenario can have at most {max} gas leaks.', 'A scenario can have at most {max} starting areas.'),
-    'es': ('{n} áreas de salida', 'Un escenario puede tener como mucho {max} habitaciones.', 'Un escenario puede tener como mucho {max} escapes de gas.', 'Un escenario puede tener como mucho {max} áreas de salida.'),
-    'fr': ('{n} zones de départ', 'Un scénario peut avoir au plus {max} pièces.', 'Un scénario peut avoir au plus {max} fuites de gaz.', 'Un scénario peut avoir au plus {max} zones de départ.'),
-    'it': ('{n} aree iniziali', 'Uno scenario può avere al massimo {max} stanze.', 'Uno scenario può avere al massimo {max} fughe di gas.', 'Uno scenario può avere al massimo {max} aree iniziali.'),
-    'de': ('{n} Startbereiche', 'Ein Szenario kann höchstens {max} Zimmer haben.', 'Ein Szenario kann höchstens {max} Gaslecks haben.', 'Ein Szenario kann höchstens {max} Startbereiche haben.'),
-    'pt': ('{n} áreas iniciais', 'Um cenário pode ter no máximo {max} cômodos.', 'Um cenário pode ter no máximo {max} vazamentos de gás.', 'Um cenário pode ter no máximo {max} áreas iniciais.'),
+    'en': ('{n} {n:starting area|starting areas}', 'A scenario can have at most {max} rooms.', 'A scenario can have at most {max} gas leaks.', 'A scenario can have at most {max} starting areas.'),
+    'es': ('{n} {n:área de salida|áreas de salida}', 'Un escenario puede tener como mucho {max} habitaciones.', 'Un escenario puede tener como mucho {max} escapes de gas.', 'Un escenario puede tener como mucho {max} áreas de salida.'),
+    'fr': ('{n} {n:zone de départ|zones de départ}', 'Un scénario peut avoir au plus {max} pièces.', 'Un scénario peut avoir au plus {max} fuites de gaz.', 'Un scénario peut avoir au plus {max} zones de départ.'),
+    'it': ('{n} {n:area iniziale|aree iniziali}', 'Uno scenario può avere al massimo {max} stanze.', 'Uno scenario può avere al massimo {max} fughe di gas.', 'Uno scenario può avere al massimo {max} aree iniziali.'),
+    'de': ('{n} {n:Startbereich|Startbereiche}', 'Ein Szenario kann höchstens {max} Räume haben.', 'Ein Szenario kann höchstens {max} Gaslecks haben.', 'Ein Szenario kann höchstens {max} Startbereiche haben.'),
+    'pt': ('{n} {n:área inicial|áreas iniciais}', 'Um cenário pode ter no máximo {max} salas.', 'Um cenário pode ter no máximo {max} vazamentos de gás.', 'Um cenário pode ter no máximo {max} áreas iniciais.'),
     'ru': ('стартовых областей: {n}', 'В сценарии может быть не больше {max} комнат.', 'В сценарии может быть не больше {max} утечек газа.', 'В сценарии может быть не больше {max} стартовых областей.'),
     'ja': ('スタートエリア {n}', '1つのステージに置ける部屋は最大{max}個です。', '1つのステージに置けるガス漏れは最大{max}か所です。', '1つのステージに置けるスタートエリアは最大{max}個です。'),
-    'ko': ('시작 칸 {n}', '시나리오에는 방을 최대 {max}개까지 둘 수 있습니다.', '시나리오에는 가스 누출을 최대 {max}개까지 둘 수 있습니다.', '시나리오에는 시작 칸을 최대 {max}개까지 둘 수 있습니다.'),
+    'ko': ('시작 칸 {n}', '스테이지에는 방을 최대 {max}개까지 둘 수 있습니다.', '스테이지에는 가스 누출을 최대 {max}개까지 둘 수 있습니다.', '스테이지에는 시작 칸을 최대 {max}개까지 둘 수 있습니다.'),
     'zh-CN': ('{n} 个起始区域', '一个场景最多只能有 {max} 个房间。', '一个场景最多只能有 {max} 个燃气泄漏点。', '一个场景最多只能有 {max} 个起始区域。'),
     'zh-TW': ('{n} 個起始區塊', '一個場景最多只能有 {max} 個房間。', '一個場景最多只能有 {max} 個瓦斯外洩點。', '一個場景最多只能有 {max} 個起始區塊。'),
 }
@@ -4178,11 +4183,11 @@ for _l, (_sp, _r, _g, _s) in _LIMITS.items():
     S[_l].update(stage_spawns_n=_sp, stage_full_rooms=_r, stage_full_gas=_g, stage_full_spawns=_s)
 
 # --- the Scenario Creator: cut, and the unsaved changes dot ---
-for _l, (_c, _d) in {'en': ('Cut {n} room(s). Ctrl+V puts them back.', 'Unsaved changes'), 'es': ('{n} habitación(es) cortada(s). Ctrl+V las vuelve a poner.', 'Cambios sin guardar'), 'fr': ('{n} pièce(s) coupée(s). Ctrl+V les remet.', 'Modifications non enregistrées'), 'it': ('{n} stanza/e tagliata/e. Ctrl+V le rimette.', 'Modifiche non salvate'), 'de': ('{n} Zimmer ausgeschnitten. Strg+V fügt sie wieder ein.', 'Ungespeicherte Änderungen'), 'pt': ('{n} cômodo(s) recortado(s). Ctrl+V os coloca de volta.', 'Alterações não salvas'), 'ru': ('Вырезано комнат: {n}. Ctrl+V — вставить обратно.', 'Есть несохранённые изменения'), 'ja': ('{n}部屋を切り取りました。Ctrl+Vで戻せます。', '未保存の変更があります'), 'ko': ('방 {n}개를 잘라냈습니다. Ctrl+V로 다시 놓을 수 있습니다.', '저장하지 않은 변경 사항'), 'zh-CN': ('已剪切 {n} 个房间。按 Ctrl+V 放回。', '有未保存的更改'), 'zh-TW': ('已剪下 {n} 個房間。按 Ctrl+V 放回。', '有未儲存的變更')}.items():
+for _l, (_c, _d) in {'en': ('Cut {n} room(s). Ctrl+V puts them back.', 'Unsaved changes'), 'es': ('{n} habitación(es) cortada(s). Ctrl+V las vuelve a poner.', 'Cambios sin guardar'), 'fr': ('{n} pièce(s) coupée(s). Ctrl+V les remet.', 'Modifications non enregistrées'), 'it': ('{n} stanza/e tagliata/e. Ctrl+V le rimette.', 'Modifiche non salvate'), 'de': ('{n} {n:Raum|Räume} ausgeschnitten. Strg+V fügt sie wieder ein.', 'Ungespeicherte Änderungen'), 'pt': ('{n} sala(s) recortada(s). Ctrl+V as coloca de volta.', 'Alterações não salvas'), 'ru': ('Вырезано комнат: {n}. Ctrl+V — вставить обратно.', 'Есть несохранённые изменения'), 'ja': ('{n}部屋を切り取りました。Ctrl+Vで戻せます。', '未保存の変更があります'), 'ko': ('방 {n}개를 잘라냈습니다. Ctrl+V로 다시 놓을 수 있습니다.', '저장하지 않은 변경 사항'), 'zh-CN': ('已剪切 {n} 个房间。按 Ctrl+V 放回。', '有未保存的更改'), 'zh-TW': ('已剪下 {n} 個房間。按 Ctrl+V 放回。', '有未儲存的變更')}.items():
     S[_l].update(stage_cut_rooms=_c, stage_unsaved_dot=_d)
 
 # --- the Scenario Creator opens empty ---
-for _l, (_p, _o) in {'en': ('Choose an original…', 'Open one of your scenarios, or choose an original at the top, first.'), 'es': ('Elige un original…', 'Primero abre uno de tus escenarios o elige un original arriba.'), 'fr': ('Choisir un original…', "Ouvrez d'abord un de vos scénarios, ou choisissez un original en haut."), 'it': ('Scegli un originale…', 'Prima apri uno dei tuoi scenari o scegli un originale in alto.'), 'de': ('Original wählen …', 'Öffne zuerst eines deiner Szenarien oder wähle oben ein Original.'), 'pt': ('Escolha um original…', 'Primeiro abra um dos seus cenários ou escolha um original no topo.'), 'ru': ('Выберите оригинал…', 'Сначала откройте один из своих сценариев или выберите оригинал вверху.'), 'ja': ('元のステージを選ぶ…', '先に自分のステージを開くか、上で元のステージを選んでください。'), 'ko': ('원본 선택…', '먼저 내 시나리오를 열거나 위에서 원본을 선택하세요.'), 'zh-CN': ('选择原版场景…', '请先打开你的一个场景，或在上方选择一个原版场景。'), 'zh-TW': ('選擇原版場景…', '請先開啟你的一個場景，或在上方選擇一個原版場景。')}.items():
+for _l, (_p, _o) in {'en': ('Choose an original…', 'Open one of your scenarios, or choose an original at the top, first.'), 'es': ('Elige un original…', 'Primero abre uno de tus escenarios o elige un original arriba.'), 'fr': ('Choisir un original…', "Ouvrez d'abord un de vos scénarios, ou choisissez un original en haut."), 'it': ('Scegli un originale…', 'Prima apri uno dei tuoi scenari o scegli un originale in alto.'), 'de': ('Original wählen …', 'Öffne zuerst eines deiner Szenarien oder wähle oben ein Original.'), 'pt': ('Escolha um original…', 'Primeiro abra um dos seus cenários ou escolha um original no topo.'), 'ru': ('Выберите оригинал…', 'Сначала откройте один из своих сценариев или выберите оригинал вверху.'), 'ja': ('元のステージを選ぶ…', '先に自分のステージを開くか、上で元のステージを選んでください。'), 'ko': ('원본 선택…', '먼저 내 스테이지를 열거나 위에서 원본을 선택하세요.'), 'zh-CN': ('选择原版场景…', '请先打开你的一个场景，或在上方选择一个原版场景。'), 'zh-TW': ('選擇原版場景…', '請先開啟你的一個場景，或在上方選擇一個原版場景。')}.items():
     S[_l].update(stage_pick_original=_p, stage_open_first=_o)
 
 # --- the catalog: no unchanged originals ---
@@ -4194,7 +4199,7 @@ for _l, _h in {'en': 'How to use it', 'es': 'Cómo se usa', 'fr': "Mode d'emploi
     S[_l].update(stage_help_btn=_h)
 
 # --- the Scenario Creator: how to use it (the "?" over the map): sections, "title\nkey<TAB>what\n..." ---
-_HOWTO = {'en': 'Rooms\nDrag\tMove a room\nClick\tSelect it\nShift+click\tAdd it to the selection\nDrag from an empty spot\tSelect every room in the box\nR\tTurn the selection (nothing selected: the whole scenario)\nArrow keys\tMove the selection one square\nDel\tRemove the selection\n\nStarting areas\nDrag from “Starting area”\tAdd one\nDrag\tMove it\nDrag off the rooms\tRemove it\n\nRight-click\nA door\tDoor → furniture → secret passage\nA window\tLet the wild dogs in\nElsewhere in a room\tAdd or remove a gas leak\n\nKeys\nCtrl+Z · Ctrl+Y\tUndo · redo\nCtrl+C · Ctrl+V\tCopy · paste (even into another scenario)\nCtrl+X\tCut\nCtrl+D\tDuplicate', 'es': 'Habitaciones\nArrastrar\tMover una habitación\nClic\tElegirla\nMayús+clic\tAñadirla a la selección\nArrastrar desde un hueco vacío\tElegir todas las del recuadro\nR\tGirar la selección (sin selección: todo el escenario)\nFlechas\tMover la selección una casilla\nSupr\tQuitar la selección\n\nÁreas de salida\nArrastrar desde «Área de salida»\tAñadir una\nArrastrar\tMoverla\nSacarla de las habitaciones\tQuitarla\n\nClic derecho\nEn una puerta\tPuerta → muebles → pasadizo\nEn una ventana\tQue entren perros salvajes\nEn otro sitio de una habitación\tPoner o quitar un escape de gas\n\nTeclas\nCtrl+Z · Ctrl+Y\tDeshacer · rehacer\nCtrl+C · Ctrl+V\tCopiar · pegar (también en otro escenario)\nCtrl+X\tCortar\nCtrl+D\tDuplicar', 'fr': "Pièces\nGlisser\tDéplacer une pièce\nClic\tLa choisir\nMaj+clic\tL'ajouter à la sélection\nGlisser depuis un endroit vide\tChoisir toutes celles du cadre\nR\tTourner la sélection (sans sélection : tout le scénario)\nFlèches\tDéplacer la sélection d'une case\nSuppr\tRetirer la sélection\n\nZones de départ\nGlisser depuis « Zone de départ »\tEn ajouter une\nGlisser\tLa déplacer\nLa sortir des pièces\tLa retirer\n\nClic droit\nSur une porte\tPorte → meubles → passage secret\nSur une fenêtre\tFaire entrer les chiens sauvages\nAilleurs dans une pièce\tAjouter ou retirer une fuite de gaz\n\nTouches\nCtrl+Z · Ctrl+Y\tAnnuler · rétablir\nCtrl+C · Ctrl+V\tCopier · coller (même dans un autre scénario)\nCtrl+X\tCouper\nCtrl+D\tDupliquer", 'it': 'Stanze\nTrascinare\tSpostare una stanza\nClic\tSceglierla\nMaiusc+clic\tAggiungerla alla selezione\nTrascinare da un punto vuoto\tScegliere tutte quelle nel riquadro\nR\tRuotare la selezione (senza selezione: tutto lo scenario)\nFrecce\tSpostare la selezione di una casella\nCanc\tTogliere la selezione\n\nAree iniziali\nTrascinare da «Area iniziale»\tAggiungerne una\nTrascinare\tSpostarla\nPortarla fuori dalle stanze\tToglierla\n\nClic destro\nSu una porta\tPorta → mobili → passaggio segreto\nSu una finestra\tFar entrare i cani selvatici\nAltrove in una stanza\tMettere o togliere una fuga di gas\n\nTasti\nCtrl+Z · Ctrl+Y\tAnnulla · ripeti\nCtrl+C · Ctrl+V\tCopia · incolla (anche in un altro scenario)\nCtrl+X\tTaglia\nCtrl+D\tDuplica', 'de': 'Räume\nZiehen\tEinen Raum verschieben\nKlick\tIhn auswählen\nUmschalt+Klick\tZur Auswahl hinzufügen\nVon einer leeren Stelle ziehen\tAlle Räume im Rahmen auswählen\nR\tAuswahl drehen (ohne Auswahl: das ganze Szenario)\nPfeiltasten\tAuswahl um ein Feld verschieben\nEntf\tAuswahl entfernen\n\nStartbereiche\nAus „Startbereich“ ziehen\tEinen hinzufügen\nZiehen\tIhn verschieben\nAus den Räumen ziehen\tIhn entfernen\n\nRechtsklick\nAuf eine Tür\tTür → Möbel → Geheimgang\nAuf ein Fenster\tWilde Hunde hereinlassen\nSonst in einem Raum\tGasleck setzen oder entfernen\n\nTasten\nStrg+Z · Strg+Y\tRückgängig · wiederholen\nStrg+C · Strg+V\tKopieren · einfügen (auch in ein anderes Szenario)\nStrg+X\tAusschneiden\nStrg+D\tDuplizieren', 'pt': 'Salas\nArrastar\tMover uma sala\nClique\tEscolhê-la\nShift+clique\tJuntá-la à seleção\nArrastar de um espaço vazio\tEscolher todas as da caixa\nR\tGirar a seleção (sem seleção: o cenário inteiro)\nSetas\tMover a seleção uma casa\nDel\tRemover a seleção\n\nÁreas iniciais\nArrastar de “Área inicial”\tAdicionar uma\nArrastar\tMovê-la\nArrastar para fora das salas\tRemovê-la\n\nBotão direito\nNuma porta\tPorta → móveis → passagem secreta\nNuma janela\tDeixar os cães selvagens entrarem\nNoutro lugar de uma sala\tPôr ou tirar um vazamento de gás\n\nTeclas\nCtrl+Z · Ctrl+Y\tDesfazer · refazer\nCtrl+C · Ctrl+V\tCopiar · colar (até em outro cenário)\nCtrl+X\tRecortar\nCtrl+D\tDuplicar', 'ru': 'Комнаты\nПеретащить\tПереместить комнату\nКлик\tВыбрать её\nShift+клик\tДобавить к выделению\nТянуть с пустого места\tВыбрать все комнаты в рамке\nR\tПовернуть выделение (без выделения — весь сценарий)\nСтрелки\tСдвинуть выделение на клетку\nDel\tУбрать выделение\n\nСтартовые области\nТянуть из «Стартовая область»\tДобавить\nПеретащить\tПереместить\nВынести за пределы комнат\tУбрать\n\nПравый клик\nПо двери\tДверь → мебель → тайный ход\nПо окну\tВпустить диких собак\nВ другом месте комнаты\tПоставить или убрать утечку газа\n\nКлавиши\nCtrl+Z · Ctrl+Y\tОтменить · повторить\nCtrl+C · Ctrl+V\tКопировать · вставить (даже в другой сценарий)\nCtrl+X\tВырезать\nCtrl+D\tДублировать', 'ja': '部屋\nドラッグ\t部屋を移動\nクリック\t選択\nShift+クリック\t選択に追加\n空いた所からドラッグ\t枠内の部屋をすべて選択\nR\t選択を回転（未選択ならステージ全体）\n矢印キー\t選択を1マス移動\nDelete\t選択を削除\n\nスタートエリア\n「スタートエリア」からドラッグ\t追加\nドラッグ\t移動\n部屋の外へドラッグ\t削除\n\n右クリック\nドア\tドア → 家具 → 隠し通路\n窓\t野犬の侵入口にする\n部屋のその他の場所\tガス漏れを置く・消す\n\nキー\nCtrl+Z · Ctrl+Y\t元に戻す · やり直す\nCtrl+C · Ctrl+V\tコピー · 貼り付け（別のステージにも）\nCtrl+X\t切り取り\nCtrl+D\t複製', 'ko': "방\n끌기\t방 옮기기\n클릭\t고르기\nShift+클릭\t선택에 추가\n빈 곳에서 끌기\t상자 안의 방 모두 고르기\nR\t선택 회전 (선택 없음: 시나리오 전체)\n화살표 키\t선택을 한 칸 옮기기\nDel\t선택 제거\n\n시작 칸\n'시작 칸'에서 끌기\t추가\n끌기\t옮기기\n방 밖으로 끌기\t제거\n\n오른쪽 클릭\n문\t문 → 가구 → 비밀 통로\n창문\t들개 침입구\n방의 다른 곳\t가스 누출 놓기·지우기\n\n키\nCtrl+Z · Ctrl+Y\t실행 취소 · 다시 실행\nCtrl+C · Ctrl+V\t복사 · 붙여넣기 (다른 시나리오에도)\nCtrl+X\t잘라내기\nCtrl+D\t복제", 'zh-CN': '房间\n拖动\t移动房间\n点击\t选中\nShift+点击\t加入选择\n从空白处拖动\t选中方框内的所有房间\nR\t旋转所选（未选择时：整个场景）\n方向键\t将所选移动一格\nDel\t移除所选\n\n起始区域\n从“起始区域”拖入\t添加\n拖动\t移动\n拖到房间外\t移除\n\n右键\n门\t门 → 家具 → 密道\n窗户\t设为野狗入口\n房间其他地方\t添加或移除燃气泄漏点\n\n按键\nCtrl+Z · Ctrl+Y\t撤销 · 重做\nCtrl+C · Ctrl+V\t复制 · 粘贴（也能粘贴到其他场景）\nCtrl+X\t剪切\nCtrl+D\t复制一份', 'zh-TW': '房間\n拖曳\t移動房間\n點擊\t選取\nShift+點擊\t加入選取\n從空白處拖曳\t選取方框內的所有房間\nR\t旋轉所選（未選取時：整個場景）\n方向鍵\t將所選移動一格\nDel\t移除所選\n\n起始區塊\n從「起始區塊」拖入\t新增\n拖曳\t移動\n拖到房間外\t移除\n\n右鍵\n門\t門 → 家具 → 密道\n窗戶\t設為野狗入口\n房間其他地方\t新增或移除瓦斯外洩點\n\n按鍵\nCtrl+Z · Ctrl+Y\t復原 · 重做\nCtrl+C · Ctrl+V\t複製 · 貼上（也能貼到其他場景）\nCtrl+X\t剪下\nCtrl+D\t再製一份'}
+_HOWTO = {'en': 'Rooms\nDrag\tMove a room\nClick\tSelect it\nShift+click\tAdd it to the selection\nDrag from an empty spot\tSelect every room in the box\nR\tTurn the selection (nothing selected: the whole scenario)\nArrow keys\tMove the selection one square\nDel\tRemove the selection\n\nStarting areas\nDrag from “Starting area”\tAdd one\nDrag\tMove it\nDrag off the rooms\tRemove it\n\nRight-click\nA door\tDoor → furniture → secret passage\nA window\tLet the wild dogs in\nElsewhere in a room\tAdd or remove a gas leak\n\nKeys\nCtrl+Z · Ctrl+Y\tUndo · redo\nCtrl+C · Ctrl+V\tCopy · paste (even into another scenario)\nCtrl+X\tCut\nCtrl+D\tDuplicate', 'es': 'Habitaciones\nArrastrar\tMover una habitación\nClic\tElegirla\nMayús+clic\tAñadirla a la selección\nArrastrar desde un hueco vacío\tElegir todas las del recuadro\nR\tGirar la selección (sin selección: todo el escenario)\nFlechas\tMover la selección una casilla\nSupr\tQuitar la selección\n\nÁreas de salida\nArrastrar desde «Área de salida»\tAñadir una\nArrastrar\tMoverla\nSacarla de las habitaciones\tQuitarla\n\nClic derecho\nEn una puerta\tPuerta → muebles → pasadizo\nEn una ventana\tQue entren perros salvajes\nEn otro sitio de una habitación\tPoner o quitar un escape de gas\n\nTeclas\nCtrl+Z · Ctrl+Y\tDeshacer · rehacer\nCtrl+C · Ctrl+V\tCopiar · pegar (también en otro escenario)\nCtrl+X\tCortar\nCtrl+D\tDuplicar', 'fr': "Pièces\nGlisser\tDéplacer une pièce\nClic\tLa choisir\nMaj+clic\tL'ajouter à la sélection\nGlisser depuis un endroit vide\tChoisir toutes celles du cadre\nR\tTourner la sélection (sans sélection : tout le scénario)\nFlèches\tDéplacer la sélection d'une case\nSuppr\tRetirer la sélection\n\nZones de départ\nGlisser depuis « Zone de départ »\tEn ajouter une\nGlisser\tLa déplacer\nLa sortir des pièces\tLa retirer\n\nClic droit\nSur une porte\tPorte → meubles → passage secret\nSur une fenêtre\tFaire entrer les chiens sauvages\nAilleurs dans une pièce\tAjouter ou retirer une fuite de gaz\n\nTouches\nCtrl+Z · Ctrl+Y\tAnnuler · rétablir\nCtrl+C · Ctrl+V\tCopier · coller (même dans un autre scénario)\nCtrl+X\tCouper\nCtrl+D\tDupliquer", 'it': 'Stanze\nTrascinare\tSpostare una stanza\nClic\tSceglierla\nMaiusc+clic\tAggiungerla alla selezione\nTrascinare da un punto vuoto\tScegliere tutte quelle nel riquadro\nR\tRuotare la selezione (senza selezione: tutto lo scenario)\nFrecce\tSpostare la selezione di una casella\nCanc\tTogliere la selezione\n\nAree iniziali\nTrascinare da «Area iniziale»\tAggiungerne una\nTrascinare\tSpostarla\nPortarla fuori dalle stanze\tToglierla\n\nClic destro\nSu una porta\tPorta → mobili → passaggio segreto\nSu una finestra\tFar entrare i cani selvatici\nAltrove in una stanza\tMettere o togliere una fuga di gas\n\nTasti\nCtrl+Z · Ctrl+Y\tAnnulla · ripeti\nCtrl+C · Ctrl+V\tCopia · incolla (anche in un altro scenario)\nCtrl+X\tTaglia\nCtrl+D\tDuplica', 'de': 'Räume\nZiehen\tEinen Raum verschieben\nKlick\tIhn auswählen\nUmschalt+Klick\tZur Auswahl hinzufügen\nVon einer leeren Stelle ziehen\tAlle Räume im Rahmen auswählen\nR\tAuswahl drehen (ohne Auswahl: das ganze Szenario)\nPfeiltasten\tAuswahl um ein Feld verschieben\nEntf\tAuswahl entfernen\n\nStartbereiche\nAus „Startbereich“ ziehen\tEinen hinzufügen\nZiehen\tIhn verschieben\nAus den Räumen ziehen\tIhn entfernen\n\nRechtsklick\nAuf eine Tür\tTür → Möbel → Geheimgang\nAuf ein Fenster\tWilde Hunde hereinlassen\nSonst in einem Raum\tGasleck setzen oder entfernen\n\nTasten\nStrg+Z · Strg+Y\tRückgängig · wiederholen\nStrg+C · Strg+V\tKopieren · einfügen (auch in ein anderes Szenario)\nStrg+X\tAusschneiden\nStrg+D\tDuplizieren', 'pt': 'Salas\nArrastar\tMover uma sala\nClique\tEscolhê-la\nShift+clique\tJuntá-la à seleção\nArrastar de um espaço vazio\tEscolher todas as da caixa\nR\tGirar a seleção (sem seleção: o cenário inteiro)\nSetas\tMover a seleção uma casa\nDel\tRemover a seleção\n\nÁreas iniciais\nArrastar de “Área inicial”\tAdicionar uma\nArrastar\tMovê-la\nArrastar para fora das salas\tRemovê-la\n\nBotão direito\nNuma porta\tPorta → móveis → passagem secreta\nNuma janela\tDeixar os cães selvagens entrarem\nNoutro lugar de uma sala\tPôr ou tirar um vazamento de gás\n\nTeclas\nCtrl+Z · Ctrl+Y\tDesfazer · refazer\nCtrl+C · Ctrl+V\tCopiar · colar (até em outro cenário)\nCtrl+X\tRecortar\nCtrl+D\tDuplicar', 'ru': 'Комнаты\nПеретащить\tПереместить комнату\nКлик\tВыбрать её\nShift+клик\tДобавить к выделению\nТянуть с пустого места\tВыбрать все комнаты в рамке\nR\tПовернуть выделение (без выделения — весь сценарий)\nСтрелки\tСдвинуть выделение на клетку\nDel\tУбрать выделение\n\nСтартовые области\nТянуть из «Стартовая область»\tДобавить\nПеретащить\tПереместить\nВынести за пределы комнат\tУбрать\n\nПравый клик\nПо двери\tДверь → мебель → тайный ход\nПо окну\tВпустить диких собак\nВ другом месте комнаты\tПоставить или убрать утечку газа\n\nКлавиши\nCtrl+Z · Ctrl+Y\tОтменить · повторить\nCtrl+C · Ctrl+V\tКопировать · вставить (даже в другой сценарий)\nCtrl+X\tВырезать\nCtrl+D\tДублировать', 'ja': '部屋\nドラッグ\t部屋を移動\nクリック\t選択\nShift+クリック\t選択に追加\n空いた所からドラッグ\t枠内の部屋をすべて選択\nR\t選択を回転（未選択ならステージ全体）\n矢印キー\t選択を1マス移動\nDelete\t選択を削除\n\nスタートエリア\n「スタートエリア」からドラッグ\t追加\nドラッグ\t移動\n部屋の外へドラッグ\t削除\n\n右クリック\nドア\tドア → 家具 → 隠し通路\n窓\t野犬の侵入口にする\n部屋のその他の場所\tガス漏れを置く・消す\n\nキー\nCtrl+Z · Ctrl+Y\t元に戻す · やり直す\nCtrl+C · Ctrl+V\tコピー · 貼り付け（別のステージにも）\nCtrl+X\t切り取り\nCtrl+D\t複製', 'ko': "방\n끌기\t방 옮기기\n클릭\t고르기\nShift+클릭\t선택에 추가\n빈 곳에서 끌기\t상자 안의 방 모두 고르기\nR\t선택 회전 (선택 없음: 스테이지 전체)\n화살표 키\t선택을 한 칸 옮기기\nDel\t선택 제거\n\n시작 칸\n'시작 칸'에서 끌기\t추가\n끌기\t옮기기\n방 밖으로 끌기\t제거\n\n오른쪽 클릭\n문\t문 → 가구 → 비밀 통로\n창문\t들개 침입구\n방의 다른 곳\t가스 누출 놓기·지우기\n\n키\nCtrl+Z · Ctrl+Y\t실행 취소 · 다시 실행\nCtrl+C · Ctrl+V\t복사 · 붙여넣기 (다른 스테이지에도)\nCtrl+X\t잘라내기\nCtrl+D\t복제", 'zh-CN': '房间\n拖动\t移动房间\n点击\t选中\nShift+点击\t加入选择\n从空白处拖动\t选中方框内的所有房间\nR\t旋转所选（未选择时：整个场景）\n方向键\t将所选移动一格\nDel\t移除所选\n\n起始区域\n从“起始区域”拖入\t添加\n拖动\t移动\n拖到房间外\t移除\n\n右键\n门\t门 → 家具 → 密道\n窗户\t设为野狗入口\n房间其他地方\t添加或移除燃气泄漏点\n\n按键\nCtrl+Z · Ctrl+Y\t撤销 · 重做\nCtrl+C · Ctrl+V\t复制 · 粘贴（也能粘贴到其他场景）\nCtrl+X\t剪切\nCtrl+D\t复制一份', 'zh-TW': '房間\n拖曳\t移動房間\n點擊\t選取\nShift+點擊\t加入選取\n從空白處拖曳\t選取方框內的所有房間\nR\t旋轉所選（未選取時：整個場景）\n方向鍵\t將所選移動一格\nDel\t移除所選\n\n起始區塊\n從「起始區塊」拖入\t新增\n拖曳\t移動\n拖到房間外\t移除\n\n右鍵\n門\t門 → 家具 → 密道\n窗戶\t設為野狗入口\n房間其他地方\t新增或移除瓦斯外洩點\n\n按鍵\nCtrl+Z · Ctrl+Y\t復原 · 重做\nCtrl+C · Ctrl+V\t複製 · 貼上（也能貼到其他場景）\nCtrl+X\t剪下\nCtrl+D\t再製一份'}
 for _l, _h in _HOWTO.items():
     S[_l].update(stage_howto=_h)
 

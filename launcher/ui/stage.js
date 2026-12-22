@@ -346,10 +346,10 @@ const SE = (() => {
             gas: c.gas.map(g => [g[0] - G * i0, g[1] - G * j0]), wolves: c.wolves.map(rel),
             blocked: c.doors.filter(e => LAY.blocked.includes(e)).map(rel), byways: c.doors.filter(e => LAY.byways.includes(e)).map(rel),
             spawns: moving ? c.spawns.map(s => [s[0] - i0, s[1] - j0]) : []};
-    if (!quiet) toast(T('stage_copied_rooms').replace('{n}', ks.length));
+    if (!quiet) toast(T('stage_copied_rooms', { n: ks.length }));
     return true;
   }
-  function cut() { if (copy(true, true)) { remove(); toast(T('stage_cut_rooms').replace('{n}', CLIP.rooms.length)); } }
+  function cut() { if (copy(true, true)) { remove(); toast(T('stage_cut_rooms', { n: CLIP.rooms.length })); } }
   function duplicate() {                        // a copy of the selection right next to it (what you copied before stays)
     const ks = chosen(), keep = CLIP; if (!ks.length || !copy(true)) return;
     const rs = ks.map(k => VIEW.rooms[k]), i0 = Math.min(...rs.map(r => r.i)), j0 = Math.min(...rs.map(r => r.j));
