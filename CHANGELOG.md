@@ -4,6 +4,28 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · New models fit better / Los modelos nuevos encajan mejor
+
+### English
+
+- **Portraits of new models**: they show the whole model again, and hair, headsets and hats are no longer cut off.
+- **Feet**: new models keep their feet as they were made, with the toes no longer lifted.
+- **Character Creator models**: their neck now moves like the original's.
+- **Items in the hands**: on new models, what they pick up sits in their palm.
+- **Weapon at the hip**: on new models, the weapon sits right beside their own hip.
+- **Lines**: the "Searches and finds nothing" line is gone from the character editor, since the game no longer has it.
+- **Server admin page**: each recent match says how it ended (a kill, an Assault, the accusations or a forfeit).
+
+### Español
+
+- **Retratos de los modelos nuevos**: vuelven a mostrar el modelo entero, y el pelo, los cascos y los sombreros ya no se cortan.
+- **Pies**: los modelos nuevos conservan los pies tal como se hicieron, sin las puntas levantadas.
+- **Modelos de Character Creator**: su cuello ahora se mueve como el del original.
+- **Objetos en las manos**: en los modelos nuevos, lo que recogen queda en la palma de la mano.
+- **Arma en la cadera**: en los modelos nuevos, el arma queda justo al lado de su propia cadera.
+- **Frases**: la frase «Busca y no encuentra nada» desaparece del editor de personajes, ya que el juego ya no la tiene.
+- **Página de administración del servidor**: cada partida reciente dice cómo terminó (un asesinato, un Asalto, las acusaciones o una rendición).
+
 ## 1.6 (update / actualización) · New models on the Traitor / Modelos nuevos en el Traidor
 
 ### English
