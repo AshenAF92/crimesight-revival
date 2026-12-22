@@ -1021,7 +1021,7 @@ Problemas conocidos:
 ### Español
 
 - **Watson**: gana los mismos puntos de deducción que Sherlock, y su acusación correcta ya cuenta como victoria.
-- **Irene**: sabe lo mismo que Sherlock (2 sitios con comida, ninguna arma), y su lista de acciones ya no muestra el Asalto ni el sabotaje del cuadro eléctrico, que no puede hacer.
+- **Irene**: sabe lo mismo que Sherlock (2 sitios con comida, ninguna arma), y su lista de acciones ya no muestra la orden «Atacar» ni el sabotaje del cuadro eléctrico, que no puede hacer.
 - **La IA sabe lo justo**: las IA solo saben lo que sabría un jugador en su papel.
 - **Moriarty IA**: en Difícil o superior ya no malgasta órdenes, y en Experto y Pesadilla va a por el objetivo al final si puede llegar.
 - **Puntos de acción**:
@@ -1030,7 +1030,7 @@ Problemas conocidos:
   - «Un peón que no era el asesino estaba en estado crítico» ya cuenta cuando ese personaje queda en estado crítico.
   - Cortar o devolver la luz y arreglar una fuga de gas solo cuentan cuando funcionan de verdad.
   - Nuevos: «Encontrar un cuadro eléctrico antes que Moriarty» (Sherlock y Watson), y dos para Moriarty cuando sus órdenes chocan con las de Sherlock.
-  - Se quitaron los +100 que ganaba el bando de Sherlock cada vez que fallaba el Asalto de Moriarty.
+  - Se quitaron los +100 que ganaba el bando de Sherlock cada vez que fallaba la orden «Atacar» de Moriarty.
 - **Perfil**: es el mismo en todas partes; al unirte al servidor de otro, tu copia de las partidas sustituye a la suya.
 - **Registro de partidas**: guarda más detalle (lo que se encuentra al registrar, el final de cada turno, las acciones conseguidas y quién dio cada orden).
 
