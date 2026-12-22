@@ -1347,7 +1347,7 @@ def set_anim_swap(slot, kind, name):
 # has no lines (the traitor doesn't speak).
 IMAGE_DIR = "images"
 IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
-TALK_KEYS = ("cannotGetAnything", "damagedByGasRoom", "dangerHasInvaded", "destroySwitchboard", "discoverBypass",
+TALK_KEYS = ("damagedByGasRoom", "dangerHasInvaded", "destroySwitchboard", "discoverBypass",
              "discoverNote", "discoverSwitchboard", "fullItem", "fullWeapon", "getFood", "getMedicine", "getWeapon",
              "killCheckKillerEachOther", "killCheckKillerOnlyOne", "killCheckTarget", "pawnGameStart", "raid",
              "raidFinalDay", "recoveredByOtherUsingMedicine", "repairSwitchboard", "startAction_statusDying",
