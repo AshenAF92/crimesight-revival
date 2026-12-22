@@ -551,6 +551,11 @@ namespace CrimeSightRevival.Mods
             return null;
         }
 
+        /// <summary>B in the room with the stamp window open is Cancel (Esc) for the game, which closes it; only then
+        /// comes Leave Room.</summary>
+        static bool CancelRoomStamps() => _bRoomCancel = _uiRoom && OpenStampMenu() != null;
+        static bool _bRoomCancel;
+
         /// <summary>B in the match is Cancel (Esc); if the stamp window is still open a moment later, it is
         /// closed.</summary>
         static void StampClose()
@@ -828,7 +833,7 @@ namespace CrimeSightRevival.Mods
             }
             else
             {
-                if (Pressed(B) && (Press(_uiB) || TalkSkip.Close() || PressRect(_uiTalkClose))) _bConsumed = true;
+                if (Pressed(B) && (CancelRoomStamps() || Press(_uiB) || TalkSkip.Close() || PressRect(_uiTalkClose))) _bConsumed = true;
                 if (_home != null)
                 {
                     // home: the menu is called directly (the diamonds only take the click with the cursor on them for
@@ -880,17 +885,20 @@ namespace CrimeSightRevival.Mods
             }
             StampClose();
             try { OverlayFrame(); } catch { }
-            if (!Held(DUP)) _gearHeld = false;
-            if (!Held(DLEFT) && !Held(DRIGHT) && !Held(DDOWN)) _arrowHeld = false;
-            if (!Held(X)) _xTaken = false;
-            if (!Held(Y)) _yTaken = false;
+            // released a frame ago, not now: the game would take the release itself as its key (the stamps opened with X)
+            const ushort arrows = DLEFT | DRIGHT | DDOWN;
+            if (((_now | _prev) & DUP) == 0) _gearHeld = false;
+            if (((_now | _prev) & arrows) == 0) _arrowHeld = false;
+            if (((_now | _prev) & X) == 0) _xTaken = false;
+            if (((_now | _prev) & Y) == 0) _yTaken = false;
+            if (((_now | _prev) & B) == 0) _bRoomCancel = false;
         }
 
         /// <summary>For the game's input manager: whatever the gamepad already used here doesn't count as its
         /// key.</summary>
         static bool Taken(string id) =>
             (_gearHeld && id == "UpArrow") || (_xTaken && id == "PingStampMenu") || (_yTaken && id == "ViewHint") ||
-            (id == "Cancel" && (!_inGame || _bConsumed)) ||
+            (id == "Cancel" && !_bRoomCancel && (!_inGame || _bConsumed)) ||
             (_arrowHeld && (id == "LeftArrow" || id == "RightArrow" || id == "DownArrow"));
 
         // ------------------------------------------------------------ icons on the buttons
