@@ -141,9 +141,7 @@ namespace CrimeSightRevival.Mods
             var live = new HashSet<string>();
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) live.Add(t.name);
             var rest = RestPose(key, root, out var parents);
-            int known = 0, named = 0;
-            foreach (var jt in c.model.joints) if (jt.name != "<root>") { named++; if (live.Contains(jt.name) && rest.ContainsKey(jt.name)) known++; }
-            if (!(named > 0 && known < named * 0.5f)) return true;                 // uses the game's skeleton: nothing to adapt
+            if (!NeedsFit(c.model, rest, live.Contains)) return true;            // built on this character's skeleton: nothing to adapt
             var game = new Dictionary<string, Humanoid.GameBone>();
             foreach (var kv in rest)
                 if (live.Contains(kv.Key))
@@ -159,6 +157,10 @@ namespace CrimeSightRevival.Mods
             });
             return false;
         }
+
+        /// <summary>Prefit of the custom model a game character wears (true if it wears none).</summary>
+        internal static bool PrefitWorn(string key) =>
+            !_swaps.TryGetValue(key, out var wear) || !wear.StartsWith(CustomPrefix) || Prefit(wear.Substring(CustomPrefix.Length), key);
 
         internal sealed class Preview
         {
@@ -274,7 +276,7 @@ namespace CrimeSightRevival.Mods
                     var root = ModelRoot(go) ?? go;
                     Applied ac = null;
                     if (!wear.StartsWith(CustomPrefix)) { var t = Template(wear); if (t != null) ac = Apply(root, t, wear, baseKey); }
-                    else if (Prefit(wear.Substring(CustomPrefix.Length), baseKey)) ac = ApplyCustom(root, wear, baseKey);   // (not ready yet: its own)
+                    else if (PrefitWorn(baseKey)) ac = ApplyCustom(root, wear, baseKey);   // (not ready yet: its own)
                     if (ac != null) { pv.appliedId = root.GetInstanceID(); _applied[pv.appliedId] = ac; }
                 }
                 foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;

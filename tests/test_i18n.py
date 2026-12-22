@@ -28,6 +28,18 @@ class Translations(unittest.TestCase):
                     continue
                 self.assertEqual(set(PLACEHOLDER.findall(other)), set(PLACEHOLDER.findall(text)), f"{lang}: {key}")
 
+    def test_word_by_number(self):
+        self.addCleanup(i18n.set_lang, i18n.get_lang())
+        i18n.set_lang("en")
+        self.assertEqual(i18n.t("mods_count", stamps=4, avatars=1), "4 stamps · 1 avatar")
+        self.assertEqual(i18n.t("mods_count", stamps=1, avatars=0), "1 stamp · 0 avatars")
+        for lang in i18n.LANGS:
+            i18n.set_lang(lang)
+            for key, text in i18n.S[lang].items():
+                if isinstance(text, str) and "|" in text and re.search(r"\{\w+:", text):
+                    names = {k: 1 for k in PLACEHOLDER.findall(text)}
+                    self.assertNotRegex(i18n.t(key, **names), r"[{}|]", f"{lang}: {key}")
+
 
 if __name__ == "__main__":
     unittest.main()

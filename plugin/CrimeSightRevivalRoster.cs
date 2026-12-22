@@ -2509,11 +2509,17 @@ namespace CrimeSightRevival.Mods
             Aim();
         }
 
-        /// <summary>Frames the content (the top part frac asks for) looking at it from the front.</summary>
-        public void Aim(bool painted = false)
+        /// <summary>Frames the content (the top part frac asks for) looking at it from the front. turning: it turns and has
+        /// been drawn, so only its height is taken as drawn (its width depends on where it was facing).</summary>
+        public void Aim(bool painted = false, bool turning = false)
         {
             if (content == null) return;
             var b = Measure(content, painted);
+            if (turning)
+            {
+                var d = Measure(content, true);
+                b.SetMinMax(new Vector3(b.min.x, d.min.y, b.min.z), new Vector3(b.max.x, d.max.y, b.max.z));
+            }
             float aspect = rt != null ? rt.width / (float)rt.height : 1f;
             if (_frac < 0)
             {

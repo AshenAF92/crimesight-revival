@@ -955,13 +955,13 @@ namespace CrimeSightRevival.Mods
             if (over >= 0) _hover = over;
             if (_hover != _shown) ShowPreview(_hover);
             else if (_waiting >= 0 && _waiting == _shown) ShowPreview(_shown);      // model being prepared
-            // the new characters' models are prepared in the background as soon as the window opens
+            // the custom models are prepared in the background as soon as the window opens
             for (int k = 0; k < _items.Count; k++)
             {
                 var pit = _items[k];
-                if (!pit.orig && !string.IsNullOrEmpty(pit.model) && !_prepared.Contains(pit.id))
+                if (!_prepared.Contains(pit.id))
                 {
-                    if (Models.Prefit(pit.model, BaseOf(pit))) _prepared.Add(pit.id);
+                    if (Ready(pit)) _prepared.Add(pit.id);
                     break;                                          // one per frame
                 }
             }
@@ -970,7 +970,7 @@ namespace CrimeSightRevival.Mods
                 _angle += Time.unscaledDeltaTime * 30f;
                 _rig.content.transform.localRotation = Quaternion.Euler(0, _angle, 0);
                 if (_shown >= 0 && _shown < _items.Count && _pvs.TryGetValue(_items[_shown].id, out var pv)) Models.PreviewTick(pv, Time.unscaledTime);
-                if (_reaim > 0 && --_reaim < 2) AimFront();
+                if (_reaim > 0 && --_reaim < 2) AimFront(true);
             }
             if (_picsChanged) { _picsChanged = false; Fill(); if (_shown >= 0 && _rig?.content == null) ShowPreview(_shown); }
             Hover(_prevImg, _prevBase, _prevRect, mouse); Hover(_nextImg, _nextBase, _nextRect, mouse);
@@ -1022,13 +1022,13 @@ namespace CrimeSightRevival.Mods
         static int _reaim;
 
         /// <summary>Frames the shown model from the front (measured without its turn).</summary>
-        static void AimFront()
+        static void AimFront(bool drawn = false)
         {
             var go = _rig?.content;
             if (go == null) return;
             var rot = go.transform.localRotation;
             go.transform.localRotation = Quaternion.identity;
-            _rig.Aim();
+            _rig.Aim(turning: drawn);                    // drawn already: with the hair and hats beyond the bones
             go.transform.localRotation = rot;
         }
 
@@ -1044,7 +1044,7 @@ namespace CrimeSightRevival.Mods
             if (i < 0 || i >= _items.Count) { _previewName.text = ""; return; }
             var it = _items[i];
             _previewName.text = NameOf(it);
-            bool ready = it.orig || string.IsNullOrEmpty(it.model) || Models.Prefit(it.model, BaseOf(it));
+            bool ready = Ready(it);
             _waiting = ready ? -1 : i;
             var go = ready ? ModelOf(it) : null;
             if (go != null)
@@ -1066,9 +1066,13 @@ namespace CrimeSightRevival.Mods
             _previewPic.color = tex != null ? Color.white : new Color(0.55f, 0.58f, 0.7f, 1f);
             FitPic(_previewPic, tex, new Vector2(360, 400));
             _previewPic.gameObject.SetActive(true);
-            if (it.orig) _previewNote.text = TNoModel[_lang];
-            else if (!ready) _previewNote.text = TLoading[_lang];
+            if (!ready) _previewNote.text = TLoading[_lang];
+            else if (it.orig) _previewNote.text = TNoModel[_lang];
         }
+
+        /// <summary>Whether a character's model can be shown at once (a custom one, its own or the one it wears, is
+        /// prepared bit by bit).</summary>
+        static bool Ready(Item it) => it.orig ? Models.PrefitWorn(it.key) : string.IsNullOrEmpty(it.model) || Models.Prefit(it.model, BaseOf(it));
 
         /// <summary>A character's 3D model for the view (kept while the window is open).</summary>
         static GameObject ModelOf(Item it)

@@ -327,7 +327,8 @@ namespace CrimeSightRevival.Mods
             try { if (StageLab.EnsureTexts()) RoomInfo.Redraw(); } catch (Exception e) { Plugin.L.LogWarning("[Stage] texts: " + e.Message); }
         }
 
-        static bool InGame()
+        [HideFromIl2Cpp]
+        internal static bool InGame()
         {
             return SceneSequenceManager.Instance != null && SceneSequenceManager.IsInGame();
         }

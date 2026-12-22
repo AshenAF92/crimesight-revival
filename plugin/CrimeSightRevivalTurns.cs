@@ -26,6 +26,7 @@ namespace CrimeSightRevival.Mods
                 if (m == null) { Plugin.L.LogWarning("[Turns] cannot find the settings window"); return; }
                 h.Patch(m, postfix: Hm(nameof(AfterStart)));
                 h.Patch(AccessTools.Method(typeof(OutGameRoomPopupRoomSetting), "OnTurnSliderValueChanged"), postfix: Hm(nameof(AfterSlider)));
+                h.Patch(AccessTools.Method(typeof(OutGameRoomPopupRoomSetting), "SetText"), postfix: Hm(nameof(AfterText)));
                 h.Patch(AccessTools.Method(typeof(RoomSettings), nameof(RoomSettings.GetParam)), postfix: Hm(nameof(AfterGetParam)));
                 h.Patch(AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.CreateRoom),
                     new[] { typeof(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>), typeof(Il2CppSystem.Action),
@@ -181,6 +182,7 @@ namespace CrimeSightRevival.Mods
                 {
                     lt.spacing = lf.spacing;
                     lt.padding = lf.padding;
+                    lt.childAlignment = lf.childAlignment;          // the slider in the middle, not at the top
                 }
                 UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(setTo.GetComponent<RectTransform>());
                 var slider = w.TurnSlider;
@@ -189,6 +191,21 @@ namespace CrimeSightRevival.Mods
                 slider.SetValueWithoutNotify(v);
             }
             catch (Exception e) { Plugin.L.LogWarning("[Turns] row length: " + e.Message); }
+        }
+
+        /// <summary>The window set its texts and their fonts: the game gives the Max. Turns title the thin one, so it gets
+        /// Time Limit's (bold, like every other title).</summary>
+        static void AfterText(OutGameRoomPopupRoomSetting __instance)
+        {
+            try
+            {
+                var title = __instance.TurnTitleTMP;
+                var like = __instance.TimeLimitTitleTMP;
+                if (title == null || like == null) return;
+                title.font = like.font;
+                title.fontSharedMaterial = like.fontSharedMaterial;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Turns] title: " + e.Message); }
         }
 
         /// <summary>The pieces inside, matched by their order (the two sliders are built alike). The slider moves the
@@ -214,7 +231,7 @@ namespace CrimeSightRevival.Mods
             var b = to.GetComponent<RectTransform>();
             if (a == null || b == null) return;
             b.anchorMin = a.anchorMin; b.anchorMax = a.anchorMax; b.pivot = a.pivot;
-            b.sizeDelta = a.sizeDelta; b.anchoredPosition = new Vector2(a.anchoredPosition.x, b.anchoredPosition.y);
+            b.sizeDelta = a.sizeDelta; b.anchoredPosition = a.anchoredPosition;
             var ea = from.GetComponent<UnityEngine.UI.LayoutElement>();
             var eb = to.GetComponent<UnityEngine.UI.LayoutElement>();
             if (ea != null && eb != null)

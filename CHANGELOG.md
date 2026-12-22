@@ -4,6 +4,28 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · The Revival Guide in pictures / La Guía Revival en imágenes
+
+### English
+
+- **Revival Guide**: every page now has a picture that shows what to do, with a short text below.
+- **Rotating the camera**: letting go of right-click after rotating the camera no longer opens the stamp wheel.
+- **3D models**: a model made for one of the game's characters now also fits the others, instead of coming apart.
+- **Character Selection**: the 3D preview no longer cuts off hair and hats.
+- **Controller**: in a room, B closes the stamps window, and freeing an AI's seat with X no longer opens it.
+- **Match Settings**: Max. Turns now lines up with Time Limit and has the same bold title.
+- **Launcher**: counts read right when there's only one ("1 avatar", "1 gas leak").
+
+### Español
+
+- **Guía Revival**: cada página tiene ahora una imagen que enseña qué hacer, con un texto corto debajo.
+- **Girar la cámara**: al soltar el clic derecho después de girar la cámara ya no se abre la rueda de stickers.
+- **Modelos 3D**: un modelo hecho para un personaje del juego ahora también encaja en los demás, en vez de deformarse.
+- **Selección de personajes**: la vista 3D ya no corta el pelo ni los sombreros.
+- **Mando**: en una sala, B cierra la ventana de stickers, y dejar libre el hueco de una IA con X ya no la abre.
+- **Ajustes del juego**: Máximo de turnos queda alineado con Límite de tiempo y su título también va en negrita.
+- **Lanzador**: las cantidades se leen bien cuando solo hay uno («1 avatar», «1 escape de gas»).
+
 ## 1.6 (update / actualización) · New models fit better / Los modelos nuevos encajan mejor
 
 ### English

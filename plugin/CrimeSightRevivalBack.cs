@@ -7,6 +7,8 @@
 //   - Esc or right click (and the gamepad's B, from CrimeSightRevivalPadUi.cs) goes back in the topmost open one.
 //   - While any of them is open, and until the press that closed one is let go, the game's input manager answers
 //     "not pressed" for those keys (and the stamp wheel's, also on right click), so nothing behind them moves.
+// Also here: letting go of right click after turning the camera with it in a match doesn't open the stamp wheel (the
+// game only notices quick turns: a slow or short one opened it).
 // A new window only needs its line in Windows. Questions (yes / no) take "back" as no, as B already did.
 
 using System;
@@ -68,6 +70,7 @@ namespace CrimeSightRevival.Mods
         public static void Frame()
         {
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) Press();
+            TrackTurn();
         }
 
         /// <summary>"Back" in the topmost open window (also the gamepad's B).</summary>
@@ -89,6 +92,20 @@ namespace CrimeSightRevival.Mods
                 return true;
             _held = false;
             return false;
+        }
+
+        static Vector3 _pressedAt;
+
+        /// <summary>Right click held and the mouse moved: the camera is being turned. The game's own mark for it is set, with
+        /// which it skips the wheel on letting go (and clears it); a new press starts without it.</summary>
+        static void TrackTurn()
+        {
+            bool down = Input.GetMouseButtonDown(1);
+            if (down) _pressedAt = Input.mousePosition;
+            else if (!Input.GetMouseButton(1) || (Input.mousePosition - _pressedAt).magnitude <= Screen.height * 0.01f) return;
+            if (!LiveMods.InGame()) return;
+            var pings = PingManager.Instance;
+            if (pings != null) pings.isDragStage = !down;
         }
 
         // the game's keys that Esc or right click are: "back", and in the room right click also opens the stamp wheel

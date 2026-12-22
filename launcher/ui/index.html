@@ -511,7 +511,7 @@ footer .updpill.on{display:inline-block}
 <script>
 const $=s=>document.querySelector(s);
 let STATE=null, MODE='solo', BUSY=false, TX={};
-function T(k,v){let s=TX[k]||k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s}
+function T(k,v){let s=TX[k]||k;if(v)s=s.replace(/\{(\w+):([^{}|]*)\|([^{}|]*)\}/g,(m,x,one,many)=>String(v[x])==='1'?one:many);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s}
 function applyT(){document.querySelectorAll('[data-t]').forEach(e=>{if(TX[e.dataset.t])e.textContent=TX[e.dataset.t]})}
 
 function api(name,...args){
