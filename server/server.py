@@ -11,12 +11,14 @@ Usage: python server.py [--host 0.0.0.0] [--port 18080]   (python server.py --he
 """
 import argparse, asyncio, hashlib, hmac, json, logging, os, secrets, sys, threading, time
 
+from logging.handlers import RotatingFileHandler
 from urllib.parse import unquote
 
 from aiohttp import web
 
 import admin
 import ai
+import aiplayer
 import cscrypto
 import discordping
 import match
@@ -24,6 +26,7 @@ import modelpack
 import modelroom
 import modpack
 import modroom
+import savefile
 import stageroom
 import stats
 import watch
@@ -57,8 +60,7 @@ class Store:
         self.lock = threading.Lock()
         self.db = {"accounts": {}, "users": {}}
         if os.path.isfile(path):
-            with open(path, encoding="utf-8") as f:
-                self.db.update(json.load(f))
+            self.db.update(savefile.load(path))
         # ssid -> player_id. Saved with the rest: a game that stays open while its host's server restarts (End
         # session, then Host again) still uses the login it got before, and is let in without signing in again
         self.sessions = self.db.setdefault("logins", {})
@@ -71,10 +73,7 @@ class Store:
 
     def save(self):
         with self.lock:
-            tmp = self.path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(self.db, f, indent=1, ensure_ascii=False)
-            os.replace(tmp, self.path)
+            savefile.save(self.path, self.db)
 
     def add_login(self, ssid, player_id, keep=3):
         """A new login for that player; only their newest few are kept (each time the game starts it signs in)."""
@@ -827,6 +826,16 @@ async def handle_stages_have(request):
     return web.json_response({"ok": True})
 
 
+async def _ai_player(app):
+    """The outside AI player: here from the start (launcher) or turned on later (admin page)."""
+    if app["hub"].ai_player:
+        app["hub"].ai_player.start()
+    yield
+    if app["hub"].ai_player:
+        app["hub"].ai_player.stop()
+        await asyncio.gather(app["hub"].ai_player.loop, return_exceptions=True)
+
+
 async def _stage_watch(app):
     """Watches which rooms are waiting for someone to have the chosen stage (and when they stop waiting)."""
     async def loop():
@@ -895,7 +904,8 @@ def same_release(a, b):
 
 def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=None, mods=None,
               mods_dir=None, owner="", player_mods="ask", mod_names=None, stages_dir=None,
-              idle_reset=False, async_matches=False, discord=None, release=None, admin_password="", catalog=False):
+              idle_reset=False, async_matches=False, discord=None, release=None, admin_password="", catalog=False,
+              ai_player=""):
     """player_mods: "ask" (offers wait for the host's launcher, which takes them if it has hot reload on), "accept"
     (accepted automatically) or
     "ignore" (dedicated server with nobody to answer).
@@ -903,7 +913,8 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     async_matches: rooms can be async matches (an always-on server: the launcher's Host / Play solo can't).
     discord: settings for Discord pings about async matches (discordping.load).
     release: this server's version (the launcher's, when it hosts); by default the checkout's (git_release).
-    catalog: this server keeps the scenario catalog (the project's public server only, catalog.py)."""
+    catalog: this server keeps the scenario catalog (the project's public server only, catalog.py).
+    ai_player: name of the outside AI that can play here from the start (aiplayer.py; the launcher's developer mode)."""
     data_dir = data_dir or DATA_DIR
     os.makedirs(data_dir, exist_ok=True)
     cscrypto._keys()  # fails early if there are no keys
@@ -958,16 +969,31 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     if catalog:
         import catalog as catalog_mod
         catalog_mod.setup(app, os.path.join(data_dir, "catalog"), _password_ok, lambda p: derived_ids(3, p)[0])
+    if ai_player:
+        api.hub.ai_player = aiplayer.AiPlayer(api.hub, data_dir, ai_player)
+    app.cleanup_ctx.append(_ai_player)
     admin.setup(app, admin_password)
     return app
 
 
+LOG_MAX_BYTES = 10 * 1024 * 1024     # server.log; past it, it becomes server.log.1 (only that one is kept)
+
+
+def _rotate_log(source, dest):
+    try:
+        os.replace(source, dest)
+    except OSError:                  # another program has it open (Windows): it goes on in the same file for now
+        pass
+
+
 def setup_logging(data_dir, debug=False):
     os.makedirs(data_dir, exist_ok=True)
-    logging.basicConfig(level=logging.DEBUG if debug else logging.INFO, format="%(asctime)s %(message)s",
-                        datefmt="%H:%M:%S",
-                        handlers=([logging.StreamHandler()] if sys.stderr else []) +
-                                 [logging.FileHandler(os.path.join(data_dir, "server.log"), encoding="utf-8")])
+    file = RotatingFileHandler(os.path.join(data_dir, "server.log"), maxBytes=LOG_MAX_BYTES, backupCount=1,
+                               encoding="utf-8")
+    file.rotator = _rotate_log
+    logging.basicConfig(level=logging.DEBUG if debug else logging.INFO,
+                        format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S",
+                        handlers=([logging.StreamHandler()] if sys.stderr else []) + [file])
     logging.getLogger("aiohttp").setLevel(logging.WARNING)
 
 

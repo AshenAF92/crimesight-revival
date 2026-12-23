@@ -47,7 +47,7 @@ ITEM_BOARD, ITEM_MEMO = 7, 9   # Item.Type in the game (0 miss, 1 food, 2 weapon
 # server's matches. Only the launcher sets it, on its local server; without it everything stays random.
 forced_roles = None
 ROLE_KEY = {ROLE_DETECTIVE: "detective", ROLE_CRIMINAL: "criminal", ROLE_IRENE: "irene", ROLE_WATSON: "watson"}
-# the roles as the game's texts name them (ctg_name_sherlock...): the plugin's replay list
+# the roles as the game's texts name them (ctg_name_sherlock...): the plugin's replay list and the outside AI's look
 REPLAY_ROLE = {ROLE_DETECTIVE: "sherlock", ROLE_CRIMINAL: "moriarty", ROLE_IRENE: "irene", ROLE_WATSON: "watson"}
 
 INSTRUCT_MOVE = 2            # move to a square
@@ -274,6 +274,7 @@ class Hub:
         self.next_sub = 1000
         self.next_pub = 1
         self.deferred = None    # events sent after the RESULT of the current call
+        self.ai_player = None   # outside AI player (aiplayer.AiPlayer), while there is one
         self.async_enabled = False      # async matches allowed (dedicated server, server.py --no-async turns it off)
         self.async_task = None          # checks the async matches' deadlines (async_watch)
         # player id -> how their async matches ended while they were away ({"room", "outcome", "reason"}), until the
@@ -801,6 +802,7 @@ class Room:
         self.turn_ref = {}         # reference_data from the start of the turn (for the AI and the hazards)
         self.hazard_prob = {}      # "threat"/"gaspipe" -> current probability (doubles on each miss)
         self.recorded = False      # result already written to the stats
+        self.winner = None         # who won the last match (conclude)
         self.assault = False       # there was an Assault order this turn
         self.open_seats = 0        # seats the host keeps for humans (kicking an AI)
         self.bot_task = None
@@ -883,7 +885,7 @@ class Room:
         self.open_seats = max(0, min(self.open_seats, cap - len(self.humans())))
         target = cap - self.open_seats
         while len(self.members) > target and self.bots():
-            self.members.pop(self.bots()[-1])
+            self.members.pop(self.spare_bot())
         while len(self.members) < target:
             self.bot_seq += 1
             used = {m.get("slot") for m in self.members.values() if m.get("bot")}
@@ -894,6 +896,21 @@ class Room:
             self.members[f"bot{self.bot_seq:04d}"] = {"name": ai.bot_name(n, diff, self.owner_lang()), "slot": n,
                                                        "difficulty": diff, "role": ROLE_RANDOM,
                                                        "match_count": 0, "bot": True, "ready": True}
+
+    def outside_ai(self):
+        """The seat an outside AI plays (aiplayer.py), or None."""
+        ap = self.hub.ai_player
+        return ap.seat(self) if ap is not None and ap.room is self else None
+
+    def spare_bot(self):
+        """The AI that makes room for a person: the last one, an outside AI only if there is no other."""
+        return max(self.bots(), key=lambda b: (b != self.outside_ai(), self.bots().index(b)))
+
+    def bot_title(self, m):
+        """An AI's name in the room; an outside AI has its own, marked as an AI like the ones that cover a player."""
+        if m.get("outside"):
+            return f"{m['outside']} ({ai.BOT_NAMES.get(ai.lang_code(self.owner_lang()), ai.BOT_NAMES['EN'])[0]})"
+        return ai.bot_name(m["slot"], m["difficulty"], self.owner_lang())
 
     def owner_lang(self):
         """Language of the host's game (sent at login); the AI names use it."""
@@ -1236,7 +1253,7 @@ class Room:
             self.bot_new_food.pop(bot, None)       # pinged once: not again if the AI announces again this turn
             await asyncio.sleep(random.uniform(0.4, 0.9))
         for bot, orders in list((self.bot_orders or {}).items()):
-            if bot not in self.members:
+            if bot not in self.members or (bot == self.outside_ai() and not self.hub.ai_player.decided(self)):
                 continue
             team = self.side(bot)
             mates = [h for h in humans if self.side(h) == team]
@@ -1276,7 +1293,7 @@ class Room:
             if self.open_seats > 0:
                 self.open_seats -= 1
             elif len(self.members) >= int(self.settings.get("capacity", 1)) and self.bots():
-                self.members.pop(self.bots()[-1])   # the human replaces an AI
+                self.members.pop(self.spare_bot())   # the human replaces an AI
         user = self.hub.api.s.user(sess.player_id)
         self.members.setdefault(sess.player_id, {"name": sess.name, "role": ROLE_RANDOM,
                                                   "match_count": int(user.get("match_count", 0))})
@@ -1773,6 +1790,10 @@ class Room:
             v["match_count_" + pid] = int(m.get("match_count", 0))
         self.vars = v
 
+    def criminal_orders(self):
+        """Orders per turn for a Moriarty."""
+        return max(1, 2 // max(1, len(self.players_by_role([ROLE_CRIMINAL]))))
+
     def detective_orders(self, pid):
         """Orders per turn for a Sherlock, as the game works them out (GameManager.GetInstructPawnCount online):
         total / detective_count, where total is 4 with two Sherlocks and 3 otherwise. Watson has his own count
@@ -1916,6 +1937,14 @@ class Room:
         else:
             await self.control_to(pids, "CsrPartnerIcons", data)
 
+    async def send_ai_look(self, pids):
+        """An outside AI playing Sherlock or Moriarty has its own look in the match (CrimeSightRevivalAiLook.cs). Not with
+        two players in the role: the look is the role's, not the seat's."""
+        ai_seat = self.outside_ai()
+        role = self.members[ai_seat]["role"] if ai_seat else None
+        if role in (ROLE_DETECTIVE, ROLE_CRIMINAL) and len(self.players_by_role([role])) == 1:
+            await self.control_to(pids, "CsrAiLook", {"Role": REPLAY_ROLE[role]})
+
     # ---- room procedures
     async def p_CreateRoom(self, sess, p):
         p = dict(p)
@@ -2017,7 +2046,7 @@ class Room:
             nxt = cycle.index(bot["difficulty"]) + 1 if bot.get("difficulty") in cycle else 0
             if nxt < len(cycle):
                 bot["difficulty"] = cycle[nxt]
-                bot["name"] = ai.bot_name(bot["slot"], bot["difficulty"], self.owner_lang())
+                bot["name"] = self.bot_title(bot)
                 self.refresh_vars()
                 await self.control("ChangeSettings", None)
                 return rc({})
@@ -2051,7 +2080,7 @@ class Room:
             m = self.members[b]
             m.pop("lobby_difficulty", None)
             m["difficulty"] = diff
-            m["name"] = ai.bot_name(m["slot"], diff, self.owner_lang())
+            m["name"] = self.bot_title(m)
         log.info("Room %s: AI %s -> %s", self.id, "all" if everyone else pid, diff)
         self.refresh_vars()
         await self.control("ChangeSettings", None)
@@ -2229,7 +2258,7 @@ class Room:
             if self.solo_support(self.side(pid)) and m.get("difficulty") != lvl:
                 m["lobby_difficulty"] = m.get("difficulty")
                 m["difficulty"] = lvl
-                m["name"] = ai.bot_name(m["slot"], lvl, self.owner_lang())
+                m["name"] = self.bot_title(m)
         self.refresh_vars()
 
     def support_level(self):
@@ -2238,10 +2267,12 @@ class Room:
         return "expert" if {"expert", "nightmare"} & set(rivals) else "hard"
 
     def restore_support(self):
+        """The AI seats as the room had them: the support AI's level (boost_support) and the names (an outside AI
+        taken out during the match leaves its own there until now)."""
         for m in self.members.values():
-            if m.get("bot") and m.get("lobby_difficulty"):
-                m["difficulty"] = m.pop("lobby_difficulty")
-                m["name"] = ai.bot_name(m["slot"], m["difficulty"], self.owner_lang())
+            if m.get("bot") and m.get("slot") is not None:
+                m["difficulty"] = m.pop("lobby_difficulty", None) or m["difficulty"]
+                m["name"] = self.bot_title(m)
 
     def assign_roles(self):
         """Hands out the roles with the match's seats: 1 Moriarty, the Irenes/Watsons the room asks for
@@ -2320,6 +2351,7 @@ class Room:
             if self.watch_seat and self.watch_seat not in people:
                 people = people + [self.watch_seat]
             await self.send_partner_icons(people)       # before the roles, so the player list is right at once
+            await self.send_ai_look(people)
             # Each player gets what their role knows (GameManager.SelectOpenWeapon/SelectOpenFood)
             for pid in people:
                 await self.control_to([pid], "RoleData", self.role_data(pid))
@@ -2680,13 +2712,19 @@ class Room:
             self.plan_bots(self.turn_ref)
             self.taking_orders = True
             self.bot_pinged = {}
+            if self.outside_ai():
+                self.hub.ai_player.start_turn(self)
             asyncio.ensure_future(self.bot_announce())
             data = {}
             found = self.watson_reveal()
             if found is not None:
                 data["watson"] = found
             await self.control("StartCommandPhase", {"Turn": self.turn, "Data": data, "RandomSeed": "random_seed"})
-        if "action" in self.pending and self._complete("action"):
+        outside = self.outside_ai()
+        if "action" in self.pending and self._complete("action") and not (outside and self.hub.ai_player.thinking(self)):
+            if outside and self.hub.ai_player.orders(self) is None:
+                log.info("Room %s turn %s: no orders from the outside AI: the normal AI gives them", self.id, self.turn)
+                self.plan_bots(self.turn_ref, only=outside)
             data = self.build_action_data(self.pending.pop("action"))
             self.acting = True
             await self.control("StartActionPhase", {"Turn": self.turn, "Data": data})
@@ -2715,7 +2753,8 @@ class Room:
                     await self.control("StartTransitionPhase", {"Turn": self.turn, "Data": {"isDanger": self.is_danger()}})
         if "selection" in self.pending and self._complete("selection"):
             await self.start_selection()
-        if "answer" in self.pending and self._complete("answer"):
+        if "answer" in self.pending and self._complete("answer") \
+                and not (self.outside_ai() and self.hub.ai_player.deducing(self)):
             await self.finish_answers()
 
     def watson_reveal(self):
@@ -2737,12 +2776,17 @@ class Room:
 
     def plan_bots(self, ref, only=None):
         """The AI decides its orders with the state of the turn the client sends.
-        only: plan just this AI and keep the others' orders (an AI that takes over a player mid-turn)."""
+        only: plan just this AI and keep the others' orders (an AI that takes over a player mid-turn, or the normal AI
+        for an outside one that sent nothing). Otherwise an outside AI's orders are the ones it has sent."""
         if only is None:
             self.bot_orders = {}
             self.bot_new_food = {}     # Watson AI -> furniture with food it has just discovered this turn
         bots = [only] if only else self.bots()
-        if not bots or not ref.get("pawns"):
+        outside = self.outside_ai() if only is None else None
+        if outside:
+            bots.remove(outside)
+            self.bot_orders[outside] = self.hub.ai_player.orders(self) or []
+        if not (bots or outside) or not ref.get("pawns"):
             return
         gone = set(self.searched) | self.disabled_objects
         # One view per side (so teammates don't search the same furniture); what each AI knows about
@@ -2757,7 +2801,6 @@ class Room:
         self.moriarty_mem["prof_sherlock"] = prof.get("sherlock")
         self.last_view = view = views["sherlock"]
         rng = random.Random()
-        cri_players = self.players_by_role([ROLE_CRIMINAL])
         # Each side only knows which characters its own team has ordered (and the ones its
         # humans have claimed with a ping this turn)
         taken = {team: set(c) for team, c in self.claims.items()}
@@ -2773,7 +2816,7 @@ class Room:
                 diff = self.support_level()  # solo, Irene's/Watson's partner plays seriously
             views[team].weapon_objects, views[team].food_objects = self.bot_knowledge(pid)
             if role == ROLE_CRIMINAL:
-                n = max(1, 2 // max(1, len(cri_players)))
+                n = self.criminal_orders()
                 own, _ = ai.plan_moriarty(views[team], idx, self.killer, self.target, n, diff, rng, taken[team],
                                           memory=self.moriarty_mem)
                 if self.solo_support(team) and self.irene_cmds:
@@ -3450,7 +3493,8 @@ class Room:
             # no timeout here and no AI accusing for someone away. ASYNC_DEADLINE still applies.
             self.selection_task = None
             return
-        if not any(self.members[x]["role"] in (ROLE_DETECTIVE, ROLE_WATSON) for x in self.humans()):
+        if not any(self.members[x]["role"] in (ROLE_DETECTIVE, ROLE_WATSON) for x in self.humans()) \
+                and not (self.outside_ai() and self.hub.ai_player.accuses(self)):
             # Sherlock is played by the AI: it "thinks" for a few seconds and accuses
             self.selection_task = asyncio.ensure_future(self._ai_answer())
         else:
@@ -3496,6 +3540,10 @@ class Room:
         for bot in self.bots():
             m = self.members[bot]
             if m["role"] in (ROLE_DETECTIVE, ROLE_WATSON):
+                named = self.hub.ai_player.accusation(self) if bot == self.outside_ai() else None
+                if named is not None:
+                    selections.append({"player_id": bot, "killer": named})
+                    continue
                 guess = ai.accuse(self.last_view, m["difficulty"], random.Random(), self.pawn_count,
                                   self.ai_mem)
                 # solo with Watson, the Sherlock AI accuses whoever Watson told it (if they still can be)
@@ -3553,6 +3601,7 @@ class Room:
         if self.recorded:
             return
         self.recorded = True
+        self.winner = winner
         ml = self.mlog
         reason = "abandon" if quitter else ("kill" if ml is not None and ml.rec.get("kill") else "deduction")
         try:
@@ -3749,7 +3798,7 @@ class Room:
         self.object_items, self.searched, self.drops = {}, {}, {}
         self.searched_now, self.picked_now = {}, {}
         self.disabled_objects = set()
-        self.recorded, self.hazard_prob = False, {}
+        self.recorded, self.winner, self.hazard_prob = False, None, {}
         self.end_why = ""                  # how the last match ended, for the players told later (async_news)
         self.vars["random_seed"] = random.randint(1, 2**31 - 1)
         await self.control("Rematch", {"RandomSeed": "random_seed"})

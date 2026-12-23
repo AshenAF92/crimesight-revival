@@ -24,6 +24,7 @@ for sub in ("server", "tools"):
     p = os.path.join(ROOT, sub)
     if p not in sys.path:
         sys.path.insert(0, p)
+import savefile  # noqa: E402  (server/)
 
 APP_ID = 1491710
 DEFAULT_PORT = 18080
@@ -80,8 +81,7 @@ def data_dir():
 def load_config():
     path = os.path.join(app_dir(), "config.json")
     try:
-        with open(path, encoding="utf-8") as f:
-            cfg = json.load(f)
+        cfg = savefile.load(path)
     except (OSError, ValueError):
         cfg = {}
     cfg.setdefault("servers", [])
@@ -126,11 +126,7 @@ def save_config(cfg):
 
 def write_config(cfg):
     """Writes the settings as they are: only for a copy just loaded from the file (see FILE_KEYS)."""
-    path = os.path.join(app_dir(), "config.json")
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=1, ensure_ascii=False)
-    os.replace(tmp, path)
+    savefile.save(os.path.join(app_dir(), "config.json"), cfg)
 
 
 # ------------------------------------------------------------------ Steam
@@ -670,7 +666,8 @@ class LocalServer:
             LocalServer._logging = True
         self.bg = server.BackgroundServer(host="0.0.0.0" if public else "127.0.0.1", port=port, release=VERSION,
                                           password=password, data_dir=data_dir(), mods=mods or [],
-                                          owner=mod_owner(), player_mods=player_mods, mod_names=names)
+                                          owner=mod_owner(), player_mods=player_mods, mod_names=names,
+                                          ai_player=dev_ai_player())
         self.port = port
 
     def start(self):
@@ -957,9 +954,14 @@ MODEL_SURVIVOR = ("ThreatTypeData_Survivor", None)
 MODEL_EXTRA = [("sherlock", "Sherlock"), ("moriarty", "Moriarty")]
 
 
+def dev_launcher():
+    """Whether the launcher runs from the code. Released ones have no developer mode: a host could use it to cheat."""
+    return VERSION == "dev"
+
+
 def dev_mode():
-    """Developer mode: "dev": true in config.json (or the environment variable CSR_DEV=1)."""
-    return os.environ.get("CSR_DEV") == "1" or bool(load_config().get("dev"))
+    """Developer mode (Mods > Settings, only in the launcher run from the code)."""
+    return dev_launcher() and bool(load_config().get("dev"))
 
 
 def dev_forced_roles():
@@ -967,8 +969,16 @@ def dev_forced_roles():
     if not dev_mode():
         return None
     cfg = load_config()
-    f = {"killer": str(cfg.get("dev_killer") or "") or None, "target": str(cfg.get("dev_target") or "") or None}
+    there = {"orig:" + k for k, _ in MODEL_SLOTS} | {c["id"] for c in characters() if c["active"]}
+    # one picked before and deleted or turned off since counts as random, which is what the launcher shows
+    f = {k: cfg.get("dev_" + k) if cfg.get("dev_" + k) in there else None for k in ("killer", "target")}
     return f if any(f.values()) else None
+
+
+def dev_ai_player():
+    """Name of the outside AI player of your next match (developer mode; server/aiplayer.py), or "" for none."""
+    cfg = load_config() if dev_mode() else {}
+    return (str(cfg.get("dev_ai_name") or "").strip() or "Claude") if cfg.get("dev_ai") else ""
 
 
 def model_targets():
@@ -1535,7 +1545,7 @@ def install_models(game_dir):
     tmp = path + ".part"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(data)
-    os.replace(tmp, path)
+    savefile.swap_in(tmp, path)
     return True
 
 
@@ -1693,7 +1703,7 @@ def _write_json_if_changed(path, obj):
         pass
     with open(path + ".part", "w", encoding="utf-8") as f:
         f.write(data)
-    os.replace(path + ".part", path)
+    savefile.swap_in(path + ".part", path)
     return True
 
 
@@ -3137,7 +3147,7 @@ def _write_json(path, data):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    savefile.swap_in(tmp, path)
 
 
 def export_save(steam_id, path):
@@ -3200,7 +3210,7 @@ def reset_profile(cfg, steam_id):
     # The server's text logs mention the player on almost every line; the profile backups hold the old profile
     for name in os.listdir(d):
         path = os.path.join(d, name)
-        if name in ("server.log", "ws_full.log") or (name.startswith("db.") and name != "db.json"):
+        if name in ("server.log", "server.log.1", "ws_full.log") or (name.startswith("db.") and name != "db.json"):
             try:
                 os.remove(path)
             except OSError:              # still open (a server ran in this launcher): emptied instead

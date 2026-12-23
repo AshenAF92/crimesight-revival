@@ -1,6 +1,7 @@
 """The AI's special orders (server/ai.py): when each side uses them and that they are built right."""
 import random
 import unittest
+from unittest import mock
 
 import _paths  # noqa: F401
 import ai
@@ -54,6 +55,11 @@ def view(r, boxes=True, max_turn=10):
 SCENE = {0: (0, 3), 1: (0, 1), 2: (1, 1), 3: (5, 0), 4: (3, 5), 5: (5, 5)}
 
 
+def no_strike(test):
+    """Runs a test without the chance-based Assail, which Expert and up often prefer in these scenes."""
+    return mock.patch.object(ai, "strike", lambda *a: None)(test)
+
+
 class Blackout(unittest.TestCase):
     def moriarty(self, diff, r, seed, boxes=True, max_turn=10):
         orders, _ = ai.plan_moriarty(view(r, boxes, max_turn), 0, 0, 1, 2, diff, random.Random(seed),
@@ -63,6 +69,7 @@ class Blackout(unittest.TestCase):
     def boards(self, orders):
         return [o for o in orders if o["type"] == ai.BOARD]
 
+    @no_strike
     def test_moriarty_breaks_the_fuse_box_when_the_dark_helps(self):
         for diff in DIFFS:
             got = 0
@@ -89,30 +96,18 @@ class Blackout(unittest.TestCase):
                 for seed in range(10):
                     self.assertFalse(self.boards(self.moriarty(diff, seed=seed, **kw)), (name, diff))
 
-    def test_one_fuse_box_one_breaker(self):
-        # Moriarty plans first, then Irene with the same view: never two characters on the same fuse box
-        for diff in DIFFS:
-            for seed in range(20):
-                v = view(ref(SCENE, armed={0}))
-                rng = random.Random(seed)
-                orders, _ = ai.plan_moriarty(v, 0, 0, 1, 2, diff, rng, memory=ai.new_memory())
-                orders += ai.plan_irene(v, 1, 0, 1, diff, rng, taken={o["pawnId"] for o in orders},
-                                        memory=ai.new_memory())
-                self.assertLessEqual(len(self.boards(orders)), 1, (diff, seed))
-
     def test_easy_moriarty_never_breaks_it(self):
         for seed in range(30):
             self.assertFalse(self.boards(self.moriarty("easy", ref(SCENE, armed={0}), seed)))
 
-    def test_irene_breaks_it_when_there_is_no_witness_to_lure(self):
-        # the target's companion (2) is taken by Moriarty this turn: Irene goes for the fuse box
-        for diff in ("normal", "hard", "expert", "nightmare"):
-            got = 0
-            for seed in range(20):
-                orders = ai.plan_irene(view(ref(SCENE, armed={0})), 1, 0, 1, diff, random.Random(seed),
-                                       taken={0, 2}, memory=ai.new_memory())
-                got += sum(1 for o in orders if o["type"] == ai.BOARD and o["targetId"] == BOX)
-            self.assertGreater(got, 5, diff)
+    def test_irene_never_breaks_it(self):
+        # the game's rule. The target's companion (2) is taken by Moriarty this turn: the dark would help the most
+        for diff in DIFFS + ("easy",):
+            for taken in ((), {0, 2}):
+                for seed in range(20):
+                    orders = ai.plan_irene(view(ref(SCENE, armed={0})), 1, 0, 1, diff, random.Random(seed),
+                                           taken=taken, memory=ai.new_memory())
+                    self.assertFalse(self.boards(orders), (diff, taken, seed))
 
 
 class Repair(unittest.TestCase):
@@ -274,6 +269,7 @@ class Spray(unittest.TestCase):
                                                memory=ai.new_memory()))
             self.assertFalse(got, diff)
 
+    @no_strike
     def test_moriarty_gasses_the_witness_before_the_killer_arrives(self):
         # target 1 with 2 in room 0; armed killer 0 next door at (3, 1); 4 carries a spray and reaches room 0
         pos = {0: (3, 1), 1: (0, 1), 2: (1, 1), 3: (5, 5), 4: (3, 3), 5: (5, 0)}
@@ -337,15 +333,65 @@ class House(unittest.TestCase):
         # switched off: not there yet, or fixed
         self.assertFalse(self.of(self.sherlock("hard", self.scene(gas=[[70, 44, 0, 1]])), ai.GASPIPE))
 
-    def test_a_trusted_armed_one_attacks_a_dog(self):
-        r = self.scene(armed={3}, flags={3: {"isKillerCandidate": 0}}, dogs=[[80, 52, 0]])
-        for diff in DIFFS:
-            hit = self.of(self.sherlock(diff, r), ai.ATTACK)
-            self.assertEqual([(o["pawnId"], o["grid"], o["targetId"]) for o in hit], [(3, 52, 80)], diff)
+    def test_a_trusted_one_attacks_a_dog_armed_or_not(self):
+        for armed in ({3}, ()):
+            r = self.scene(armed=armed, flags={3: {"isKillerCandidate": 0}}, dogs=[[80, 52, 0]])
+            for diff in DIFFS:
+                hit = self.of(self.sherlock(diff, r), ai.ATTACK)
+                self.assertEqual([(o["grid"], o["targetId"]) for o in hit], [(52, 80)], diff)
         self.assertFalse(self.of(self.sherlock("hard", self.scene(armed={3}, dogs=[[80, 52, 1]])), ai.ATTACK))
         mem = ai.new_memory()                     # an armed suspect isn't sent
         mem["moriarty"].add(3)
-        self.assertFalse(self.of(self.sherlock("hard", self.scene(armed={3}, dogs=[[80, 52, 0]]), mem=mem), ai.ATTACK))
+        hit = self.of(self.sherlock("hard", self.scene(armed={3}, dogs=[[80, 52, 0]]), mem=mem), ai.ATTACK)
+        self.assertNotIn(3, [o["pawnId"] for o in hit])
+
+    def test_how_far_dogs_and_the_traitor_reach(self):
+        def danger(square, **threat):
+            v = view(dict(self.scene(), threatList=[{"gridId": 22, "roomId": 0, "isDie": 0, **threat}]))
+            return v.danger({"gridId": square, "roomId": 3})
+        self.assertEqual([danger(s, isWitness=0) for s in (25, 34, 35)], [1, 1, 0])       # a dog: 3 squares
+        self.assertEqual([danger(s, isWitness=1) for s in (24, 33, 34)], [1, 1, 0])       # the traitor: 2
+
+    def test_tear_gas_on_a_square_is_dangerous(self):
+        v = view(dict(self.scene(), roomList=[{"roomId": 0, "gridList": [{"gridId": 1, "sprayStayCount": 1},
+                                                                         {"gridId": 2, "sprayStayCount": 0}]}]))
+        self.assertEqual([v.danger({"gridId": s, "roomId": 0}) for s in (1, 2)], [2, 0])
+
+    def test_the_traitor_sees_a_murder_but_dogs_do_not(self):
+        def sees(square, dark, witness=1):
+            v = view(dict(self.scene(), threatList=[{"gridId": 11, "roomId": 0, "isDie": 0, "isWitness": witness}]))
+            return ai.watched(v, {"gridId": square, "roomId": 0}, dark, {})
+        self.assertEqual([sees(1, False), sees(1, True), sees(11, True)], [True, False, True])
+        self.assertFalse(sees(11, False, witness=0))
+
+    def test_who_would_see_the_murder_now(self):
+        pos = {0: (5, 5), 1: (0, 0), 2: (0, 1), 3: (0, 0), 4: (4, 4)}       # 2 in the target's room, 3 on their square
+
+        def seen(dark, flags=None):
+            return ai.witnesses_now(view(ref(pos, dark=dark, flags=flags)), 0, 1)
+        self.assertEqual([seen(False), seen(True)], [[2, 3], [3]])
+        self.assertEqual(seen(False, {2: {"isBlind": 1}}), [3])             # in critical condition: sees nothing
+        self.assertEqual(seen(True, {1: {"isNoBlack": 1}}), [2, 3])         # outdoors it is never dark
+
+    def test_normal_moriarty_and_irene_know_who_sees_in_the_dark(self):
+        # 2 is in the target's room but not on their square: no witness in the dark, so the killer walks in
+        def walks_in(dark):
+            hits = 0
+            for seed in range(20):
+                orders, _ = ai.plan_moriarty(view(ref(SCENE, armed={0}, dark=dark), boxes=False), 0, 0, 1, 2, "normal",
+                                             random.Random(seed), memory=ai.new_memory())
+                hits += any(o["pawnId"] == 0 and o["grid"] == 1 and o["type"] == ai.MOVE for o in orders)
+            return hits
+        self.assertEqual((walks_in(False), walks_in(True)), (0, 20))
+
+        def irene_moves_2(diff, **k):
+            return sum(any(o["pawnId"] == 2 for o in
+                           ai.plan_irene(view(ref(SCENE, armed={0}, **k), boxes=False), 0, 0, 1, diff,
+                                         random.Random(seed), memory=ai.new_memory())) for seed in range(20))
+        for diff in ("normal",):            # she always sends a witness away, but not someone who can't see it
+            self.assertEqual(irene_moves_2(diff), 20, diff)
+            self.assertLess(irene_moves_2(diff, dark=True), 20, diff)
+            self.assertLess(irene_moves_2(diff, flags={2: {"isBlind": 1}}), 20, diff)
 
     def test_sherlock_picks_up_a_dropped_weapon_but_not_food(self):
         r = self.scene(drops=[[90, 12, 6]])          # a weapon one square from 1 and 2
@@ -356,10 +402,11 @@ class House(unittest.TestCase):
 
     def test_only_someone_with_a_free_slot_picks_up(self):
         # one weapon slot and two for other items: with the slot full, picking up only drops something else
-        food = {"itemType": 1, "itemId": 0}
+        food, medicine = {"itemType": 1, "itemId": 0}, {"itemType": ai.ITEM_POTION, "itemId": 10}
         full = {"itemList": [food, dict(food, itemId=1)]}
         for armed, flags, item in (({1}, {}, 6), ({2}, {}, 6), ({1, 2}, {}, 6),
-                                   ((), {1: full}, 10), ((), {2: full}, 11), ((), {1: full, 2: full}, 10)):
+                                   ((), {1: full}, 10), ((), {2: full}, 11), ((), {1: full, 2: full}, 10),
+                                   ((), {1: {"itemList": [medicine]}, 2: {"itemList": [medicine]}}, 10)):
             busy = set(armed) | set(flags)
             for diff in DIFFS:
                 for seed in range(5):

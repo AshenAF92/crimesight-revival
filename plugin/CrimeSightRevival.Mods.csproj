@@ -38,6 +38,7 @@
   <ItemGroup>
     <EmbeddedResource Include="pad_icons.png" LogicalName="CrimeSightRevival.PadIcons.png" />
     <EmbeddedResource Include="guide\*.jpg" LogicalName="CrimeSightRevival.Guide.%(Filename).jpg" />
+    <EmbeddedResource Include="ai_look\*" LogicalName="CrimeSightRevival.AiLook.%(Filename)%(Extension)" />
     <EmbeddedResource Include="partner_icon.png" LogicalName="CrimeSightRevival.PartnerIcon.png" />
     <EmbeddedResource Include="tile_labels.png" LogicalName="CrimeSightRevival.TileLabels.png" />
     <GameRef Include="$(GameDir)\dotnet\*.dll" />
@@ -49,6 +50,18 @@
   <Target Name="CheckGameDir" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(GameDir)\BepInEx\interop')"
            Text="Can't find '$(GameDir)\BepInEx\interop'. Pass the game folder with -p:GameDir=&quot;...&quot; (or CRIMESIGHT_DIR), and start the game once with BepInEx so it generates the DLLs." />
+  </Target>
+
+  <!-- The DLL carries the fingerprint of the sources it was built from (tools/plugin_fingerprint.py): the tests compare
+       it with the sources, so a change can't be released without building the plugin again. Needs Python. -->
+  <Target Name="Fingerprint" BeforeTargets="AssignTargetPaths">
+    <PropertyGroup>
+      <FingerprintFile>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)fingerprint.txt</FingerprintFile>
+    </PropertyGroup>
+    <Exec Command="python &quot;$(MSBuildProjectDirectory)\..\tools\plugin_fingerprint.py&quot; &quot;$(FingerprintFile)&quot;" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(FingerprintFile)" LogicalName="CrimeSightRevival.Fingerprint.txt" />
+    </ItemGroup>
   </Target>
 
   <Target Name="CopyPlugin" AfterTargets="Build">

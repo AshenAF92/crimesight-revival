@@ -652,19 +652,29 @@ class Api:
                 "images": list(core.custom_images()), "talk_keys": list(core.TALK_KEYS), "kinds": list(core.ANIM_KINDS),
                 "reactions": dict(core.TALK_REACTION)}
 
-    # ---- developer mode: choose killer and target (only in rooms you create)
+    # ---- developer mode: choose killer and target (only in rooms you create), let an outside AI play
     def dev_roles_state(self):
         if not core.dev_mode():
-            return {"dev": False}
+            return {"dev": False, "can": core.dev_launcher()}
         cfg = core.load_config()
         names = dict(core.MODEL_SLOTS)
         opts = [{"id": "orig:" + k, "name": names.get(k) or k} for k, _ in core.MODEL_SLOTS if k.startswith("PawnTypeData_")]
         opts += [{"id": c["id"], "name": c["name"] or c["model"] or c["id"], "new": True} for c in core.characters() if c["active"]]
-        return {"dev": True, "options": opts, "killer": cfg.get("dev_killer") or "", "target": cfg.get("dev_target") or ""}
+        return {"dev": True, "can": True, "options": opts, "killer": cfg.get("dev_killer") or "", "target": cfg.get("dev_target") or "",
+                "ai": bool(cfg.get("dev_ai")), "ai_name": cfg.get("dev_ai_name") or "Claude",
+                "ai_folder": os.path.join(core.data_dir(), "ai_player")}
+
+    def dev_set(self, on):
+        if not core.dev_launcher():
+            return self.dev_roles_state()
+        cfg = core.load_config()
+        cfg["dev"] = self._cfg["dev"] = bool(on)
+        core.save_config(cfg)
+        return self.dev_roles_state()
 
     def dev_roles_set(self, killer, target):
         if not core.dev_mode():
-            return {"dev": False}
+            return self.dev_roles_state()
         killer, target = str(killer or ""), str(target or "")
         if killer and killer == target:
             target = ""
@@ -672,6 +682,16 @@ class Api:
         cfg["dev_killer"], cfg["dev_target"] = killer, target
         core.save_config(cfg)
         self._cfg["dev_killer"], self._cfg["dev_target"] = killer, target
+        return self.dev_roles_state()
+
+    def dev_ai_set(self, on, name):
+        if not core.dev_mode():
+            return self.dev_roles_state()
+        name = str(name or "").strip()[:16].strip() or "Claude"
+        cfg = core.load_config()
+        cfg["dev_ai"], cfg["dev_ai_name"] = bool(on), name
+        core.save_config(cfg)
+        self._cfg["dev_ai"], self._cfg["dev_ai_name"] = bool(on), name
         return self.dev_roles_state()
 
     def chars_save(self, c):

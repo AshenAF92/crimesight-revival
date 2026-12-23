@@ -16,6 +16,8 @@ Only with --admin-password (or CSR_ADMIN_PASSWORD); without it every /revival/ad
   /revival/admin/catalog/remove {"id"} takes one out (refused when published again, until "Allow again");
   GET /revival/admin/catalog/backup every scenario in one zip.
 - POST /revival/admin/disconnect {"pid"}: closes that player's connection (they can come back, as after a drop).
+- POST /revival/admin/ai_player {"on": true|false} lets an outside AI (aiplayer.py) take an AI seat, or not (a match it is
+  in goes on with the normal AI); {"take_out": true} only takes it out of its room. Off after a restart.
 - POST /revival/admin/restart  restarts the server (systemd starts it again).
 - POST /revival/admin/announce {"text", "minutes"}: a message that scrolls along the top of every player's game until
   it expires (the launcher gets it with /revival/match and hands it to the plugin); an empty text takes it down.
@@ -29,9 +31,12 @@ import asyncio, hmac, json, logging, os, signal, subprocess, time
 
 from aiohttp import web
 
+import aiplayer
+
 log = logging.getLogger("crimesight.admin")
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "admin.html")
+AI_PLAYER = "Claude"         # the outside AI's name in the rooms
 ROLE_NAMES = {1: "Sherlock", 2: "Moriarty", 3: "Irene", 4: "Watson"}
 
 
@@ -65,6 +70,7 @@ def setup(app, password):
     app.router.add_post("/revival/admin/mods/remove", handle_mod_remove)
     app.router.add_post("/revival/admin/mods/allow", handle_mod_allow)
     app.router.add_post("/revival/admin/disconnect", handle_disconnect)
+    app.router.add_post("/revival/admin/ai_player", handle_ai_player)
     app.router.add_post("/revival/admin/restart", handle_restart)
 
 
@@ -119,6 +125,8 @@ async def handle_state(request):
         "release": request.app["release"], "uptime": int(now - request.app["started"]),
         "catalog": "catalog" in request.app,
         "announcement": announcement(request.app),
+        "ai_player": None if hub.ai_player is None else
+        {"name": hub.ai_player.name, "room": hub.ai_player.room.id if hub.ai_player.room else ""},
         "update": None if up is None else dict(up, waiting=[r.id for r in hub.busy_rooms()]),
         "players": sorted(players.values(), key=lambda p: p["name"].lower()),
         "rooms": [_room(r, now, hub) for r in sorted(hub.rooms.values(), key=lambda r: r.created)]})
@@ -201,11 +209,11 @@ def _how(r):
                 k = a.get("accused")
                 if not isinstance(k, int) or k < 0:      # -1: the time ran out with nobody chosen
                     return "accused nobody"
-                return "accused the killer" if k == r.get("killer") else "accused the wrong character"
+                return "accused the villain" if k == r.get("killer") else "accused the wrong character"
             return "; ".join(f"{who(a.get('player'))} {said(a)}" for a in acc)
         if any(t.get("assault") for t in r.get("turns") or []):
-            return f"{moriarty}'s Assail order failed: the killer was arrested"
-        return "The killer was found out and arrested"
+            return f"{moriarty}'s Assail order failed: the villain was arrested"
+        return "The villain was found out and arrested"
     if end == "abandon":
         f = r.get("forfeit")
         if not f:
@@ -408,6 +416,24 @@ async def handle_disconnect(request):
         await s.ws.close()
     log.info("Admin page: disconnected %s (%d connection(s))", pid, len(found))
     return web.json_response({"ok": True, "closed": len(found)})
+
+
+async def handle_ai_player(request):
+    _allowed(request)
+    hub, body = request.app["hub"], await request.json()
+    player = hub.ai_player
+    if body.get("take_out"):
+        if player is not None:
+            await player.take_out()
+    elif body.get("on") and player is None:
+        hub.ai_player = aiplayer.AiPlayer(hub, _data_dir(request.app), AI_PLAYER)
+        hub.ai_player.start()
+        log.info("Admin page: AI player on")
+    elif not body.get("on") and player is not None:
+        await player.turn_off()
+        hub.ai_player = None
+        log.info("Admin page: AI player off")
+    return web.json_response({"ok": True})
 
 
 async def handle_restart(request):

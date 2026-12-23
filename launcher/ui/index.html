@@ -168,7 +168,7 @@ footer .updpill.on{display:inline-block}
 .tabbody{flex:1;min-height:0;overflow:auto;padding-right:4px}
 .pane{display:none}.pane.on{display:block}
 .modal .box.full .mods{max-height:none}
-.modal p.note{color:#c9ccff}
+.modal p.note{color:#c9ccff}.modal p.note a{color:inherit}
 .modal .box.full .mod .info{flex:0 0 220px}
 .mod .thumbs.big{flex:1;flex-wrap:wrap;min-width:0}
 .mod .thumbs.big img{width:48px;height:48px}
@@ -184,7 +184,7 @@ footer .updpill.on{display:inline-block}
 .charedit{background:rgba(5,6,20,.75);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;display:flex;flex-direction:column;gap:10px}
 .charedit label{display:flex;flex-direction:column;gap:3px}.charedit small{color:var(--dim)}
 .charedit input,.charedit textarea{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;color:inherit;padding:6px 8px;font:inherit}
-.charedit .row2{display:flex;gap:10px;flex-wrap:wrap}.charedit .talks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#devroles .row2{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}#devroles .row2 small{margin-right:8px}.charedit .row2{display:flex;gap:10px;flex-wrap:wrap}.charedit .talks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .charedit textarea{resize:vertical;min-height:38px}.charedit .talk select{margin-top:3px;max-width:100%}.charedit summary{cursor:pointer;color:#c9ccff}
 .mod .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mod .info small{color:var(--dim);font-size:12px}
@@ -328,6 +328,7 @@ footer .updpill.on{display:inline-block}
       <button class="tab" data-tab="general" onclick="modTab('general')" data-t="mods_tab_general"></button>
       <button class="tab" data-tab="stamps" onclick="modTab('stamps')" data-t="mods_tab_images"></button>
       <button class="tab" data-tab="models" onclick="modTab('models')" data-t="mods_tab_models"></button>
+      <button class="tab" data-tab="dev" id="devtab" onclick="modTab('dev')" style="display:none">Developer</button>
     </div>
     <div class="tabbody">
       <div class="pane" data-pane="general">
@@ -363,6 +364,17 @@ footer .updpill.on{display:inline-block}
             <button class="btn ghost small" onclick="cursorFolder()" data-t="cursor_folder"></button>
           </div>
         </div>
+        <div id="devswitch" style="display:none">
+        <div class="sub">Developer mode</div>
+        <div class="bep cur">
+          <div class="currow"><div class="info"><small>For tests and for playing against your own AI: adds the Developer tab, where you pick the villain and the target or let Claude or another AI take a seat. Only in this launcher, run from the code, and only in matches you host or play solo.</small></div></div>
+          <div class="curctl">
+            <select id="devmode" class="small" onchange="devSet(this.value)">
+              <option value="1" data-t="presence_show"></option><option value="0" data-t="presence_hide"></option>
+            </select>
+          </div>
+        </div>
+        </div>
       </div>
       <div class="pane" data-pane="stamps">
         <div class="sub" data-t="mods_tab_stamps"></div>
@@ -394,7 +406,6 @@ footer .updpill.on{display:inline-block}
           <button class="btn small" onclick="charEdit('')" data-t="chars_add"></button>
           <button class="btn ghost small" onclick="api('chars_images_open')" data-t="chars_images_open"></button>
         </div></div>
-        <div id="devroles" style="display:none"></div>
         <div class="sub" data-t="models_anims_title"></div>
         <p class="note" data-t="models_anims_desc"></p>
         <div class="mods" id="animslist"></div>
@@ -403,6 +414,7 @@ footer .updpill.on{display:inline-block}
           <button class="btn ghost small" onclick="loadModels()">&#x21bb;</button>
         </div></div>
       </div>
+      <div class="pane" data-pane="dev" id="devroles"></div>
     </div>
     <div class="actions">
       <button class="btn ghost small" onclick="api('mods_open')" data-t="mods_open"></button>
@@ -648,7 +660,6 @@ async function pickBackup(){done(await api('pick_backup'))}
 async function clearBackup(){done(await api('clear_backup'))}
 
 /* appearance mods */
-function modCount(m){return m.text||T('mods_count',{stamps:m.stamps,avatars:m.avatars})}
 function modRow(m,kind){
   const th=(kind==='avatars'?m.avatar_thumbs:m.stamp_thumbs)||m.thumbs||[];
   const on=m[kind+'_on'];
@@ -698,7 +709,6 @@ let CHARS=null;
 const CHAR_ORIG=['Agatha','Berkeley','Catherine','Dorothy','Ellery','Freeman'];
 async function loadChars(){
   CHARS=await api('chars_state');if(!CHARS)return;
-  loadDevRoles();
   $('#charslist').innerHTML=!CHARS.chars.length?`<p class="note">${esc(T('chars_none'))}</p>`:CHARS.chars.map(c=>{
     const what=[c.role==='traitor'?T('models_traitor'):T('chars_anim_from_short',{n:CHAR_ORIG['ABCDEF'.indexOf((c.anim_from||'PawnTypeData_A').slice(-1))]||'Agatha'}),c.model,
       Object.keys(c.anims||{}).length?T('chars_has_anims'):'',Object.keys(c.talk||{}).length?T('chars_has_talk',{n:Object.keys(c.talk).length}):'',
@@ -711,16 +721,22 @@ async function loadChars(){
       <button class="btn ghost small" onclick="charDel(${esc(JSON.stringify(c.id))})">${esc(T('delete'))}</button></div>`;
   }).join('');
 }
-/* ---- developer mode: chosen killer and target (only in rooms you create) ---- */
+/* ---- developer mode (only in the launcher run from the code), in its own tab: chosen killer and target, AI player (only in rooms you create) ---- */
 async function loadDevRoles(r){
   r=r||await api('dev_roles_state');const e=$('#devroles');
-  if(!r||!r.dev){e.style.display='none';e.innerHTML='';return}
+  const on=!!(r&&r.dev);$('#devswitch').style.display=r&&r.can?'':'none';$('#devmode').value=on?'1':'0';$('#devtab').style.display=on?'':'none';
+  if(!on){e.innerHTML='';if(MODTAB==='dev')modTab('general');return}
   const sel=(id,cur)=>`<select class="small" id="${id}" onchange="devRolesSet()"><option value="">Random</option>${r.options.map(o=>`<option value="${esc(o.id)}"${o.id===cur?' selected':''}>${esc(o.name)}${o.new?' (new)':''}</option>`).join('')}</select>`;
-  e.innerHTML=`<div class="sub">Villain and target (developer mode)</div>
-    <p class="note">Only in rooms you create. The chosen character is always in the cast and gets that role; with \u201cRandom\u201d, as usual.</p>
-    <div class="row2"><label><small>Villain</small>${sel('dev_killer',r.killer)}</label><label><small>Target</small>${sel('dev_target',r.target)}</label></div>`;
-  e.style.display='block';
+  e.innerHTML=`<div class="sub">Villain and target</div>
+    <p class="note">Choose which characters are the villain and the target, for example to test something. They will always be in the match. \u201cRandom\u201d leaves it to the game. Only in matches you host or play solo.</p>
+    <div class="row2"><label><small>Villain</small>${sel('dev_killer',r.killer)}</label><label><small>Target</small>${sel('dev_target',r.target)}</label></div>
+    <div class="sub">AI player</div>
+    <p class="note">Lets an outside AI, such as Claude, play one of the AI seats with the name you choose. Only in matches you host or play solo. Change this before you press Play solo or Host a game.</p>
+    <p class="note"><b>This setting doesn\u2019t work by itself.</b> You also need your own AI running on this PC, one that can read and write files: it plays through the files in <span class="mono">${esc(r.ai_folder)}</span>. Without one, the game\u2019s normal AI plays as usual. How to set it up: <a href="#" onclick="api('open_url','https://github.com/AshenAF92/crimesight-revival/wiki/For-developers#developer-mode');return false">For developers</a>, in the wiki.</p>
+    <div class="row2"><label><small>AI player</small><select class="small" id="dev_ai" onchange="devAiSet()"><option value="">Off</option><option value="1"${r.ai?' selected':''}>On</option></select></label><label><small>Name</small><input class="small" id="dev_ai_name" maxlength="16" value="${esc(r.ai_name)}" onchange="devAiSet()"></label></div>`;
 }
+async function devSet(v){loadDevRoles(await api('dev_set',v==='1'))}
+async function devAiSet(){loadDevRoles(await api('dev_ai_set',!!$('#dev_ai').value,$('#dev_ai_name').value))}
 async function devRolesSet(){loadDevRoles(await api('dev_roles_set',$('#dev_killer').value,$('#dev_target').value))}
 function charSel(id,list,cur,none){return `<select class="small" id="${id}"><option value="">${esc(none)}</option>${list.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('')}</select>`}
 function charEdit(cid){
@@ -774,6 +790,7 @@ let MODTAB='general';
 function modTab(t){
   MODTAB=t;
   if(t==='models'){loadModels();loadChars()}
+  if(t==='dev')loadDevRoles();
   document.querySelectorAll('#modtabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   document.querySelectorAll('#mods .pane').forEach(p=>p.classList.toggle('on',p.dataset.pane===t));
   $('#mods .tabbody').scrollTop=0;
@@ -835,7 +852,7 @@ async function saveText(el){
   if(r){el.value=r.text;toast(T('mods_text_saved'))}
 }
 function closeTexts(){closeMeans();$('#modtexts').classList.remove('on')}
-function openMods(){modTab(MODTAB);$('#mods').classList.add('on');loadMods();loadBep();loadCursor();loadPresence();loadModels()}
+function openMods(){modTab(MODTAB);$('#mods').classList.add('on');loadMods();loadBep();loadCursor();loadPresence();loadModels();loadDevRoles()}
 async function loadPresence(){const r=await api('discord_presence');if(r)$('#presence').value=r.on?'1':'0'}
 async function presenceSet(v){const r=await api('discord_presence',v==='1');if(r)$('#presence').value=r.on?'1':'0'}
 let CUR=null;

@@ -102,6 +102,17 @@ def check(lang="en"):
         return None
 
 
+def _swap(exe, new, old):
+    """Puts the new version in the launcher's place, keeping the current one as `old`. If the new one can't be moved
+    there (an antivirus holding it...), the current one goes back to its place and the error is raised."""
+    os.replace(exe, old)        # Windows allows renaming the .exe in use (and Linux too)
+    try:
+        os.replace(new, exe)
+    except OSError:
+        os.replace(old, exe)
+        raise
+
+
 def apply(update, progress=lambda pct: None):
     """Downloads and installs the update and opens the new version. Raises OSError/ValueError if it fails."""
     exe = sys.executable
@@ -127,8 +138,7 @@ def apply(update, progress=lambda pct: None):
         os.remove(old)
     if os.name != "nt":
         os.chmod(new, 0o755)
-    os.replace(exe, old)        # Windows allows renaming the .exe in use (and Linux too)
-    os.replace(new, exe)
+    _swap(exe, new, old)
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     subprocess.Popen([exe], close_fds=True, creationflags=flags, env=fresh_env())
     os._exit(0)
