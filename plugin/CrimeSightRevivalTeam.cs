@@ -18,6 +18,9 @@
 // Async matches: nobody's role goes to an AI. The server sends "CsrAway" when a player steps away and "CsrRejoined" when
 // they're back and caught up: the same notices and sounds, with a line saying the match waits for them.
 //
+// Outside AI player (server/aiplayer.py): "CsrAiJoined" when it takes an AI seat of the room, with a notice and the
+// game's room entry sound; "CsrAiLook" gives it its own look in the match (CrimeSightRevivalAiLook.cs).
+//
 // The server also sends "CsrPartnerIcons" here (the room's "Reveal Partner" setting, see CrimeSightRevivalPartner.cs).
 //
 // Spectators (CrimeSightRevivalWatch.cs): "CsrWatch" starts and ends watching, and the player list shows the watched
@@ -60,7 +63,7 @@ namespace CrimeSightRevival.Mods
         static readonly string[] Commands = { "CsrSurrenderVote", "CsrSurrenderWait", "CsrSurrenderVoteEnd", "CsrReplaced",
                                                      "CsrPartnerIcons", "CsrCatchUp", "CsrRejoined", "CsrAsync",
                                                      "CsrAsyncRefused", "CsrOrdersIn", "CsrAsyncExpired", "CsrAway",
-                                                     "CsrWatch", "CsrWatchers" };
+                                                     "CsrWatch", "CsrWatchers", "CsrAiJoined", "CsrAiLook" };
         static readonly Queue<(string cmd, Dictionary<string, string> data)> _queue = new();
 
         // The command can come as the first argument, as a key of the dictionary or inside its "Control" entry
@@ -154,6 +157,13 @@ namespace CrimeSightRevival.Mods
                         _renamed.Remove(Get(data, "PlayerId"));
                         Notify(string.Format(GameLang.Pick(Rejoined), Get(data, "PlayerName")));
                         Sound("Play_sfx_sys_room_entry");
+                        break;
+                    case "CsrAiJoined":
+                        Notice(string.Format(GameLang.Pick(AiJoined), Get(data, "PlayerName")), true,
+                               "Play_sfx_sys_room_entry");
+                        break;
+                    case "CsrAiLook":
+                        AiLook.Set(Get(data, "Role"));
                         break;
                     case "CsrAway":
                         // async match: a player stepped away (no AI plays for them; the match waits for their orders)
@@ -618,6 +628,21 @@ namespace CrimeSightRevival.Mods
             "{0} 离开了对战。对战将等待其返回。",
             "{0} 離開了對戰。對戰將等待其返回。",
         };
+        static readonly string[] AiJoined =
+        {
+            "{0}がルームに入りました。",
+            "{0} joined the room.",
+            "{0} a rejoint le salon.",
+            "{0} è entrato nella stanza.",
+            "{0} ist dem Raum beigetreten.",
+            "{0} ha entrado en la sala.",
+            "{0} entrou na sala.",
+            "{0} теперь в комнате.",
+            "{0}이(가) 방에 들어왔습니다.",
+            "{0} 加入了房间。",
+            "{0} 加入了房間。",
+        };
+
         static readonly string[] Rejoined =
         {
             "{0}がゲームに戻りました。",

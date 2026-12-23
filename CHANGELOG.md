@@ -4,6 +4,32 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Smarter AIs / IAs más listas
+
+### English
+
+- **Moriarty AI**: from Hard up, it works out how likely an Assail is to work and picks its moment better, above all in the last turns.
+- **Sherlock AI**: on Expert and Nightmare, it sends characters to safer squares.
+- **Watson AI**: he now heals, feeds, repairs and fetches food before anything else.
+- **Irene AI**: she gets in the way of Sherlock's orders, and no longer breaks fuse boxes, which only Moriarty can do.
+- **All AIs**: they know better who can see a murder in the dark and how far dogs and the traitor reach, and no longer go for a second medicine or spray.
+- **Outside AI player**: a server can let an outside AI play an AI seat, with its own look as Sherlock or Moriarty.
+- **Progress and settings**: a power cut or a damaged file no longer wipes them.
+- **Joining a room**: fixed an error that sometimes stopped you from joining.
+- **Updating**: if the new version can't be installed, the launcher you had stays in place.
+
+### Español
+
+- **IA de Moriarty**: desde Difícil, calcula las posibilidades de que salga bien la orden «Atacar» y elige mejor el momento, sobre todo en los últimos turnos.
+- **IA de Sherlock**: en Experto y Pesadilla, manda a los personajes a casillas más seguras.
+- **IA de Watson**: ahora cura, da comida, repara y manda a por comida antes que nada.
+- **IA de Irene**: estorba las órdenes de Sherlock y ya no rompe cajas de fusibles, algo que solo puede hacer Moriarty.
+- **Todas las IA**: saben mejor quién puede ver un asesinato a oscuras y hasta dónde llegan los perros y el traidor, y ya no van a por una segunda medicina o gas lacrimógeno.
+- **Jugador IA externo**: un servidor puede dejar que una IA externa juegue en un asiento de IA, con su propio aspecto como Sherlock o Moriarty.
+- **Progreso y ajustes**: un corte de luz o un archivo dañado ya no los borra.
+- **Entrar en una sala**: corregido un error que a veces te impedía entrar.
+- **Actualizar**: si no se puede instalar la versión nueva, se queda el lanzador que tenías.
+
 ## 1.6 (update / actualización) · The Revival Guide in pictures / La Guía Revival en imágenes
 
 ### English
