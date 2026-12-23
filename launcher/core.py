@@ -24,6 +24,7 @@ for sub in ("server", "tools"):
     p = os.path.join(ROOT, sub)
     if p not in sys.path:
         sys.path.insert(0, p)
+import savefile  # noqa: E402  (server/)
 
 APP_ID = 1491710
 DEFAULT_PORT = 18080
@@ -80,8 +81,7 @@ def data_dir():
 def load_config():
     path = os.path.join(app_dir(), "config.json")
     try:
-        with open(path, encoding="utf-8") as f:
-            cfg = json.load(f)
+        cfg = savefile.load(path)
     except (OSError, ValueError):
         cfg = {}
     cfg.setdefault("servers", [])
@@ -126,11 +126,7 @@ def save_config(cfg):
 
 def write_config(cfg):
     """Writes the settings as they are: only for a copy just loaded from the file (see FILE_KEYS)."""
-    path = os.path.join(app_dir(), "config.json")
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=1, ensure_ascii=False)
-    os.replace(tmp, path)
+    savefile.save(os.path.join(app_dir(), "config.json"), cfg)
 
 
 # ------------------------------------------------------------------ Steam
@@ -1535,7 +1531,7 @@ def install_models(game_dir):
     tmp = path + ".part"
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(data)
-    os.replace(tmp, path)
+    savefile.swap_in(tmp, path)
     return True
 
 
@@ -1693,7 +1689,7 @@ def _write_json_if_changed(path, obj):
         pass
     with open(path + ".part", "w", encoding="utf-8") as f:
         f.write(data)
-    os.replace(path + ".part", path)
+    savefile.swap_in(path + ".part", path)
     return True
 
 
@@ -3137,7 +3133,7 @@ def _write_json(path, data):
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False)
-    os.replace(tmp, path)
+    savefile.swap_in(tmp, path)
 
 
 def export_save(steam_id, path):
@@ -3200,7 +3196,7 @@ def reset_profile(cfg, steam_id):
     # The server's text logs mention the player on almost every line; the profile backups hold the old profile
     for name in os.listdir(d):
         path = os.path.join(d, name)
-        if name in ("server.log", "ws_full.log") or (name.startswith("db.") and name != "db.json"):
+        if name in ("server.log", "server.log.1", "ws_full.log") or (name.startswith("db.") and name != "db.json"):
             try:
                 os.remove(path)
             except OSError:              # still open (a server ran in this launcher): emptied instead

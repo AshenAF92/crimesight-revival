@@ -11,6 +11,7 @@ Usage: python server.py [--host 0.0.0.0] [--port 18080]   (python server.py --he
 """
 import argparse, asyncio, hashlib, hmac, json, logging, os, secrets, sys, threading, time
 
+from logging.handlers import RotatingFileHandler
 from urllib.parse import unquote
 
 from aiohttp import web
@@ -24,6 +25,7 @@ import modelpack
 import modelroom
 import modpack
 import modroom
+import savefile
 import stageroom
 import stats
 import watch
@@ -57,8 +59,7 @@ class Store:
         self.lock = threading.Lock()
         self.db = {"accounts": {}, "users": {}}
         if os.path.isfile(path):
-            with open(path, encoding="utf-8") as f:
-                self.db.update(json.load(f))
+            self.db.update(savefile.load(path))
         # ssid -> player_id. Saved with the rest: a game that stays open while its host's server restarts (End
         # session, then Host again) still uses the login it got before, and is let in without signing in again
         self.sessions = self.db.setdefault("logins", {})
@@ -71,10 +72,7 @@ class Store:
 
     def save(self):
         with self.lock:
-            tmp = self.path + ".tmp"
-            with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(self.db, f, indent=1, ensure_ascii=False)
-            os.replace(tmp, self.path)
+            savefile.save(self.path, self.db)
 
     def add_login(self, ssid, player_id, keep=3):
         """A new login for that player; only their newest few are kept (each time the game starts it signs in)."""
@@ -962,12 +960,24 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     return app
 
 
+LOG_MAX_BYTES = 10 * 1024 * 1024     # server.log; past it, it becomes server.log.1 (only that one is kept)
+
+
+def _rotate_log(source, dest):
+    try:
+        os.replace(source, dest)
+    except OSError:                  # another program has it open (Windows): it goes on in the same file for now
+        pass
+
+
 def setup_logging(data_dir, debug=False):
     os.makedirs(data_dir, exist_ok=True)
-    logging.basicConfig(level=logging.DEBUG if debug else logging.INFO, format="%(asctime)s %(message)s",
-                        datefmt="%H:%M:%S",
-                        handlers=([logging.StreamHandler()] if sys.stderr else []) +
-                                 [logging.FileHandler(os.path.join(data_dir, "server.log"), encoding="utf-8")])
+    file = RotatingFileHandler(os.path.join(data_dir, "server.log"), maxBytes=LOG_MAX_BYTES, backupCount=1,
+                               encoding="utf-8")
+    file.rotator = _rotate_log
+    logging.basicConfig(level=logging.DEBUG if debug else logging.INFO,
+                        format="%(asctime)s %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S",
+                        handlers=([logging.StreamHandler()] if sys.stderr else []) + [file])
     logging.getLogger("aiohttp").setLevel(logging.WARNING)
 
 
