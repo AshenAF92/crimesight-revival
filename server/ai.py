@@ -10,19 +10,21 @@ orders without knowing the map.
 Rules (community guides + client code):
 - Sherlock gives orders to 3 characters (the target can be one); Moriarty to 2,
   never to the target. If both order the same character, Moriarty wins.
-- Walking reaches 2 squares, running 3 (isRun). Hungry or injured ones reach less.
+- Walking reaches 2 squares, running 3 (isRun). Hungry or injured ones reach less. After running, a character is
+  tired and only reaches 2, except for Moriarty (moriarty_reach).
 - To kill, the killer needs a weapon, to be on the target's square and for there to be
   no witnesses in the room. The "Assault" (order type 5) makes the killer
   act last and go straight for the target; if it fails, both are
-  exposed.
+  exposed and there is one last turn to kill her (isLastTurn). The same last turn comes, with no Assail, as soon as
+  only one possible villain is left (UpdateJudgePhase).
 - Watson (Sherlock's side) and Irene (Moriarty's side) give 1 order each. Irene can't
   assault or give orders to the target. Irene against Sherlock/Watson on the same character is drawn,
   and when she wins it leaves no trace; if Moriarty overrides a different order from Sherlock/Watson,
   it shows (isBatting).
 - Moriarty's side knows which furniture has weapons from the start.
 - Characters without orders act on their own (online the server decides).
-- Hazards: gas leaks injure whoever ends the turn in that room; wild
-  dogs attack nearby characters (some threats count as witnesses).
+- Hazards: gas leaks injure whoever ends the turn in that room. Wild dogs attack the nearest character within 3
+  squares; the traitor, the nearest within 2 if nobody sees it. The traitor counts as a witness, dogs don't.
 - Medicine and food: a character carrying a medicine (Item.Type POTION) can heal an injured one, and one carrying
   food can give it to a hungry one: the order goes to the square where the patient will be and points at them
   (targetId = their uniqId, as in the saved matches), with the item (itemId). Injured or hungry characters reach less.
@@ -31,9 +33,9 @@ Rules (community guides + client code):
   (sprayStayCount); whoever stays in it is injured (passing through is safe). Blindness: 2 stacks of hunger and/or
   injury (hungryCount + injureCount) make a character blind (isBlind), so it sees nothing; a dog or traitor injures too.
 - House objects (the plugin's "csrObjects", with their squares): gas leaks are fixed on their square (order 12,
-  targetId = the leak's id); an armed character can attack a dog on its square (order 4); items on the floor are
-  picked up on their square (order 7, targetId = the dropped item's id); a discovered secret passage is opened on its
-  square (order 13).
+  targetId = the leak's id); anyone, armed or not, can attack a dog or the traitor on its square (order 4);
+  items on the floor are picked up on their square (order 7, targetId = the dropped item's id); a discovered secret
+  passage is opened on its square (order 13).
 - Fuse boxes: a fuse box is the piece of furniture where its plan (Item.Type BOARD) is found. Breaking it (order 10)
   puts the mansion in the dark from the next turn, for 2 turns (seen in the saved matches and in a test match); in
   the dark only whoever is on the same square sees a murder. A fuse box found by Sherlock's side is "Protected":
@@ -102,8 +104,15 @@ class View:
         self.weapon_objects = set()     # furniture with a weapon (only Moriarty's side knows it)
         self.food_objects = set()       # furniture with food (Moriarty knows all of it)
         self.dark = bool(int(ref.get("isBlack", 0) or 0))
+        # the villain's final command phase, after an Assail that failed or once only one possible villain is left: the
+        # villain is known, and there is no other turn after it
+        self.last_turn = bool(int(ref.get("isLastTurn", 0) or 0))
+        self.wander = {}        # where each character may end on its own (see ends)
         self.threats = [t for t in ref.get("threatList") or [] if isinstance(t, dict) and not t.get("isDie")]
         self.gas_rooms = {g.get("roomId") for g in ref.get("gaspipeList") or [] if isinstance(g, dict)}
+        # squares with tear gas (the game only says it in the room list)
+        self.gassed = [int(g["gridId"]) for r in ref.get("roomList") or [] if isinstance(r, dict)
+                       for g in r.get("gridList") or [] if g.get("sprayStayCount")]
         self.max_turn = None            # set by the room: the match's turns (to know how many are left)
         self.fuseboxes = {}             # set by the room: working fuse boxes already found (furniture -> its square)
         self.breakable = {}             # set by the room: the ones Moriarty's side can break (not "Protected")
@@ -131,20 +140,22 @@ class View:
         return int(g / GRID_W), abs(g) % GRID_W
 
     def danger(self, grid):
-        """How risky it is to end the turn on that square (gas, dogs nearby)."""
-        d = 2 if grid.get("roomId") in self.gas_rooms else 0
+        """How risky it is to end the turn on that square (gas leak or tear gas, a dog or the traitor within reach)."""
+        d = 2 if grid.get("roomId") in self.gas_rooms or grid.get("gridId") in self.gassed else 0
         if self.threats:
             x, z = self.xy(grid.get("gridId", 0))
             for t in self.threats:
                 if t.get("gridId") is None:
                     continue
                 tx, tz = self.xy(t["gridId"])
-                if max(abs(tx - x), abs(tz - z)) <= 2:
+                if abs(tx - x) + abs(tz - z) <= (2 if t.get("isWitness") else 3):     # only the traitor is a witness
                     d += 1
         return d
 
-    def threat_witness(self, room):
-        return any(t.get("isWitness") and t.get("roomId") == room for t in self.threats)
+    def threat_witness(self, room, square, dark):
+        """Would the traitor see a murder on that square? In the dark, only from the same one."""
+        return any(t.get("isWitness") and (t.get("gridId") == square if dark else t.get("roomId") == room)
+                   for t in self.threats)
 
     def ids(self):
         return sorted(self.pawns)
@@ -279,12 +290,15 @@ def plan_moriarty_normal(view, idx, killer, target, n_orders, rng, taken=()):
     armed = bool(k.get("isHaveWeapon"))
     kwalk = walk(view, killer) if view.grids(killer) else []
     troom = t.get("roomId")
-    witnesses = [q for q in view.room_mates(target) if q != killer and awake(view, q)]
+    witnesses = witnesses_now(view, killer, target)
     others = [q for q in view.ids() if q not in (killer, target) and awake(view, q)]
-    nobody_can_come = not any(g.get("roomId") == troom for q in others for g in view.grids(q))
-    reach = any(view.dist(g, target) == 0 for g in view.grids(killer)) and not view.threat_witness(troom)
+    dark = in_the_dark(view, target)
+    nobody_can_come = not any(g.get("gridId") == t.get("gridId") if dark else g.get("roomId") == troom
+                              for q in others for g in view.grids(q))
+    reach = view.pair_distance(killer, target) <= moriarty_reach(view, killer) and \
+        not view.threat_witness(troom, t.get("gridId"), dark)
 
-    if armed and killer not in used and reach and nobody_can_come:
+    if armed and killer not in used and (reach and nobody_can_come or view.last_turn):
         return [assault_order(view, idx, killer, target)], True
 
     if killer not in used and kwalk:
@@ -347,10 +361,11 @@ def plan_moriarty_easy(view, idx, killer, target, n_orders, rng, taken=()):
     k = view.pawns[killer]
     armed = bool(k.get("isHaveWeapon"))
     kgrids = view.grids(killer)
-    witnesses = [q for q in view.room_mates(target) if q != killer and awake(view, q)]
-    reach = any(view.dist(g, target) == 0 for g in kgrids)
+    witnesses = witnesses_now(view, killer, target)
+    reach = view.pair_distance(killer, target) <= moriarty_reach(view, killer)
 
-    if armed and killer not in used and reach and rng.random() < (0.6 if not witnesses else 0.35):
+    if armed and killer not in used and (view.last_turn or
+                                         reach and rng.random() < (0.6 if not witnesses else 0.35)):
         return [assault_order(view, idx, killer, target)], True
 
     if killer not in used and kgrids:
@@ -448,12 +463,11 @@ def plan_sherlock_normal(view, idx, n_orders, rng, pool, memory):
 
 # ------------------------------------------------------------------ Irene and Watson
 def plan_irene(view, idx, killer, target, difficulty, rng, taken=(), memory=None):
-    """Irene (Moriarty's side): 1 order, no assault and never on the target.
-    Priority: move a witness away from the target; otherwise, a blackout when it helps (not Easy); otherwise, help
-    the unarmed killer; otherwise, mislead like any Watson would.
-    Hard: Irene against Sherlock on the same character is a draw, so it prefers characters Sherlock isn't expected
-    to order (predict_sherlock), and it only sends the killer for a weapon within walking reach (running draws
-    attention)."""
+    """Irene (Moriarty's side): 1 order, never on the target. She can't Assail or break a fuse box (the game's rule).
+    Priority: move a witness away from the target; otherwise, help the unarmed killer; otherwise, get in Sherlock's
+    way (irene_clash; not Easy) or mislead like any Watson would.
+    Hard: getting in Sherlock's way goes first, where it helps the murder the most. Otherwise, it only sends the killer
+    for a weapon within walking reach (running draws attention)."""
     used = set(taken) | {target}
     if target not in view.pawns:
         return []
@@ -461,18 +475,19 @@ def plan_irene(view, idx, killer, target, difficulty, rng, taken=(), memory=None
         mem = memory or new_memory()
         prof = mem.get("prof_sherlock") if difficulty == "nightmare" else None
         return plan_irene_expert(view, idx, killer, target, rng, taken, mem,
+                                 FORECASTS if difficulty == "nightmare" else 1,
                                  frame_first=bool(prof and (prof.get("fooled_by_runner") or 0) >= 0.5))
     hard = difficulty == "hard"
-    pred = predict_sherlock(view, memory or new_memory(), rng) if hard else {}
-    witnesses = [q for q in view.room_mates(target) if q not in used and q != killer and view.grids(q)]
+    plans = forecast(view, memory or new_memory(), rng) if difficulty != "easy" else {}
+    if hard:
+        clash = irene_clash(view, killer, target, plans, used, rng, True)
+        if clash:
+            return [order(view, idx, clash[0], MOVE, clash[1])]
+    pred = plans if hard else {}
+    witnesses = [q for q in witnesses_now(view, killer, target) if q not in used and view.grids(q)]
     if witnesses and difficulty != "easy":
         w = min(witnesses, key=lambda q: (q in pred, view.pair_distance(q, target)))
         return [order(view, idx, w, MOVE, away_from(view, w, target))]
-    if difficulty != "easy" and blackout_helps(view, killer, target):
-        o = blackout_order(view, idx, killer, target, used, rng, pred) or \
-            blackout_order(view, idx, killer, target, used, rng)
-        if o:
-            return [o]
     k = view.pawns.get(killer, {})
     if killer not in used and view.grids(killer) and not k.get("isHaveWeapon"):
         if hard:
@@ -483,10 +498,13 @@ def plan_irene(view, idx, killer, target, difficulty, rng, taken=(), memory=None
             o = (seek_weapon(view, idx, killer, view.grids(killer), rng, prefer=target) if difficulty != "easy"
                  else None) or search_or_move(view, idx, killer, view.grids(killer), rng, prefer=target)
             return [o] if o else []
+    clash = irene_clash(view, killer, target, plans, used, rng, False)
+    if clash:
+        return [order(view, idx, clash[0], MOVE, clash[1])]
     pool = [q for q in view.ids() if q not in used and q != killer and view.grids(q)]
     if not pool:
         return []
-    q = rng.choice([x for x in pool if x not in pred] or pool)
+    q = rng.choice(pool)
     o = search_or_move(view, idx, q, view.grids(q), rng)
     return [o] if o else []
 
@@ -508,22 +526,45 @@ def plan_sherlock_easy(view, idx, n_orders, rng, pool):
 
 
 def plan_watson(view, idx, difficulty, rng, taken=(), memory=None):
-    """Watson (Sherlock's side): 1 order with the same criteria as Sherlock. From Hard up, unless that order is a
-    special one (fixing a fuse box, healing...), it probes instead: an order to a random possible killer not caught yet,
-    to any square it reaches. If Moriarty overrides it, its hand shows, and a random choice can't be foreseen. Spent
-    on protecting, like Sherlock, it was easy for Moriarty to foresee and helped less than a random order did in
-    simulated matches (2026-12-07)."""
-    orders = plan_sherlock(view, idx, 1, difficulty, rng, taken, memory)
-    if RANK.get(difficulty, 1) < RANK["hard"] or any(o["type"] not in (MOVE, SEARCH) for o in orders):
-        return orders
+    """Watson (Sherlock's side): 1 order, support first. He fixes a fuse box, heals and feeds, sees to the hazards
+    (sherlock_care, sherlock_house) and, as he learns where food is every turn, sends someone with none to fetch it.
+    With nothing of that to do:
+    - Normal: one more order like Sherlock's.
+    - Hard and up: an order to a random possible killer not caught yet. If Moriarty overrides it, its hand shows, and a
+      random choice can't be foreseen.
+    - Expert and up: to the square that leaves the possible targets safest (safer)."""
+    if difficulty == "easy":
+        return plan_sherlock(view, idx, 1, difficulty, rng, taken, memory)
     mem = memory or new_memory()
-    pool = [q for q in view.ids() if q not in set(taken) and q not in mem["moriarty"] and view.grids(q)
-            and view.pawns[q].get("isKillerCandidate", 1)]
-    if not pool:
-        return orders
-    q = rng.choice(pool)
+    pool = [q for q in view.ids() if q not in set(taken) and q not in mem["moriarty"] and view.grids(q)]
+    sus = {q: suspicion_hard(view, mem, q) for q in view.ids()}
+
+    def trusted(q):
+        return sus[q] < 3
+    fix = repair_order(view, idx, list(pool), rng)
+    orders = [fix] if fix else sherlock_care(view, idx, pool, {}, 1, rng, trusted) or \
+        sherlock_house(view, idx, pool, trusted, 1, rng) or fetch_food(view, idx, pool, trusted, rng)
+    if orders:
+        return orders[:1]
+    suspects = [q for q in pool if view.pawns[q].get("isKillerCandidate", 1)]
+    if difficulty == "normal" or not suspects:
+        return plan_sherlock(view, idx, 1, difficulty, rng, taken, memory)
+    q = rng.choice(suspects)
     o = search_or_move(view, idx, q, view.grids(q), rng)
-    return [o] if o else orders
+    orders = [o] if o else []
+    return safer(view, idx, orders, sus, rng, 1) if RANK[difficulty] >= RANK["expert"] else orders
+
+
+def fetch_food(view, idx, pool, trusted, rng):
+    """Send someone with no food to a piece of furniture known to have some: the hungry and injured first, then the
+    possible targets, and whoever has it nearest."""
+    options = [(-stacks(view, q), not view.pawns[q].get("isTargetCandidate", 1), view.self_dist(q, g), rng.random(),
+                q, g, o) for q in pool if trusted(q) and not has_food(view, q) and has_room(view, q, ITEM_FOOD)
+               for g in view.grids(q) if not view.danger(g) for o in view.searchable(g) if o in view.food_objects]
+    if not options:
+        return []
+    *_, q, g, o = min(options, key=lambda x: x[:4])
+    return [order(view, idx, q, SEARCH, g, o)]
 
 
 def accuse(view, difficulty, rng, n_pawns, memory=None):
@@ -605,33 +646,116 @@ def suspicion_hard(view, memory, q):
     return base if base == -99 else base + memory.get("evidence", {}).get(q, 0)
 
 
-def reach(view, pid):
-    return max((view.dist(g, pid) for g in view.grids(pid)), default=0)
+def moriarty_reach(view, pid):
+    """How far Moriarty can send a character, Assail included: being tired doesn't stop him (Pawn.GetMoveCount), only
+    hunger and injuries do. The turn's data (gridList) has a tired one at 2 squares, for everyone. Outside an Assail,
+    a tired one sent 3 squares shows his hand: Sherlock learns that it isn't the target. Irene can't do it."""
+    return 3 - min(stacks(view, pid), 2)
 
 
 def awake(view, q):
     return not view.pawns.get(q, {}).get("isBlind")
 
 
+def in_the_dark(view, target):
+    return view.dark and not view.pawns[target].get("isNoBlack")
+
+
+def witnesses_now(view, killer, target):
+    """Who would see the target's murder from where they are now: anyone awake in the room or, in the dark, on the
+    same square."""
+    sq, dark = view.pawns[target].get("gridId"), in_the_dark(view, target)
+    return [q for q in view.room_mates(target) if q != killer and awake(view, q)
+            and (not dark or view.pawns[q].get("gridId") == sq)]
+
+
 def watched(view, grid, dark, watchers):
     """Could anyone see what happens on that square at the end of the turn?
     watchers: {character: list of squares where it can end}. In a blackout only whoever
-    ends on the same square counts; with light, anyone in the room. Witness dogs too."""
+    ends on the same square counts; with light, anyone in the room. The traitor too."""
     room, gid = grid.get("roomId"), grid.get("gridId")
     for ends in watchers.values():
         for g in ends:
             if (g.get("gridId") == gid) if dark else (g.get("roomId") == room):
                 return True
-    return view.threat_witness(room)
+    return view.threat_witness(room, gid, dark)
+
+
+PREDICTED = 0.5     # how often a single guess at the other side's order is right
+
+
+def forecast(view, memory, rng, tries=1):
+    """What Sherlock's side may order this turn, as chances: {character: {square: (chance, room)}}. One try is a guess
+    that is right about half the time (PREDICTED); several (Nightmare) also tell how sure each guess is; none (Expert's
+    Assail) counts on everyone acting on their own."""
+    out = {}
+    for _ in range(tries):
+        for q, g in predict_sherlock(view, memory, rng).items():
+            sq = out.setdefault(q, {})
+            sq[g.get("gridId")] = (sq.get(g.get("gridId"), (0, 0))[0] + max(PREDICTED, 1 - 1 / tries) / tries,
+                                   g.get("roomId"))
+    return out
+
+
+def ends(view, q, fixed, pred):
+    """Where a character may end this turn: {square: (chance, room)}. fixed: {character: square} for the orders its own
+    side gives; pred: the other side's likely ones (forecast). Without orders it searches or walks nearby
+    (npc_order)."""
+    if q in fixed:
+        return {fixed[q].get("gridId"): (1.0, fixed[q].get("roomId"))}
+    alone = view.wander.get(q)
+    if alone is None:
+        walking = [g for g in view.grids(q) if view.self_dist(q, g) <= WALK_RANGE] or [view.here(q)]
+        objects = sum(len(view.searchable(g)) for g in walking)
+        alone = view.wander[q] = {}
+        for g in walking:
+            c = (1 - NPC_SEARCH_PROB if objects else 1) / len(walking)
+            if objects:
+                c += NPC_SEARCH_PROB * len(view.searchable(g)) / objects
+            alone[g.get("gridId")] = (c, g.get("roomId"))
+    if q not in pred:
+        return alone
+    out = dict(pred[q])
+    free = max(0.0, 1 - sum(c for c, _ in out.values()))
+    for sq, (c, room) in alone.items():
+        out[sq] = (out.get(sq, (0, 0))[0] + c * free, room)
+    return out
+
+
+def kill_chances(view, killer, target, fixed, pred):
+    """The chance of the murder on each square this turn: {square: chance that the target ends there with nobody to see
+    it}, for the squares the killer reaches (it acts last with Assail, so there the chances add up)."""
+    kr, dark = moriarty_reach(view, killer), in_the_dark(view, target)
+    far = {g.get("gridId"): view.dist(g, killer) for g in view.grids(target)}
+    far[view.pawns[target].get("gridId")] = view.pair_distance(killer, target)
+    hers = [x for x in ends(view, target, fixed, pred).items()
+            if far.get(x[0], 99) <= kr and not view.threat_witness(x[1][1], x[0], dark)]
+    if not hers:
+        return {}
+    others = []         # for each possible witness, the chance of seeing each room (each square in the dark)
+    for q in view.ids():
+        if q not in (killer, target) and awake(view, q):
+            sees = {}
+            for sq, (c, room) in ends(view, q, fixed, pred).items():
+                key = sq if dark else room
+                sees[key] = sees.get(key, 0) + c
+            others.append(sees)
+    out = {}
+    for sq, (chance, room) in hers:
+        for sees in others:
+            chance *= max(0.0, 1 - sees.get(sq if dark else room, 0))
+        if chance > 0:
+            out[sq] = chance
+    return out
 
 
 def assault_is_certain(view, killer, target, watchers):
     """Assault only if it is safe: wherever the target goes, the killer gets there and nobody sees it."""
-    kr = reach(view, killer)
+    kr = moriarty_reach(view, killer)
     tg = view.grids(target)
-    if not tg or kr <= 0:
+    if not tg:
         return False
-    dark = view.dark and not view.pawns[target].get("isNoBlack")
+    dark = in_the_dark(view, target)
     for g in tg:
         if view.dist(g, killer) > kr or watched(view, g, dark, watchers):
             return False
@@ -646,8 +770,7 @@ def walk(view, pid):
 def fusebox_order(view, idx, pid, kind, walking=True):
     """Send pid to a found fuse box to break it (BOARD: one that isn't protected) or to bring the light back from it
     (REPAIR: any working one; the broken one is disabled), if it can get there this turn. The order goes on the fuse
-    box's square, pointing at it, like a search, and like a search, no teammate is sent to the same one this turn
-    (seen 2026-12-07: Moriarty and Irene both sent someone to break the same box)."""
+    box's square, pointing at it, like a search, and like a search, no teammate is sent to the same one this turn."""
     grids = view.grids(pid)
     if walking:
         grids = [g for g in grids if view.self_dist(pid, g) <= WALK_RANGE]
@@ -665,7 +788,7 @@ def fusebox_order(view, idx, pid, kind, walking=True):
 
 
 def blackout_helps(view, killer, target):
-    """Moriarty's side: is breaking a fuse box now worth it? The dark comes next turn and lasts 2: only if the
+    """Moriarty: is breaking a fuse box now worth it? The dark comes next turn and lasts 2: only if the
     killer is armed, close enough to reach the target in those turns, and the target has (or can get) company that
     would see a murder with the light on. A target the dark doesn't affect (isNoBlack) is no use."""
     if view.dark or not view.breakable or killer not in view.pawns or target not in view.pawns:
@@ -674,7 +797,7 @@ def blackout_helps(view, killer, target):
     left = turns_left(view)
     if not k.get("isHaveWeapon") or t.get("isNoBlack") or (left is not None and left < 1):
         return False
-    if view.pair_distance(killer, target) > 2 * max(WALK_RANGE, reach(view, killer)):
+    if view.pair_distance(killer, target) > 2 * moriarty_reach(view, killer):
         return False
     troom = t.get("roomId")
     others = [q for q in view.ids() if q not in (killer, target) and awake(view, q)]
@@ -682,11 +805,10 @@ def blackout_helps(view, killer, target):
                for q in others)
 
 
-def blackout_order(view, idx, killer, target, used, rng, predicted=()):
+def blackout_order(view, idx, killer, target, used, rng):
     """Break a found fuse box with a character that is not the killer (whoever breaks it draws Sherlock's eye: better
-    an innocent) nor the target, walking, and one Sherlock isn't expected to order (they would clash)."""
-    cands = [q for q in view.ids() if q not in used and q not in (killer, target) and q not in predicted
-             and view.grids(q)]
+    an innocent) nor the target, walking."""
+    cands = [q for q in view.ids() if q not in used and q not in (killer, target) and view.grids(q)]
     rng.shuffle(cands)
     for q in cands:
         o = fusebox_order(view, idx, q, BOARD)
@@ -884,13 +1006,15 @@ def moriarty_spray(view, idx, killer, target, used, rng, predicted=(), planned=(
     her. Never the square of the killer or the target, nor one where its own orders send someone (planned)."""
     k, t = view.pawns[killer], view.pawns[target]
     troom = t.get("roomId")
-    if not k.get("isHaveWeapon") or k.get("roomId") == troom or view.pair_distance(killer, target) > reach(view, killer):
+    if not k.get("isHaveWeapon") or k.get("roomId") == troom \
+            or view.pair_distance(killer, target) > moriarty_reach(view, killer):
         return None
     avoid = {k.get("gridId"), t.get("gridId")} | set(planned)
     squares = []
-    for w in sorted(view.room_mates(target), key=lambda w: (stacks(view, w) != 1, w not in predicted, rng.random())):
+    for w in sorted(witnesses_now(view, killer, target),
+                    key=lambda w: (stacks(view, w) != 1, w not in predicted, rng.random())):
         sq = view.pawns[w].get("gridId")
-        if w != killer and awake(view, w) and sq not in avoid and sq not in squares:
+        if sq not in avoid and sq not in squares:
             squares.append(sq)
     pool = [q for q in view.ids() if q not in used and q not in (killer, target)]
     for sq in squares:
@@ -921,9 +1045,9 @@ def claim(view, kind, entry):
 
 
 def sherlock_house(view, idx, pool, trusted, room, rng):
-    """Sherlock's side, one order at most: fix a gas leak (whoever reaches it, trusted first); otherwise an armed
-    character it trusts attacks a dog; otherwise someone it trusts picks up a weapon, medicine or spray from the
-    floor (out of the killer's hands), walking. Only someone with a free slot for it is sent (has_room): with
+    """Sherlock's side, one order at most: fix a gas leak (whoever reaches it, trusted first); otherwise a
+    character it trusts attacks a dog or the traitor; otherwise someone it trusts picks up a weapon, medicine or
+    spray from the floor (out of the killer's hands), walking. Only someone with a free slot for it is sent (has_room): with
     the slot full, picking it up would only drop something else in its place."""
     if room <= 0:
         return []
@@ -936,7 +1060,7 @@ def sherlock_house(view, idx, pool, trusted, room, rng):
                 return [o]
     for e in view.dogs:
         for q in order_by_trust:
-            if trusted(q) and view.pawns[q].get("isHaveWeapon"):
+            if trusted(q):
                 o = object_order(view, idx, q, ATTACK, e[1], e[0])
                 if o:
                     claim(view, "dogs", e)
@@ -962,11 +1086,20 @@ def fits(view, pid, furniture):
     return True
 
 
+def can_pick(view, pid, kind):
+    """The game's rule for picking up: nobody carries two weapons, two medicines or two sprays."""
+    if kind == ITEM_WEAPON:
+        return not view.pawns.get(pid, {}).get("isHaveWeapon")
+    return kind not in (ITEM_POTION, ITEM_SPRAY) or not carried(view, pid, kind)
+
+
 def has_room(view, pid, kind):
     """A character carries one weapon and two other items; picking up one more drops one to make room."""
     p = view.pawns.get(pid, {})
+    if not can_pick(view, pid, kind):
+        return False
     if kind == ITEM_WEAPON:
-        return not p.get("isHaveWeapon")
+        return True
     others = 0
     for i in p.get("itemList") or []:
         try:
@@ -1030,16 +1163,25 @@ def plan_moriarty_hard(view, idx, killer, target, n_orders, rng, taken=(), memor
     """Hard Moriarty: the one below (_moriarty_hard_core); without an assault, it doesn't order its killer when
     Sherlock is likely to (predict_sherlock) and its spare orders are not wasted (fill_free_orders), even on
     characters Sherlock may order too."""
+    mem = memory or new_memory()
+    kill = strike(view, idx, killer, target, mem, n_orders, rng, taken, STRIKE_HARD, 1)
+    if kill:
+        return kill, True
     orders, assault = _moriarty_hard_core(view, idx, killer, target, n_orders, rng, taken)
     if assault:
         return orders, True
-    pred = predict_sherlock(view, memory or new_memory(), rng)
+    pred = predict_sherlock(view, mem, rng)
     # if Sherlock is likely to order the killer, it lets it act on its own (a clash would show Moriarty's hand),
     # unless the order kills: standing on the target's square, armed
     tgrid = view.pawns[target].get("gridId")
     armed = view.pawns[killer].get("isHaveWeapon")
     orders = [o for o in orders if o["pawnId"] != killer or killer not in pred
               or (armed and o["type"] == MOVE and o["grid"] == tgrid)]
+    left = turns_left(view)
+    if armed and left is not None and left <= HARD_CHASE and killer not in taken and view.grids(killer):
+        # the match is about to end: it goes for her (without a murder, Moriarty doesn't win)
+        orders = [chase_order(view, idx, killer, target, pred, rng)] + [o for o in orders if o["pawnId"] != killer]
+        orders = orders[:n_orders]
     # its spare orders may clash with Sherlock's: on an innocent, that only points Sherlock at the wrong one
     # (it made Hard Moriarty much harder to catch in simulated matches; Expert and up still avoid clashes)
     return fill_free_orders(view, idx, killer, target, orders, n_orders, rng, taken, ()), False
@@ -1137,7 +1279,7 @@ def _moriarty_hard_core(view, idx, killer, target, n_orders, rng, taken=(), stal
     if killer in used or not view.grids(killer):
         return [], False
     kwalk = walk(view, killer)
-    dark = view.dark and not view.pawns[target].get("isNoBlack")
+    dark = in_the_dark(view, target)
 
     def with_one_lure(test):
         """Tries without extra orders and, if that isn't enough, moving a single witness away."""
@@ -1346,7 +1488,8 @@ def plan_sherlock_hard(view, idx, n_orders, rng, taken, memory, sus_fn=None, pro
             add(q, SEARCH, g, rng.choice(view.searchable(g)))
         else:
             add(q, MOVE, rng.choice([g for g in good if company(g) == best]))
-    return orders
+    # the villain is known: all that matters is keeping the target safe
+    return safer(view, idx, orders, sus, rng, n_orders) if view.last_turn else orders
 
 
 # ------------------------------------------------------------------ expert
@@ -1366,6 +1509,8 @@ def chase_order(view, idx, killer, target, pred, rng):
 
 def turns_left(view):
     """Turns left after this one (None if not known)."""
+    if view.last_turn:
+        return 0
     if not view.max_turn:
         return None
     return int(view.max_turn) - int(view.turn)
@@ -1386,11 +1531,13 @@ def plan_sherlock_expert(view, idx, n_orders, rng, taken, memory):
     - it suspects with more judgement (suspicion_expert);
     - it moves away and probes up to two suspects: ordering them something reveals whether Moriarty moves them (overridden
       order), and moves them away from the possible targets along the way;
-    - in the last two turns, the spare orders go to moving suspects away (up to three)."""
+    - in the last two turns, the spare orders go to moving suspects away (up to three);
+    - the order that leaves someone most in danger goes to a safer square (safer)."""
     left = turns_left(view)
     end = left is not None and left <= 1
-    return plan_sherlock_hard(view, idx, n_orders, rng, taken, memory, sus_fn=suspicion_expert,
-                              probes=3 if end else 2)
+    orders = plan_sherlock_hard(view, idx, n_orders, rng, taken, memory, sus_fn=suspicion_expert,
+                                probes=3 if end else 2)
+    return safer(view, idx, orders, {q: suspicion_expert(view, memory, q) for q in view.ids()}, rng, 1)
 
 
 def predict_sherlock(view, memory, rng):
@@ -1441,48 +1588,27 @@ def frame_decoy(view, idx, killer, target, memory, used, rng):
     return order(view, idx, q, MOVE, g)
 
 
-def _kill_now(view, idx, killer, target, pred, n_orders, rng, taken, desperate):
-    """Last turns: look for the murder counting on what Sherlock will probably do. On the last
-    turn, if nothing is safe, it takes the risk (if it doesn't kill, Moriarty doesn't win)."""
-    k = view.pawns.get(killer, {})
-    if not k.get("isHaveWeapon") or killer in taken or not view.grids(killer):
-        return None
-    others = [q for q in view.ids() if q not in (killer, target) and awake(view, q)]
-    watchers = {q: ([pred[q]] if q in pred else (view.grids(q) or [view.here(q)])) for q in others}
-    tgrids = [pred[target]] if target in pred else view.grids(target)
-    kr = reach(view, killer)
-    dark = view.dark and not view.pawns[target].get("isNoBlack")
-    if tgrids and kr > 0 and all(view.dist(g, killer) <= kr and not watched(view, g, dark, watchers) for g in tgrids):
-        return [assault_order(view, idx, killer, target)]
-    if desperate:
-        troom = view.pawns[target].get("roomId")
-        now = [q for q in view.room_mates(target) if q != killer and awake(view, q)]
-        if not now and not view.threat_witness(troom) and any(view.dist(g, target) == 0 for g in view.grids(killer)):
-            return [assault_order(view, idx, killer, target)]
-    return None
-
-
 def plan_moriarty_expert(view, idx, killer, target, n_orders, rng, taken=(), memory=None,
-                         kill_window=2, frame_p=0.3, hot_threshold=3, decoy_when_hot=True):
+                         frame_p=0.3, hot_threshold=3, decoy_when_hot=True, tries=0):
     """Expert Moriarty: the hard one (safe assault, armed, no running, darkness...) and also
     - it foresees Sherlock's orders: if Sherlock is going to move its killer, it doesn't give it an order that doesn't kill
       (they would clash and its hand would show);
     - if its killer is already the main suspect, it hides: it doesn't bring it close to the target and makes
       an innocent run towards another possible target so they look like the killer;
-    - in the last turns it looks for the murder counting on what is expected, and on the last one it takes the risk;
-    - in the last kill_window + 2 turns, if its armed killer can still reach the target in the turns
+    - every turn it works out the chance of an Assail working (kill_chances), with a spare order to clear the way, and
+      goes for it when it is good enough for the turns left (STRIKE_EXPERT); on the last one even a small chance is enough;
+    - in the last turns (EXPERT_CHASE), if its armed killer can still reach the target in the turns
       left, it stops hiding and goes for her (running if needed). If it can't, it stays hidden with
       decoys: better a draw (Sherlock doesn't get it right) than being seen and losing."""
     mem = memory or new_memory()
     left = turns_left(view)
     pred = predict_sherlock(view, mem, rng)
-    chase = left is not None and left <= kill_window + 2 and bool(view.pawns[killer].get("isHaveWeapon")) \
+    chase = left is not None and left <= EXPERT_CHASE and bool(view.pawns[killer].get("isHaveWeapon")) \
         and killer not in taken and bool(view.grids(killer)) \
-        and view.pair_distance(killer, target) <= reach(view, killer) * (left + 1)   # there is time to get there
-    if left is not None and left <= kill_window:
-        kill = _kill_now(view, idx, killer, target, pred, n_orders, rng, set(taken) | {target}, desperate=left <= 0)
-        if kill:
-            return kill, True
+        and view.pair_distance(killer, target) <= moriarty_reach(view, killer) * (left + 1)   # there is time to get there
+    kill = strike(view, idx, killer, target, mem, n_orders, rng, taken, STRIKE_EXPERT, tries)
+    if kill:
+        return kill, True
     orders, assault = _moriarty_hard_core(view, idx, killer, target, n_orders, rng, taken, stalk_far=False)
     if assault:
         return orders, True
@@ -1512,47 +1638,144 @@ def plan_moriarty_expert(view, idx, killer, target, n_orders, rng, taken=(), mem
     return fill_free_orders(view, idx, killer, target, keep[:n_orders], n_orders, rng, taken, pred), False
 
 
-def plan_irene_expert(view, idx, killer, target, rng, taken, memory, frame_first=False):
-    """Expert Irene (when she beats Sherlock it leaves no trace): moves the target's witness towards a
-    hazard; if there is none, breaks a fuse box when the dark helps; otherwise arms the killer; if it already is,
-    makes an innocent look guilty. Irene against Sherlock on the same character is a draw, so she prefers
-    characters Sherlock isn't expected to order (predict_sherlock) and only falls back on the others."""
-    used = set(taken) | {target}
-    pred = predict_sherlock(view, memory, rng)
+# How likely an Assail has to be to go for it, by turns left (0 = last turn, the last number = any earlier turn). Above 1:
+# never by chance, only when it is certain (assault_is_certain). On the last turn, a smaller chance than that is worth
+# less than staying hidden and hoping Sherlock accuses the wrong one, which is a draw (Ashen's idea; simulated 2026-12-22).
+STRIKE_HARD = (0.1, 0.6, 2)
+STRIKE_EXPERT = (0.1, 0.45, 0.55, 0.65, 0.7)
+HARD_CHASE, EXPERT_CHASE = 2, 4     # from this many turns left, the armed killer goes for the target
 
-    def first(cands):           # the unpredicted ones first, keeping the order of preference
-        return sorted(cands, key=lambda q: q in pred)
 
-    witnesses = [q for q in view.room_mates(target) if q not in used and q != killer and view.grids(q)]
-    if witnesses:
-        w = min(witnesses, key=lambda q: (q in pred, view.pair_distance(q, target)))
-        o, _ = lure(view, idx, w, target, rng)
-        return [o]
-    if blackout_helps(view, killer, target):
-        o = blackout_order(view, idx, killer, target, used, rng, pred) or \
-            blackout_order(view, idx, killer, target, used, rng)
-        if o:
-            return [o]
-    k = view.pawns.get(killer, {})
-    if killer not in used and view.grids(killer) and not k.get("isHaveWeapon") and not frame_first:
-        o = seek_weapon(view, idx, killer, walk(view, killer), rng, prefer=target)
-        if o:
-            return [o]
-    d = frame_decoy(view, idx, killer, target, memory, used | {killer} | set(pred), rng) or \
-        frame_decoy(view, idx, killer, target, memory, used | {killer}, rng)
-    if d:
-        return [d]
-    pool = first([q for q in view.ids() if q not in used and q != killer and view.grids(q)])
+def strike(view, idx, killer, target, memory, n_orders, rng, taken, needs, tries):
+    """Assail now if it is likely enough for the turns left (needs)."""
+    left = turns_left(view)
+    need = needs[-1] if left is None else needs[min(max(left, 0), len(needs) - 1)]
+    if view.last_turn:
+        need = 0            # already revealed: any chance is better than none
+    if need > 1 or not view.pawns.get(killer, {}).get("isHaveWeapon"):
+        return None
+    return best_kill(view, idx, killer, target, forecast(view, memory, rng, tries), n_orders, rng,
+                     set(taken) | {target}, need)
+
+
+def best_kill(view, idx, killer, target, pred, n_orders, rng, taken, need):
+    """Assail when its chance of working (kill_chances), with the help of the spare orders, reaches 'need': each one
+    sends, walking, whoever is most in the way to the square that helps the most. None if it isn't worth it."""
+    if not view.pawns.get(killer, {}).get("isHaveWeapon") or killer in taken or not view.grids(killer):
+        return None
+    fixed, extra = {}, []
+
+    def chance(f):
+        return sum(kill_chances(view, killer, target, f, pred).values())
+    now = chance(fixed)
+    for _ in range(n_orders - 1):
+        options = [(chance({**fixed, q: g}), rng.random(), q, g) for q in view.ids()
+                   if q not in fixed and q not in taken and q not in (killer, target) and awake(view, q)
+                   for g in (walk(view, q) if view.grids(q) else [])]
+        best = max(options, key=lambda o: o[:2], default=None)
+        if best is None or best[0] <= now:
+            break
+        now, _, q, g = best
+        fixed[q] = g
+        extra.append((q, g))
+    if now < need or now <= 0:
+        return None
+    return [assault_order(view, idx, killer, target)] + [order(view, idx, q, MOVE, g) for q, g in extra]
+
+
+def danger_of_plan(view, orders, sus):
+    """For Sherlock's side: how much these orders leave the possible targets open to the armed suspects, the more
+    suspicious ones counting more (kill_chances)."""
+    fixed = {}
+    for o in orders:
+        g = next((g for g in view.grids(o["pawnId"]) if g.get("gridId") == o["grid"]), None)
+        if g is not None:
+            fixed[o["pawnId"]] = g
+    armed = [q for q in view.ids() if view.pawns[q].get("isHaveWeapon") and sus[q] > -99 and view.grids(q)]
+    top = max((sus[q] for q in armed), default=0)
+    total = 0.0
+    for k in armed:
+        for t in view.ids():
+            if t != k and view.pawns[t].get("isTargetCandidate", 1):
+                # the killer's own order may be overridden: it starts from where it is
+                chance = sum(kill_chances(view, k, t, {q: g for q, g in fixed.items() if q != k}, {}).values())
+                total += math.exp((sus[k] - top) / 3) * chance ** 2
+    return total
+
+
+def safer(view, idx, orders, sus, rng, steps):
+    """Sherlock's side: sends its plain moves and searches to other squares while that leaves the possible targets
+    safer (danger_of_plan), the change that helps the most first, up to 'steps' changes. (In simulated matches,
+    2026-12-22, this helped far more than choosing among many plans.)"""
+    risk = danger_of_plan(view, orders, sus)
+    for _ in range(steps):
+        options = []
+        for i, o in enumerate(orders):
+            if o["type"] in (MOVE, SEARCH):
+                for g in view.grids(o["pawnId"]):
+                    new = orders[:i] + [{**o, "grid": g.get("gridId")}] + orders[i + 1:]
+                    options.append((danger_of_plan(view, new, sus), view.danger(g), not view.searchable(g),
+                                    rng.random(), i, g))
+        best = min(options, key=lambda x: x[:4], default=None)
+        if best is None or best[0] >= risk * 0.9:
+            break
+        risk, _, _, _, i, g = best
+        q, here = orders[i]["pawnId"], view.searchable(g)
+        orders[i] = order(view, idx, q, SEARCH, g, rng.choice(here)) if here else order(view, idx, q, MOVE, g)
+    return orders
+
+
+def irene_clash(view, killer, target, pred, used, rng, best):
+    """Irene gets in Sherlock's way: an order to a character Sherlock is expected to order (forecast), to another square.
+    She wins about half of those draws, and it never shows. best: where it helps the murder the most (kill_chances) and,
+    if nowhere does, away from the target; otherwise just anywhere else."""
+    pool = [(q, g) for q in view.ids() if q in pred and q not in used and q not in (killer, target)
+            for g in view.grids(q) if g.get("gridId") not in pred[q]]
     if not pool:
-        return []
-    q = rng.choice([x for x in pool if x not in pred] or pool)
-    o = search_or_move(view, idx, q, view.grids(q), rng)
-    return [o] if o else []
+        return None
+    if best:
+        return max(pool, key=lambda qg: (round(clear_way(view, killer, target, pred, *qg), 3),
+                                         view.dist(qg[1], target), view.danger(qg[1]), rng.random()))
+    q = rng.choice(sorted({q for q, _ in pool}))
+    return q, rng.choice([g for p, g in pool if p == q])
+
+
+def clear_way(view, killer, target, pred, q, g):
+    """The chance of the murder this turn if q goes to that square."""
+    if not view.pawns.get(killer, {}).get("isHaveWeapon"):
+        return 0
+    return sum(kill_chances(view, killer, target, {q: g}, pred).values())
+
+
+def plan_irene_expert(view, idx, killer, target, rng, taken, memory, tries, frame_first=False):
+    """Expert Irene: if some order makes the murder clearly likelier this turn (someone out of the way), that one;
+    otherwise she gets in Sherlock's way (irene_clash). Nightmare is surer of what Sherlock will do (tries) and,
+    against someone who falls for decoys, makes an innocent look guilty instead (frame_first). With no chance of the
+    murder as things are, she doesn't look for one: it gained nothing in simulated matches (2026-12-23)."""
+    used = set(taken) | {target}
+    pred = forecast(view, memory, rng, tries)
+    now = sum(kill_chances(view, killer, target, {}, pred).values()) \
+        if view.pawns.get(killer, {}).get("isHaveWeapon") else 0
+    options = [(clear_way(view, killer, target, pred, q, g) * (0.5 if q in pred else 1) + now * 0.5 * (q in pred),
+                rng.random(), q, g) for q in view.ids()
+               if q not in used and q != killer and awake(view, q) for g in view.grids(q)] if now else []
+    best = max(options, key=lambda o: o[:2], default=None)
+    if best and best[0] >= now + IRENE_GAIN:
+        return [order(view, idx, best[2], MOVE, best[3])]
+    if frame_first:
+        d = frame_decoy(view, idx, killer, target, memory, used | {killer}, rng)
+        if d:
+            return [d]
+    clash = irene_clash(view, killer, target, pred, used, rng, True)
+    return [order(view, idx, clash[0], MOVE, clash[1])] if clash else []
+
+
+IRENE_GAIN = 0.05   # how much likelier the murder has to get for an order that isn't against Sherlock
 
 
 # ------------------------------------------------------------------ nightmare
 # The expert, plus what it learned from the match's people in their earlier matches (profiles.py).
-# Without a profile (few matches), it plays like the expert but more aggressive.
+# Without a profile (few matches), it is still a step above: it foresees Sherlock better and leaves nobody exposed.
 def suspicion_nightmare(view, memory, q):
     """The Nightmare Sherlock's suspicion: the expert's plus what gave away this person's killer
     in their matches (if their killer used to run, search, get close...)."""
@@ -1578,13 +1801,17 @@ def danger_turn(view, memory):
 
 def plan_sherlock_nightmare(view, idx, n_orders, rng, taken, memory):
     """Nightmare Sherlock: the expert with the learned suspicion. On the turns that person usually
-    attacks and on the last two, everything goes to protecting (it only moves the main suspect away)."""
+    attacks and on the last two, everything goes to protecting (it only moves the main suspect away). Every plain order
+    goes to the safest square it can (safer)."""
     left = turns_left(view)
     end = left is not None and left <= 1
     tense = danger_turn(view, memory)
     probes = 3 if end else (1 if tense else 2)
-    return plan_sherlock_hard(view, idx, n_orders, rng, taken, memory, sus_fn=suspicion_nightmare,
-                              probes=probes)
+    orders = plan_sherlock_hard(view, idx, n_orders, rng, taken, memory, sus_fn=suspicion_nightmare, probes=probes)
+    return safer(view, idx, orders, {q: suspicion_nightmare(view, memory, q) for q in view.ids()}, rng, 2 * n_orders)
+
+
+FORECASTS = 8       # how many times the Nightmare Moriarty works out what Sherlock may order
 
 
 def plan_moriarty_nightmare(view, idx, killer, target, n_orders, rng, taken=(), memory=None):
@@ -1592,16 +1819,16 @@ def plan_moriarty_nightmare(view, idx, killer, target, n_orders, rng, taken=(), 
     - If that person falls for the decoys (accuses the innocent who ran), decoys almost always; if they don't
       fall for them, few (they would only give Moriarty away).
     - If they usually watch the killer with their orders, it hides its own earlier.
-    - It looks for the murder from four turns before the end (the expert, two)."""
+    - It also counts on Sherlock's likely orders for the chances of an Assail (forecast)."""
     mem = memory or new_memory()
     prof = mem.get("prof_sherlock")
-    frame_p, hot = 0.45, 3
+    frame_p, hot = 0.3, 3
     if prof:
         fooled = prof.get("fooled_by_runner")
         if fooled is not None:
-            frame_p = 0.9 if fooled >= 0.5 else (0.15 if fooled < 0.25 else 0.45)
+            frame_p = 0.9 if fooled >= 0.5 else (0.15 if fooled < 0.25 else 0.3)
         if prof.get("tracks_killer", 1.0) >= 1.4:
             hot = 1.5
     return plan_moriarty_expert(view, idx, killer, target, n_orders, rng, taken, mem,
-                                kill_window=4, frame_p=frame_p, hot_threshold=hot,
-                                decoy_when_hot=frame_p >= 0.45)
+                                frame_p=frame_p, hot_threshold=hot, decoy_when_hot=frame_p >= 0.3,
+                                tries=FORECASTS)

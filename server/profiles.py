@@ -16,7 +16,7 @@ As Sherlock / Watson (for the Nightmare Moriarty):
 - How many matches they win.
 
 Everything is worked out on the PC of whoever acts as the server, with their own matches. With fewer than MIN_MATCHES
-matches in that role there is no profile and the AI plays as Expert. A match only counts with at least MIN_TURNS turns
+matches in that role there is no profile and the AI learns nothing. A match only counts with at least MIN_TURNS turns
 played (one left on the first turn shows nothing about anyone).
 """
 import math
