@@ -666,7 +666,8 @@ class LocalServer:
             LocalServer._logging = True
         self.bg = server.BackgroundServer(host="0.0.0.0" if public else "127.0.0.1", port=port, release=VERSION,
                                           password=password, data_dir=data_dir(), mods=mods or [],
-                                          owner=mod_owner(), player_mods=player_mods, mod_names=names)
+                                          owner=mod_owner(), player_mods=player_mods, mod_names=names,
+                                          ai_player=dev_ai_player())
         self.port = port
 
     def start(self):
@@ -953,9 +954,14 @@ MODEL_SURVIVOR = ("ThreatTypeData_Survivor", None)
 MODEL_EXTRA = [("sherlock", "Sherlock"), ("moriarty", "Moriarty")]
 
 
+def dev_launcher():
+    """Whether the launcher runs from the code. Released ones have no developer mode: a host could use it to cheat."""
+    return VERSION == "dev"
+
+
 def dev_mode():
-    """Developer mode: "dev": true in config.json (or the environment variable CSR_DEV=1)."""
-    return os.environ.get("CSR_DEV") == "1" or bool(load_config().get("dev"))
+    """Developer mode (Mods > Settings, only in the launcher run from the code)."""
+    return dev_launcher() and bool(load_config().get("dev"))
 
 
 def dev_forced_roles():
@@ -963,8 +969,16 @@ def dev_forced_roles():
     if not dev_mode():
         return None
     cfg = load_config()
-    f = {"killer": str(cfg.get("dev_killer") or "") or None, "target": str(cfg.get("dev_target") or "") or None}
+    there = {"orig:" + k for k, _ in MODEL_SLOTS} | {c["id"] for c in characters() if c["active"]}
+    # one picked before and deleted or turned off since counts as random, which is what the launcher shows
+    f = {k: cfg.get("dev_" + k) if cfg.get("dev_" + k) in there else None for k in ("killer", "target")}
     return f if any(f.values()) else None
+
+
+def dev_ai_player():
+    """Name of the outside AI player of your next match (developer mode; server/aiplayer.py), or "" for none."""
+    cfg = load_config() if dev_mode() else {}
+    return (str(cfg.get("dev_ai_name") or "").strip() or "Claude") if cfg.get("dev_ai") else ""
 
 
 def model_targets():

@@ -212,6 +212,27 @@ class AdminPage(unittest.TestCase):
         got = self.get("/revival/admin/matches")[1]["matches"]
         self.assertEqual([m["id"] for m in got], ["m2", "m1", "m0"])     # newest first
 
+    def test_ai_player_switch(self):
+        state = lambda: self.get("/revival/admin/state")[1]["ai_player"]      # noqa: E731
+        press = lambda **body: self.assertEqual(self.post("/revival/admin/ai_player", body)[0], 200)      # noqa: E731
+        folder = os.path.join(self.tmp, "ai_player")
+        self.assertIsNone(state())                      # off by default
+        self.assertEqual(self.post("/revival/admin/ai_player", {"on": True}, {})[0], 403)
+        press(take_out=True)                            # nothing to take out
+        self.assertIsNone(state())
+        press(on=True)
+        first = self.app["hub"].ai_player
+        press(on=True)                                  # already on: the same one
+        self.assertIs(self.app["hub"].ai_player, first)
+        self.assertEqual(state(), {"name": "Claude", "room": ""})
+        self.assertIn("board.json", os.listdir(folder))
+        press(on=False)
+        self.assertIsNone(state())
+        self.assertEqual(os.listdir(folder), [])
+        press(on=True)
+        self.assertIsNot(self.app["hub"].ai_player, first)
+        self.loop.run_until_complete(first.loop)        # the one turned off ends on its own
+
     def test_disconnect(self):
         closed = []
 

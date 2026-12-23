@@ -18,6 +18,7 @@ from aiohttp import web
 
 import admin
 import ai
+import aiplayer
 import cscrypto
 import discordping
 import match
@@ -825,6 +826,16 @@ async def handle_stages_have(request):
     return web.json_response({"ok": True})
 
 
+async def _ai_player(app):
+    """The outside AI player: here from the start (launcher) or turned on later (admin page)."""
+    if app["hub"].ai_player:
+        app["hub"].ai_player.start()
+    yield
+    if app["hub"].ai_player:
+        app["hub"].ai_player.stop()
+        await asyncio.gather(app["hub"].ai_player.loop, return_exceptions=True)
+
+
 async def _stage_watch(app):
     """Watches which rooms are waiting for someone to have the chosen stage (and when they stop waiting)."""
     async def loop():
@@ -893,7 +904,8 @@ def same_release(a, b):
 
 def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=None, mods=None,
               mods_dir=None, owner="", player_mods="ask", mod_names=None, stages_dir=None,
-              idle_reset=False, async_matches=False, discord=None, release=None, admin_password="", catalog=False):
+              idle_reset=False, async_matches=False, discord=None, release=None, admin_password="", catalog=False,
+              ai_player=""):
     """player_mods: "ask" (offers wait for the host's launcher, which takes them if it has hot reload on), "accept"
     (accepted automatically) or
     "ignore" (dedicated server with nobody to answer).
@@ -901,7 +913,8 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     async_matches: rooms can be async matches (an always-on server: the launcher's Host / Play solo can't).
     discord: settings for Discord pings about async matches (discordping.load).
     release: this server's version (the launcher's, when it hosts); by default the checkout's (git_release).
-    catalog: this server keeps the scenario catalog (the project's public server only, catalog.py)."""
+    catalog: this server keeps the scenario catalog (the project's public server only, catalog.py).
+    ai_player: name of the outside AI that can play here from the start (aiplayer.py; the launcher's developer mode)."""
     data_dir = data_dir or DATA_DIR
     os.makedirs(data_dir, exist_ok=True)
     cscrypto._keys()  # fails early if there are no keys
@@ -956,6 +969,9 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     if catalog:
         import catalog as catalog_mod
         catalog_mod.setup(app, os.path.join(data_dir, "catalog"), _password_ok, lambda p: derived_ids(3, p)[0])
+    if ai_player:
+        api.hub.ai_player = aiplayer.AiPlayer(api.hub, data_dir, ai_player)
+    app.cleanup_ctx.append(_ai_player)
     admin.setup(app, admin_password)
     return app
 

@@ -87,6 +87,7 @@ h3{font-size:12px;color:var(--dim);margin:14px 0 6px;font-weight:600}
       </div>
       <div id="ann-preview" class="empty" style="margin-top:6px"></div></section>
     <section><h2>Rooms</h2><div id="rooms"></div></section>
+    <section><h2>AI player</h2><div id="ai"></div></section>
     <section><h2>Connected players</h2><div id="players"></div></section>
     <section><h2>Shared by players</h2><div id="mods"></div></section>
     <section><h2>Recent matches</h2><div id="matches"></div></section>
@@ -152,6 +153,13 @@ async function load(all){
     <button class="danger" style="margin-left:8px" onclick="${on(takeDown)}">Take down</button>`
     : 'No announcement showing.';
 
+  const ai = st.ai_player;
+  $('#ai').innerHTML = !ai ? `<div class="row"><span class="empty grow">Off. Turn it on to let Claude take an AI seat in a room of this server.</span>
+      <button onclick="${on(() => aiPlayer({on:true}))}">Turn on</button></div>`
+    : `<div class="row"><span class="grow"><b class="here">On.</b> ${ai.room ? `${esc(ai.name)} is in room <b>${esc(ai.room)}</b>.` : `${esc(ai.name)} isn't in any room.`}</span>
+      ${ai.room ? `<button class="danger" onclick="${on(() => aiPlayer({take_out:true}, 'Take ' + ai.name + ' out of room ' + ai.room))}">Take out</button>` : ''}
+      <button class="danger" onclick="${on(() => aiPlayer({on:false}, ai.room ? 'Turn the AI player off' : ''))}">Turn off</button></div>`;
+
   const up = st.update;
   $('#update').hidden = !up;
   if(up) $('#update').innerHTML = `<b>Release ${esc(up.release)} came out ${dur(Date.now()/1000 - up.since)} ago.</b>
@@ -185,6 +193,12 @@ async function load(all){
 async function disconnect(pid, name){
   if(!confirm(`Disconnect ${name}? Their game loses the connection; in a match their seat is kept, as after any drop.`)) return;
   try { await call('/revival/admin/disconnect', {pid}); } catch(e){ alert('Could not disconnect: ' + e.message); }
+  load(false);
+}
+
+async function aiPlayer(body, ask){
+  if(ask && !confirm(`${ask}? If its match is still going, the normal AI plays on in its seat.`)) return;
+  try { await call('/revival/admin/ai_player', body); } catch(e){ alert('Could not do it: ' + e.message); }
   load(false);
 }
 
