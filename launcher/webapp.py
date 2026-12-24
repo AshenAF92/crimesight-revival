@@ -312,7 +312,7 @@ class Api:
 
     # ---------------------------------------------------------------- helpers
     def copy(self, text):
-        core.copy_to_clipboard(text or "")
+        return core.copy_to_clipboard(text or "")
 
     def open_url(self, url):
         if url.startswith("https://github.com/") or url == core.BUG_REPORT_URL:

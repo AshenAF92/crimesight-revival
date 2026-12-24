@@ -570,7 +570,7 @@ namespace CrimeSightRevival.Mods
                 if (log == null) return;
                 if (log.IsOpenLogWindow()) log.CloseLogWindow(); else log.OpenLogWindow();
             }
-            catch (Exception e) { Plugin.L.LogWarning("[Pad] Registration: " + e.Message); }
+            catch (Exception e) { Plugin.L.LogWarning("[Pad] log: " + e.Message); }
         }
 
         // ------------------------------------------------------------ gamepad icons in the help bar

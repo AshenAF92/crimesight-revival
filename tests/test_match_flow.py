@@ -27,7 +27,7 @@ class FakeStore:
 
 
 def session(pid):
-    s = types.SimpleNamespace(player_id=pid, name=pid, subs={}, room=None, replay=None, remote="",
+    s = types.SimpleNamespace(player_id=pid, name=pid, subs={}, room=None, replay=None, watching=None, remote="",
                               ws=types.SimpleNamespace(closed=False))
     s.sub_for = lambda topic: None
 
@@ -378,6 +378,79 @@ class AiTakesOver(unittest.TestCase):
         self.assertNotIn("wa", m.room.sessions)
         self.assertEqual([(c, d["PlayerId"], to) for c, d, to in m.sent if c == "CsrReplaced"], [("CsrReplaced", "wa", None)])
 
+    def test_dropping_out_while_it_loads(self):
+        m = self.match()
+        r = m.room
+        r.phase = "starting"
+        run(r.leave(m.s["wa"], disconnected=True))
+        for pid in ("mo", "sh"):
+            run(r.p_PrepareMatchData(m.s[pid], {"additional_data": dict(STAGE)}))
+        told = [to for c, _, to in m.sent if c == "RoleData"]
+        self.assertIn({"wa"}, told)         # recorded for when they come back: without it their game waits for ever
+
+    def test_coming_back_while_it_loads(self):
+        m = self.match()
+        r, wa = m.room, m.s["wa"]
+        r.phase, r.replay_log = "starting", {pid: [] for pid in m.s}
+        run(r.leave(wa, disconnected=True))
+        r.members["wa"].pop("suspended")
+        wa.replay = {"i": 0, "wait": None, "early": []}
+        r.join(wa)
+        run(r.replay_run(wa))
+        for pid in ("mo", "sh"):
+            run(r.p_PrepareMatchData(m.s[pid], {"additional_data": dict(STAGE)}))
+        self.assertFalse(m.has("RoleData"))                 # it waits for theirs
+        run(r.p_PrepareMatchData(wa, {"additional_data": dict(STAGE)}))
+        self.assertEqual(r.phase, "playing")
+        m.command(ref(1, APART))
+        m.sent.clear()
+        run(r.p_PrepareMatchData(wa, {"additional_data": dict(STAGE)}))
+        run(r.leave(m.s["mo"], disconnected=True))
+        self.assertFalse(m.has("RoleData"))                 # the match doesn't start over
+
+    def test_leaving_while_catching_up(self):
+        m = self.match()
+        m.s["wa"].replay = {"i": 0, "wait": "SetCommandPhase", "early": []}
+        run(m.room.leave(m.s["wa"]))
+        self.assertIsNone(m.s["wa"].replay)                 # or their next room would send them nothing
+
+    def test_dropping_out_with_a_surrender_to_answer(self):
+        for phase in ("starting", "command"):
+            with self.subTest(phase):
+                m = Match({"mo": S, "sh": D, "wa": W})
+                r = m.room
+                self.addCleanup(self.stop_bots, r)
+                if phase == "starting":
+                    r.phase = phase
+                    for pid in ("mo", "sh"):
+                        run(r.p_PrepareMatchData(m.s[pid], {"additional_data": dict(STAGE)}))
+                else:
+                    m.command(ref(1, APART))
+                    for pid in ("mo", "sh"):
+                        run(r.p_SetActionPhase(m.s[pid], {"payload": {"list": []}}))
+                run(r.p_Abandon(m.s["sh"], {"message": "sh"}))
+                m.sent.clear()
+                run(r.leave(m.s["wa"], disconnected=True))       # nobody left to say no: the team surrenders
+                self.assertEqual(r.phase, "ended")
+                self.assertFalse(m.has("RoleData") or m.has("StartActionPhase"))
+
+    def test_everyone_drops_out_and_one_comes_back(self):
+        m = self.match()
+        r = m.room
+        r.replay_log = {pid: [] for pid in m.s}
+        m.command(ref(1, APART))
+        for pid in ("wa", "sh", "mo"):
+            run(r.leave(m.s[pid], disconnected=True))
+        self.assertNotIn("covering", r.members["mo"])       # the last one: the match waits
+        self.assertEqual(r.reference, {})                   # nobody's old turn data is used from now on
+        sh = m.s["sh"]
+        r.members["sh"].pop("suspended")
+        sh.replay = {"i": 0, "wait": None, "early": [], "last": "StartCommandPhase"}
+        r.join(sh)
+        run(r.replay_run(sh))
+        self.assertFalse(r.members["sh"].get("bot"))
+        self.assertTrue(r.members["mo"]["covering"])
+
     def test_the_owner_leaving_hands_the_room_on(self):
         m = self.match()
         run(m.room.replace_with_ai(m.s["mo"]))
@@ -440,6 +513,215 @@ class Rematch(unittest.TestCase):
         run(m.room.p_Rematch(m.s["sh"], {}))
         self.assertEqual(m.room.phase, "playing")
         self.assertEqual(m.sent, [])
+
+    def test_the_last_match_does_not_count_in_the_next(self):
+        m = self.ended()
+        m.room.reference = {"sh": ref(7, APART)}
+        run(m.room.leave(m.s["sh"]))
+        run(m.room.p_Rematch(m.s["mo"], {}))
+        self.assertEqual(m.room.reference, {})
+
+    def test_a_dropped_player_is_out_of_the_room(self):
+        m = Match({"mo": S, "sh": D, "wa": W})
+        m.command(ref(1, APART))
+        wa = m.s.pop("wa")
+        wa.ws.closed = True
+        run(m.room.leave(wa, disconnected=True))
+        self.assertTrue(m.room.members["wa"]["covering"])
+        m.room.phase = "ended"
+        run(m.room.p_Rematch(m.s["mo"], {}))
+        self.assertNotIn("wa", m.room.members)
+        self.assertEqual(len(m.room.members), 3)            # a normal AI in their seat
+        self.assertTrue(m.has("Leave"))
+
+    def test_a_seat_left_on_the_results_screen_is_filled(self):
+        m = Match({"mo": S, "sh": D, "wa": W})
+        m.room.phase, m.room.recorded = "ended", True
+        run(m.room.leave(m.s["wa"]))
+        run(m.room.p_Rematch(m.s["mo"], {}))
+        self.assertEqual((len(m.room.members), m.room.vars["attendance"]), (3, 3))      # else the host can't start
+
+    def test_a_player_back_in_time_gets_their_seat_back(self):
+        m = Match({"mo": S, "sh": D, "wa": W})
+        m.command(ref(1, APART))
+        run(m.room.leave(m.s["wa"], disconnected=True))
+        m.room.members["wa"].pop("suspended")               # back, still catching up when the match ends
+        m.room.phase = "ended"
+        run(m.room.p_Rematch(m.s["mo"], {}))
+        self.assertEqual((m.room.members["wa"]["name"], m.room.members["wa"].get("bot")), ("wa", None))
+
+
+class TheMatchIsOver(unittest.TestCase):
+    """Nothing late brings an ended match back."""
+
+    def test_calls_sent_as_it_ended(self):
+        for call in sorted(M.REPLAY_CALLS):
+            with self.subTest(call):
+                m = Match({"mo": S, "sh": D})
+                m.command(ref(1, APART))
+                m.act()
+                run(m.room.forfeit("mo", message="x"))
+                m.sent.clear()
+                late = {"reference_data": ref(2, APART), "payload": {"list": []}, "additional_data": dict(STAGE)}
+                run(m.hub.call(m.s["sh"], "match." + call, late))
+                self.assertEqual((m.room.phase, m.sent), ("ended", []))
+
+    def test_a_game_that_loads_after_it_ended(self):
+        m = Match({"mo": S, "sh": D})
+        m.room.phase = "starting"
+        run(m.room.p_PrepareMatchData(m.s["mo"], {"additional_data": dict(STAGE)}))
+        run(m.room.forfeit("mo", message="x"))
+        run(m.hub.call(m.s["sh"], "match.PrepareMatchData", {"additional_data": dict(STAGE)}))
+        self.assertEqual(m.room.phase, "ended")
+
+    def back(self):
+        """wa dropped out and came back in the middle of a turn's actions; what their game is told goes to "told"."""
+        m = Match({"mo": S, "sh": D, "wa": W})
+        r, wa, told = m.room, m.s["wa"], []
+        self.addCleanup(AiTakesOver.stop_bots, r)
+        r.replay_log = {pid: [] for pid in m.s}
+        m.command(ref(1, APART))
+        run(r.leave(wa, disconnected=True))
+
+        async def signal(sess, on):
+            told.append(on)
+        r.catch_up_signal = signal
+        r.taking_orders = False
+        r.members["wa"].pop("suspended")
+        wa.replay = {"i": 0, "wait": None, "early": []}
+        r.join(wa)
+        return m, wa, told
+
+    def test_a_player_waiting_for_their_role_is_let_go(self):
+        m, wa, told = self.back()
+        run(m.room.replay_run(wa))
+        self.assertEqual(told, [True])                  # still fast-forwarding
+        run(m.room.forfeit("mo", message="x"))
+        self.assertEqual(told, [True, False])
+
+    def test_a_player_who_catches_up_afterwards_is_let_go(self):
+        m, wa, told = self.back()
+        run(m.room.forfeit("mo", message="x"))
+        run(m.room.replay_run(wa))
+        self.assertEqual(told, [True, False])
+
+    def test_a_rematch_waits_for_who_is_still_catching_up(self):
+        m, wa, told = self.back()
+        run(m.room.forfeit("mo", message="x"))
+        run(m.room.p_Rematch(m.s["mo"], {}))
+        self.assertEqual(m.room.vars["attendance"], 2)          # of 3: the host can't start yet
+        m.sent.clear()
+        run(m.room.replay_run(wa))
+        self.assertEqual((m.room.vars["attendance"], told[-1]), (3, False))
+        self.assertTrue(m.has("ChangeSettings"))
+
+    def test_the_host_leaves_while_someone_catches_up(self):
+        m, wa, _ = self.back()
+        run(m.room.forfeit("mo", message="x"))
+        for pid in ("mo", "sh"):
+            run(m.room.leave(m.s[pid]))
+        self.assertIn(m.room.id, m.hub.rooms)               # not closed: wa is in it
+        self.assertEqual(m.room.owner, "wa")
+
+    def test_the_result_is_saved_before_it_is_sent(self):
+        m = Match({"mo": S, "sh": D})
+        saved = []
+
+        async def control(cmd, data=None):
+            if cmd in ("StartResultPhase", "StartAnswerPhase", "Abandon"):
+                saved.append(m.room.recorded)
+        m.room.control = control
+        run(m.room.finish_answers())
+        m.room.phase, m.room.recorded = "command", False
+        run(m.room.end_by_kill())
+        m.room.phase, m.room.recorded = "command", False
+        run(m.room.forfeit("mo"))
+        self.assertEqual(saved, [True] * 3)
+
+    def test_the_wait_for_a_returning_player_ends_with_it(self):
+        m, wa, _ = self.back()
+        run(m.room.replay_run(wa))
+        m.room.pending.clear()
+        m.sent.clear()
+
+        async def go():
+            for pid in ("mo", "sh"):
+                await m.room.p_SetCommandPhase(m.s[pid], {"reference_data": ref(2, APART)})
+            self.assertTrue(m.room.grace)
+            await m.room.forfeit("mo", message="x")
+            await asyncio.sleep(0.05)
+        with mock.patch.object(M, "HANDOVER_GRACE", 0.01):
+            run(go())
+        self.assertFalse(m.has("StartCommandPhase"))
+
+
+class DuringTheCountdown(unittest.TestCase):
+    """The match starts with every role, whoever comes or goes during the countdown."""
+
+    def start(self, change):
+        m = Match({"ho": D, "mo": S, "sh": W})
+        r = m.room
+        r.phase = "ended"
+        run(r.p_Rematch(m.s["ho"], {}))
+
+        async def go():
+            await r.p_StartCountDown(m.s["ho"], {})
+            await change(m)
+            await r.countdown_task
+        with mock.patch.object(M, "COUNTDOWN_SECONDS", 0.05), \
+                mock.patch.object(M.matchlog, "MatchLog", lambda *a, **k: None):
+            run(go())
+        if r.bot_task:
+            r.bot_task.cancel()
+        self.assertEqual(sorted(x["role"] for x in r.members.values()), sorted([D, S, W]))
+        self.assertEqual(r.members["ho"]["role"], D)
+        return r
+
+    def test_someone_leaves(self):
+        for who in ("mo", "sh"):
+            with self.subTest(who):
+                r = self.start(lambda m: m.room.leave(m.s.pop(who)))
+                self.assertEqual(len(r.bots()), 1)
+
+    def test_everyone_leaves_but_a_spectator(self):
+        m = Match({"mo": S})
+        r = m.room
+        r.phase = "ended"
+        run(r.p_Rematch(m.s["mo"], {}))
+        r.watchers["x"] = types.SimpleNamespace(replay={})      # still watching the last match: the room stays open
+
+        async def go():
+            await r.p_StartCountDown(m.s["mo"], {})
+            await r.leave(m.s["mo"])
+            await asyncio.sleep(0.05)
+        with mock.patch.object(M, "COUNTDOWN_SECONDS", 0.01):
+            run(go())
+        self.assertEqual(r.phase, "lobby")
+        self.assertFalse(r.has_space())             # nobody can get into a room with no host
+
+    def test_cancelling_too_late(self):
+        m = Match({"mo": S, "sh": D})               # the countdown has just ended
+        stage = m.room.current_stage
+        m.sent.clear()
+        run(m.room.p_CancelCountDown(m.s["mo"], {}))
+        self.assertEqual((m.room.current_stage, m.sent), (stage, []))
+
+    def test_not_getting_in_keeps_the_seat_in_another_match(self):
+        m = Match({"mo": S, "sh": D, "wa": W})
+        self.addCleanup(AiTakesOver.stop_bots, m.room)
+        run(m.room.leave(m.s["wa"], disconnected=True))
+        full = M.Room(m.hub, "000002", session("other"))
+        full.join(session("other"))
+        m.hub.rooms[full.id] = full
+        self.assertIn("full", str(run(m.hub.p_EnterRoom(session("wa"), {"id": full.id}))))
+        self.assertTrue(m.room.members["wa"].get("suspended"))
+
+    def test_someone_joins(self):
+        async def enter(m):
+            await m.room.leave(m.s.pop("mo"))
+            m.answer = await m.hub.p_EnterRoom(session("new"), {"id": m.room.id})
+            self.assertIn("full", str(m.answer))
+        self.assertNotIn("new", self.start(enter).members)      # full until the match starts
 
 
 if __name__ == "__main__":

@@ -110,6 +110,7 @@ class RoomById(unittest.TestCase):
         self.api = server.Api(server.Store(os.path.join(tempfile.mkdtemp(), "db.json")), None)
         self.api.hub = match.Hub(self.api)
         self.room = match.Room(self.api.hub, "123456", owner=types.SimpleNamespace(player_id="own"))
+        self.room.members["own"] = {"name": "own", "role": match.ROLE_RANDOM}
         self.room.settings.update(capacity=4, private=True)
         self.api.hub.rooms[self.room.id] = self.room
 

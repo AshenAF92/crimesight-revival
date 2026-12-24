@@ -226,39 +226,6 @@ namespace CrimeSightRevival.Mods
             return at;
         }
 
-        /// <summary>
-        /// The original window comes in with an animation (it starts offset and slides); the copy can
-        /// stay at the starting point. Its frame's position is measured (the biggest image) and it is taken to the
-        /// centre of the screen.
-        /// </summary>
-        static void Center(GameObject go, Transform canvas)
-        {
-            try
-            {
-                Canvas.ForceUpdateCanvases();
-                RectTransform frame = null;
-                float best = 0;
-                foreach (var c in go.GetComponentsInChildren(Il2CppType.Of<Image>(), false))
-                {
-                    var img = c.TryCast<Image>();
-                    if (img == null) continue;
-                    var r = img.rectTransform.rect;
-                    float area = Math.Abs(r.width * r.height);
-                    if (area > best) { best = area; frame = img.rectTransform; }
-                }
-                var crt = canvas.GetComponent<RectTransform>();
-                if (frame == null || crt == null) return;
-                var a = new Vector3[4]; var b = new Vector3[4];
-                frame.GetWorldCorners(a); crt.GetWorldCorners(b);
-                Vector3 mid = (a[0] + a[2]) / 2f, screen = (b[0] + b[2]) / 2f;
-                var delta = screen - mid;
-                delta.z = 0;
-                go.transform.position += delta;
-                Plugin.L.LogInfo($"[Windows] window centred (moved {delta.x:0},{delta.y:0}; frame {frame.rect.width:0}x{frame.rect.height:0})");
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Windows] could not centre the window: " + e.Message); }
-        }
-
         public static GameWindow Create(Transform parent)
         {
             try
@@ -312,7 +279,6 @@ namespace CrimeSightRevival.Mods
                     w.RowCenterX = (cl.x + cr.x) / 2f;
                     w.BodyBox = w.Body.rectTransform.parent.GetComponent<RectTransform>();
                     w._light.SetActive(false); w._red.SetActive(false);
-                    Center(go, parent);
                     Plugin.L.LogInfo($"[Windows] game window cloned: button {w.BtnSize.x:0}x{w.BtnSize.y:0}, " +
                                      $"box {w.BodyBox.rect.width:0}x{w.BodyBox.rect.height:0}");
                     return w;

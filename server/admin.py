@@ -36,6 +36,7 @@ import aiplayer
 log = logging.getLogger("crimesight.admin")
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGE = os.path.join(HERE, "admin.html")
+CHECKED_IN = 20              # seconds since a launcher last checked in (every 3 s) for its game to count as open
 AI_PLAYER = "Claude"         # the outside AI's name in the rooms
 ROLE_NAMES = {1: "Sherlock", 2: "Moriarty", 3: "Irene", 4: "Watson"}
 
@@ -44,6 +45,7 @@ def setup(app, password):
     app["admin_password"] = password or ""
     app["admin_update"] = None          # {"release", "since", "error"} while an update waits
     app["releases"] = {}                # player id -> release their launcher said at its last sync
+    app["checked_in"] = {}              # player id -> when their launcher last asked /revival/match (their game is open)
     app["started"] = time.time()
     # removed from the page: refused when offered again, once it is really gone (not while it waits for a match)
     removed = app["api"].s.db.setdefault("removed_mods", {})
@@ -111,7 +113,10 @@ async def handle_state(request):
     _allowed(request)
     hub, now = request.app["hub"], time.time()
     names = request.app["api"].s
-    players = {}
+    # a game only connects when it goes to the rooms: in the menus before that, only its launcher is heard from
+    players = {pid: {"pid": pid, "name": names.user(pid).get("name") or pid, "room": "", "watching": False,
+                     "release": request.app["releases"].get(pid, "?"), "connected": False}
+               for pid, at in request.app["checked_in"].items() if now - at < CHECKED_IN}
     for s in hub.sessions:
         if not s.player_id or s.ws.closed:
             continue
@@ -119,7 +124,7 @@ async def handle_state(request):
                                 "name": s.name or names.user(s.player_id).get("name") or s.player_id,
                                 "release": request.app["releases"].get(s.player_id, "?"),
                                 "room": s.room.id if s.room else (s.watching.id if s.watching else ""),
-                                "watching": s.watching is not None}
+                                "watching": s.watching is not None, "connected": True}
     up = request.app["admin_update"]
     return web.json_response({
         "release": request.app["release"], "uptime": int(now - request.app["started"]),

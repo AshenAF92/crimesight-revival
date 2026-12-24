@@ -13,6 +13,7 @@ from unittest import mock
 import _paths  # noqa: F401
 from aiohttp.test_utils import TestClient, TestServer
 
+import admin
 import server
 from test_player_mods import pack_of
 
@@ -56,6 +57,27 @@ class AdminPage(unittest.TestCase):
         self.assertEqual(self.get("/revival/admin/state", {})[0], 403)
         self.assertEqual(self.get("/revival/admin/state", {"X-CSR-Admin": "nope"})[0], 403)
         self.assertEqual(self.get("/revival/admin/state")[0], 200)
+
+    def test_players_in_the_menus(self):
+        """Every player with their game open is listed: a game in the menus isn't connected yet, but its launcher checks in."""
+        players = lambda: self.get("/revival/admin/state")[1]["players"]      # noqa: E731
+        pid = server.derived_ids(3, "76561190000000001")[0]
+        self.get("/revival/match?platform_id=76561190000000001", {})
+        self.assertEqual(players(), [])             # nobody this server knows
+        self.app["api"].s.user(pid)["name"] = "Ann"
+        self.app["releases"][pid] = "1.0.0"
+        self.get("/revival/match?platform_id=76561190000000001", {})
+        self.assertEqual(players(), [{"pid": pid, "name": "Ann", "release": "1.0.0", "room": "", "watching": False,
+                                      "connected": False}])
+        # in a room: listed once, with the room
+        s = mock.Mock(player_id=pid, watching=None)
+        s.name, s.ws.closed, s.room.id = "Ann", False, "ABCDEF"
+        self.app["hub"].sessions.add(s)
+        self.assertEqual([(p["room"], p["connected"]) for p in players()], [("ABCDEF", True)])
+        # game closed: gone from the list once the launcher stops checking in
+        self.app["hub"].sessions.discard(s)
+        self.app["checked_in"][pid] -= admin.CHECKED_IN
+        self.assertEqual(players(), [])
 
     def test_off_without_a_password(self):
         app = server.build_app(data_dir=self.tmp, release="1.0.0")

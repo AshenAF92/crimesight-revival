@@ -431,6 +431,8 @@ async def handle_match(request):
         return web.json_response({"error": "platform_id"}, status=400)
     pid, _ = derived_ids(3, platform_id)
     hub = request.app["hub"]
+    if pid in request.app["api"].s.db["users"]:
+        request.app["checked_in"][pid] = time.time()        # for the admin page
     room = hub.room_of(pid, request.remote or "")
     return web.json_response({"match": hub.match_state(pid, request.remote or ""),
                               "kept": hub.suspended_room(pid) or None,

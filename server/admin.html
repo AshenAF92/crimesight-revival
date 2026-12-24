@@ -186,8 +186,8 @@ async function load(all){
     <tr><th>Name</th><th>Launcher release</th><th>Room</th><th></th></tr>
     ${st.players.map(p => `<tr><td>${esc(p.name)}</td>
       <td class="${p.release !== st.release && p.release !== 'dev' ? 'old' : ''}">${esc(p.release)}</td>
-      <td>${esc(p.room)}${p.watching ? ' <span class="empty">(watching)</span>' : ''}</td>
-      <td class="act"><button class="danger" onclick="${on(() => disconnect(p.pid, p.name))}">Disconnect</button></td></tr>`).join('')}</table>`;
+      <td>${p.room ? esc(p.room) : '<span class="empty">In the menus</span>'}${p.watching ? ' <span class="empty">(watching)</span>' : ''}</td>
+      <td class="act">${p.connected ? `<button class="danger" onclick="${on(() => disconnect(p.pid, p.name))}">Disconnect</button>` : ''}</td></tr>`).join('')}</table>`;
 }
 
 async function disconnect(pid, name){

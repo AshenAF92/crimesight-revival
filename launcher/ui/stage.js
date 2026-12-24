@@ -658,21 +658,21 @@ const SE = (() => {
       : `<svg class="cico" viewBox="0 0 48 48"><rect x="7" y="9" width="15" height="13" rx="2"/><rect x="26" y="9" width="15" height="21" rx="2"/><rect x="7" y="26" width="15" height="13" rx="2"/><path d="M30 39h7M33.5 35.5v7"/></svg><div>${esc(text)}</div>`;
     st.classList.toggle('on', !!text);
   }
-  async function browse(reset) {
-    if (reset) { BR.page = 0; BR.list = []; }
+  async function browse(reset, page = 0) {
+    if (reset) BR.list = [];
     const n = ++BR.busy, q = $('#cq').value.trim();
     if (!BR.list.length) { $('#cgrid').innerHTML = ''; $('#cmore').parentElement.classList.remove('on'); emptyState(T('cat_loading'), true); }
     $('#cmore').disabled = true;
-    const r = await api('catalog_browse', BR.sort, q, $('#cbase').value, BR.page);
+    const r = await api('catalog_browse', BR.sort, q, $('#cbase').value, page);
     if (n !== BR.busy) return;                       // a newer search went out meanwhile
     $('#cmore').disabled = false;
     if (!r || r.error) { emptyState(r ? r.error : T('err_unexpected', {err: '?'})); BR.stale = true; return; }
-    BR.stale = false; BR.pages = r.pages; BR.total = r.total;
-    BR.list = BR.page ? BR.list.concat(r.entries.filter(e => !BR.list.some(x => x.id === e.id))) : r.entries;
+    BR.stale = false; BR.page = page; BR.pages = r.pages; BR.total = r.total;
+    BR.list = page ? BR.list.concat(r.entries.filter(e => !BR.list.some(x => x.id === e.id))) : r.entries;
     emptyState(BR.list.length ? '' : T(q || $('#cbase').value ? 'cat_none_found' : 'cat_empty'));
     renderBrowse();
   }
-  function more() { BR.page++; browse(false); }
+  function more() { browse(false, BR.page + 1); }
   function search() { clearTimeout(BR.timer); BR.timer = setTimeout(() => browse(true), 350); }
   function sort(k) { BR.sort = k; $('#csnew').classList.toggle('on', k === 'new'); $('#cspop').classList.toggle('on', k === 'popular'); browse(true); }
   function tab(which) {

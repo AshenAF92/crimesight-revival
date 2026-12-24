@@ -312,6 +312,7 @@ class Hub:
         return sid
 
     def unsubscribe(self, sess, topic):
+        sess.replay = None      # out of the room: a catch-up still going would keep them out of what the next one sends
         sid = sess.sub_for(topic)
         if sid is not None:
             sess.subs.pop(sid, None)
@@ -609,6 +610,8 @@ class Hub:
             res = await room.covered_call(sess, name, p)
             if res is not None:
                 return res
+            if room.phase in ("lobby", "ended"):
+                return rc({})       # sent just as the match ended (a surrender): it would bring the match back
         if fn is None and room is not None:
             fn = getattr(room, "p_" + name, None)
             if fn is not None:
@@ -655,8 +658,6 @@ class Hub:
                      room.turn)
             room.members[sess.player_id].pop("suspended", None)
             room.members[sess.player_id].pop("kept_until", None)       # back in time: the seat isn't given up
-        else:
-            await self.give_up_kept(sess.player_id, keep=room)
         if room.members.get(sess.player_id, {}).get("replaced"):
             return rc({"full": True, "success": False})   # left mid-match: an AI plays their role until it ends
         if not room.has_space() and sess.player_id not in room.members:
@@ -666,6 +667,8 @@ class Hub:
             log.info("Room %s: %s already has %s async matches: cannot join", room.id, sess.player_id,
                      ASYNC_MAX_MATCHES)
             return rc({"full": True, "success": False})
+        if not comeback:
+            await self.give_up_kept(sess.player_id, keep=room)     # only now that they do get in
         if sess.room and sess.room is not room:
             await sess.room.leave(sess)
         sid = room.join(sess)
@@ -761,7 +764,6 @@ class Room:
         self.pawn_count = DEFAULT_PAWNS
         self.pending = {}          # phase -> {player_id: payload}
         self.reference = {}        # last reference_data per player
-        self.selections = {}
         self.countdown_task = None
         self.created = time.time()
         self.bot_seq = 0
@@ -866,8 +868,11 @@ class Room:
         return "Criminal" if role in (ROLE_CRIMINAL, ROLE_IRENE) else "Detective"
 
     def has_space(self):
-        """A human can join if there is a free seat or an AI to replace."""
-        return len(self.humans()) < int(self.settings.get("capacity", 1))
+        """A human can join if there is a free seat or an AI to replace. Not during the countdown: the roles are dealt
+        and the match's recording has started without them (they couldn't come back if they dropped out). Nor with
+        no host: everyone left and it is only open until its spectators are done."""
+        return (not self.counting_down() and self.owner in self.members
+                and len(self.humans()) < int(self.settings.get("capacity", 1)))
 
     def shown_capacity(self):
         return int(self.settings.get("capacity", 1))
@@ -1337,6 +1342,7 @@ class Room:
             # keep the seat. With other people playing an AI covers the role meanwhile; alone, the
             # match waits.
             m["suspended"] = True
+            self.reference.pop(pid, None)       # their turn data is out of date from now on
             self.sessions.pop(pid, None)
             self.hub.unsubscribe(sess, self.topic)
             if sess.room is self:
@@ -1365,6 +1371,8 @@ class Room:
         if sess.room is self:
             sess.room = None
         if not self.humans():
+            if self.countdown_task:
+                self.countdown_task.cancel()        # or a match would start with nobody in it
             if watch.watching(self):
                 # spectators still catching up: the room (and its AIs' signals, which their games wait for) stays
                 # until they are done (watch.close_if_done)
@@ -1376,6 +1384,9 @@ class Room:
             self.owner = self.humans()[0]
         if self.phase == "lobby":
             self.fill_bots()
+            if self.counting_down():        # the roles are already dealt: the AI in their seat gets the one left free
+                self.assign_roles()
+                self.boost_support()
         self.refresh_vars()
         await self.control("Leave", self.leave_info(pid, name))
         if self.phase not in ("lobby", "ended"):
@@ -1504,7 +1515,9 @@ class Room:
                         log.info("Rejoin: %s already gave this turn's orders during catch-up: they go to the match",
                                  sess.player_id)
                         await self.p_SetActionPhase(sess, rp["orders"])
-                elif m.get("covering"):
+                elif m.get("covering") and self.phase == "starting":
+                    await self.hand_back(sess.player_id)    # the match waits for their game to load, like the others'
+                elif m.get("covering") and self.phase != "ended":
                     # in the middle of the actions or a transition: the AI keeps the role until their game is ready
                     # for the next command phase (covered_call). Their game stays fast until then: at normal speed it
                     # would finish this action phase well after the others and never be ready in time again.
@@ -1512,6 +1525,11 @@ class Room:
                     log.info("Rejoin: %s fast-forwards to the next orders phase", sess.player_id)
                 else:
                     await self.catch_up_signal(sess, False)
+                    if self.phase not in ("lobby", "ended"):
+                        await self.cover_absent()
+                if self.phase == "lobby":       # the rematch came meanwhile: the room can start now (refresh_vars)
+                    self.refresh_vars()
+                    await self.control("ChangeSettings", None)
                 return
             _, topic, kw, var = entries[rp["i"]]
             what = list(kw["Control"])[0] if isinstance(kw.get("Control"), dict) else kw.get("tag")
@@ -1741,9 +1759,7 @@ class Room:
         game says it is ready for the next command phase, before it starts (covered_call), or at once if they caught
         up during a command phase (replay_run)."""
         m = self.members[pid]
-        for k in ("bot", "covering", "handover", "suspended", "slot", "difficulty"):
-            m.pop(k, None)
-        m["name"] = m.pop("human_name", m["name"])
+        self.uncover(m)
         log.info("Room %s: %s takes their role back", self.id, m["name"])
         self.log_call("rejoined", self.turn, pid)
         self.refresh_vars()
@@ -1753,6 +1769,21 @@ class Room:
         sess = self.sessions.get(pid)
         if sess is not None:
             await self.catch_up_signal(sess, False)
+        await self.cover_absent()
+
+    async def cover_absent(self):
+        """Someone is back in a match everyone had dropped out of: an AI covers whoever is still away. Nobody was
+        covering the last one to drop (alone, the match waits)."""
+        for pid, m in list(self.members.items()):
+            if m.get("suspended") and not m.get("bot") and self.humans():
+                await self.cover_with_ai(pid)
+
+    @staticmethod
+    def uncover(m):
+        """A covered player's seat is theirs again, no longer an AI's."""
+        for k in ("bot", "covering", "handover", "suspended", "slot", "difficulty"):
+            m.pop(k, None)
+        m["name"] = m.pop("human_name", m["name"])
 
     def record_quitter(self, pid, provisional=False):
         """Loss for a player who left a match that goes on without them (no points, no action bonuses).
@@ -1779,8 +1810,10 @@ class Room:
         v["setting_capacity"] = self.shown_capacity()
         v["owner"] = self.owner
         v["csr_async"] = self.is_async      # the plugin labels the waiting room (the game ignores unknown variables)
-        # the game only lets the match start with a full room: while someone is awaited, "one missing"
-        v["attendance"] = len(self.members) - (1 if wait else 0)
+        # the game only lets the match start with a full room: while someone is awaited, "one missing" (a custom stage,
+        # or a returning player whose game is still catching up with the last match: it would miss the new one's start)
+        late = self.phase == "lobby" and any(s.replay is not None for s in self.sessions.values())
+        v["attendance"] = len(self.members) - (1 if wait or late else 0)
         v["detective_count"], v["criminal_count"] = self.side_counts()
         for pid in self.ordered_members():
             m = self.members[pid]
@@ -1859,9 +1892,12 @@ class Room:
         self.hub.idle_check()
 
     def humans(self):
-        # a player the AI covers (back or not) or who is still catching up isn't waited for (rejoin)
-        return [pid for pid in self.members if pid in self.sessions and not self.sessions[pid].ws.closed
-                and not self.members[pid].get("bot") and self.sessions[pid].replay is None]
+        # a player the AI covers (back or not) or who is still catching up isn't waited for (rejoin); with no match
+        # going on they are in the room like anyone else
+        here = [pid for pid in self.members if pid in self.sessions and not self.sessions[pid].ws.closed]
+        if self.phase in ("lobby", "ended"):
+            return [pid for pid in here if not self.members[pid].get("bot") or self.members[pid].get("covering")]
+        return [pid for pid in here if not self.members[pid].get("bot") and self.sessions[pid].replay is None]
 
     def stage_wait(self, starting=False):
         """Players waited for before the match can start, because they don't have (yet) the chosen custom
@@ -2196,12 +2232,13 @@ class Room:
         return random.choice(STAGES)
 
     async def p_CancelCountDown(self, sess, p):
+        if not self.counting_down():
+            return rc({})           # too late: the match has started
         self.current_stage = None
         self.restore_support()
         self.refresh_vars()
-        if self.countdown_task:
-            self.countdown_task.cancel()
-            self.countdown_task = None          # roles unlocked right away
+        self.countdown_task.cancel()
+        self.countdown_task = None              # roles unlocked right away
         await self.control("CancelCountDown", None)
         return rc({})
 
@@ -2333,11 +2370,13 @@ class Room:
         return rc({})
 
     async def start_if_prepared(self):
+        if self.phase != "starting":
+            return          # already started, or over (who dropped out had a surrender to answer)
         if "prepare" in self.pending and self._complete("prepare"):
             self.pending.pop("prepare", None)
             self.phase = "playing"
-            # async: also those who stepped away while it loaded (it goes into what they get when they come back)
-            people = self.seated() if self.is_async else self.humans()
+            # also those who dropped out while it loaded (it goes into what they get when they come back)
+            people = [p for p, m in self.members.items() if not m.get("bot") or m.get("covering")]
             # spectators see the match from a Sherlock seat: an AI's gets what a person's would (watch.py)
             self.watch_seat = None if self.is_async else watch.pick_seat(self)
             if self.watch_seat and self.watch_seat not in people:
@@ -2625,12 +2664,13 @@ class Room:
             "isKill": bool(is_kill), "killer": self.killer, "target": self.target,
             "detective_player": det[0], "detective_name": det[1], "criminal_player": cri[0], "criminal_name": cri[1],
             "irene_player": ire[0], "irene_name": ire[1], "watson_player": wat[0], "watson_name": wat[1]}})
+        await self.match_over()
 
     async def end_by_kill(self):
         log.info("Room %s turn %s: the target has died", self.id, self.turn)
         self.log_call("killed", self.turn, self.assault)
-        await self.send_result(True)
         self.conclude("moriarty", {ROLE_CRIMINAL: [ACT_ASSAIL_KILL] if self.assault else []})
+        await self.send_result(True)
 
     async def p_SetCommandPhase(self, sess, p):
         self.phase = "command"
@@ -2677,6 +2717,18 @@ class Room:
         self.grace.setdefault(phase, {"task": None, "over": False})["over"] = True
         await self.check_phase_complete()
 
+    async def match_over(self):
+        """The match has just ended: nothing still waiting may start another phase, and whoever was back but hadn't got
+        their role yet stops fast-forwarding (their input is blocked until then)."""
+        self.taking_orders = False
+        for phase in list(self.grace):
+            self._grace_done(phase)
+        if self.selection_wait:
+            self.selection_wait.cancel()
+        for pid, m in list(self.members.items()):
+            if m.pop("handover", None) and pid in self.sessions:
+                await self.catch_up_signal(self.sessions[pid], False)
+
     def _grace_done(self, phase):
         g = self.grace.pop(phase, None)
         task = g and g["task"]
@@ -2684,6 +2736,8 @@ class Room:
             task.cancel()
 
     async def check_phase_complete(self):
+        if self.phase in ("lobby", "ended"):
+            return          # over: it ended while something was still waiting
         if "command" in self.pending and self._complete("command") and not self.waiting_handover("command"):
             self.pending.pop("command")
             self._grace_done("command")
@@ -2738,8 +2792,8 @@ class Room:
                     # It was the final turn after the killer was found out (failed Assault or deduction) and the
                     # target is still alive: result ARREST_SUCCESS, Sherlock's side wins.
                     log.info("Room %s turn %s: last turn ends with no murder: the killer is arrested", self.id, self.turn)
-                    await self.send_result(False)
                     self.conclude("sherlock", {ROLE_DETECTIVE: [ACT_DEDUCED], ROLE_WATSON: [ACT_DEDUCED]})
+                    await self.send_result(False)
                 else:
                     await self.control("StartTransitionPhase", {"Turn": self.turn, "Data": {"isDanger": self.is_danger()}})
         if "selection" in self.pending and self._complete("selection"):
@@ -3562,12 +3616,13 @@ class Room:
         ire_ids, ire_names = ids([ROLE_IRENE])
         wat_ids, wat_names = ids([ROLE_WATSON])
         self.phase = "ended"
+        self.record_result(selections)      # before anything is sent: a rematch could come while it is
         await self.control("StartAnswerPhase", {"Data": {
             "complete": True, "killer": self.killer, "target": self.target, "selections": selections,
             "detective_ids": det_ids, "detective_names": det_names, "criminal_ids": cri_ids,
             "criminal_names": cri_names, "irene_ids": ire_ids, "irene_names": ire_names,
             "watson_ids": wat_ids, "watson_names": wat_names}})
-        self.record_result(selections)
+        await self.match_over()
 
     def log_call(self, name, *args):
         """Writes something in the match log (matchlog); if it fails, the match goes on anyway."""
@@ -3764,6 +3819,7 @@ class Room:
             "csr_winner": winner,
             # and who it was (role) and whether they surrendered or left, for the notice's text
             "csr_quitter_role": ROLE_KEY.get(role, ""), "csr_reason": "surrender" if message else "left"}})
+        await self.match_over()
 
     async def p_Rematch(self, sess, p):
         if self.phase != "ended":
@@ -3778,10 +3834,13 @@ class Room:
                      sess.player_id, self.phase)
             return rc({})
         gone = {pid: m.get("human_name", m["name"]) for pid, m in self.members.items()
-                if m.get("replaced") or (self.is_async and m.get("suspended"))}
-        for pid in gone:                   # left mid-match (an AI took their place, or away from an async match that
-                                           # ended meanwhile): out of the room now
+                if m.get("replaced") or m.get("suspended")}
+        for pid in gone:                   # left mid-match (an AI took their place, or they dropped out and the match
+                                           # ended without them): out of the room now
             self.members.pop(pid)
+        for m in self.members.values():    # back in time, but the match ended before they got their role back
+            if m.get("covering"):
+                self.uncover(m)
         if self.owner not in self.members:
             # the creator stepped away from an async match with nobody else there, so the room still had them as
             # its owner: whoever asks for the rematch takes the room over
@@ -3792,20 +3851,19 @@ class Room:
         self.phase = "lobby"
         self.restore_support()
         self.current_stage = None          # with "Random", the next match draws another stage
+        self.fill_bots()                   # the seats of those gone, or of whoever left on the results screen
         self.refresh_vars()
         self.killer = self.target = -1
         self.object_items, self.searched, self.drops = {}, {}, {}
         self.searched_now, self.picked_now = {}, {}
         self.disabled_objects = set()
+        self.reference = {}                # the last match's turns must not count in the next one
         self.recorded, self.winner, self.hazard_prob = False, None, {}
         self.end_why = ""                  # how the last match ended, for the players told later (async_news)
         self.vars["random_seed"] = random.randint(1, 2**31 - 1)
         await self.control("Rematch", {"RandomSeed": "random_seed"})
-        if gone:
-            self.fill_bots()
-            self.refresh_vars()
-            for pid, name in gone.items():
-                await self.control("Leave", self.leave_info(pid, name))
+        for pid, name in gone.items():
+            await self.control("Leave", self.leave_info(pid, name))
         return rc({})
 
     def leave_info(self, pid, name):
