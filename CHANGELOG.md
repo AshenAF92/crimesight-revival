@@ -4,6 +4,16 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Fixes for the outside AI player / Arreglos para el jugador IA externo
+
+### English
+
+- **Outside AI player**: it now knows whether the threat is wild dogs or the traitor, and how many injuries each character has.
+
+### Español
+
+- **Jugador IA externo**: ahora sabe si la amenaza son los perros salvajes o el traidor, y cuántas heridas tiene cada personaje.
+
 ## 1.6 (update / actualización) · Smarter AIs / IAs más listas
 
 ### English
