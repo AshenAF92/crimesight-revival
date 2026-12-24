@@ -65,7 +65,6 @@ namespace CrimeSightRevival.Mods
             public int[] tris;                                // already flipped for Unity
             public int image = -1;                            // colour texture (Model.images) or -1
             public float[] color = { 1, 1, 1, 1 };            // base colour (if there is no texture, or multiplied)
-            public List<(string name, float[] move)> shapes;  // face shapes (morph targets), as each vertex's move, or null
         }
 
         public class Image
@@ -154,7 +153,7 @@ namespace CrimeSightRevival.Mods
             public readonly List<int> children = new();
         }
 
-        public static Model Read(byte[] file, bool shapes = false)       // shapes: its face shapes too
+        public static Model Read(byte[] file)
         {
             var (json, bin) = Chunks(file);
             using var doc = JsonDocument.Parse(json);
@@ -214,14 +213,12 @@ namespace CrimeSightRevival.Mods
                 if (node.mesh < 0) continue;
                 var mesh = root.GetProperty("meshes")[node.mesh];
                 string meshName = Str(mesh, "name") ?? node.name;
-                JsonElement[] shapeNames = shapes && mesh.TryGetProperty("extras", out var ex) && ex.TryGetProperty("targetNames", out var tns)
-                    ? System.Linq.Enumerable.ToArray(tns.EnumerateArray()) : null;
                 int pi = 0;
                 foreach (var prim in mesh.GetProperty("primitives").EnumerateArray())
                 {
                     int mode = prim.TryGetProperty("mode", out var md) ? md.GetInt32() : 4;
                     if (mode != 4) { model.notes.Add($"{meshName}: only triangles are read (mode {mode})"); continue; }
-                    var part = g.Primitive(prim, meshName + (pi > 0 ? "_" + pi : ""), shapeNames, out var joints0, out var weights0, out var joints1, out var weights1);
+                    var part = g.Primitive(prim, meshName + (pi > 0 ? "_" + pi : ""), out var joints0, out var weights0, out var joints1, out var weights1);
                     pi++;
                     if (part == null) continue;
                     int vc = part.pos.Length / 3;
@@ -401,12 +398,6 @@ namespace CrimeSightRevival.Mods
                 if (last == null || !Same(m, last)) { nrmM = Transpose(Inverse(m)); last = (float[])m.Clone(); }
                 Point(m, p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2], out var x, out var y, out var z);
                 p.pos[v * 3] = -x; p.pos[v * 3 + 1] = y; p.pos[v * 3 + 2] = z;
-                if (p.shapes != null)
-                    foreach (var (_, mv) in p.shapes)
-                    {
-                        Dir(m, mv[v * 3], mv[v * 3 + 1], mv[v * 3 + 2], out x, out y, out z);
-                        mv[v * 3] = -x; mv[v * 3 + 1] = y; mv[v * 3 + 2] = z;
-                    }
                 if (p.nrm != null)
                 {
                     Dir(nrmM, p.nrm[v * 3], p.nrm[v * 3 + 1], p.nrm[v * 3 + 2], out x, out y, out z);
@@ -477,7 +468,7 @@ namespace CrimeSightRevival.Mods
             readonly Dictionary<int, int> imageOfTexture = new();
             public Reader(JsonElement root, byte[] bin, Model model) { this.root = root; this.bin = bin; this.model = model; }
 
-            public Part Primitive(JsonElement prim, string name, JsonElement[] shapeNames, out int[] j0, out float[] w0, out int[] j1, out float[] w1)
+            public Part Primitive(JsonElement prim, string name, out int[] j0, out float[] w0, out int[] j1, out float[] w1)
             {
                 j0 = j1 = null; w0 = w1 = null;
                 var at = prim.GetProperty("attributes");
@@ -496,11 +487,6 @@ namespace CrimeSightRevival.Mods
                 if (prim.TryGetProperty("indices", out var ia)) part.tris = Ints(ia.GetInt32());
                 else { part.tris = new int[vc]; for (int i = 0; i < vc; i++) part.tris[i] = i; }
                 if (prim.TryGetProperty("material", out var mi)) Material(part, mi.GetInt32());
-                if (shapeNames != null && prim.TryGetProperty("targets", out var tg))
-                {
-                    part.shapes = new List<(string, float[])>();
-                    foreach (var t in tg.EnumerateArray()) part.shapes.Add((shapeNames[part.shapes.Count].GetString(), Accessor(t.GetProperty("POSITION").GetInt32(), out _)));
-                }
                 return part;
             }
 

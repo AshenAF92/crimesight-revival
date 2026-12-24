@@ -38,10 +38,10 @@ Rules (community guides + client code):
   passage is opened on its square (order 13).
 - Fuse boxes: a fuse box is the piece of furniture where its plan (Item.Type BOARD) is found. Breaking it (order 10)
   puts the mansion in the dark from the next turn, for 2 turns (seen in the saved matches and in a test match); in
-  the dark only whoever is on the same square sees a murder. A fuse box found by Sherlock's side is "Protected":
-  Moriarty can't break it. A broken one is "Disabled": Sherlock's side brings the light back (order 11) from another
-  found fuse box (the game's texts; fixing the broken one did nothing in a test match). Each fuse box is used once:
-  broken or used to fix the light, it is gone (the room drops it).
+  the dark only whoever is on the same square sees a murder. A fuse box is "Protected" (Moriarty can't
+  break it) unless an order from Moriarty or Irene found it. A broken one is "Disabled": Sherlock's side brings the
+  light back (order 11) from another found fuse box (the game's texts; fixing the broken one did nothing in a test
+  match). Each fuse box is used once: broken or used to fix the light, it is gone (the room drops it).
 """
 import copy, math, random
 

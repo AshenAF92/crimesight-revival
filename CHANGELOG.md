@@ -4,6 +4,18 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Protected fuse boxes / Cajas de fusibles protegidas
+
+### English
+
+- **Fuse boxes**: Moriarty can only break the ones found by an order from Moriarty or Irene. Any other is protected for the rest of the match. This is a rule of the original game that was missing here by an oversight.
+- **Outside AI player**: it looks like the original Sherlock and Moriarty again, no longer like a robot.
+
+### Español
+
+- **Cajas de fusibles**: Moriarty solo puede romper las que se encuentran con una orden de Moriarty o de Irene. Las demás quedan protegidas el resto de la partida. Es una regla del juego original que faltaba aquí por un descuido.
+- **Jugador IA externo**: vuelve a verse como los Sherlock y Moriarty originales, ya no como un robot.
+
 ## 1.6 (update / actualización) · Fixes for the outside AI player / Arreglos para el jugador IA externo
 
 ### English

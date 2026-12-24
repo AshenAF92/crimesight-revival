@@ -46,28 +46,59 @@ namespace CrimeSightRevival.Mods
             catch { return "-"; }
         }
 
-        static void Unload(string id)
-        {
-            if (!_custom.Remove(id, out var c)) return;
-            foreach (var ms in c.meshes.Values) foreach (var m in ms) if (m != null) UnityEngine.Object.Destroy(m);
-            foreach (var t in c.tex) if (t != null) UnityEngine.Object.Destroy(t);
-        }
-
         static Custom LoadCustom(string id)
         {
-            if (AiLook.IsModel(id)) return _custom.TryGetValue(id, out var own) ? own : AddCustom(id, "", AiLook.ReadModel(id));
             string path = CustomPath(id), sig;
             try { var fi = new FileInfo(path); if (!fi.Exists) { Warn("nofile" + id, "[Models] missing " + path); return null; } sig = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks; }
             catch (Exception e) { Warn("nofile" + id, "[Models] " + id + ": " + e.Message); return null; }
             if (_custom.TryGetValue(id, out var have) && have.sig == sig) return have;
-            Unload(id);                                                         // the .glb changed: out with the old
+            if (have != null)                                                   // the .glb changed: out with the old
+            {
+                foreach (var ms in have.meshes.Values) foreach (var m in ms) if (m != null) UnityEngine.Object.Destroy(m);
+                foreach (var t in have.tex) if (t != null) UnityEngine.Object.Destroy(t);
+                _custom.Remove(id);
+            }
             if (_customFailed.Contains(id + "|" + sig)) return null;
             try
             {
                 var model = (_parsed.TryRemove(id, out var pre) && pre.sig == sig ? pre.model : null) ?? Glb.Read(File.ReadAllBytes(path));
                 foreach (var n in model.notes) Plugin.L.LogWarning("[Models] " + id + ": " + n);
                 if (model.parts.Count == 0) { _customFailed.Add(id + "|" + sig); return null; }
-                return AddCustom(id, sig, model);
+                var c = new Custom { sig = sig, model = model, tex = new Texture2D[model.images.Count] };
+                for (int i = 0; i < model.images.Count; i++)
+                {
+                    var im = model.images[i];
+                    if (im.raw != null)                                         // already decoded on another thread
+                    {
+                        Texture2D rt = null;
+                        try
+                        {
+                            rt = new Texture2D(im.rw, im.rh, TextureFormat.RGBA32, true) { name = "csr_" + id + "_" + i, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                            if (rt.mipmapCount != im.rmips) throw new Exception("mipmaps " + rt.mipmapCount + " != " + im.rmips);
+                            var hnd = System.Runtime.InteropServices.GCHandle.Alloc(im.raw, System.Runtime.InteropServices.GCHandleType.Pinned);
+                            try { rt.LoadRawTextureData(hnd.AddrOfPinnedObject(), im.raw.Length); }
+                            finally { hnd.Free(); }
+                            rt.Apply(false, false);
+                            rt.wrapMode = TextureWrapMode.Repeat;
+                            c.tex[i] = rt;
+                            im.raw = null;
+                            continue;
+                        }
+                        catch (Exception e)
+                        {
+                            if (rt != null) UnityEngine.Object.Destroy(rt);
+                            im.raw = null;
+                            Plugin.L.LogWarning($"[Models] {id}: prepared texture {i} not valid ({e.Message}), reading it as before");
+                        }
+                    }
+                    var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "csr_" + id + "_" + i, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                    if (ImageConversion.LoadImage(t, model.images[i].data, false)) { t.wrapMode = TextureWrapMode.Repeat; c.tex[i] = t; }
+                    else Plugin.L.LogWarning($"[Models] {id}: could not read texture {i} ({model.images[i].mime})");
+                }
+                int verts = 0; foreach (var p in model.parts) verts += p.pos.Length / 3;
+                Plugin.L.LogInfo($"[Models] {id}.glb: {model.parts.Count} mesh(es), {verts} vertices, {model.joints.Count} bones, {model.images.Count} texture(s)");
+                _custom[id] = c;
+                return c;
             }
             catch (Exception e)
             {
@@ -75,46 +106,6 @@ namespace CrimeSightRevival.Mods
                 Plugin.L.LogWarning("[Models] could not read " + id + ".glb: " + e.Message);
                 return null;
             }
-        }
-
-        /// <summary>A model already read: its textures, on the game's thread.</summary>
-        static Custom AddCustom(string id, string sig, Glb.Model model)
-        {
-            var c = new Custom { sig = sig, model = model, tex = new Texture2D[model.images.Count] };
-            for (int i = 0; i < model.images.Count; i++)
-            {
-                var im = model.images[i];
-                if (im.raw != null)                                         // already decoded on another thread
-                {
-                    Texture2D rt = null;
-                    try
-                    {
-                        rt = new Texture2D(im.rw, im.rh, TextureFormat.RGBA32, true) { name = "csr_" + id + "_" + i, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                        if (rt.mipmapCount != im.rmips) throw new Exception("mipmaps " + rt.mipmapCount + " != " + im.rmips);
-                        var hnd = System.Runtime.InteropServices.GCHandle.Alloc(im.raw, System.Runtime.InteropServices.GCHandleType.Pinned);
-                        try { rt.LoadRawTextureData(hnd.AddrOfPinnedObject(), im.raw.Length); }
-                        finally { hnd.Free(); }
-                        rt.Apply(false, false);
-                        rt.wrapMode = TextureWrapMode.Repeat;
-                        c.tex[i] = rt;
-                        im.raw = null;
-                        continue;
-                    }
-                    catch (Exception e)
-                    {
-                        if (rt != null) UnityEngine.Object.Destroy(rt);
-                        im.raw = null;
-                        Plugin.L.LogWarning($"[Models] {id}: prepared texture {i} not valid ({e.Message}), reading it as before");
-                    }
-                }
-                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "csr_" + id + "_" + i, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                if (ImageConversion.LoadImage(t, model.images[i].data, false)) { t.wrapMode = TextureWrapMode.Repeat; c.tex[i] = t; }
-                else Plugin.L.LogWarning($"[Models] {id}: could not read texture {i} ({model.images[i].mime})");
-            }
-            int verts = 0; foreach (var p in model.parts) verts += p.pos.Length / 3;
-            Plugin.L.LogInfo($"[Models] {id}.glb: {model.parts.Count} mesh(es), {verts} vertices, {model.joints.Count} bones, {model.images.Count} texture(s)");
-            _custom[id] = c;
-            return c;
         }
 
         /// <summary>Where each bone of the character is at rest, relative to its model (from the game's prefab; if it
@@ -126,7 +117,7 @@ namespace CrimeSightRevival.Mods
             GameObject prefab = null;
             try { prefab = key.StartsWith("PawnTypeData_") || key.StartsWith("ThreatTypeData_") ? Template(key) : null; } catch { }
             var src = prefab != null ? (ModelRoot(prefab) ?? prefab) : root;      // the same level as the character's (c_hum_XX)
-            if (prefab == null && key != AiLook.SceneKey) Warn("rest" + key, "[Models] cannot find the original model of " + key + ": using its current pose");
+            if (prefab == null) Warn("rest" + key, "[Models] cannot find the original model of " + key + ": using its current pose");
             var toRoot = src.transform.worldToLocalMatrix;
             foreach (var t in src.GetComponentsInChildren<Transform>(true))
                 if (!rest.ContainsKey(t.name))
@@ -310,7 +301,7 @@ namespace CrimeSightRevival.Mods
                 if (!Slot.IsMatch(smr.name.Replace("(Clone)", ""))) continue;          // shadows and the like: not touched
                 a.saved.Add(new Saved { smr = smr, mesh = smr.sharedMesh, mats = ToArr(smr.sharedMaterials), bones = ToArr(smr.bones),
                                         rootBone = smr.rootBone, enabled = smr.enabled, offscreen = smr.updateWhenOffscreen });
-                if (baseMat == null && smr.sharedMaterial != null) { baseMat = key == AiLook.SceneKey ? Clothes(smr) : smr.sharedMaterial; layer = smr.gameObject.layer; }
+                if (baseMat == null && smr.sharedMaterial != null) { baseMat = smr.sharedMaterial; layer = smr.gameObject.layer; }
             }
             var il2Bones = new Il2CppReferenceArray<Transform>(nj);
             for (int j = 0; j < nj; j++) il2Bones[j] = bones[j];
@@ -504,7 +495,6 @@ namespace CrimeSightRevival.Mods
             LateAnims();
             LateShoulders();
             LateGrip();
-            LateFaces();
         }
 
         static void LateGrip()
@@ -755,13 +745,6 @@ namespace CrimeSightRevival.Mods
             mesh.boneWeights = weights;
             mesh.bindposes = bind;
             if (p.nrm == null) mesh.RecalculateNormals();
-            if (p.shapes != null)
-                foreach (var (shape, mv) in p.shapes)
-                {
-                    var d = new Vector3[vc];
-                    for (int v = 0; v < vc; v++) d[v] = new Vector3(mv[v * 3], mv[v * 3 + 1], mv[v * 3 + 2]) * s;
-                    mesh.AddBlendShapeFrame(shape, 100f, d, new Vector3[vc], new Vector3[vc]);
-                }
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -785,21 +768,16 @@ namespace CrimeSightRevival.Mods
             m.name = "csr_" + id;
             m.hideFlags = HideFlags.DontUnloadUnusedAsset;
             Texture t = tex != null ? tex : Solid(color);
-            Textures(m, t);
-            if (tex != null && (color[0] < 0.999f || color[1] < 0.999f || color[2] < 0.999f))
-                foreach (var prop in new[] { "_BaseColor", "_Color" })
-                    if (m.HasProperty(prop)) m.SetColor(prop, new Color(color[0], color[1], color[2], color[3]));
-            _customMats[key] = m;
-            return m;
-        }
-
-        static void Textures(Material m, Texture t)
-        {
             foreach (var prop in new[] { "_Tex2D_Color", "_BaseMap", "_MainTex" })
                 if (m.HasProperty(prop)) m.SetTexture(prop, t);
             if (m.HasProperty("_Tex2D_Normal")) m.SetTexture("_Tex2D_Normal", FlatNormal());
             foreach (var prop in new[] { "_Tex2D_SpeRoughRim", "_Specluar_Color_Map" })
                 if (m.HasProperty(prop)) m.SetTexture(prop, Texture2D.blackTexture);
+            if (tex != null && (color[0] < 0.999f || color[1] < 0.999f || color[2] < 0.999f))
+                foreach (var prop in new[] { "_BaseColor", "_Color" })
+                    if (m.HasProperty(prop)) m.SetColor(prop, new Color(color[0], color[1], color[2], color[3]));
+            _customMats[key] = m;
+            return m;
         }
 
         static Texture2D Solid(float[] c)

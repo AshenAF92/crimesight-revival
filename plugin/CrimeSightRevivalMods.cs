@@ -65,7 +65,6 @@ namespace CrimeSightRevival.Mods
             TraitorLines.Init(h);
             Attention.Init(h);
             Models.Init(h);
-            AiLook.Init(h);
             L.LogInfo("[Mods] hot reload on, folder: " + LiveMods.LiveDir);
         }
     }
@@ -288,7 +287,6 @@ namespace CrimeSightRevival.Mods
             try { TalkSkip.Frame(); } catch { }
             try { Rejoin.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Rejoin] " + e.Message); }
             try { Invite.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Invite] " + e.Message); }
-            try { AiLook.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[AI look] " + e.Message); }
             try { Team.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
             try { Announce.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Announce] " + e.Message); }
             try { AsyncMatch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Async] " + e.Message); }
