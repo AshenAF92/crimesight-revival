@@ -146,7 +146,7 @@ def main():
             sheet.alpha_composite(im, (x + j * CELL, y))
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plugin", "pad_icons.png")
     sheet.save(out)
-    print(out, len(NAMES), "iconos")
+    print(out, len(NAMES), "icons")
 
 
 if __name__ == "__main__":

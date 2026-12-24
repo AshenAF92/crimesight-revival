@@ -11,7 +11,7 @@
 //   - Lines: the situations the new character has written replace the original's; the variants
 //     of a situation (with another character, the first day...) use the same line. The rest stay.
 //   - Image: the character's portraits (cards, icons, results...) are made with the character's image, the
-//     same size as the originals (tinted red / grey on the injured / coma ones). Without an image, one is taken
+//     same size as the originals (tinted green / purple on the injured / coma ones). Without an image, one is taken
 //     from the 3D model. The name plate over the board is redone with the new name.
 // When the cast changes (or on leaving the room) everything goes back to the original. The game doesn't notice: only
 // its texts and images change, each seat plays the way the original does.
@@ -324,7 +324,7 @@ namespace CrimeSightRevival.Mods
         }
 
         // ------------------------------------------------------------ character images
-        // PawnTypeData portraits: (name, tint) 0 normal, 1 injured (red), 2 coma (grey)
+        // PawnTypeData portraits: (name, tint) 0 normal, 1 injured (green), 2 coma (purple)
         static readonly (string name, int tint)[] SpriteFields =
         {
             ("charaInfoSprite", 0), ("charaInfoDamageSprite", 1), ("charaInfoComaSprite", 2), ("charaTelopSprite", 0),

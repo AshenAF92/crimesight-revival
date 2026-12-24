@@ -4,6 +4,26 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Rejoining and rematches / Volver a una partida y revanchas
+
+### English
+
+- **Rejoining**: fixed several cases where the match could get stuck or behave wrongly after dropping out, above all while it was loading, when everyone dropped out, or when it ended while you were catching up.
+- **Rematch**: an AI now takes the seat of whoever left on the Results screen, and Start waits for anyone still catching up.
+- **Rooms**: nobody can join during the countdown any more, and it stops if everyone leaves.
+- **Scenarios**: in Browse, Load more no longer skips scenarios after an error.
+- **Linux**: Copy now copies the address when you host.
+- **Running a server**: on the admin page, Connected players also shows players in the menus.
+
+### Español
+
+- **Volver a una partida**: corregidos varios casos en los que la partida podía quedarse atascada o ir mal tras una desconexión, sobre todo mientras cargaba, si se desconectaban todos o si acababa mientras te ponías al día.
+- **Revancha**: una IA ocupa ahora el sitio de quien se fue en la pantalla de resultados, y para empezar se espera a quien aún se esté poniendo al día.
+- **Salas**: ya no se puede entrar durante la cuenta atrás, y esta se detiene si se van todos.
+- **Escenarios**: en Explorar, «Cargar más» ya no se salta escenarios después de un error.
+- **Linux**: «Copiar» ya copia la dirección cuando eres anfitrión.
+- **Montar un servidor**: en la página de administración, Connected players muestra también a quienes están en los menús.
+
 ## 1.6 (update / actualización) · Protected fuse boxes / Cajas de fusibles protegidas
 
 ### English

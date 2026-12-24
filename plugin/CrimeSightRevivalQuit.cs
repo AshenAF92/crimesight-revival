@@ -22,14 +22,14 @@ namespace CrimeSightRevival.Mods
             Patch(h, AccessTools.Method(typeof(ResultInfo), nameof(ResultInfo.SetStateType)), postfix: nameof(AfterState));
         }
 
-        static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix = null, string postfix = null, string finalizer = null)
+        static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix = null, string postfix = null)
         {
             try
             {
                 if (m == null) { Plugin.L.LogWarning("[Quit] method not found"); return; }
                 HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(Quit).GetMethod(n,
                     System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                h.Patch(m, prefix: Hm(prefix), postfix: Hm(postfix), finalizer: Hm(finalizer));
+                h.Patch(m, prefix: Hm(prefix), postfix: Hm(postfix));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Quit] " + m?.Name + ": " + e.Message); }
         }
