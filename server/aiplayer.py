@@ -362,6 +362,8 @@ class AiPlayer:
                        your_orders=[{"character": o["pawnId"], "did": KINDS[o["type"]], "square": o["grid"]}
                                     for o in t["orders"] or []])
         weapons, foods = room.bot_knowledge(pid)
+        # a match has dogs or the traitor, never both, and only the traitor is a witness
+        threat = "traitor" if any(t.get("isWitness") for t in v.threats) else "dog"
         out.update(dark=v.dark, suspect=self.suspect, last_turn=bool(int(room.turn_ref.get("isLastTurn", 0) or 0)),
                    known_weapon_furniture=sorted(weapons), known_food_furniture=sorted(foods),
                    searched_furniture=sorted(room.searched),
@@ -370,7 +372,7 @@ class AiPlayer:
                    # a leak hurts everyone in its room, not only on its square
                    gas_leaks=[{"id": i, "square": s, "hurts_room": v.squares.get(s)} for i, s in v.leaks],
                    tear_gas_squares=v.gassed,
-                   dogs_or_traitor=[{"id": i, "square": s} for i, s in v.dogs],
+                   dogs_or_traitor=[{"id": i, "kind": threat, "square": s} for i, s in v.dogs],
                    items_on_floor=[{"id": i, "square": s, "item": _item(ai.item_type(v, k))} for i, s, k in v.drops],
                    characters_your_teammates_claimed=sorted(room.claims["moriarty" if evil else "sherlock"]),
                    secret_passages=[{"id": i, "square": s} for i, s in v.byways])
@@ -389,7 +391,7 @@ class AiPlayer:
             out["characters"][q] = {
                 "square": p.get("gridId"), "room": p.get("roomId"), "armed": bool(p.get("isHaveWeapon")),
                 "carries": [_item(int(i.get("itemType", -1))) for i in p.get("itemList") or []],
-                "hunger": ai.hungry(v, q), "injury": ai.injured(v, q), "critical": bool(p.get("isBlind")),
+                "hunger": ai.hungry(v, q), "injury": int(p.get("injureCount", 0) or 0), "critical": bool(p.get("isBlind")),
                 "can_be_villain": bool(p.get("isKillerCandidate", 1)), "can_be_target": bool(p.get("isTargetCandidate", 1)),
                 "options": {k: info for k, (info, _) in opts.get(q, {}).items()}}
         out["history"] = self.history(room, room.member_index(pid))

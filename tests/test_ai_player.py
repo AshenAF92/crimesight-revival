@@ -344,6 +344,15 @@ class Special(Outside):
         spray = [o for k, (_, o) in order.items() if k.startswith("spray:")]
         self.assertTrue(spray and all(o["target"] != o["grid"] and o["itemId"] == 8 for o in spray))
 
+    def test_it_sees_injuries_and_which_threat_it_is(self):
+        self.begin(S, D)
+        ps = pawns(p2={"isInjure": 1, "injureCount": 1}, p3={"isInjure": 1, "injureCount": 2, "isBlind": 1})
+        for witness, kind in ((1, "traitor"), (0, "dog")):
+            b = self.turn(ps=ps, csrObjects={"dogs": [[71, 14, 0]]},
+                          threatList=[{"uniqId": 71, "gridId": 14, "roomId": 2, "isDie": 0, "isWitness": witness}])
+            self.assertEqual(b["dogs_or_traitor"], [{"id": 71, "kind": kind, "square": 14}])
+            self.assertEqual([b["characters"][q]["injury"] for q in "123"], [0, 1, 2])
+
 
 class Deduction(Outside):
     def reach(self):
