@@ -211,7 +211,6 @@ footer .updpill.on{display:inline-block}
 #meanspick button:hover{border-color:var(--accent)}
 #meanspick button.cur{border-color:var(--accent);background:rgba(111,123,255,.18)}
 #meanspick img{width:100%;height:100%;object-fit:contain}
-.modlist{background:rgba(5,6,20,.6);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13px;line-height:1.7}
 </style>
 <link rel="stylesheet" href="stage.css">
 </head>
@@ -590,7 +589,11 @@ async function start(mode){
 }
 function stopSession(){api('stop');$('#stopbtn').disabled=true}
 function reopenGame(){api('reopen');$('#reopenbtn').disabled=true}
-function copyAddr(){api('copy',$('#addrtxt').textContent);toast(T('copied'))}
+async function copyAddr(){
+  const a=$('#addrtxt').textContent;
+  if(!await api('copy',a)){try{await navigator.clipboard.writeText(a)}catch(e){return}}   // Linux: the browser copies it
+  toast(T('copied'));
+}
 /* the footer's Game button: its menu opens above it; a click anywhere else or Escape closes it */
 function gameMenu(ev){
   const m=$('#gpop'),open=!!ev&&!m.classList.contains('on');

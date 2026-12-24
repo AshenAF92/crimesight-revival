@@ -1413,7 +1413,7 @@ def _anim_from(v):
     return v if v in CHAR_PAWNS else CHAR_PAWNS[0]
 
 
-def _char_active(c, off=None):
+def _char_active(c):
     """A new character is shared with rooms only while it is switched on in the launcher (on by default)."""
     v = c.get("active")
     return bool(v) if isinstance(v, bool) else True
@@ -1426,13 +1426,11 @@ def _role(v):
 def characters():
     """Your new characters (config "characters"), with whatever is missing removed."""
     out = []
-    cfg = load_config()
-    off = set(cfg.get("roster_disabled") or [])
-    for c in cfg.get("characters") or []:
+    for c in load_config().get("characters") or []:
         if not isinstance(c, dict) or not re.match(r"^[a-z0-9]{10}$", str(c.get("id", ""))):
             continue
         out.append({"id": c["id"], "name": str(c.get("name") or "")[:24], "role": _role(c.get("role")),
-                    "active": _char_active(c, off),
+                    "active": _char_active(c),
                     "anim_from": _anim_from(c.get("anim_from")),
                     "model": str(c.get("model") or ""), "image": str(c.get("image") or ""),
                     "talk_img": _talk_img(c.get("talk_img")),
@@ -2425,9 +2423,12 @@ def local_record(steam_id):
 
 
 def copy_to_clipboard(text):
-    if IS_WINDOWS:
-        subprocess.run("clip", input=text.encode("utf-16-le"), check=False,
-                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    """True if copied. On Linux the interface is a browser page, which copies it itself (copyAddr in index.html)."""
+    if not IS_WINDOWS:
+        return False
+    subprocess.run("clip", input=text.encode("utf-16-le"), check=False,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    return True
 
 
 def normalize_address(addr):

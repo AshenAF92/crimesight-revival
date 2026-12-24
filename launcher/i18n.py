@@ -2594,7 +2594,8 @@ New characters (Mods > Models > New characters)
      image: put it in the "images" folder; without one, it's generated from the model;
      animations: without its own, it moves like the character chosen in "Animations of".
  - It always plays like the character whose slot it takes.
- - Characters of the "Traitor" type don't appear in matches yet.
+ - One of the "Traitor" type joins the draw for the traitor in Project Winter matches instead, and
+   plays like the Traitor.
 
 Animations (folder "animations")
  - Put .fbx or .glb animations here (from Mixamo: choose "FBX Binary" and "Without Skin", and
@@ -2693,7 +2694,8 @@ Personajes nuevos (Mods > Modelos > Personajes nuevos)
      imagen: ponla en la carpeta "images"; sin ella, se genera a partir del modelo;
      animaciones: sin las suyas, se mueve como el personaje elegido en "Animaciones de".
  - Siempre juega como el personaje cuyo sitio ocupa.
- - Los personajes de tipo "Traidor" todavía no salen en las partidas.
+ - Uno de tipo "Traidor" entra en cambio en el sorteo del traidor de las partidas de Project Winter
+   y juega como el Traidor.
 
 Animaciones (carpeta "animations")
  - Pon aquí animaciones .fbx o .glb (de Mixamo: elige "FBX Binary" y "Without Skin", e
@@ -2792,7 +2794,8 @@ Nouveaux personnages (Mods > Modèles > Nouveaux personnages)
      image : mettez-la dans le dossier « images » ; sans image, elle est créée à partir du modèle ;
      animations : sans les siennes, il bouge comme le personnage choisi dans « Animations de ».
  - Il joue toujours comme le personnage dont il prend la place.
- - Les personnages de type « Traître » n'apparaissent pas encore en partie.
+ - Un personnage de type « Traître » entre plutôt dans le tirage du traître des parties Project
+   Winter et joue comme le Traître.
 
 Animations (dossier « animations »)
  - Mettez ici des animations .fbx ou .glb (depuis Mixamo : choisissez « FBX Binary » et
@@ -2895,7 +2898,8 @@ Nuovi personaggi (Mod > Modelli > Nuovi personaggi)
      immagine: mettila nella cartella "images"; senza, viene creata dal modello;
      animazioni: senza le sue, si muove come il personaggio scelto in "Animazioni di".
  - Gioca sempre come il personaggio di cui prende il posto.
- - I personaggi di tipo "Traditore" non compaiono ancora nelle partite.
+ - Un personaggio di tipo "Traditore" entra invece nel sorteggio del traditore delle partite di
+   Project Winter e gioca come il Traditore.
 
 Animazioni (cartella "animations")
  - Metti qui animazioni .fbx o .glb (da Mixamo: scegli "FBX Binary" e "Without Skin", e
@@ -2996,7 +3000,8 @@ Neue Figuren (Mods > Modelle > Neue Figuren)
      Bild: lege es in den Ordner "images"; ohne Bild wird es aus dem Modell erzeugt;
      Animationen: ohne eigene bewegt sie sich wie die Figur, die unter "Animationen von" gewählt ist.
  - Sie spielt sich immer wie die Figur, deren Platz sie einnimmt.
- - Figuren vom Typ "Verräter" erscheinen noch nicht in Spielen.
+ - Eine Figur vom Typ "Verräter" kommt stattdessen in Project-Winter-Spielen in die Auslosung des
+   Verräters und spielt sich wie der Verräter.
 
 Animationen (Ordner "animations")
  - Lege hier .fbx- oder .glb-Animationen ab (von Mixamo: "FBX Binary" und "Without Skin" wählen,
@@ -3096,7 +3101,8 @@ Novos personagens (Mods > Modelos > Novos personagens)
      imagem: coloque-a na pasta "images"; sem ela, é gerada a partir do modelo;
      animações: sem as próprias, ele se move como o personagem escolhido em "Animações de".
  - Ele sempre joga como o personagem cujo lugar ocupa.
- - Personagens do tipo "Traidor" ainda não aparecem nas partidas.
+ - Um personagem do tipo "Traidor" entra, em vez disso, no sorteio do traidor das partidas de
+   Project Winter e joga como o Traidor.
 
 Animações (pasta "animations")
  - Coloque aqui animações .fbx ou .glb (do Mixamo: escolha "FBX Binary" e "Without Skin", e
@@ -3195,7 +3201,8 @@ aqui manualmente:
      изображение: положите его в папку «images»; без него оно создаётся из модели;
      анимации: без своих он двигается как персонаж, выбранный в «Анимации от».
  - Играет он всегда как персонаж, чьё место занимает.
- - Персонажи типа «Предатель» пока не появляются в партиях.
+ - Персонаж типа «Предатель» вместо этого участвует в жеребьёвке предателя в партиях Project
+   Winter и играет как Предатель.
 
 Анимации (папка «animations»)
  - Положите сюда анимации .fbx или .glb (из Mixamo: выберите «FBX Binary» и «Without Skin», а для
@@ -3294,7 +3301,8 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
      画像：「images」フォルダーに入れます。ない場合はモデルから作られます。
      アニメーション：ない場合は「アニメーション元」で選んだキャラクターと同じ動きをします。
  - プレイはいつも、入れ替わるキャラクターと同じです。
- - 種類が「トレイター」のキャラクターは、まだ対戦に登場しません。
+ - 種類が「トレイター」のキャラクターは、代わりにProject Winterの対戦のトレイターの抽選に加わり、
+   トレイターと同じように行動します。
 
 アニメーション（「animations」フォルダー）
  - .fbx か .glb のアニメーションを入れます（Mixamo では「FBX Binary」と「Without Skin」を選び、
@@ -3387,7 +3395,8 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
      이미지: "images" 폴더에 넣으세요. 없으면 모델에서 만듭니다.
      애니메이션: 없으면 "애니메이션 원본"에서 고른 캐릭터처럼 움직입니다.
  - 플레이는 항상 자리를 대신하는 캐릭터와 같습니다.
- - 종류가 "배신자"인 캐릭터는 아직 게임에 나오지 않습니다.
+ - 종류가 "배신자"인 캐릭터는 대신 Project Winter 대전의 배신자 추첨에 들어가며, 배신자처럼
+   움직입니다.
 
 애니메이션("animations" 폴더)
  - .fbx 또는 .glb 애니메이션을 넣으세요(Mixamo에서는 "FBX Binary"와 "Without Skin"을 고르고,
@@ -3474,7 +3483,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
      图片：放进 "images" 文件夹；没有的话从模型生成；
      动画：没有自己的动画时，它的动作和"动画来源"中选择的角色一样。
  - 它的玩法总是和它所顶替的角色一样。
- - 类型为"背叛者"的角色暂时还不会在对战中出现。
+ - 类型为"背叛者"的角色则加入Project Winter对战的背叛者抽选，并按背叛者的方式行动。
 
 动画（"animations" 文件夹）
  - 在这里放 .fbx 或 .glb 动画（从 Mixamo 下载时选择 "FBX Binary" 和 "Without Skin"，
@@ -3561,7 +3570,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
      圖片：放進 "images" 資料夾；沒有的話從模型產生；
      動畫：沒有自己的動畫時，它的動作和「動畫來源」中選擇的角色一樣。
  - 它的玩法總是和它所取代的角色一樣。
- - 類型為「背叛者」的角色暫時還不會在對戰中出現。
+ - 類型為「背叛者」的角色則加入Project Winter對戰的背叛者抽選，並按背叛者的方式行動。
 
 動畫（"animations" 資料夾）
  - 在這裡放 .fbx 或 .glb 動畫（從 Mixamo 下載時選擇 "FBX Binary" 和 "Without Skin"，
