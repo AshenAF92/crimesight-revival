@@ -324,6 +324,14 @@ class Special(Outside):
                 got = self.turn(isBlack=dark)["characters"]["2"]["options"]
             self.assertEqual({k.split(":")[0] for k in got} & {"break_fusebox", "fix_light"}, {want} - {None}, (its, dark))
 
+    def test_only_moriartys_side_sees_which_boxes_are_protected(self):
+        for its in (S, I, D, W):
+            self.begin(D if its in (S, I) else S, its)
+            with mock.patch.object(self.room, "found_fuseboxes", lambda: {30: 13, 31: 14}), \
+                    mock.patch.object(self.room, "breakable_fuseboxes", lambda: {30: 13}):
+                got = self.turn()["fuse_boxes"]
+            self.assertEqual([b.get("protected") for b in got], [False, True] if its in (S, I) else [None, None], its)
+
     def test_items_and_house_objects(self):
         self.begin(S, D)
         items = [{"itemType": 4, "itemId": 7}, {"itemType": 5, "itemId": 8}, {"itemType": 1, "itemId": 9}]

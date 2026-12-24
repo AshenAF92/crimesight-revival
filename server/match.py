@@ -2457,10 +2457,10 @@ class Room:
         return out
 
     def breakable_fuseboxes(self):
-        """The working fuse boxes Moriarty's side can break: a fuse box found by Sherlock's side is "Protected"
-        ("Someone has made this tamper-proof"), unless Moriarty controlled the character who found it."""
-        finder = self.box_finder
-        return {o: sq for o, sq in self.found_fuseboxes().items() if finder.get(o) != "sherlock"}
+        """The working fuse boxes Moriarty can break: the ones found by an order from Moriarty or Irene. Any other is
+        "Protected" for the rest of the match ("Someone has made this tamper-proof"), also if the character who found
+        it was acting on their own (GameManager.PawnSearchObject; online the server says it with isProtect)."""
+        return {o: sq for o, sq in self.found_fuseboxes().items() if self.box_finder.get(o) == "moriarty"}
 
     def track_fusebox(self, c, side):
         """Who found each fuse box (the side whose order searched it; "npc" if it acted on its own) and which ones
@@ -2912,6 +2912,13 @@ class Room:
         # Characters nobody ordered act on their own; decided before the points so that a heal on a square only
         # counts for whoever is really there (someone who wanders off isn't healed)
         commands += self.npc_orders(by_pawn)
+        # Sherlock's side first: on the same fuse box in the same turn, it counts as theirs (as for the action points)
+        for c in sorted(commands, key=lambda c: self.side(owner.get(int(c["pawnId"]), "")) != "sherlock"):
+            pid = owner.get(int(c["pawnId"]))
+            self.track_fusebox(c, None if pid is None else self.side(pid))
+        for c in commands:      # Pawn.InstructData.isProtect: the fuse box found with this search becomes "Protected"
+            if int(c.get("type", 0)) == INSTRUCT_SEARCH and c.get("itemId", -1) in self.plan_items():
+                c["isProtect"] = self.box_finder.get(int(c.get("targetId", -1))) != "moriarty"
         try:
             self.score_actions(commands, owner)
         except Exception:  # noqa: BLE001 - action points must never stop the match
@@ -2935,6 +2942,8 @@ class Room:
                 c2 = dict(c)
                 if role == ROLE_CRIMINAL:
                     c2["isMoriarty"] = int(c["pawnId"]) in from_criminal
+                elif role in (ROLE_DETECTIVE, ROLE_WATSON):
+                    c2.pop("isProtect", None)       # it would tell them who ordered the search; their game ignores it
                 view.append(c2)
             d = {"commandList": view, "threatIndex": threat_i, "gaspipeIndex": gas_i, "isKillInstruct": kill}
             if kill:
@@ -3021,7 +3030,6 @@ class Room:
         # Switchboard plans: Sherlock's side first, for "before Sherlock" in the same turn
         for c in sorted(commands, key=lambda c: self.side(owner.get(int(c["pawnId"]), "")) != "sherlock"):
             pid = owner.get(int(c["pawnId"]))
-            self.track_fusebox(c, None if pid is None else self.side(pid))
             if pid is None:
                 continue
             kind, side = int(c.get("type", 0)), self.side(pid)

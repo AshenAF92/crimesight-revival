@@ -367,7 +367,8 @@ class AiPlayer:
         out.update(dark=v.dark, suspect=self.suspect, last_turn=bool(int(room.turn_ref.get("isLastTurn", 0) or 0)),
                    known_weapon_furniture=sorted(weapons), known_food_furniture=sorted(foods),
                    searched_furniture=sorted(room.searched),
-                   fuse_boxes=[{"furniture": o, "square": s, "protected": o not in v.breakable}
+                   # only Moriarty's side is told which ones are protected (it says who ordered the search)
+                   fuse_boxes=[dict({"furniture": o, "square": s}, **({"protected": o not in v.breakable} if evil else {}))
                                for o, s in v.fuseboxes.items()],
                    # a leak hurts everyone in its room, not only on its square
                    gas_leaks=[{"id": i, "square": s, "hurts_room": v.squares.get(s)} for i, s in v.leaks],

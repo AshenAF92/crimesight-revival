@@ -15,6 +15,7 @@ def room(**roles):
     r.id, r.turn, r.killer, r.target = "test", 1, 0, 1
     r.bot_orders = {}
     r.moriarty_mem = None
+    r.item_types, r.box_finder, r.broken_boxes = [1, 7], {}, set()      # item 1 is a fuse box plan
     r.ghost_moriarty = lambda: []
     r.resolve_item = dict
     r.npc_orders = lambda by_pawn: []
@@ -70,6 +71,49 @@ class OrderPriority(unittest.TestCase):
     def test_same_order_as_sherlock_does_not_show(self):
         r = room(moriarty=M.ROLE_CRIMINAL, sherlock=M.ROLE_DETECTIVE)
         self.assertFalse(result(r, {"moriarty": order(3, 22), "sherlock": order(3, 22)})["isBatting"])
+
+
+class ProtectedFuseBoxes(unittest.TestCase):
+    """The game's rule: a fuse box is protected unless an order from Moriarty or Irene found it."""
+    SEARCH = {"pawnId": 3, "type": M.INSTRUCT_SEARCH, "grid": 11, "targetId": 20, "itemId": 1}
+    ROLES = dict(moriarty=M.ROLE_CRIMINAL, irene=M.ROLE_IRENE, sherlock=M.ROLE_DETECTIVE, watson=M.ROLE_WATSON)
+
+    def found_by(self, *who, item=1, alone=False):
+        """What each role's game gets for that search."""
+        r = room(**self.ROLES)
+        search = dict(self.SEARCH, itemId=item)
+        if alone:
+            r.npc_orders = lambda by_pawn: [dict(search)]
+        payloads = {p: {"payload": {"list": [dict(search, pawnId=3 + i)]}} for i, p in enumerate(who)}
+        data = r.build_action_data(payloads)
+        return {role: [c.get("isProtect") for c in data[M.ROLE_KEY[self.ROLES[role]]]["commandList"]] for role in self.ROLES}
+
+    def test_moriartys_side_leaves_it_breakable(self):
+        for who in ("moriarty", "irene"):
+            got = self.found_by(who)
+            self.assertEqual((got["moriarty"], got["irene"]), ([False], [False]), who)
+
+    def test_anyone_else_protects_it(self):
+        for who in ("sherlock", "watson"):
+            got = self.found_by(who)
+            self.assertEqual((got["moriarty"], got["irene"]), ([True], [True]), who)
+        self.assertEqual(self.found_by(alone=True)["moriarty"], [True])
+
+    def test_both_sides_in_the_same_turn_protect_it(self):
+        self.assertEqual(self.found_by("moriarty", "sherlock")["moriarty"], [True, True])
+
+    def test_sherlocks_side_is_never_told(self):
+        for who in self.ROLES:
+            got = self.found_by(who)
+            self.assertEqual((got["sherlock"], got["watson"]), ([None], [None]), who)
+
+    def test_a_search_without_its_furniture_does_not_stop_the_turn(self):
+        r = room(**self.ROLES)
+        bad = {k: v for k, v in self.SEARCH.items() if k != "targetId"}
+        self.assertEqual(len(r.build_action_data({"sherlock": {"payload": {"list": [bad]}}})["detective"]["commandList"]), 1)
+
+    def test_other_finds_say_nothing(self):
+        self.assertEqual(self.found_by("sherlock", item=0)["moriarty"], [None])
 
 
 class Memories(unittest.TestCase):

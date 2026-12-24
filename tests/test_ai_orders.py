@@ -492,10 +492,14 @@ class RoomSide(unittest.TestCase):
         r.item_types, r.switch_items = [], {2}
         self.assertEqual(r.found_fuseboxes(), {10: 44})
 
-    def test_broken_boxes_are_disabled_and_sherlocks_finds_are_protected(self):
+    def test_broken_boxes_are_disabled_and_only_moriartys_finds_can_break(self):
         r = self.room()
         r.track_fusebox({"type": M.INSTRUCT_SEARCH, "targetId": 10, "itemId": 2}, "sherlock")
+        self.assertEqual(r.breakable_fuseboxes(), {})
         r.track_fusebox({"type": M.INSTRUCT_SEARCH, "targetId": 12, "itemId": 3}, None)       # acting on its own
+        self.assertEqual(r.breakable_fuseboxes(), {})
+        r.box_finder.pop(12)
+        r.track_fusebox({"type": M.INSTRUCT_SEARCH, "targetId": 12, "itemId": 3}, "moriarty")
         self.assertEqual(r.breakable_fuseboxes(), {12: 46})
         r.track_fusebox({"type": M.INSTRUCT_BOARD, "targetId": 12}, "moriarty")
         self.assertEqual(r.found_fuseboxes(), {10: 44})                # the light comes back from the other one
