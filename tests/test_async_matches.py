@@ -457,6 +457,7 @@ class ServerStatus(unittest.TestCase):
         r = room_in_match(h, {"a": M.ROLE_DETECTIVE, "b": M.ROLE_CRIMINAL}, here=["b"])
         lobby = M.Room(h, "000002", session("c"))
         h.rooms[lobby.id] = lobby
+        lobby.members["c"] = {"name": "c", "role": M.ROLE_RANDOM}
         lobby.settings.update({"capacity": 4, "private": False})
         hidden = M.Room(h, "000003", session("d"))                # private: not in the count
         h.rooms[hidden.id] = hidden
