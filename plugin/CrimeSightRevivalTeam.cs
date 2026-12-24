@@ -19,7 +19,7 @@
 // they're back and caught up: the same notices and sounds, with a line saying the match waits for them.
 //
 // Outside AI player (server/aiplayer.py): "CsrAiJoined" when it takes an AI seat of the room, with a notice and the
-// game's room entry sound; "CsrAiLook" gives it its own look in the match (CrimeSightRevivalAiLook.cs).
+// game's room entry sound.
 //
 // The server also sends "CsrPartnerIcons" here (the room's "Reveal Partner" setting, see CrimeSightRevivalPartner.cs).
 //
@@ -63,7 +63,7 @@ namespace CrimeSightRevival.Mods
         static readonly string[] Commands = { "CsrSurrenderVote", "CsrSurrenderWait", "CsrSurrenderVoteEnd", "CsrReplaced",
                                                      "CsrPartnerIcons", "CsrCatchUp", "CsrRejoined", "CsrAsync",
                                                      "CsrAsyncRefused", "CsrOrdersIn", "CsrAsyncExpired", "CsrAway",
-                                                     "CsrWatch", "CsrWatchers", "CsrAiJoined", "CsrAiLook" };
+                                                     "CsrWatch", "CsrWatchers", "CsrAiJoined" };
         static readonly Queue<(string cmd, Dictionary<string, string> data)> _queue = new();
 
         // The command can come as the first argument, as a key of the dictionary or inside its "Control" entry
@@ -161,9 +161,6 @@ namespace CrimeSightRevival.Mods
                     case "CsrAiJoined":
                         Notice(string.Format(GameLang.Pick(AiJoined), Get(data, "PlayerName")), true,
                                "Play_sfx_sys_room_entry");
-                        break;
-                    case "CsrAiLook":
-                        AiLook.Set(Get(data, "Role"));
                         break;
                     case "CsrAway":
                         // async match: a player stepped away (no AI plays for them; the match waits for their orders)

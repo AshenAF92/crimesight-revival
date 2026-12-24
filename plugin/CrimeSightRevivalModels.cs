@@ -60,7 +60,6 @@ namespace CrimeSightRevival.Mods
             public readonly List<(Renderer r, bool enabled)> hidden = new();
             public readonly List<GameObject> created = new();
             public readonly List<Renderer> shown = new();                          // a .glb's meshes: seen when the game shows its own
-            public List<(SkinnedMeshRenderer from, int i, SkinnedMeshRenderer to, int j)> faces;    // face shapes copied (AiLook)
         }
 
         static string File_ => Path.Combine(LiveMods.LiveDir, "models.json");

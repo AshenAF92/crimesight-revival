@@ -47,7 +47,7 @@ ITEM_BOARD, ITEM_MEMO = 7, 9   # Item.Type in the game (0 miss, 1 food, 2 weapon
 # server's matches. Only the launcher sets it, on its local server; without it everything stays random.
 forced_roles = None
 ROLE_KEY = {ROLE_DETECTIVE: "detective", ROLE_CRIMINAL: "criminal", ROLE_IRENE: "irene", ROLE_WATSON: "watson"}
-# the roles as the game's texts name them (ctg_name_sherlock...): the plugin's replay list and the outside AI's look
+# the roles as the game's texts name them (ctg_name_sherlock...): the plugin's replay list
 REPLAY_ROLE = {ROLE_DETECTIVE: "sherlock", ROLE_CRIMINAL: "moriarty", ROLE_IRENE: "irene", ROLE_WATSON: "watson"}
 
 INSTRUCT_MOVE = 2            # move to a square
@@ -1937,14 +1937,6 @@ class Room:
         else:
             await self.control_to(pids, "CsrPartnerIcons", data)
 
-    async def send_ai_look(self, pids):
-        """An outside AI playing Sherlock or Moriarty has its own look in the match (CrimeSightRevivalAiLook.cs). Not with
-        two players in the role: the look is the role's, not the seat's."""
-        ai_seat = self.outside_ai()
-        role = self.members[ai_seat]["role"] if ai_seat else None
-        if role in (ROLE_DETECTIVE, ROLE_CRIMINAL) and len(self.players_by_role([role])) == 1:
-            await self.control_to(pids, "CsrAiLook", {"Role": REPLAY_ROLE[role]})
-
     # ---- room procedures
     async def p_CreateRoom(self, sess, p):
         p = dict(p)
@@ -2351,7 +2343,6 @@ class Room:
             if self.watch_seat and self.watch_seat not in people:
                 people = people + [self.watch_seat]
             await self.send_partner_icons(people)       # before the roles, so the player list is right at once
-            await self.send_ai_look(people)
             # Each player gets what their role knows (GameManager.SelectOpenWeapon/SelectOpenFood)
             for pid in people:
                 await self.control_to([pid], "RoleData", self.role_data(pid))

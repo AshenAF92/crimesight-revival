@@ -51,14 +51,10 @@ class Outside(unittest.TestCase):
         r.fill_bots()
         self.bot = r.bots()[0]
         r.members[self.bot]["role"] = its
-        self.sent, self.announced, self.looks = [], [], []
+        self.sent, self.announced = [], []
 
         async def control(cmd, data=None):
             self.sent.append((cmd, data))
-
-        async def control_to(pids, cmd, data=None):
-            if cmd == "CsrAiLook":
-                self.looks.append((list(pids), data))
 
         async def quiet(*a, **k):
             pass
@@ -66,7 +62,7 @@ class Outside(unittest.TestCase):
         async def announce(delay=None):
             if delay == 0:
                 self.announced.append(r.bot_orders.get(self.bot))
-        r.control, r.control_to, r.bot_announce, r._bot_heartbeat = control, control_to, announce, quiet
+        r.control, r.control_to, r.bot_announce, r._bot_heartbeat = control, quiet, announce, quiet
         self.ap = hub.ai_player = aiplayer.AiPlayer(hub, self.dir, "Claude")
         self.addCleanup(run, asyncio.sleep(0))
         self.addCleanup(self.ap.stop)
@@ -169,28 +165,6 @@ class Seat(Outside):
             run(self.ap.turn_off())
         self.assertEqual(sorted(busy), ["remove", "replace"])
         self.assertEqual(os.listdir(os.path.join(self.dir, aiplayer.FOLDER)), [])
-
-
-class Look(Outside):
-    """Its own look for the role it plays."""
-
-    def test_everyone_gets_the_look_of_its_role(self):
-        for mine, theirs, key in ((D, S, "moriarty"), (S, D, "sherlock")):
-            self.begin(mine, theirs)
-            self.assertEqual({p for ps, _ in self.looks for p in ps} - {self.bot}, {"me"})
-            self.assertEqual([d for _, d in self.looks], [{"Role": key}])
-
-    def test_only_sherlock_and_moriarty_have_one(self):
-        self.begin(S, I)
-        self.assertEqual(self.looks, [])
-
-    def test_a_shared_role_keeps_the_games_look(self):
-        self.begin(S, D)
-        r = self.room
-        r.members["other"] = {"name": "other", "role": D}
-        self.looks.clear()
-        run(r.send_ai_look(["me", "other"]))
-        self.assertEqual(self.looks, [])
 
 
 class Knows(Outside):
