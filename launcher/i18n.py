@@ -2569,6 +2569,8 @@ Models
    bone (they don't swing).
  - Textures: the colour texture of each material, inside the model file or next to it
    (PNG, JPG, TGA, BMP, PSD...).
+ - Eyes: the villain's turn red like the originals' if they are a separate material or mesh with
+   "eye" or "iris" in its name (EyeWhite, EyeIris...).
  - Keep each model under about 60,000 triangles.
  - If the game is open, changes appear right away (press "Reload" after exporting a model again).
  - If something looks wrong, BepInEx/LogOutput.log has lines starting with [Models] that say
@@ -2668,6 +2670,8 @@ Modelos
    al hueso del cuerpo más cercano (no se balancean).
  - Texturas: la textura de color de cada material, dentro del archivo del modelo o a su lado
    (PNG, JPG, TGA, BMP, PSD...).
+ - Ojos: los del asesino se vuelven rojos como los de los originales si son un material o una malla
+   aparte con "eye" o "iris" en el nombre (EyeWhite, EyeIris...).
  - Procura que cada modelo tenga menos de unos 60.000 triángulos.
  - Si el juego está abierto, los cambios se ven al momento (pulsa "Recargar" después de volver a
    exportar un modelo).
@@ -2768,6 +2772,8 @@ Modèles
    os supplémentaires suivent l'os du corps le plus proche (ils ne se balancent pas).
  - Textures : la texture de couleur de chaque matériau, dans le fichier du modèle ou à côté
    (PNG, JPG, TGA, BMP, PSD...).
+ - Yeux : ceux de l'assassin deviennent rouges comme ceux des originaux s'ils ont leur propre
+   matériau ou maillage avec « eye » ou « iris » dans le nom (EyeWhite, EyeIris...).
  - Restez sous environ 60 000 triangles par modèle.
  - Si le jeu est ouvert, les changements apparaissent tout de suite (appuyez sur « Actualiser »
    après avoir réexporté un modèle).
@@ -2872,6 +2878,8 @@ Modelli
    extra seguono l'osso del corpo più vicino (non oscillano).
  - Texture: la texture di colore di ogni materiale, dentro il file del modello o accanto
    (PNG, JPG, TGA, BMP, PSD...).
+ - Occhi: quelli dell'aggressore diventano rossi come quelli degli originali se sono un materiale o
+   una mesh a parte con "eye" o "iris" nel nome (EyeWhite, EyeIris...).
  - Tieni ogni modello sotto i 60.000 triangoli circa.
  - Se il gioco è aperto, le modifiche compaiono subito (premi "Ricarica" dopo aver riesportato
    un modello).
@@ -2974,6 +2982,8 @@ Modelle
    zusätzliche Knochen folgen dem nächsten Körperknochen (sie schwingen nicht).
  - Texturen: die Farbtextur jedes Materials, in der Modelldatei oder daneben
    (PNG, JPG, TGA, BMP, PSD...).
+ - Augen: Die des Schurken werden rot wie bei den Originalen, wenn sie ein eigenes Material oder
+   Mesh mit "eye" oder "iris" im Namen haben (EyeWhite, EyeIris...).
  - Bleib pro Modell unter etwa 60.000 Dreiecken.
  - Ist das Spiel offen, erscheinen Änderungen sofort (nach erneutem Export eines Modells
    "Neu laden" drücken).
@@ -3075,6 +3085,8 @@ Modelos
    extras seguem o osso do corpo mais próximo (não balançam).
  - Texturas: a textura de cor de cada material, dentro do arquivo do modelo ou ao lado dele
    (PNG, JPG, TGA, BMP, PSD...).
+ - Olhos: os do assassino ficam vermelhos como os dos originais se forem um material ou uma malha
+   à parte com "eye" ou "iris" no nome (EyeWhite, EyeIris...).
  - Mantenha cada modelo abaixo de uns 60.000 triângulos.
  - Se o jogo estiver aberto, as mudanças aparecem na hora (aperte "Recarregar" depois de
    exportar um modelo de novo).
@@ -3176,6 +3188,8 @@ aqui manualmente:
    следуют за ближайшей костью тела (не качаются).
  - Текстуры: цветовая текстура каждого материала, внутри файла модели или рядом с ним
    (PNG, JPG, TGA, BMP, PSD...).
+ - Глаза: у убийцы они краснеют, как у оригиналов, если это отдельный материал или меш
+   с «eye» или «iris» в названии (EyeWhite, EyeIris...).
  - Держите каждую модель в пределах примерно 60 000 треугольников.
  - Если игра открыта, изменения видны сразу (после повторного экспорта модели нажмите «Обновить»).
  - Если что-то выглядит не так, в BepInEx/LogOutput.log есть строки, начинающиеся с [Models], —
@@ -3275,6 +3289,8 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
    ボーンに付いて動きます（揺れません）。
  - テクスチャ：各マテリアルのカラーテクスチャを、モデルファイルの中かその横に
    （PNG、JPG、TGA、BMP、PSD など）。
+ - 目：名前に「eye」か「iris」が入った別のマテリアルかメッシュ（EyeWhite、EyeIris など）なら、
+   キラーの目が元のキャラと同じように赤くなります。
  - モデル1つにつき三角形は約 60,000 以下にしてください。
  - ゲームが開いていれば変更はすぐに反映されます（モデルをエクスポートし直したら
    「再読み込み」を押してください）。
@@ -3370,6 +3386,8 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
    맞춰집니다. 본은 이름으로 인식되고, 모델은 똑바로 세워져 캐릭터 크기에 맞춰지고 게임의
    T 포즈가 됩니다. 머리카락, 치마 등 추가 본은 가장 가까운 몸 본을 따라갑니다(흔들리지 않습니다).
  - 텍스처: 각 머티리얼의 색상 텍스처를 모델 파일 안이나 그 옆에(PNG, JPG, TGA, BMP, PSD 등).
+ - 눈: 이름에 "eye"나 "iris"가 들어간 별도의 머티리얼이나 메시(EyeWhite, EyeIris 등)라면
+   킬러의 눈이 원래 캐릭터처럼 빨갛게 변합니다.
  - 모델 하나당 삼각형은 약 60,000개 이하로 하세요.
  - 게임이 열려 있으면 변경 사항이 바로 반영됩니다(모델을 다시 내보낸 뒤에는 "새로고침"을
    누르세요).
@@ -3461,6 +3479,8 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
    按名字识别骨骼，把模型摆正，缩放到角色的大小，并摆成游戏的 T 字姿势。头发、裙子等额外的
    骨骼会跟随最近的身体骨骼（不会摆动）。
  - 贴图：每个材质的颜色贴图，放在模型文件里面或旁边（PNG、JPG、TGA、BMP、PSD 等）。
+ - 眼睛：如果是名称中带有 "eye" 或 "iris" 的单独材质或网格（EyeWhite、EyeIris 等），
+   杀手的眼睛会像原版角色一样变红。
  - 每个模型请控制在约 60,000 个三角面以内。
  - 如果游戏开着，更改会立即生效（重新导出模型后请按"重新加载"）。
  - 如果看起来不对，BepInEx/LogOutput.log 中以 [Models] 开头的行会显示识别了哪些骨骼。
@@ -3548,6 +3568,8 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
    依名稱辨識骨骼，把模型擺正，縮放到角色的大小，並擺成遊戲的 T 字姿勢。頭髮、裙子等額外的
    骨骼會跟隨最近的身體骨骼（不會擺動）。
  - 貼圖：每個材質的顏色貼圖，放在模型檔案裡面或旁邊（PNG、JPG、TGA、BMP、PSD 等）。
+ - 眼睛：如果是名稱中帶有 "eye" 或 "iris" 的獨立材質或網格（EyeWhite、EyeIris 等），
+   兇手的眼睛會像原版角色一樣變紅。
  - 每個模型請控制在約 60,000 個三角面以內。
  - 如果遊戲開著，變更會立即生效（重新匯出模型後請按「重新載入」）。
  - 如果看起來不對，BepInEx/LogOutput.log 中以 [Models] 開頭的行會顯示辨識了哪些骨骼。

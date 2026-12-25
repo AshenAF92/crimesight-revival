@@ -10,7 +10,7 @@ from array import array
 
 # Raise it when the converted .glb changes for the same .fbx (the launcher converts its cached models again).
 # 2: see-through materials (Opacity).
-VERSION = 2
+VERSION = 3
 
 # ------------------------------------------------------------------------------------------ notices
 # Notices and errors go as (key, data) so the launcher translates them (i18n: models_<key>).
@@ -535,6 +535,7 @@ def convert(path, notes=None):
                 continue
             for prim in m["prims"]:
                 mat = prim.pop("mat")
+                prim["material"] = mat.name if mat is not None and mat.name else ""     # the plugin finds the eyes by it
                 prim["image"] = -1
                 prim["color"] = [1.0, 1.0, 1.0, 1.0]
                 if mat is not None:
@@ -1016,9 +1017,9 @@ def _write_glb(order, names, node_glob, meshes, images, notes, anims=()):
     for m in meshes:
         prims = []
         for p in m["prims"]:
-            key = (p["image"], tuple(round(x, 4) for x in p["color"]))
+            key = (p["material"], p["image"], tuple(round(x, 4) for x in p["color"]))
             if key not in mat_of:
-                mat = {"name": "mat%d" % len(materials), "pbrMetallicRoughness": {"baseColorFactor": p["color"], "metallicFactor": 0.0}}
+                mat = {"name": p["material"] or "mat%d" % len(materials), "pbrMetallicRoughness": {"baseColorFactor": p["color"], "metallicFactor": 0.0}}
                 if p["image"] >= 0:
                     mat["pbrMetallicRoughness"]["baseColorTexture"] = {"index": p["image"]}
                 if p["color"][3] < 1.0:
