@@ -59,6 +59,13 @@ namespace CrimeSightRevival.Mods
             public readonly List<Saved> saved = new();
             public readonly List<(Renderer r, bool enabled)> hidden = new();
             public readonly List<GameObject> created = new();
+            public readonly List<(SkinnedMeshRenderer r, Eye part, Red red)> eyes = new(); // a .glb's eyes: they follow the game's (LateEyes)
+            public (Color white, Color iris, Color shine, Vector3 look) eyesRest; // the game's eyes, as they start
+            // how the game lights the character: the values and what they are of, changed now, its colours fading
+            public float[] light; public List<(int id, bool colour)> lightIds; public bool relit, faded;
+            public bool eyesFollow, eyesOn, eyesMoved;                             // the game's were found / tinted, moved now
+            public bool killer;                                                    // for a picture of the killer: its eyes stay red
+            public readonly List<(Transform fx, Vector3 rest, Transform bone, Vector3 at)> glow = new(); // the glow of the game's eyes, put on the .glb's
             public readonly List<Renderer> shown = new();                          // a .glb's meshes: seen when the game shows its own
         }
 
@@ -506,6 +513,7 @@ namespace CrimeSightRevival.Mods
                     s.smr.forceRenderingOff = false;
                 }
                 foreach (var (r, en) in a.hidden) if (r != null) r.enabled = en;
+                foreach (var g in a.glow) if (g.fx != null) g.fx.localPosition = g.rest;
                 foreach (var (t, back) in a.moved) if (t != null && back != null) t.SetParent(back, false);   // before the copy goes
                 a.moved.Clear();
                 foreach (var h in a.held.Values) if (h.tc != null && h.src != null) h.tc.pairParts = h.src;   // back on the character

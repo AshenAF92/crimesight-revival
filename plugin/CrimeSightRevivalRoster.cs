@@ -374,7 +374,7 @@ namespace CrimeSightRevival.Mods
         class Swapped
         {
             public PawnTypeData d; public string key;
-            public Queue<(string f, int tint)> todo; public Texture2D img, imgFull; public string who; public int done;
+            public Queue<(string f, int tint)> todo; public Texture2D img, imgFull, imgKiller; public Vector2? neck, neckFull, neckKiller; public string who; public int done;
             public readonly Dictionary<string, Sprite> orig = new();
             public bool sprites, panel; public Texture panelOrig;
             public readonly List<UnityEngine.Object> made = new();
@@ -386,7 +386,7 @@ namespace CrimeSightRevival.Mods
         static readonly HashSet<IntPtr> _ours = new();
         static readonly Dictionary<string, Dictionary<string, Sprite>> _gameSprites = new();   // character -> field -> the game's
         static readonly Dictionary<string, Texture> _gamePanel = new();                         // character -> the game's name plate
-        static readonly Dictionary<string, Texture2D> _images = new();      // image (path / "auto:model") -> readable texture
+        static readonly Dictionary<string, Texture2D> _images = new();      // image (its path) -> readable texture
         static readonly Dictionary<string, Texture2D> _panels = new();      // name -> plate
         static readonly HashSet<string> _panelAsked = new();
         static readonly Dictionary<string, int> _panelTries = new();
@@ -421,9 +421,13 @@ namespace CrimeSightRevival.Mods
                     // A few are made per frame (SpriteJobs) so the match start doesn't stutter.
                     string ip = ImagePath(e.image, e.model, PhotoBase(e.animFrom), out bool wait);
                     string fp = ImagePath(e.image, e.model, PhotoBase(e.animFrom), out bool waitFull, true);
-                    if (wait || waitFull) continue;             // its portrait from the model is a moment away
+                    string kp = ImagePath(e.image, e.model, PhotoBase(e.animFrom), out bool waitKiller, true, true);
+                    if (wait || waitFull || waitKiller) continue;             // its portrait from the model is a moment away
                     sw.img = ip != null ? LoadImage(ip) : null;
+                    sw.neck = string.IsNullOrEmpty(e.image) ? NeckOf(ip) : null;
                     sw.imgFull = fp != null ? LoadImage(fp) : null;
+                    sw.imgKiller = kp != null ? LoadImage(kp) : null;
+                    if (string.IsNullOrEmpty(e.image)) { sw.neckFull = NeckOf(fp); sw.neckKiller = NeckOf(kp); }
                     sw.who = e.name ?? e.id;
                     sw.todo = new Queue<(string, int)>();
                     foreach (var ft in SpriteFields) if (GetSp(d, ft.name) != null) sw.todo.Enqueue(ft);
@@ -476,7 +480,7 @@ namespace CrimeSightRevival.Mods
                 if (!m.Success) continue;
                 var e = _state.pos[m.Groups[1].Value[0] - '1'];
                 if (e == null) continue;
-                string path = TalkImageOf(e, d.name, out bool wait);
+                string path = TalkImageOf(e, d.name, sp.name.EndsWith("_killer"), out bool wait);
                 if (wait) { _talkSeen = -1; continue; }        // its portrait from the model: the next pass
                 string mk = sp.Pointer + "|" + path;
                 if (!_talkMade.TryGetValue(mk, out var ns))
@@ -497,7 +501,7 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>A line's image (by its name, ctg_talk_pwPawn0N_situation_...): its own or the main one (ImagePath:
         /// wait while the one from its model is being taken).</summary>
-        static string TalkImageOf(Entry e, string dataName, out bool wait)
+        static string TalkImageOf(Entry e, string dataName, bool killer, out bool wait)
         {
             wait = false;
             var m = dataName != null ? TalkKey.Match(dataName) : null;
@@ -509,16 +513,18 @@ namespace CrimeSightRevival.Mods
                     foreach (var k in new[] { "startAction_statusInjury", "startAction_statusHunger", "startAction_statusDying" })
                         if (e.talkImages.TryGetValue(k, out p)) return Replays.LivePath(p);
             }
-            return ImagePath(e.image, e.model, PhotoBase(e.animFrom), out wait);
+            return ImagePath(e.image, e.model, PhotoBase(e.animFrom), out wait, false, killer);
         }
 
         /// <summary>Dialogue portrait: the whole image (without the transparent area around it), as big as fits in
         /// the game's, resting at the bottom and centred; without cutting it to the original's shape. At the bottom it
-        /// fades like the game's (which blend into the text box, which stays in front).</summary>
+        /// fades like the game's (which blend into the text box, which stays in front). A small one is made twice as sharp as
+        /// the game's, at the same size on the screen: a photo of a model is much sharper than that.</summary>
         static Sprite FitContain(Texture2D img, Sprite orig, List<UnityEngine.Object> made)
         {
             var r = orig.rect;
-            int w = Math.Max(4, Math.Min(2048, (int)r.width)), h = Math.Max(4, Math.Min(2048, (int)r.height));
+            int sharp = r.height <= 512f && r.width <= 512f ? 2 : 1;
+            int w = Math.Max(4, Math.Min(2048, (int)r.width * sharp)), h = Math.Max(4, Math.Min(2048, (int)r.height * sharp));
             var src = Pixels(img);
             int sw = img.width, sh = img.height;
             int x0 = sw, y0 = sh, x1 = -1, y1 = -1;
@@ -568,14 +574,14 @@ namespace CrimeSightRevival.Mods
                 {
                     float sx = x0 + (x - left + 0.5f) / k - 0.5f;
                     if (sx < x0 - 0.5f || sx > x1 + 0.5f) continue;
-                    var c = Bilinear(src, sw, sh, sx, sy);
+                    var c = Sample(src, sw, sh, sx, sy, 1f / k);
                     if (f < 1f) c.a = (byte)(c.a * f);
                     dst[y * w + x] = c;
                 }
             }
             var tex = Px.Make(w, h, dst, "csr_talk_" + orig.name);
             var pivot = new Vector2(orig.pivot.x / Math.Max(1f, r.width), orig.pivot.y / Math.Max(1f, r.height));
-            var s = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, orig.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            var s = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, orig.pixelsPerUnit * sharp, 0, SpriteMeshType.FullRect);
             s.name = orig.name;
             s.hideFlags = HideFlags.DontUnloadUnusedAsset;
             made.Add(s); made.Add(tex);
@@ -704,6 +710,8 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Warn("panel", "[Characters] name plate: " + e.Message); }
         }
 
+        static bool _dropFull;
+
         /// <summary>Every frame, pending portraits up to ~8 ms.</summary>
         static void SpriteJobs()
         {
@@ -725,7 +733,9 @@ namespace CrimeSightRevival.Mods
                         // game's; the small icons from the head-and-shoulders one
                         bool big = o.rect.height >= 300f;
                         long t0 = sw0.ElapsedMilliseconds;
-                        var s = Fitted(big && sw.imgFull != null ? sw.imgFull : sw.img, o, tint, sw.made);
+                        var full = f is "charaFinalReasoningKillerSprite" or "resultKillerSprite" ? sw.imgKiller : sw.imgFull;
+                        var fullNeck = f == "resultKillerSprite" ? sw.neckKiller : f == "resultTargetSprite" ? sw.neckFull : null;
+                        var s = big && full != null ? Fitted(full, o, tint, sw.made, fullNeck, f) : Fitted(sw.img, o, tint, sw.made, sw.neck, f);
                         long took = sw0.ElapsedMilliseconds - t0;
                         if (took > 100) Plugin.L.LogWarning("[Perf] portrait " + o.name + " took " + took + " ms");
                         if (s == null) continue;
@@ -738,10 +748,20 @@ namespace CrimeSightRevival.Mods
                 }
                 if (sw.todo.Count == 0)
                 {
-                    sw.sprites = true;
+                    sw.sprites = _dropFull = true;
                     Plugin.L.LogInfo($"[Characters] {sw.key}: {sw.done} portrait(s) {(sw.img != null ? "with the image" : "with the silhouette")} of {sw.who}");
                 }
                 if (sw0.ElapsedMilliseconds >= 8) return;
+            }
+            if (!_dropFull) return;
+            foreach (var sw in _swapped.Values) if (!sw.sprites) return;
+            _dropFull = false;
+            // all made: the whole-body photos are too big to keep (the talks with two characters read theirs again)
+            foreach (var path in new List<string>(_images.Keys))
+            {
+                if (!Path.GetFileName(path).StartsWith("photofull_")) continue;
+                if (_images[path] != null) UnityEngine.Object.Destroy(_images[path]);
+                _images.Remove(path);
             }
         }
 
@@ -797,9 +817,10 @@ namespace CrimeSightRevival.Mods
             try
             {
                 if (!File.Exists(path)) return null;
-                var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "csr_roster_img", hideFlags = HideFlags.DontUnloadUnusedAsset };
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "csr_roster_img", hideFlags = HideFlags.DontUnloadUnusedAsset };
                 if (!ImageConversion.LoadImage(t, File.ReadAllBytes(path), false)) { UnityEngine.Object.Destroy(t); return null; }
-                if (Math.Max(t.width, t.height) > 1024)                    // more isn't needed (the biggest portrait is 920)
+                // more isn't needed (the biggest portrait is 920), except in a whole-body photo, shown closer than it is
+                if (Math.Max(t.width, t.height) > 1024 && Path.GetFileName(path) is var n && !n.StartsWith("photo_") && !n.StartsWith("photofull_"))
                 {
                     float k = 1024f / Math.Max(t.width, t.height);
                     int w = Math.Max(1, (int)(t.width * k)), h = Math.Max(1, (int)(t.height * k));
@@ -809,7 +830,7 @@ namespace CrimeSightRevival.Mods
                         for (int x = 0; x < w; x++)
                             dst[y * w + x] = Bilinear(src, t.width, t.height, (x + 0.5f) / k - 0.5f, (y + 0.5f) / k - 0.5f);
                     UnityEngine.Object.Destroy(t);
-                    t = Px.Make(w, h, dst, "csr_roster_img");
+                    t = Px.Make(w, h, dst, "csr_roster_img", true);
                 }
                 _images[path] = t;
                 return t;
@@ -818,14 +839,12 @@ namespace CrimeSightRevival.Mods
         }
 
         // ------------------------------------------------------------ background of the result photos
-        // Result_SSKiller_* / Result_SSTarget_* are the character's figure over a background: grey gradient with the
-        // spider (killer) or the bullseye (target) on the right. For a new character that background is rebuilt with
-        // nobody, from the game's six photos (in each one the character covers a different part):
-        //   - the gradient comes from the first columns (free in all of them);
-        //   - the drawing is what has its colour and not the background's in at least 2 photos, in big pieces that
-        //     show clearly in almost all; what the characters cover is completed with its symmetry (the spider is
-        //     symmetric left to right; the bullseye also top to bottom).
-        // Saved in csr_live/cache/bg_<field>.png (only on this PC).
+        // Result_SSKiller_* / Result_SSTarget_* are the character's figure over a background: a brownish grey gradient with
+        // a pattern of dots (repeated every 6 pixels) and, on the right, the game's spider (killer) or a bullseye (target),
+        // the same background but lighter. For a new character that background is made again with nobody: the gradient and
+        // its dots from the first columns of the game's six photos (free in most of them), the drawing by its measurements.
+        // Saved in csr_live/cache/back_<field>.png (only on this PC).
+        const int Dots = 6;
         static readonly Dictionary<string, Color32[]> _under = new();
 
         static Color32[] UnderFor(Sprite orig, int w, int h)
@@ -836,7 +855,7 @@ namespace CrimeSightRevival.Mods
             string key = field + "|" + w + "x" + h;
             if (_under.TryGetValue(key, out var have)) return have;
             Color32[] bg = null;
-            string path = Path.Combine(LiveMods.LiveDir, "cache", "bg_" + field + ".png");
+            string path = Path.Combine(LiveMods.LiveDir, "cache", "back_" + field + ".png");
             try
             {
                 var cached = LoadImage(path);
@@ -855,7 +874,7 @@ namespace CrimeSightRevival.Mods
                     }
                     if (all.Count >= 4)
                     {
-                        bg = CleanBackground(all, w, h, field == "resultTargetSprite");
+                        bg = CleanBackground(all, w, h, field == "resultTargetSprite" ? Bullseye : Spider);
                         try
                         {
                             Directory.CreateDirectory(Path.GetDirectoryName(path));
@@ -873,116 +892,67 @@ namespace CrimeSightRevival.Mods
             return bg;
         }
 
-        static Color32[] CleanBackground(List<Color32[]> all, int w, int h, bool vertical)
+        static Color32[] CleanBackground(List<Color32[]> all, int w, int h, Func<float, float, bool> drawing)
         {
-            int k = all.Count, np = w * h;
-            var med = new Color32[np]; var low = new int[np];
-            var tr = new int[k]; var tg = new int[k]; var tb = new int[k]; var ts = new int[k];
-            for (int i = 0; i < np; i++)
+            var bg = new Color32[w * h];
+            var v = new byte[all.Count];
+            byte Mid(Func<Color32, byte> of, int i)
             {
-                for (int j = 0; j < k; j++) { var c = all[j][i]; tr[j] = c.r; tg[j] = c.g; tb[j] = c.b; ts[j] = c.r + c.g + c.b; }
-                Array.Sort(tr); Array.Sort(tg); Array.Sort(tb); Array.Sort(ts);
-                med[i] = Px.C((byte)tr[k / 2], (byte)tg[k / 2], (byte)tb[k / 2], 255);
-                low[i] = ts[1];                                                  // the second darkest (sum)
+                for (int j = 0; j < v.Length; j++) v[j] = of(all[j][i]);
+                Array.Sort(v);
+                return v[v.Length / 2];
             }
-            // gradient: average of the first 6 columns of each row
-            var gr = new int[h * 3];
-            for (int y = 0; y < h; y++)
-            {
-                int r = 0, g = 0, b = 0, c6 = Math.Min(6, w);
-                for (int x = 0; x < c6; x++) { var c = med[y * w + x]; r += c.r; g += c.g; b += c.b; }
-                gr[y * 3] = r / c6; gr[y * 3 + 1] = g / c6; gr[y * 3 + 2] = b / c6;
-            }
-            int xr = (int)(w * 0.5f);
-            // drawing colour: median of what shows clearly in almost all
-            var strict = new bool[np];
-            var hr = new int[256]; var hg = new int[256]; var hb = new int[256]; int ns = 0;
-            for (int y = 0; y < h; y++)
-                for (int x = xr + 1; x < w; x++)
-                {
-                    int i = y * w + x;
-                    if (low[i] > gr[y * 3] + gr[y * 3 + 1] + gr[y * 3 + 2] + 75) { strict[i] = true; hr[med[i].r]++; hg[med[i].g]++; hb[med[i].b]++; ns++; }
-                }
-            int Mid(int[] hist) { int acc = 0; for (int v = 0; v < 256; v++) { acc += hist[v]; if (acc * 2 >= ns) return v; } return 128; }
-            int er = Mid(hr), eg = Mid(hg), eb = Mid(hb);
-            var nEc = new byte[np]; var nGr = new byte[np];
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)
                 {
-                    int i = y * w + x, a = 0, b = 0;
-                    for (int j = 0; j < k; j++)
-                    {
-                        var c = all[j][i];
-                        if (Math.Abs(c.r - er) + Math.Abs(c.g - eg) + Math.Abs(c.b - eb) < 45) a++;
-                        if (Math.Abs(c.r - gr[y * 3]) + Math.Abs(c.g - gr[y * 3 + 1]) + Math.Abs(c.b - gr[y * 3 + 2]) < 45) b++;
-                    }
-                    nEc[i] = (byte)a; nGr[i] = (byte)b;
+                    int i = y * w + x;
+                    if (x < Dots) { bg[i] = Px.C(Mid(c => c.r, i), Mid(c => c.g, i), Mid(c => c.b, i), 255); continue; }
+                    var g = bg[y * w + x % Dots];
+                    int on = 0;                                              // (16 points per pixel: smooth edges)
+                    for (int n = 0; n < 16; n++)
+                        if (drawing((x + (n % 4 + 0.5f) / 4f) * 550f / w, (h - y - (n / 4 + 0.5f) / 4f) * 500f / h)) on++;
+                    float k = 1f + 0.54f * on / 16f;
+                    bg[i] = Px.C((byte)(g.r * k), (byte)(g.g * k), (byte)(g.b * k), 255);
                 }
-            // pieces of the drawing (4-neighbours) that have at least 300 clear pixels in almost all
-            var keep = new bool[np]; var seen = new bool[np]; var q = new Queue<int>(); var comp = new List<int>();
-            for (int s0 = 0; s0 < np; s0++)
+            return bg;
+        }
+
+        /// <summary>The spider of the killer's photo (550x500, from the top left).</summary>
+        static bool Spider(float x, float y)
+        {
+            float u = Math.Abs(x - 437.5f), up = u + y, down = u - y;
+            return u < 5f && y < 75f || u < 80f - Math.Abs(y - 144f) || y > 208f && u < 34f - Math.Abs(y - 241.5f)       // body
+                || y < 64f && (u > 74f && down > 41.5f && down < 62.5f || u > 29.5f && down > -4.5f && down < 16.5f)     // front legs
+                || y >= 64f && (y < 135f && up > 169.5f && up < 190.5f || y < 120f && up > 122.5f && up < 143.5f)
+                || y > 144f && y < 196.8f && up < 299.5f && (y > 183f || up > 278.5f)                                    // back legs
+                || y > 209f && y < 262.5f && down < -157.5f && (y < 222.7f || down > -179.5f);
+        }
+
+        /// <summary>The bullseye of the target's photo.</summary>
+        static bool Bullseye(float x, float y)
+        {
+            float u = Math.Abs(x - 437.5f), v = Math.Abs(y - 128f), r = (float)Math.Sqrt(u * u + v * v);
+            static bool Bar(float along, float across, float from, float to, float half)                    // with round ends
             {
-                int x0 = s0 % w;
-                if (seen[s0] || x0 <= xr || !(nEc[s0] >= 2 && nEc[s0] >= nGr[s0])) continue;
-                comp.Clear(); q.Enqueue(s0); seen[s0] = true; int sc = 0;
-                while (q.Count > 0)
-                {
-                    int i = q.Dequeue(); comp.Add(i); if (strict[i]) sc++;
-                    int x = i % w, y = i / w;
-                    void Try(int xx, int yy)
-                    {
-                        if (xx <= xr || xx >= w || yy < 0 || yy >= h) return;
-                        int jj = yy * w + xx;
-                        if (seen[jj] || !(nEc[jj] >= 2 && nEc[jj] >= nGr[jj])) return;
-                        seen[jj] = true; q.Enqueue(jj);
-                    }
-                    Try(x + 1, y); Try(x - 1, y); Try(x, y + 1); Try(x, y - 1);
-                }
-                if (sc >= 300) foreach (var i in comp) keep[i] = true;
+                float d = along - FM.Clamp(along, from + half, to - half);
+                return d * d + across * across < half * half;
             }
-            var pts = new List<int>();
-            for (int i = 0; i < np; i++) if (keep[i]) pts.Add(i);
-            var fill = (bool[])keep.Clone();
-            if (pts.Count > 0)
-            {
-                int Best(bool horiz)
-                {
-                    int bestA = 0; double bestS = -1;
-                    int lo = horiz ? w : 0, hi = horiz ? 2 * w : 2 * h;
-                    for (int a2 = lo; a2 < hi; a2 += 2)
-                    {
-                        int m = 0;
-                        foreach (var i in pts)
-                        {
-                            int x = i % w, y = i / w, xx = horiz ? a2 - x : x, yy = horiz ? y : a2 - y;
-                            if (xx >= 0 && xx < w && yy >= 0 && yy < h && keep[yy * w + xx]) m++;
-                        }
-                        if (m > bestS) { bestS = m; bestA = a2; }
-                    }
-                    return bestA;
-                }
-                int ax2 = Best(true), ay2 = vertical ? Best(false) : 0;
-                foreach (var i in pts)
-                {
-                    int x = i % w, y = i / w;
-                    void Mark(int xx, int yy)
-                    {
-                        if (xx < 0 || xx >= w || yy < 0 || yy >= h) return;
-                        int jj = yy * w + xx;
-                        if (nEc[jj] >= 1 && nGr[jj] <= 2) fill[jj] = true;
-                    }
-                    Mark(ax2 - x, y);
-                    if (vertical) { Mark(x, ay2 - y); Mark(ax2 - x, ay2 - y); }
-                }
-            }
-            var bg = new Color32[np];
-            var ec = Px.C((byte)er, (byte)eg, (byte)eb, 255);
+            return r > 121.8f && r < 143.8f && u > 30.5f && v > 30.5f
+                || Bar(v, u, 51.5f, 155.5f, 11.5f) || Bar(u, v, 53.5f, 157.5f, 11.5f)
+                || Bar(u, v, -23.5f, 23.5f, 5.5f) || Bar(v, u, -23.5f, 23.5f, 5.5f);
+        }
+
+        /// <summary>How dark the background's dots are, for the figure on it (they are over the whole photo).</summary>
+        static float[] DotsOf(Color32[] bg, int w, int h)
+        {
+            var dots = new float[h * Dots];
             for (int y = 0; y < h; y++)
             {
-                var g = Px.C((byte)gr[y * 3], (byte)gr[y * 3 + 1], (byte)gr[y * 3 + 2], 255);
-                for (int x = 0; x < w; x++) bg[y * w + x] = fill[y * w + x] ? ec : g;
+                int y0 = FM.Clamp(y - Dots / 2, 0, h - Dots), sum = 0;
+                for (int n = 0; n < Dots * Dots; n++) sum += bg[(y0 + n / Dots) * w + n % Dots].g;
+                for (int x = 0; x < Dots; x++) dots[y * Dots + x] = bg[y * w + x].g * Dots * Dots / (float)Math.Max(1, sum);
             }
-            return bg;
+            return dots;
         }
 
         // an image's figure: what isn't transparent, and where the head is (centre of the top part)
@@ -1006,8 +976,9 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>A sprite of the same size and shape as the original, with the image cropped to fill it (centred
-        /// horizontally, leaning up, where the face usually is) and tinted if it is injured or in a coma.</summary>
-        static Sprite Fitted(Texture2D img, Sprite orig, int tint, List<UnityEngine.Object> made)
+        /// horizontally, leaning up, where the face usually is) and tinted if it is injured or in a coma. field: which
+        /// of the character's pictures it is.</summary>
+        static Sprite Fitted(Texture2D img, Sprite orig, int tint, List<UnityEngine.Object> made, Vector2? neck = null, string field = null)
         {
             // the original's shape (its transparency): the new portrait doesn't go outside it
             Texture2D shape;
@@ -1018,7 +989,7 @@ namespace CrimeSightRevival.Mods
             UnityEngine.Object.Destroy(shape);
             if (w < 4 || h < 4 || w > 2048 || h > 2048) return null;
             Color32[] src = null; int sw = 0, sh = 0; float scale = 1, x0 = 0, y0 = 0;
-            bool whole = false; float gScale = 1, gx0 = 0, gy0 = 0, mid = 0;
+            bool whole = false, ghost = false; float gScale = 1, gx0 = 0, gy0 = 0, mid = 0;
             (int x0, int y0, int x1, int y1, float hx) fig = default;
             if (img != null)
             {
@@ -1033,13 +1004,25 @@ namespace CrimeSightRevival.Mods
                 whole = A < 0.8f && bh > bw * 1.15f;                          // a taller picture: the whole figure
                 if (whole) { winH = bh; winW = winH * A; }
                 else if (A >= 0.8f && bh > bw * 1.15f && winH > bh * 0.62f) { winH = bh * 0.62f; winW = winH * A; }
-                float top = fg0.y1 + 1 + winH * (whole ? 0.04f : 0.12f);      // room above the head
+                float above = whole ? 0.04f : 0.12f;                          // room above the head
+                float? cx = null;
+                if (field is "resultKillerSprite" or "resultTargetSprite" && (neck != null || bh > bw * 2f))
+                {
+                    // the results' pictures: a third of their height down to the neck, so the body shows to the thighs
+                    // (without knowing where the neck is, the upper half of a whole body)
+                    winH = neck is Vector2 at ? FM.Clamp((fg0.y1 + 1 - at.y) * 3f, bh * 0.35f, bh * 0.8f) : bh * 0.5f;
+                    winW = winH * A;
+                    above = 0.01f;
+                    cx = neck?.x;
+                }
+                float top = fg0.y1 + 1 + winH * above;
                 y0 = top - winH;
                 scale = w / winW;
                 mid = orig.rect.width / 2f - FM.Clamp(orig.textureRectOffset.x, 0f, Math.Max(0f, orig.rect.width - w));
                 fig = fg0;
-                x0 = (fg0.x0 + fg0.x1 + 1) / 2f - mid / scale;
-                if (whole)
+                x0 = (cx ?? (fg0.x0 + fg0.x1 + 1) / 2f) - mid / scale;
+                ghost = whole && field != "charaIntroLookIcon";               // (the introduction has its own: its face picture)
+                if (ghost)
                 {
                     // behind it, like the game's: a large faint copy, from the head down, to its right
                     gScale = scale * 1.7f;
@@ -1064,7 +1047,7 @@ namespace CrimeSightRevival.Mods
                 ownShape = clear > src.Length / 3 / 5;
             }
             // the accusation tiles, the off-screen icons and the action icons: drawn to the game's measurements
-            var drawn = src != null ? DrawnTile(orig, mask, w, h, src, sw, sh, fig, tint) : null;
+            var drawn = src != null ? DrawnTile(orig, mask, w, h, src, sw, sh, fig, tint, neck) : null;
             // a whole figure (the accusation's big picture) in a frame larger than the original's picture (which only
             // keeps the part its character fills, a different part in each seat): drawn over the whole frame, so a
             // figure wider than the original's isn't cut at its edge; it fades out at the bottom like the original
@@ -1109,6 +1092,7 @@ namespace CrimeSightRevival.Mods
             var bg = Px.C(34, 36, 46, 255);
             var fg = Px.C(122, 128, 150, 255);
             var under = img != null ? UnderFor(orig, w, h) : null;           // results: the killer / target background
+            var dots = under != null ? DotsOf(under, w, h) : null;
             var dst = drawn ?? new Color32[w * h];
             for (int y = 0; drawn == null && y < h; y++)
             {
@@ -1129,7 +1113,7 @@ namespace CrimeSightRevival.Mods
                     {
                         float sx = x0 + (x + 0.5f) / scale - 0.5f;
                         c = sx < -0.5f || sx > sw - 0.5f || sy < -0.5f || sy > sh - 0.5f ? Px.C(0, 0, 0, 0) : Sample(src, sw, sh, sx, sy, 1f / scale);
-                        if (whole)
+                        if (ghost)
                         {
                             float gx = gx0 + (x + 0.5f) / gScale - 0.5f, gy = gy0 + (y + 0.5f) / gScale - 0.5f;
                             if (gx >= -0.5f && gx <= sw - 0.5f && gy >= -0.5f && gy <= sh - 0.5f)
@@ -1158,9 +1142,14 @@ namespace CrimeSightRevival.Mods
                     {
                         var u = under[y * w + x];
                         float ia = c.a / 255f;
+                        // an old photo's brownish grey, like the game's
+                        float l = 10f + 195f * (float)Math.Pow(Lum(c) / 255f, 0.85);
+                        l *= 1f + (dots[y * Dots + x % Dots] - 1f) * FM.Clamp01((215f - l) / 100f);      // (hardly any on white)
+                        c = Px.C((byte)(l * 1.04f), (byte)l, (byte)(l * 0.945f), c.a);
                         c = Px.C((byte)(c.r * ia + u.r * (1 - ia)), (byte)(c.g * ia + u.g * (1 - ia)), (byte)(c.b * ia + u.b * (1 - ia)), 255);
                     }
                     if (!frame) c = Wash(c, tint, h - 1 - y, h);              // (the original is already tinted)
+                    if (field == "charaIntroFaceIcon") { byte l = (byte)Lum(c); c = Px.C(l, l, l, c.a); }   // black and white, like the game's
                     c.a = (byte)(c.a * m / 255);
                     dst[y * w + x] = c;
                 }
@@ -1422,7 +1411,7 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>One of those pictures for a new character (top-down rows, like the measurements), or null if
         /// orig is none of them.</summary>
-        static Color32[] DrawnTile(Sprite orig, Color32[] own, int w, int h, Color32[] src, int sw, int sh, (int x0, int y0, int x1, int y1, float hx) fig, int tint)
+        static Color32[] DrawnTile(Sprite orig, Color32[] own, int w, int h, Color32[] src, int sw, int sh, (int x0, int y0, int x1, int y1, float hx) fig, int tint, Vector2? neck)
         {
             // 1: the accusation tile, 4: its killer version (on the results), 2: the off-screen icon, 3: the action icon
             int kind = TileRed.IsMatch(orig.name) ? 1 : TileKiller.IsMatch(orig.name) ? 4 : TileOff.IsMatch(orig.name) ? 2 : TileAct.IsMatch(orig.name) ? 3 : 0;
@@ -1434,6 +1423,12 @@ namespace CrimeSightRevival.Mods
             // the figure: centred, its body this wide, the top of its head this far down
             float wf = kind == 1 ? 0.5f : kind == 2 ? 0.62f : 0.8f, top = kind == 1 ? 0.17f * h : kind == 2 ? 0.14f * h : 11f * q;
             float k = w * wf / (fig.x1 - fig.x0 + 1), fcx = (fig.x0 + fig.x1 + 1) / 2f;
+            // the icons show the face, down to the neck, like the game's (without knowing where the neck is, the body)
+            if (kind != 1 && neck is Vector2 nk && fig.y1 - nk.y > (fig.y1 - fig.y0) * 0.1f && nk.x > fig.x0 && nk.x < fig.x1)
+            {
+                k = Math.Max(k, (h * (kind == 2 ? 0.67f : 0.8f) - top) / (fig.y1 + 1 - nk.y));
+                fcx = nk.x;
+            }
             Color32 Figure(int x, int yt)
             {
                 float sx = fcx + (x + 0.5f - w / 2f) / k - 0.5f, sy = fig.y1 + 1 - (yt + 0.5f - top) / k - 0.5f;
@@ -1923,7 +1918,7 @@ namespace CrimeSightRevival.Mods
             return null;
         }
 
-        static Color32[] TexPixels(Texture src, int w, int h)
+        internal static Color32[] TexPixels(Texture src, int w, int h)
         {
             try
             {
@@ -2145,12 +2140,31 @@ namespace CrimeSightRevival.Mods
 
         // ------------------------------------------------------------ portraits from the model
         // A new character without an image of its own gets a portrait taken from its 3D model, like the original
-        // traitor's face (SnapTraitorFace). Saved per model in csr_live/cache/auto_<model>.png (head and shoulders) and
-        // autofull_<model>.png (whole body, for the game's full-length pictures): a model is named by its file's
-        // content (rm_<sha>), so every game in a room (and a replay) takes the same ones, and only once per PC.
+        // traitor's face (SnapTraitorFace). Saved per model in csr_live/cache/photo_<model>.png (head and shoulders) and
+        // photofull_<model>.png (whole body, for the game's full-length pictures, and closer in its dialogues'): a model is
+        // named by its file's content (rm_<sha>), so every game in a room (and a replay) takes the same ones, and only once
+        // per PC.
+        // The game's pictures of the killer (accusation, results, its lines after the murder) have the murder scene's eyes:
+        // for those, the same two photos with the model's eyes like that (_killer).
+        // Beside each, a .txt says where the model's neck is in it: the game's smallest icons show only the face, and the
+        // results' pictures are framed by the size of the head.
         // While one is being taken the portraits wait for it (up to AutoWait; then the silhouette).
-        internal static string AutoPath(string model, bool full = false) =>
-            Path.Combine(LiveMods.LiveDir, "cache", (full ? "autofull_" : "auto_") + model + ".png");
+        internal static string AutoPath(string model, bool full = false, bool killer = false) =>
+            Path.Combine(LiveMods.LiveDir, "cache", (full ? "photofull_" : "photo_") + model + (killer ? "_killer" : "") + ".png");
+        static string NeckPath(string photo) => Path.ChangeExtension(photo, ".txt");
+
+        /// <summary>Where the neck is in a photo taken from a model (pixels, from the bottom left), or null.</summary>
+        static Vector2? NeckOf(string photo)
+        {
+            try
+            {
+                if (photo == null || !File.Exists(NeckPath(photo))) return null;
+                var at = File.ReadAllText(NeckPath(photo)).Split(' ');
+                return at.Length == 2 ? new Vector2(int.Parse(at[0]), int.Parse(at[1])) : null;
+            }
+            catch { return null; }
+        }
+
         static readonly Dictionary<string, float> _autoFirst = new();     // photo path -> when it was first wanted
         static readonly HashSet<string> _autoTaking = new(), _autoFailed = new();   // photo paths
         const float AutoWait = 10f;
@@ -2161,13 +2175,20 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>A character's portrait image: its own; without one, the one taken from its model once it's made;
         /// null for the silhouette. wait: it is being taken (wait for it rather than showing the silhouette). full: the
-        /// whole body (for the game's full-length pictures).</summary>
-        internal static string ImagePath(string image, string model, string photoBase, out bool wait, bool full = false)
+        /// whole body (for the game's full-length pictures). killer: with the murder scene's eyes (or, if it can't be
+        /// taken, the usual one).</summary>
+        internal static string ImagePath(string image, string model, string photoBase, out bool wait, bool full = false, bool killer = false)
+        {
+            string path = Photo(image, model, photoBase, out wait, full, killer);
+            return path == null && killer && !wait ? Photo(image, model, photoBase, out wait, full, false) : path;
+        }
+
+        static string Photo(string image, string model, string photoBase, out bool wait, bool full, bool killer)
         {
             wait = false;
             if (!string.IsNullOrEmpty(image)) return Replays.LivePath(image);
             if (string.IsNullOrEmpty(model)) return null;
-            string path = AutoPath(model, full);
+            string path = AutoPath(model, full, killer);
             if (_autoFailed.Contains(path)) return null;
             if (File.Exists(path)) return path;
             if (!_autoFirst.TryGetValue(path, out var first)) _autoFirst[path] = first = Time.unscaledTime;
@@ -2179,23 +2200,30 @@ namespace CrimeSightRevival.Mods
             var pv = Models.PreviewChar(photoBase, model, Rig.Layer);
             if (pv == null) return null;
             Models.PreviewTick(pv, 0f);                     // the idle pose's first frame: the same photo on every PC
+            if (killer) Models.PreviewKiller(pv);
             _autoTaking.Add(path);
-            Snap(pv.holder, null, 400, full ? 1000 : 440, full ? 1f : 0.2f, new Color(PortraitBg.r, PortraitBg.g, PortraitBg.b, 0f), shot =>
+            Vector2? at = null;
+            Snap(pv.holder, null, 1200, full ? 3000 : 1320, full ? 1f : 0.2f, new Color(PortraitBg.r, PortraitBg.g, PortraitBg.b, 0f), shot =>
             {
                 _autoTaking.Remove(path);
-                var tex = CutOut(shot);
+                var tex = CutOut(shot, out int cutX, out int cutY);
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    File.WriteAllText(NeckPath(path), at is Vector2 v ? (int)(v.x - cutX) + " " + (int)(v.y - cutY) : "");
                     File.WriteAllBytes(path, ImageConversion.EncodeToPNG(tex));
-                    _images[path] = tex;
-                    Plugin.L.LogInfo("[Characters] " + (full ? "full-length " : "") + "portrait taken from the model " + model);
+                    Plugin.L.LogInfo("[Characters] " + (full ? "full-length " : "") + (killer ? "killer " : "") + "portrait taken from the model " + model);
                 }
                 catch (Exception e) { Warn("auto" + path, "[Characters] portrait from the model " + model + ": " + e.Message); _autoFailed.Add(path); }
+                UnityEngine.Object.Destroy(tex);
                 _nextSprites = _nextTalk = 0f;              // the waiting portraits are made now
                 _talkSeen = -1;
                 RosterUi.PicsReady();
-            }, () => Models.PreviewDestroy(pv));
+            }, () =>
+            {
+                try { if (Models.PreviewNeck(pv) is Vector3 n) at = _snapRig.cam.WorldToScreenPoint(n); }
+                finally { Models.PreviewDestroy(pv); }
+            });
             return null;
         }
 
@@ -2221,7 +2249,12 @@ namespace CrimeSightRevival.Mods
                     if (model == null || Str(it, "image") != null) continue;
                     string b = Str(it, "role") == "traitor" ? Traitor : PhotoBase(Str(it, "anim_from"));
                     foreach (bool full in new[] { false, true })
-                        if (ImagePath(null, model, b, out _, full) == null && !_autoFailed.Contains(AutoPath(model, full))) pending = true;
+                        foreach (bool killer in new[] { false, true })
+                        {
+                            if (killer && b == Traitor) continue;                // it's never one of the suspects
+                            ImagePath(null, model, b, out _, full, killer);
+                            if (!File.Exists(AutoPath(model, full, killer)) && !_autoFailed.Contains(AutoPath(model, full, killer))) pending = true;
+                        }
                 }
             }
             catch (Exception e) { Warn("autopool", "[Characters] roster_pool.json: " + e.Message); }
@@ -2239,6 +2272,8 @@ namespace CrimeSightRevival.Mods
             {
                 foreach (var old in Directory.GetFiles(dir, "orig*.png")) File.Delete(old);                  // the earlier ones
                 foreach (var old in Directory.GetFiles(dir, "face_*.png")) File.Delete(old);
+                foreach (var old in Directory.GetFiles(dir, "auto*")) File.Delete(old);
+                foreach (var old in Directory.GetFiles(dir, "bg_*.png")) File.Delete(old);
             }
             catch { }
 
@@ -2266,7 +2301,7 @@ namespace CrimeSightRevival.Mods
             // the result photo background, already in the room (so it costs nothing when the match starts)
             foreach (var f in new[] { "resultKillerSprite", "resultTargetSprite" })
             {
-                if (File.Exists(Path.Combine(dir, "bg_" + f + ".png"))) continue;
+                if (File.Exists(Path.Combine(dir, "back_" + f + ".png"))) continue;
                 foreach (var kv in FindPawnData())
                 {
                     var sp = GetSp(kv.Value, f);
@@ -2305,8 +2340,12 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>A photo as a portrait: only the character (by its transparency, or by the background colour if the
         /// shaders don't write it), cropped to it and fading out over its lower part.</summary>
-        static Texture2D CutOut(Texture2D shot)
+        static Texture2D CutOut(Texture2D shot) => CutOut(shot, out _, out _);
+
+        /// <summary>cutX, cutY: what was cropped off its left and its bottom.</summary>
+        static Texture2D CutOut(Texture2D shot, out int cutX, out int cutY)
         {
+            cutX = cutY = 0;
             int W = shot.width, H = shot.height;
             var px = Px.Get(shot);
             int solid = 0;
@@ -2329,6 +2368,7 @@ namespace CrimeSightRevival.Mods
                     if (px[y * W + x].a > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
             if (x1 < 0) return shot;
             x0 = Math.Max(0, x0 - 4); x1 = Math.Min(W - 1, x1 + 4); y1 = Math.Min(H - 1, y1 + 4);
+            cutX = x0; cutY = y0;
             int w = x1 - x0 + 1, h = y1 - y0 + 1, fade = h * 3 / 10;
             var outPx = new Color32[w * h];
             for (int y = 0; y < h; y++)

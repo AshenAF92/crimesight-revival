@@ -26,11 +26,12 @@ namespace CrimeSightRevival.Mods
             return outp;
         }
 
-        /// <summary>A new RGBA32 texture with these pixels (rows bottom to top, like GetPixels32).</summary>
-        public static Texture2D Make(int w, int h, Color32[] px, string name)
+        /// <summary>A new RGBA32 texture with these pixels (rows bottom to top, like GetPixels32). mips: with its smaller
+        /// sizes, for one that is shown much smaller than it is.</summary>
+        public static Texture2D Make(int w, int h, Color32[] px, string name, bool mips = false)
         {
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset, wrapMode = TextureWrapMode.Clamp };
-            Set(t, px);
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, mips) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset, wrapMode = TextureWrapMode.Clamp };
+            if (mips) { t.SetPixels32(px); t.Apply(); } else Set(t, px);
             return t;
         }
 

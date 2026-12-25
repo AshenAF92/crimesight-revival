@@ -63,6 +63,7 @@ namespace CrimeSightRevival.Mods
             public int[] boneIdx;                             // 4 per vertex (indices of Model.joints)
             public float[] boneW;                             // 4 per vertex, they add up to 1
             public int[] tris;                                // already flipped for Unity
+            public string material = "";                      // its material's name (which part of the eyes it is)
             public int image = -1;                            // colour texture (Model.images) or -1
             public float[] color = { 1, 1, 1, 1 };            // base colour (if there is no texture, or multiplied)
         }
@@ -494,6 +495,7 @@ namespace CrimeSightRevival.Mods
             {
                 if (!root.TryGetProperty("materials", out var mats) || index < 0 || index >= mats.GetArrayLength()) return;
                 var m = mats[index];
+                part.material = Str(m, "name") ?? "";
                 if (!m.TryGetProperty("pbrMetallicRoughness", out var pbr)) return;
                 if (pbr.TryGetProperty("baseColorFactor", out var f)) part.color = Floats(f, 4);
                 if (pbr.TryGetProperty("baseColorTexture", out var bt) && bt.TryGetProperty("index", out var ti))
