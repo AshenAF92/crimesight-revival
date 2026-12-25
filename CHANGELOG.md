@@ -4,6 +4,30 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Replay endings and custom characters / Finales en las repeticiones y personajes personalizados
+
+### English
+
+- **Replays**: on the last turn, the knife button shows how the match ended, with the murder or Sherlock stopping it.
+- **Steam stats**: watching a replay no longer adds to them.
+- **Custom characters**: they now look more like part of the game.
+  - **Red eyes**: the villain's eyes turn red like the originals', if the model's eyes are a separate material or mesh with "eye" or "iris" in its name.
+  - **Lighting**: the game's light now affects them like everyone else.
+  - **Pictures**: their portraits are sharper, the small icons show the face, and the photos on the Results screen look like the originals'.
+  - **Character intro**: there is no longer a second transparent figure behind them.
+- **Character Selection**: after a rematch, the original characters no longer show up as custom ones.
+
+### Español
+
+- **Repeticiones**: en el último turno, el botón del cuchillo muestra cómo acabó la partida, con el asesinato o con Sherlock impidiéndolo.
+- **Estadísticas de Steam**: ver una repetición ya no las aumenta.
+- **Personajes personalizados**: ahora encajan mejor en el juego.
+  - **Ojos rojos**: los del asesino se vuelven rojos como los de los originales, si los del modelo son un material o una malla aparte con «eye» o «iris» en el nombre.
+  - **Iluminación**: la luz del juego ahora les afecta como a los demás.
+  - **Imágenes**: sus retratos se ven más nítidos, los iconos pequeños muestran la cara y las fotos de la pantalla de resultados se parecen a las de los originales.
+  - **Ficha del personaje**: ya no aparece una segunda figura transparente detrás.
+- **Selección de personajes**: tras una revancha, los personajes originales ya no aparecen como personalizados.
+
 ## 1.6 (update / actualización) · Rejoining and rematches / Volver a una partida y revanchas
 
 ### English
