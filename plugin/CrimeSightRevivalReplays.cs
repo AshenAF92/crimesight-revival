@@ -76,6 +76,12 @@ namespace CrimeSightRevival.Mods
             Patch(h, typeof(OutGameManager), "SetRootPhase", post: nameof(AfterRootPhase));
             Patch(h, typeof(GameStartRegister), "OnStart", pre: nameof(BeforeRealMatch));
             Patch(h, typeof(ItemManager), "CreateMatchItemList", pre: nameof(BeforeItemList));
+            // the ending's scene (CrimeSightRevivalReplayScene.cs)
+            Patch(h, typeof(GameManager), "PlayKillScene", pre: nameof(BeforeKillScene));
+            Patch(h, typeof(GameManager), "AbandonCallback", pre: nameof(BeforeForfeitEnd));
+            Patch(h, typeof(GameManager), "GoToResult", pre: nameof(BeforeGoToResult));
+            Patch(h, typeof(CameraManager), "RestoreZoom", pre: nameof(BeforeRestoreZoom));
+            Patch(h, typeof(SteamSystem), "AddCountToUserStat", pre: nameof(BeforeCountStat));
         }
 
         static void Patch(Harmony h, Type t, string method, string pre = null, string post = null, string fin = null)
@@ -163,6 +169,9 @@ namespace CrimeSightRevival.Mods
                 w.WriteStartObject();
                 w.WriteNumber("v", 1);
                 w.WriteString("result", Result());
+                w.WriteBoolean("murder", EndedInMurder(GameManager.instance?.resultInfo));
+                w.WriteNumber("weapon", _murderWeapon);            // the murder's (item id), or -1
+                w.WriteBoolean("forfeit", _forfeit);
                 // a custom stage's own id (the game has its base's: StageLab loads that one in its place)
                 w.WriteString("stage", look != null && look.json.TryGetValue(StageId, out var custom) ? custom : rm.replayStageName);
                 w.WriteNumber("maxTurn", rm.replayMaxTurn);
@@ -365,6 +374,7 @@ namespace CrimeSightRevival.Mods
                 _fromList = true;
                 Plugin.L.LogInfo("[Replays] watching " + Path.GetFileName(path) + " (" + data.Count + " entries, " + rm.replayMaxTurn + " turns)");
                 ReplayManager.BootReplay();
+                ReadEnding(r, rm);                                 // (the game took the last match's)
             }
             catch (Exception e) { _fromList = false; _bootLook = null; _wantItems = -1; Plugin.L.LogWarning("[Replays] could not start the replay: " + e); }
         }
@@ -608,6 +618,7 @@ namespace CrimeSightRevival.Mods
         public static void Frame()
         {
             if (_list != null) ListFrame();
+            SceneFrame();
             if ((object)_menu == null || _failed) return;
             try
             {

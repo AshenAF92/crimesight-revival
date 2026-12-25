@@ -290,6 +290,7 @@ namespace CrimeSightRevival.Mods
             _look = _ours ? _bootLook : _matchLook;
             _bootLook = null;
             _seenPlaying = false;
+            _scene = false;                     // (one cut short)
             Unpack(_look);
             // the game recorded the base stage it loaded (StageLab swaps a custom stage for its base): the custom one
             // is asked for, so it plays on its layout (replays saved before the fix too)
@@ -320,7 +321,12 @@ namespace CrimeSightRevival.Mods
             if (_seenPlaying && !Playing()) EndLook();              // a menu screen after the replay
         }
 
-        static void BeforeRealMatch() => EndLook();
+        static void BeforeRealMatch()
+        {
+            EndLook();
+            _murderWeapon = -1;
+            _forfeit = false;
+        }
 
         static void EndLook()
         {
@@ -328,6 +334,7 @@ namespace CrimeSightRevival.Mods
             _look = null;
             _seenPlaying = false;
             ClearPlaying();
+            _scene = false;
         }
 
         // ------------------------------------------------------------ cleaning up
