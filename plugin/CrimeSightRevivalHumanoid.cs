@@ -611,7 +611,7 @@ namespace CrimeSightRevival.Mods
             foreach (var p in src.parts)
             {
                 int vc = p.pos.Length / 3;
-                var q = new Glb.Part { name = p.name, uv = p.uv, tris = p.tris, image = p.image, color = p.color,
+                var q = new Glb.Part { name = p.name, uv = p.uv, tris = p.tris, image = p.image, color = p.color, material = p.material,
                                        pos = new float[p.pos.Length], nrm = p.nrm != null ? new float[p.nrm.Length] : null,
                                        boneIdx = new int[vc * 4], boneW = new float[vc * 4] };
                 var acc = new Dictionary<int, float>();

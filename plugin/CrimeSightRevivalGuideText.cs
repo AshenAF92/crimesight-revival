@@ -118,7 +118,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}{H}El candado{/H} la guarda para siempre: no cuenta entre las 10\n" +
                 "y no se puede eliminar. Púlsalo otra vez para quitarlo." +
             "{PAGE}Mientras la ves, {H}las flechas{/H} cambian de turno\n" +
-                "y {H}«Abandonar»{/H} vuelve.",
+                "y {H}«Abandonar»{/H} vuelve." +
+            "{PAGE}En el último turno, {H}el botón del cuchillo{/H} muestra cómo acabó todo:\n" +
+                "el asesinato, o Sherlock impidiéndolo.",
             "En {H}Selección de sala{/H}, haz clic en una partida con {H}«Ver partida»{/H}.\n" +
                 "Una partida pública en curso admite {H}hasta 4 espectadores{/H}.\n" +
                 "Las salas privadas y las partidas asíncronas no se pueden ver." +
@@ -239,7 +241,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}{H}The lock{/H} keeps a replay for good: it doesn't count in the 10\n" +
                 "and can't be deleted. Click it again to unlock it." +
             "{PAGE}While watching, {H}the arrows{/H} change the turn\n" +
-                "and {H}\"Quit\"{/H} goes back.",
+                "and {H}\"Quit\"{/H} goes back." +
+            "{PAGE}On the last turn, {H}the knife button{/H} shows how the match ended:\n" +
+                "the murder, or Sherlock stopping it.",
             "In {H}Room Selection{/H}, click a match marked {H}\"Watch\"{/H}.\n" +
                 "{H}Up to 4 spectators{/H} can watch a public match in progress.\n" +
                 "Private rooms and async matches can't be watched." +
@@ -398,7 +402,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}{H}鍵{/H}をかけるとずっと保存されます。10件には数えず、\n" +
                 "削除もできません。もう一度押すと解除します。" +
             "{PAGE}再生中は{H}矢印{/H}でターンを切り替え、\n" +
-                "{H}「終了」{/H}で戻ります。",
+                "{H}「終了」{/H}で戻ります。" +
+            "{PAGE}最後のターンでは{H}ナイフのボタン{/H}で対戦の結末を見られます。\n" +
+                "殺害か、Sherlockによる阻止です。",
             "{H}ルーム選択{/H}で{H}「観戦」{/H}と出ている対戦をクリックします。\n" +
                 "進行中の公開対戦を{H}4人まで{/H}観戦できます。\n" +
                 "非公開のルームと非同期対戦は観戦できません。" +
@@ -547,7 +553,9 @@ namespace CrimeSightRevival.Mods
                 "dans les 10 et ne peut pas être supprimé.\n" +
                 "Cliquez à nouveau pour le déverrouiller." +
             "{PAGE}Pendant le replay, {H}les flèches{/H} changent de tour\n" +
-                "et {H}\"Quitter\"{/H} revient.",
+                "et {H}\"Quitter\"{/H} revient." +
+            "{PAGE}Au dernier tour, {H}le bouton couteau{/H} montre la fin de la partie :\n" +
+                "le meurtre, ou Sherlock qui l'empêche.",
             "Dans le {H}choix du salon{/H}, cliquez sur une partie marquée {H}\"Regarder\"{/H}.\n" +
                 "{H}Jusqu'à 4 spectateurs{/H} par partie publique en cours.\n" +
                 "Les salons privés et les parties asynchrones ne se regardent pas." +
@@ -691,7 +699,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}{H}Il lucchetto{/H} conserva un replay per sempre: non conta nei 10\n" +
                 "e non si può eliminare. Cliccalo di nuovo per sbloccarlo." +
             "{PAGE}Durante il replay, {H}le frecce{/H} cambiano turno\n" +
-                "ed {H}\"Esci\"{/H} torna indietro.",
+                "ed {H}\"Esci\"{/H} torna indietro." +
+            "{PAGE}All'ultimo turno, {H}il pulsante del coltello{/H} mostra com'è finita:\n" +
+                "l'omicidio, o Sherlock che lo impedisce.",
             "In {H}Selezione stanza{/H}, clicca una partita con {H}\"Guarda\"{/H}.\n" +
                 "Una partita pubblica in corso ammette {H}fino a 4 spettatori{/H}.\n" +
                 "Le stanze private e le partite asincrone non si possono guardare." +
@@ -837,7 +847,9 @@ namespace CrimeSightRevival.Mods
                 "zu den 10 und lässt sich nicht löschen.\n" +
                 "Erneut klicken gibt sie wieder frei." +
             "{PAGE}Beim Ansehen wechseln {H}die Pfeile{/H} die Runde,\n" +
-                "und {H}„Beenden“{/H} geht zurück.",
+                "und {H}„Beenden“{/H} geht zurück." +
+            "{PAGE}In der letzten Runde zeigt {H}der Messer-Button{/H}, wie das Spiel endete:\n" +
+                "der Mord, oder wie Sherlock ihn verhindert.",
             "Klicke unter {H}„Raum wählen“{/H} auf ein Spiel mit {H}„Zuschauen“{/H}.\n" +
                 "{H}Bis zu 4 Zuschauer{/H} pro laufendem öffentlichen Spiel.\n" +
                 "Privaten Räumen und asynchronen Spielen kann man nicht zuschauen." +
@@ -981,7 +993,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}{H}O cadeado{/H} guarda um replay para sempre: não conta entre os 10\n" +
                 "e não pode ser excluído. Clique de novo para destrancá-lo." +
             "{PAGE}Durante o replay, {H}as setas{/H} mudam a rodada\n" +
-                "e {H}\"Sair\"{/H} volta.",
+                "e {H}\"Sair\"{/H} volta." +
+            "{PAGE}Na última rodada, {H}o botão da faca{/H} mostra como a partida terminou:\n" +
+                "o assassinato, ou Sherlock impedindo-o.",
             "Na {H}Seleção de sala{/H}, clique em uma partida com {H}\"Assistir\"{/H}.\n" +
                 "Uma partida pública em andamento aceita {H}até 4 espectadores{/H}.\n" +
                 "Salas privadas e partidas assíncronas não podem ser assistidas." +
@@ -1123,7 +1137,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}{H}Замок{/H} сохраняет повтор навсегда: он не входит в 10,\n" +
                 "и его нельзя удалить. Нажмите ещё раз, чтобы снять замок." +
             "{PAGE}Во время просмотра {H}стрелки{/H} меняют ход,\n" +
-                "а {H}«Выйти»{/H} возвращает назад.",
+                "а {H}«Выйти»{/H} возвращает назад." +
+            "{PAGE}На последнем ходу {H}кнопка с ножом{/H} показывает, чем закончилась партия:\n" +
+                "убийством или тем, что Sherlock его предотвратил.",
             "В {H}«Выберите комнату»{/H} нажмите на партию с пометкой {H}«Смотреть»{/H}.\n" +
                 "У идущей публичной партии может быть {H}до 4 зрителей{/H}.\n" +
                 "Приватные комнаты и асинхронные партии смотреть нельзя." +
@@ -1268,7 +1284,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}{H}자물쇠{/H}를 누르면 계속 보관됩니다. 10개에 포함되지 않고\n" +
                 "삭제할 수 없습니다. 다시 누르면 해제됩니다." +
             "{PAGE}보는 중에는 {H}화살표{/H}로 턴을 바꾸고,\n" +
-                "{H}'종료'{/H}로 돌아갑니다.",
+                "{H}'종료'{/H}로 돌아갑니다." +
+            "{PAGE}마지막 턴에서는 {H}칼 버튼{/H}으로 대전의 결말을 볼 수 있습니다.\n" +
+                "살해 장면, 또는 Sherlock이 막는 장면입니다.",
             "{H}방 선택{/H}에서 {H}'관전'{/H}이 뜬 대전을 클릭하세요.\n" +
                 "진행 중인 공개 대전을 {H}4명까지{/H} 관전할 수 있습니다.\n" +
                 "비공개 방과 비동기 대전은 관전할 수 없습니다." +
@@ -1407,7 +1425,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}点击回放即可{H}观看{/H}，{H}“删除”{/H}可将其删除。" +
             "{PAGE}{H}锁{/H}可永久保留回放：不计入10场，也无法删除。\n" +
                 "再点一次即可解锁。" +
-            "{PAGE}观看时，{H}箭头{/H}切换回合，{H}“结束”{/H}返回。",
+            "{PAGE}观看时，{H}箭头{/H}切换回合，{H}“结束”{/H}返回。" +
+            "{PAGE}在最后一回合，{H}刀的按钮{/H}会显示对战的结局：\n" +
+                "刺杀，或被Sherlock阻止。",
             "在{H}选择房间{/H}中，点击标有{H}“观战”{/H}的对战。\n" +
                 "进行中的公开对战{H}最多4人{/H}观战。\n" +
                 "私人房间和异步对战无法观战。" +
@@ -1547,7 +1567,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}點擊重播即可{H}觀看{/H}，{H}「刪除」{/H}可將其刪除。" +
             "{PAGE}{H}鎖{/H}可永久保留重播：不計入10場，也無法刪除。\n" +
                 "再點一次即可解鎖。" +
-            "{PAGE}觀看時，{H}箭頭{/H}切換回合，{H}「結束」{/H}返回。",
+            "{PAGE}觀看時，{H}箭頭{/H}切換回合，{H}「結束」{/H}返回。" +
+            "{PAGE}在最後一回合，{H}刀的按鈕{/H}會顯示對戰的結局：\n" +
+                "殺害，或被Sherlock阻止。",
             "在{H}選擇房間{/H}中，點擊標有{H}「觀戰」{/H}的對戰。\n" +
                 "進行中的公開對戰{H}最多4人{/H}觀戰。\n" +
                 "私人房間和非同步對戰無法觀戰。" +
@@ -1615,7 +1637,7 @@ namespace CrimeSightRevival.Mods
             new[] { "watson1", "watson2", "watson3" },   // Watson: guiding Sherlock
             new[] { "forfeit1", "forfeit2", "forfeit3", "forfeit4" },   // Forfeiting and leaving a match
             new[] { "async1", "async2", "async3", "async4", "async5" },   // Async matches
-            new[] { "replays1", "replays2", "replays3", "replays4" },   // Replays
+            new[] { "replays1", "replays2", "replays3", "replays4", "replays5" },   // Replays
             new[] { "watching1", "watching2", "watching3" },   // Watching matches
             new[] { "room1", "room2", "room3" },   // Room settings
             new[] { "mods1", "mods2", "mods3", "mods4", "mods5", "mods6" },   // Mods

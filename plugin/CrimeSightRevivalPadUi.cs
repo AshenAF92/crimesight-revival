@@ -375,6 +375,7 @@ namespace CrimeSightRevival.Mods
                 if (Shown(rp.QuitButton)) _uiB = rp.QuitButton;
                 if (Shown(rp.LeftButton)) _uiLB = rp.LeftButton;          // (arrows: no icon, the D-pad's are plain)
                 if (Shown(rp.RightButton)) _uiRB = rp.RightButton;
+                else if (Shown(Replays.SceneButton)) _uiRB = Replays.SceneButton;   // the ending's scene, in the last turn's arrow's place
                 if (Shown(rp.PingButton)) { _uiX = rp.PingButton; _tagOnly.Add((rp.PingButton, "x")); }
                 _uiReplayView = true;
                 return "replay";

@@ -1783,14 +1783,22 @@ def _install_roster(d, rm, roster):
         disabled = set(room_disabled_fn() if room_disabled_fn else (room_disabled or []))
     except Exception:                                                # noqa: BLE001
         disabled = set(room_disabled or [])
-    items = [{"id": "orig:" + k, "key": k, "role": "pawn", "enabled": "orig:" + k not in disabled} for k in modelpack.PAWNS]
+
+    def wears(slot):
+        """The model an original wears by choice: models.json also has the ones of the match's draw."""
+        v = (rm or {}).get("swaps", {}).get(slot, "")
+        if not v.startswith(modelpack.FILE_PREFIX):
+            return v or None
+        return CUSTOM_PREFIX + model_of({"model": v}) if v[len(modelpack.FILE_PREFIX):] in files else None
+    items = [{"id": "orig:" + k, "key": k, "role": "pawn", "wears": wears(k), "enabled": "orig:" + k not in disabled}
+             for k in modelpack.PAWNS]
     by_name = sorted(chars.items(), key=lambda kv: (kv[1].get("name") or "").lower())
     for cid, c in by_name:
         if c.get("role", "pawn") == "pawn":
             items.append({"id": cid, "role": "pawn", "name": c.get("name") or "", "image": image_of(c),
                           "model": model_of(c), "anim_from": _anim_from(c.get("anim_from")), "enabled": cid not in disabled})
     # then the traitors: the original first, then the new ones
-    items.append({"id": modelpack.ORIG_TRAITOR, "key": modelpack.TRAITOR, "role": "traitor",
+    items.append({"id": modelpack.ORIG_TRAITOR, "key": modelpack.TRAITOR, "role": "traitor", "wears": wears(modelpack.TRAITOR),
                   "enabled": modelpack.ORIG_TRAITOR not in disabled})
     for cid, c in by_name:
         if c.get("role") == "traitor":

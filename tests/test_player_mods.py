@@ -589,5 +589,35 @@ class PerRoomSets(unittest.TestCase):
         self.assertEqual(self.names(["pb"]), ["a1"])
 
 
+class SelectorOriginals(unittest.TestCase):
+    """The Character Selection shows the originals as themselves after a match, whoever took their place in it."""
+
+    def pool(self, swaps):
+        sha = "ab" * 32
+        with tempfile.TemporaryDirectory() as d:
+            glb = os.path.join(d, "m.glb")
+            open(glb, "wb").close()
+            rm = {"swaps": swaps, "anims": {}, "files": {sha: {"kind": "model", "path": glb}},
+                  "chars": {"new1": {"name": "New", "role": "pawn", "model": modelpack.FILE_PREFIX + sha, "anims": {}}}}
+            draw = {"id": "1-1", "positions": {"PawnTypeData_F": "new1"}, "traitor": None}
+            with mock.patch.object(core, "room_disabled_fn", None), mock.patch.object(core, "room_disabled", []):
+                core._install_roster(d, rm, draw)
+            with open(os.path.join(d, "roster_pool.json"), encoding="utf-8") as f:
+                items = json.load(f)["items"]
+            return core._room_install_set(rm, draw)[0], {i.get("key"): i.get("wears") for i in items if i.get("key")}
+
+    def test_drawn_character_is_not_a_swap(self):
+        seen, wears = self.pool({})
+        self.assertEqual(seen, {"PawnTypeData_F": "custom:rm_" + "ab" * 8})        # in the match, yes
+        self.assertEqual(set(wears.values()), {None})
+
+    def test_chosen_swaps_stay(self):
+        wears = self.pool({"PawnTypeData_A": "PawnTypeData_B", "PawnTypeData_F": modelpack.FILE_PREFIX + "ab" * 32,
+                           "PawnTypeData_C": modelpack.FILE_PREFIX + "cd" * 32})[1]
+        self.assertEqual(wears["PawnTypeData_A"], "PawnTypeData_B")
+        self.assertEqual(wears["PawnTypeData_F"], "custom:rm_" + "ab" * 8)
+        self.assertIsNone(wears["PawnTypeData_C"])                                  # its file isn't there
+
+
 if __name__ == "__main__":
     unittest.main()
