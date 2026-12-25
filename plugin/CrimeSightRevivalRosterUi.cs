@@ -63,7 +63,7 @@ namespace CrimeSightRevival.Mods
         static readonly string[] TLoading = { "読み込み中…", "Loading…", "Chargement…", "Caricamento…", "Wird geladen…", "Cargando…",
             "Carregando…", "Загрузка…", "불러오는 중…", "加载中…", "載入中…" };
 
-        class Item { public string id, key, role, name, image, model, animFrom; public bool enabled, orig; }
+        class Item { public string id, key, role, name, image, model, animFrom, wears; public bool enabled, orig; }
 
         static string PoolFile => Path.Combine(LiveMods.LiveDir, "roster_pool.json");
         static string SelectFile => Path.Combine(LiveMods.LiveDir, "roster_select.json");
@@ -413,7 +413,7 @@ namespace CrimeSightRevival.Mods
                     foreach (var e in arr.EnumerateArray())
                     {
                         string S(string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-                        var it = new Item { id = S("id"), key = S("key"), role = S("role") ?? "pawn", name = S("name"), image = S("image"), model = S("model"),
+                        var it = new Item { id = S("id"), key = S("key"), role = S("role") ?? "pawn", name = S("name"), image = S("image"), model = S("model"), wears = S("wears"),
                                             animFrom = S("anim_from"), enabled = !e.TryGetProperty("enabled", out var en) || en.ValueKind != JsonValueKind.False };
                         if (string.IsNullOrEmpty(it.id) || (it.role != "pawn" && it.role != "traitor")) continue;
                         it.orig = it.id.StartsWith("orig:", StringComparison.Ordinal);
@@ -1072,7 +1072,7 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>Whether a character's model can be shown at once (a custom one, its own or the one it wears, is
         /// prepared bit by bit).</summary>
-        static bool Ready(Item it) => it.orig ? Models.PrefitWorn(it.key) : string.IsNullOrEmpty(it.model) || Models.Prefit(it.model, BaseOf(it));
+        static bool Ready(Item it) => it.orig ? Models.PrefitWorn(it.key, it.wears) : string.IsNullOrEmpty(it.model) || Models.Prefit(it.model, BaseOf(it));
 
         /// <summary>A character's 3D model for the view (kept while the window is open).</summary>
         static GameObject ModelOf(Item it)
@@ -1084,7 +1084,7 @@ namespace CrimeSightRevival.Mods
             {
                 // at idle, with the game's animation; a custom model, assembled like in the match
                 Models.Preview pv = null;
-                if (it.orig) pv = Models.PreviewChar(it.key, null, Rig.Layer, asSet: true);   // with its model from the launcher
+                if (it.orig) pv = Models.PreviewChar(it.key, null, Rig.Layer, it.wears);   // with its model from the launcher (not the last match's)
                 else if (!string.IsNullOrEmpty(it.model)) pv = Models.PreviewChar(BaseOf(it), it.model, Rig.Layer);
                 if (pv != null) { go = pv.holder; _pvs[it.id] = pv; }
                 else if (!it.orig && !string.IsNullOrEmpty(it.model)) go = Models.PreviewGlb(it.model, Rig.Layer, _made);   // still

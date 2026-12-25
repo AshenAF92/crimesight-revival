@@ -158,9 +158,9 @@ namespace CrimeSightRevival.Mods
             return false;
         }
 
-        /// <summary>Prefit of the custom model a game character wears (true if it wears none).</summary>
-        internal static bool PrefitWorn(string key) =>
-            !_swaps.TryGetValue(key, out var wear) || !wear.StartsWith(CustomPrefix) || Prefit(wear.Substring(CustomPrefix.Length), key);
+        /// <summary>Prefit of what a game character wears (true if it isn't a custom model).</summary>
+        internal static bool PrefitWorn(string key, string wear) =>
+            wear == null || !wear.StartsWith(CustomPrefix) || Prefit(wear.Substring(CustomPrefix.Length), key);
 
         internal sealed class Preview
         {
@@ -168,6 +168,25 @@ namespace CrimeSightRevival.Mods
             public GameObject animGo;              // where the animation is applied (the Animator's)
             public AnimationClip idle;
             public int appliedId;                  // custom model assembled over the game's (Late moves it)
+        }
+
+        /// <summary>Where a preview's neck is, and in the middle of its head: the custom model's own if it has its own
+        /// skeleton, else the character's.</summary>
+        internal static Vector3? PreviewNeck(Preview pv)
+        {
+            if (pv?.holder == null) return null;
+            Transform neck = null, head = null; bool own = false;
+            foreach (var t in pv.holder.GetComponentsInChildren<Transform>(true))
+            {
+                bool mine = t.name.StartsWith("CSR_SKL_");
+                if (mine && !own) { own = true; neck = head = null; }              // (the character's are other proportions)
+                if (mine != own) continue;
+                if (t.name.EndsWith("SKL_003_NECK")) neck = t; else if (t.name.EndsWith("SKL_004_HEAD")) head = t;
+            }
+            if (neck == null && head == null) return null;
+            var at = (neck ?? head).position;
+            if (head != null) at.x = head.position.x;
+            return at;
         }
 
         /// <summary>The idle animation among several (an Animator's); seen notes their names.</summary>
@@ -190,9 +209,9 @@ namespace CrimeSightRevival.Mods
         /// <summary>The game character (baseKey: PawnTypeData_X / ThreatTypeData_Traitor) and, if model isn't null, a
         /// custom model assembled on top just like in the match (its bones follow the game's). Its scripts stay
         /// off; the idle animation is set with PreviewTick. null if the game doesn't have the model yet or the
-        /// custom model can't be assembled. asSet: with the model picked for that character in the launcher (Models:
-        /// the Character Selection's view, like in the match; not the photos, which are the character's own).</summary>
-        internal static Preview PreviewChar(string baseKey, string model, int layer, bool asSet = false)
+        /// custom model can't be assembled. wear: the model picked for that character in the launcher (for the
+        /// Character Selection's view; not for the photos, which are the character's own).</summary>
+        internal static Preview PreviewChar(string baseKey, string model, int layer, string wear = null)
         {
             GameObject tpl;
             try { tpl = Template(baseKey); } catch { tpl = null; }
@@ -271,12 +290,12 @@ namespace CrimeSightRevival.Mods
                     pv.appliedId = root.GetInstanceID();
                     _applied[pv.appliedId] = ac;                           // Late: its bones copy the game's
                 }
-                else if (asSet && _swaps.TryGetValue(baseKey, out var wear))
+                else if (!string.IsNullOrEmpty(wear) && wear != baseKey)
                 {
                     var root = ModelRoot(go) ?? go;
                     Applied ac = null;
                     if (!wear.StartsWith(CustomPrefix)) { var t = Template(wear); if (t != null) ac = Apply(root, t, wear, baseKey); }
-                    else if (PrefitWorn(baseKey)) ac = ApplyCustom(root, wear, baseKey);   // (not ready yet: its own)
+                    else if (PrefitWorn(baseKey, wear)) ac = ApplyCustom(root, wear, baseKey);   // (not ready yet: its own)
                     if (ac != null) { pv.appliedId = root.GetInstanceID(); _applied[pv.appliedId] = ac; }
                 }
                 foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = layer;
