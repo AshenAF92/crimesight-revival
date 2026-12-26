@@ -690,7 +690,7 @@ async function loadModels(){
   $('#modelsbep').style.display=r.live?'none':'block';
   $('#modelsskel').textContent=r.skeletons?T('models_skel_ok',{n:r.skeletons}):T('models_skel_wait');
   const kinds=r.anim_kinds||[],names=r.anims||[];
-  $('#animslist').innerHTML=!names.length?`<p class="note">${esc(T('models_anims_none'))}</p>`:r.slots.map(s=>{
+  $('#animslist').innerHTML=!names.length?`<p class="note">${esc(T('models_anims_none'))}</p>`:r.slots.filter(s=>s.moves).map(s=>{
     const cur=(r.anim_swaps||{})[s.id]||{};
     const warn=Object.values(cur).map(n=>(r.anim_issues||{})[n]).filter(x=>x).map(x=>`<small class="warn">${esc(x)}</small>`).join('');
     const sels=kinds.map(k=>`<label class="animk"><small>${esc(T('models_anim_'+k))}</small><select class="small" onchange="setAnim(${esc(JSON.stringify(s.id))},'${k}',this.value)">

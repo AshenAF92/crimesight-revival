@@ -45,7 +45,7 @@ namespace CrimeSightRevival.Mods
 
         // The look is on from the game's BootReplay until the game leaves the replay, by what the game does (no timers;
         // the menus and the replay are the same scene, "Home"):
-        //   - after the replay, it opens a menu screen (OutGameManager.SetRootPhase);
+        //   - after the replay, the home screen loads (Home.Awake) or it opens a menu screen (OutGameManager.SetRootPhase);
         //   - the replay couldn't start (BootReplay failed);
         //   - a real match starts (GameStartRegister.OnStart): never in one;
         //   - the game is back from the replay (OutGameManager.ReplayResult).
@@ -289,6 +289,7 @@ namespace CrimeSightRevival.Mods
             _fromList = false;
             _look = _ours ? _bootLook : _matchLook;
             _bootLook = null;
+            if (!_ours && _match != null) { using var doc = JsonDocument.Parse(_match); UseCountsOf(doc.RootElement); }   // (one from the list may have left its own)
             _seenPlaying = false;
             _scene = false;                     // (one cut short)
             Unpack(_look);
@@ -302,6 +303,7 @@ namespace CrimeSightRevival.Mods
                     rm.replayStageName = id;
             }
             catch (Exception e) { Plugin.L.LogWarning("[Replays] the match's stage: " + e.Message); }
+            Models.KeepRulers(true);
             Roster.Now();                       // the replay's characters and models, before they are seen
             Models.Now();
             Plugin.L.LogInfo("[Replays] " + (_ours ? "replay from the list" : "replay from the Results screen") + ": " +
@@ -318,23 +320,38 @@ namespace CrimeSightRevival.Mods
         {
             if (_look == null) return;
             _ = Current;                                            // notes whether the replay has played
-            if (_seenPlaying && !Playing()) EndLook();              // a menu screen after the replay
+            if (_seenPlaying && !Playing()) EndLook();              // the home or a menu screen after the replay
+        }
+
+        /// <summary>The home screen loads (also after a replay).</summary>
+        static void BeforeHome()
+        {
+            AfterRootPhase();
+            if (_matchResult != null && !Playing()) MatchBack();
         }
 
         static void BeforeRealMatch()
         {
             EndLook();
+            _wantItems = -1;                    // (a replay that didn't start leaves its counts waiting)
             _murderWeapon = -1;
-            _forfeit = false;
+            _hadScene = false;
+            _match = null;
+            _matchResult = null;
         }
 
         static void EndLook()
         {
-            if (_look != null) Plugin.L.LogInfo("[Replays] out of the replay: the mods loaded now");
+            bool had = _look != null;
             _look = null;
             _seenPlaying = false;
             ClearPlaying();
             _scene = false;
+            Models.KeepRulers(false);
+            if (!had) return;
+            Plugin.L.LogInfo("[Replays] out of the replay: the mods loaded now");
+            Roster.Now();
+            Models.Now();
         }
 
         // ------------------------------------------------------------ cleaning up

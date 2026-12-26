@@ -31,6 +31,64 @@ namespace CrimeSightRevival.Mods
 
         public static int MipCount(int w, int h) { int n = 1, m = Math.Max(w, h); while (m > 1) { m >>= 1; n++; } return n; }
 
+        /// <summary>Whether Pixels can read this file (with w and h: and it is that size).</summary>
+        internal static bool Reads(string path, int w = 0, int h = 0)
+        {
+            var d = new byte[29];
+            try { using var f = File.OpenRead(path); if (f.Read(d, 0, 29) < 29) return false; } catch { return false; }
+            int Int(int p) => (d[p] << 24) | (d[p + 1] << 16) | (d[p + 2] << 8) | d[p + 3];
+            return d[0] == 0x89 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G' && (d[24] == 8 || d[24] == 16) && (d[25] != 3 || d[24] == 8) && d[28] == 0
+                && (w == 0 || Int(16) == w && Int(20) == h);
+        }
+
+        /// <summary>A PNG's pixels, bottom to top.</summary>
+        internal static UnityEngine.Color32[] Pixels(byte[] png, out int w, out int h)
+        {
+            var d = Png(png, out w, out h) ?? throw new InvalidDataException("not a PNG it can read");
+            var px = new UnityEngine.Color32[w * h];
+            for (int i = 0; i < px.Length; i++) px[i] = Px.C(d[i * 4], d[i * 4 + 1], d[i * 4 + 2], d[i * 4 + 3]);
+            return px;
+        }
+
+        /// <summary>A PNG of these pixels (rows bottom to top), on any thread.</summary>
+        internal static byte[] ToPng(UnityEngine.Color32[] px, int w, int h)
+        {
+            var data = new MemoryStream();
+            using (var z = new ZLibStream(data, CompressionLevel.Fastest, true))
+            {
+                var row = new byte[w * 4 + 1];
+                row[0] = 2;                                                     // each row, what changes from the one above
+                for (int y = h - 1; y >= 0; y--)
+                {
+                    for (int x = 0; x < w; x++)
+                    {
+                        var c = px[y * w + x];
+                        var up = y < h - 1 ? px[(y + 1) * w + x] : default;
+                        row[x * 4 + 1] = (byte)(c.r - up.r); row[x * 4 + 2] = (byte)(c.g - up.g); row[x * 4 + 3] = (byte)(c.b - up.b); row[x * 4 + 4] = (byte)(c.a - up.a);
+                    }
+                    z.Write(row, 0, row.Length);
+                }
+            }
+            var crcs = new uint[256];
+            for (uint n = 0; n < 256; n++) { uint c = n; for (int k = 0; k < 8; k++) c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1; crcs[n] = c; }
+            var png = new MemoryStream();
+            void Int(uint v) { for (int s = 24; s >= 0; s -= 8) png.WriteByte((byte)(v >> s)); }
+            void Chunk(string tag, byte[] d)
+            {
+                Int((uint)d.Length);
+                uint crc = uint.MaxValue;
+                void Put(byte b) { png.WriteByte(b); crc = crcs[(crc ^ b) & 255] ^ (crc >> 8); }
+                foreach (char t in tag) Put((byte)t);
+                foreach (byte b in d) Put(b);
+                Int(~crc);
+            }
+            png.Write(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
+            Chunk("IHDR", new byte[] { (byte)(w >> 24), (byte)(w >> 16), (byte)(w >> 8), (byte)w, (byte)(h >> 24), (byte)(h >> 16), (byte)(h >> 8), (byte)h, 8, 6, 0, 0, 0 });
+            Chunk("IDAT", data.ToArray());
+            Chunk("IEND", Array.Empty<byte>());
+            return png.ToArray();
+        }
+
         /// <summary>RGBA bottom to top (like Unity textures), or null.</summary>
         static byte[] Png(byte[] d, out int w, out int h)
         {

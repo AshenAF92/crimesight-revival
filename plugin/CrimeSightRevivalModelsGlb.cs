@@ -40,18 +40,13 @@ namespace CrimeSightRevival.Mods
 
         static string CustomPath(string id) => Replays.LivePath("models/" + id + ".glb");     // a replay: its own copy
 
-        /// <summary>Signature of a custom model's file (size and date), so as not to retry one that failed.</summary>
-        static string CustomSig(string target)
-        {
-            try { var fi = new FileInfo(CustomPath(target.Substring(CustomPrefix.Length))); return fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : "-"; }
-            catch { return "-"; }
-        }
+        /// <summary>Signature of a custom model's file, so as not to retry one that failed.</summary>
+        static string CustomSig(string target) => FileSigOf(CustomPath(target.Substring(CustomPrefix.Length))) ?? "-";
 
         static Custom LoadCustom(string id)
         {
-            string path = CustomPath(id), sig;
-            try { var fi = new FileInfo(path); if (!fi.Exists) { Warn("nofile" + id, "[Models] missing " + path); return null; } sig = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks; }
-            catch (Exception e) { Warn("nofile" + id, "[Models] " + id + ": " + e.Message); return null; }
+            string path = CustomPath(id), sig = FileSigOf(path);
+            if (sig == null) { Warn("nofile" + id, "[Models] missing " + path); return null; }
             if (_custom.TryGetValue(id, out var have) && have.sig == sig) return have;
             if (have != null)                                                   // the .glb changed: out with the old
             {
@@ -122,7 +117,7 @@ namespace CrimeSightRevival.Mods
             var rest = new Dictionary<string, Matrix4x4>();
             parents = new Dictionary<string, string>();
             GameObject prefab = null;
-            try { prefab = key.StartsWith("PawnTypeData_") || key.StartsWith("ThreatTypeData_") ? Template(key) : null; } catch { }
+            try { prefab = key.StartsWith("PawnTypeData_") || key.StartsWith("ThreatTypeData_") || IsRuler(key) ? Template(key) : null; } catch { }
             var src = prefab != null ? (ModelRoot(prefab) ?? prefab) : root;      // the same level as the character's (c_hum_XX)
             if (prefab == null) Warn("rest" + key, "[Models] cannot find the original model of " + key + ": using its current pose");
             var toRoot = src.transform.worldToLocalMatrix;
@@ -212,6 +207,7 @@ namespace CrimeSightRevival.Mods
             var verts = new Vector3[meshes.Length][];
             for (int i = 0; i < model.parts.Count; i++) meshes[i] = BuildMesh(model.parts[i], m.s, m.delta, m.bind, id + "_" + key, out verts[i]);
             EyeShapes(model, meshes, verts);
+            if (IsRuler(key)) for (int i = 0; i < meshes.Length; i++) FaceShapes(model.parts[i], meshes[i], m.s);
             return c.meshes[key] = meshes;
         }
 
@@ -310,7 +306,7 @@ namespace CrimeSightRevival.Mods
                 if (!Slot.IsMatch(smr.name.Replace("(Clone)", ""))) continue;          // shadows and the like: not touched
                 a.saved.Add(new Saved { smr = smr, mesh = smr.sharedMesh, mats = ToArr(smr.sharedMaterials), bones = ToArr(smr.bones),
                                         rootBone = smr.rootBone, enabled = smr.enabled, offscreen = smr.updateWhenOffscreen });
-                if (baseMat == null && smr.sharedMaterial != null) { baseMat = smr.sharedMaterial; layer = smr.gameObject.layer; }
+                if (baseMat == null && smr.sharedMaterial != null) { baseMat = MainMaterial(smr, key); layer = smr.gameObject.layer; }
             }
             var il2Bones = new Il2CppReferenceArray<Transform>(nj);
             for (int j = 0; j < nj; j++) il2Bones[j] = bones[j];
@@ -339,6 +335,12 @@ namespace CrimeSightRevival.Mods
                 a.created.Add(go);
                 a.shown.Add(smr);
                 if (a.eyesFollow && eyeParts[i] != Eye.None) a.eyes.Add((smr, eyeParts[i], c.reds[key][i]));
+            }
+            if (IsRuler(key))
+            {
+                // (their Animators stop when nothing of theirs is drawn, and the scenes' shader fades them in from the hips)
+                foreach (var an in root.GetComponentsInChildren<Animator>(true)) an.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                foreach (var r in a.shown) if (a.saved.Count > 0 && a.saved[0].rootBone != null) r.TryCast<SkinnedMeshRenderer>().rootBone = a.saved[0].rootBone;
             }
             // the character's meshes stay on but aren't drawn: the game still turns them on and off (the traitor stays
             // hidden until it comes in), and the model's follow them in LateShown
@@ -507,6 +509,7 @@ namespace CrimeSightRevival.Mods
             LateShown();
             LateLight();
             LateEyes();
+            LateFaces();
             LateLinks();
             LateGlow();
             LateHeld();
@@ -684,6 +687,14 @@ namespace CrimeSightRevival.Mods
         static int _heldErr;
         static readonly HashSet<string> _heldSaid = new();
 
+        /// <summary>A mesh's material: Sherlock's and Moriarty's bodies have several (the hair's and the skin's have other
+        /// shading), so the clothes'.</summary>
+        static Material MainMaterial(SkinnedMeshRenderer smr, string key)
+        {
+            if (IsRuler(key)) foreach (var m in smr.sharedMaterials) if (m != null && m.name.Contains("_clot")) return m;
+            return smr.sharedMaterial;
+        }
+
         /// <summary>A .glb model is seen only while the game shows its character's own meshes.</summary>
         static void LateShown()
         {
@@ -753,7 +764,7 @@ namespace CrimeSightRevival.Mods
         static bool ReadLight(Applied a)
         {
             SkinnedMeshRenderer on = null; Material m = null;
-            foreach (var sv in a.saved) if (sv.smr != null && (m = sv.smr.sharedMaterial) != null) { on = sv.smr; break; }
+            foreach (var sv in a.saved) if (sv.smr != null && (m = MainMaterial(sv.smr, a.key)) != null) { on = sv.smr; break; }
             if (m == null) return false;
             _values.Clear();
             foreach (var (id, colour) in LightIds(m.shader))
@@ -987,7 +998,7 @@ namespace CrimeSightRevival.Mods
 
         static void Look(SkinnedMeshRenderer r, Vector3 look)
         {
-            if (r.sharedMesh == null || r.sharedMesh.blendShapeCount != Shapes.Length) return;
+            if (r.sharedMesh == null || r.sharedMesh.GetBlendShapeIndex(Shapes[0]) != 0) return;
             for (int i = 0; i < Shapes.Length; i++)
                 r.SetBlendShapeWeight(i, Mathf.Clamp01((i % 2 == 0 ? look[i / 2] : -look[i / 2]) / ShapeAt) * 100f);
         }
@@ -1078,8 +1089,8 @@ namespace CrimeSightRevival.Mods
                 }
                 for (int k = 0; k < d.Length; k++)
                 {
-                    meshes[i].AddBlendShapeFrame(Shapes[k], 50f, halfway[k], null, null);
-                    meshes[i].AddBlendShapeFrame(Shapes[k], 100f, d[k], null, null);
+                    meshes[i].AddBlendShapeFrame(Shapes[k], 50f, Px.Il2(halfway[k]), null, null);
+                    meshes[i].AddBlendShapeFrame(Shapes[k], 100f, Px.Il2(d[k]), null, null);
                 }
             }
         }
@@ -1255,10 +1266,10 @@ namespace CrimeSightRevival.Mods
         /// both eyes, as hair can be over one.</summary>
         static (float low, float high) Open(Glb.Model model, Eye[] eyes, Eye by, Vector2[] lo, Vector2[] hi, Func<int, int, Vector3> at)
         {
-            float low = 1f, high = -1f;
-            for (int e = 0; e < 2; e++)
+            float[] lows = { 1f, 1f }, highs = { -1f, -1f };
+            System.Threading.Tasks.Parallel.For(0, 2, e =>
             {
-                if (!(hi[e].x > lo[e].x && hi[e].y > lo[e].y)) continue;
+                if (!(hi[e].x > lo[e].x && hi[e].y > lo[e].y)) return;
                 Relief own = new(lo[e], hi[e]), lids = new(lo[e], hi[e]);
                 float front = float.NegativeInfinity;
                 for (int i = 0; i < eyes.Length; i++) { int k = i; if (eyes[i] == by) own.Add(model.parts[i].tris, v => at(k, v)); }
@@ -1272,9 +1283,10 @@ namespace CrimeSightRevival.Mods
                         if (own.z[i] > float.NegativeInfinity) { there++; if (lids.z[i] <= own.z[i]) seen++; }
                     if (there == 0 || seen * 3 < there) continue;
                     float v = y * 2f / (EyeSide - 1) - 1f;
-                    low = Math.Min(low, v); high = Math.Max(high, v);
+                    lows[e] = Math.Min(lows[e], v); highs[e] = Math.Max(highs[e], v);
                 }
-            }
+            });
+            float low = Math.Min(lows[0], lows[1]), high = Math.Max(highs[0], highs[1]);
             return high - low < 0.4f ? (-1f, 1f) : (low, high);                 // (closed eyes, or covered)
         }
 
@@ -1347,6 +1359,12 @@ namespace CrimeSightRevival.Mods
 
             var gamma = new byte[8193];                                         // from linear, as the texture holds it
             for (int i = 0; i < gamma.Length; i++) { float f = i / 8192f; gamma[i] = (byte)Math.Round(255 * (f <= 0.0031308f ? f * 12.92f : 1.055f * Math.Pow(f, 1 / 2.4) - 0.055f)); }
+            float[] grown = new float[RedSteps], less = new float[RedSteps];
+            for (int k = 0; k < RedSteps; k++)
+            {
+                grown[k] = 0.6f * (float)Math.Pow(2000, (k + 1.0) / RedSteps);
+                less[k] = 1f / (1f + (RedGlow - 1f) * (float)Math.Pow((k + 1f) / RedSteps, 1.5));   // TintEyes brightens the red by this
+            }
             byte Out(float f) => gamma[(int)(Math.Min(f, 1f) * 8192f + 0.5f)];
             for (int i = 0; i < eyes.Length; i++)
             {
@@ -1354,29 +1372,29 @@ namespace CrimeSightRevival.Mods
                 if (f == null) continue;
                 var to = new Color32[RedSteps][];
                 for (int k = 0; k < RedSteps; k++) to[k] = new Color32[f.px.Length];
-                for (int j = 0; j < f.px.Length; j++)
+                var part = eyes[i];
+                System.Threading.Tasks.Parallel.For(0, f.px.Length, j =>
                 {
                     int e = j / EyeSide % 2, px = j % EyeSide, py = j / (EyeSide * 2);
                     var own = f.px[j];
-                    if (own.a == 0 || half[e].x <= 0f || half[e].y <= 0f) { for (int k = 0; k < RedSteps; k++) to[k][j] = own; continue; }
+                    if (own.a == 0 || half[e].x <= 0f || half[e].y <= 0f) { for (int k = 0; k < RedSteps; k++) to[k][j] = own; return; }
                     float x = (f.lo[e].x + (px - 2) * (f.hi[e].x - f.lo[e].x) / (EyeSide - 5) - at[e].x) / half[e].x;
                     float y = (f.lo[e].y + (py - 2) * (f.hi[e].y - f.lo[e].y) / (EyeSide - 5) - at[e].y) / half[e].y;
                     // the game's iris goes whole in what shows of this one, or its dark top would stay behind the eyelid
                     float up = FM.Clamp((y - low) / (high - low) * 2f - 1f, -1f, 1f), wide = (float)Math.Sqrt(Math.Max(1f - y * y, 0.01f));
-                    float light = iris(FM.Clamp(x / wide, -1f, 1f) * (float)Math.Sqrt(1f - up * up), up), white = eyes[i] == Eye.Whole ? WhiteOf(own) : 0f;
+                    float light = iris(FM.Clamp(x / wide, -1f, 1f) * (float)Math.Sqrt(1f - up * up), up), white = part == Eye.Whole ? WhiteOf(own) : 0f;
                     // around the iris of an eye in one piece there can be more (its lashes)
-                    float inside = eyes[i] == Eye.Whole ? FM.SmoothStep(1f, 0f, ((float)Math.Sqrt(x * x + y * y) - 1.1f) / 0.2f) : 1f;
+                    float inside = part == Eye.Whole ? FM.SmoothStep(1f, 0f, ((float)Math.Sqrt(x * x + y * y) - 1.1f) / 0.2f) : 1f;
                     // the red the game's shows: at its strongest almost from the start of the light, and paler where there is most
                     float r = FM.Clamp((light - 0.0075f) * 35f, 0.01f, 1f) * 0.5f, g = light * 0.28f, b = light * 0.23f;
                     for (int k = 0; k < RedSteps; k++)
                     {
-                        float now = Math.Min(1f, light * 0.6f * (float)Math.Pow(2000, (k + 1.0) / RedSteps)) * inside, left = 1f - now;
+                        float now = Math.Min(1f, light * grown[k]) * inside, left = 1f - now;
                         float dark = 1f - 0.985f * (k + 1) / RedSteps;                 // (the white, which turns black)
-                        float less = 1f / (1f + (RedGlow - 1f) * (float)Math.Pow((k + 1f) / RedSteps, 1.5));   // TintEyes brightens the red by this
                         float Mix(float red, byte was, float much = 1f) => (lin[was] * left + red * now) * (1f - white) + lin[was] * dark * much * white;
-                        to[k][j] = Px.C(Out(Mix(r, own.r, less)), Out(Mix(g, own.g)), Out(Mix(b, own.b)), own.a);
+                        to[k][j] = Px.C(Out(Mix(r, own.r, less[k])), Out(Mix(g, own.g)), Out(Mix(b, own.b)), own.a);
                     }
-                }
+                });
                 var turn = reds[i] = new Red { steps = new Texture2D[RedSteps], own = meshes[i], mesh = UnityEngine.Object.Instantiate(meshes[i]) };
                 turn.mesh.hideFlags = turn.own.hideFlags;
                 turn.mesh.uv = f.uv;
@@ -1421,38 +1439,52 @@ namespace CrimeSightRevival.Mods
             }
         }
 
+        // (the numbers in plain C#: a call to a Unity method for each vertex stopped the game for half a second)
         static Mesh BuildMesh(Glb.Part p, float s, Vector3[] delta, Matrix4x4[] bind, string name, out Vector3[] verts)
         {
-            int vc = p.pos.Length / 3;
-            verts = new Vector3[vc];
-            var weights = new BoneWeight[vc];
-            for (int v = 0; v < vc; v++)
+            verts = Points(p.pos);
+            var weights = new BoneWeight[verts.Length];
+            for (int v = 0; v < verts.Length; v++)
             {
-                var pos = new Vector3(p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2]) * s;
-                int b0 = p.boneIdx[v * 4], b1 = p.boneIdx[v * 4 + 1], b2 = p.boneIdx[v * 4 + 2], b3 = p.boneIdx[v * 4 + 3];
-                float w0 = p.boneW[v * 4], w1 = p.boneW[v * 4 + 1], w2 = p.boneW[v * 4 + 2], w3 = p.boneW[v * 4 + 3];
-                pos += delta[b0] * w0 + delta[b1] * w1 + delta[b2] * w2 + delta[b3] * w3;       // to its place in the game
-                verts[v] = pos;
-                weights[v] = new BoneWeight { boneIndex0 = b0, boneIndex1 = b1, boneIndex2 = b2, boneIndex3 = b3, weight0 = w0, weight1 = w1, weight2 = w2, weight3 = w3 };
+                float x = verts[v].x * s, y = verts[v].y * s, z = verts[v].z * s;
+                for (int k = v * 4; k < v * 4 + 4; k++)                          // to its place in the game
+                {
+                    var d = delta[p.boneIdx[k]];
+                    float w = p.boneW[k];
+                    x += d.x * w; y += d.y * w; z += d.z * w;
+                }
+                verts[v] = new Vector3 { x = x, y = y, z = z };
+                weights[v] = new BoneWeight { m_BoneIndex0 = p.boneIdx[v * 4], m_BoneIndex1 = p.boneIdx[v * 4 + 1], m_BoneIndex2 = p.boneIdx[v * 4 + 2], m_BoneIndex3 = p.boneIdx[v * 4 + 3],
+                                              m_Weight0 = p.boneW[v * 4], m_Weight1 = p.boneW[v * 4 + 1], m_Weight2 = p.boneW[v * 4 + 2], m_Weight3 = p.boneW[v * 4 + 3] };
             }
-            var mesh = new Mesh { name = "csr_" + name + "_" + p.name, hideFlags = HideFlags.DontUnloadUnusedAsset };
-            if (vc > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-            mesh.vertices = verts;
-            if (p.nrm != null)
-            {
-                var n = new Vector3[vc];
-                for (int v = 0; v < vc; v++) n[v] = new Vector3(p.nrm[v * 3], p.nrm[v * 3 + 1], p.nrm[v * 3 + 2]);
-                mesh.normals = n;
-            }
+            var mesh = MeshOf(p, verts, "csr_" + name + "_" + p.name);
+            mesh.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            mesh.boneWeights = Px.Il2(weights);
+            mesh.bindposes = bind;
+            return mesh;
+        }
+
+        static Vector3[] Points(float[] a)
+        {
+            var to = new Vector3[a.Length / 3];
+            for (int v = 0; v < to.Length; v++) to[v] = new Vector3 { x = a[v * 3], y = a[v * 3 + 1], z = a[v * 3 + 2] };
+            return to;
+        }
+
+        /// <summary>A part's mesh with its vertices there.</summary>
+        static Mesh MeshOf(Glb.Part p, Vector3[] verts, string name)
+        {
+            var mesh = new Mesh { name = name };
+            if (verts.Length > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = Px.Il2(verts);
+            if (p.nrm != null) mesh.normals = Px.Il2(Points(p.nrm));
             if (p.uv != null)
             {
-                var uv = new Vector2[vc];
-                for (int v = 0; v < vc; v++) uv[v] = new Vector2(p.uv[v * 2], p.uv[v * 2 + 1]);
-                mesh.uv = uv;
+                var uv = new Vector2[verts.Length];
+                for (int v = 0; v < uv.Length; v++) uv[v] = new Vector2 { x = p.uv[v * 2], y = p.uv[v * 2 + 1] };
+                mesh.uv = Px.Il2(uv);
             }
-            mesh.SetTriangles(p.tris, 0);
-            mesh.boneWeights = weights;
-            mesh.bindposes = bind;
+            mesh.SetTriangles(Px.Il2(p.tris), 0);
             if (p.nrm == null) mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;

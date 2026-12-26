@@ -150,7 +150,8 @@ namespace CrimeSightRevival.Mods
                 "elige {H}«Descargar y unirme»{/H}.",
             "En {H}Mods → «Modelos»{/H} del lanzador, dale a un personaje\n" +
                 "otro modelo 3D, del juego o tuyo ({H}.fbx{/H} o {H}.glb{/H}).\n" +
-                "Solo cambia su aspecto." +
+                "Solo cambia su aspecto.\n" +
+                "Vale también para {H}Sherlock{/H} y {H}Moriarty{/H}: sus imágenes se hacen con él." +
             "{PAGE}{H}«Animaciones»{/H}: cambia el reposo, el andar o el correr\n" +
                 "de un personaje por los tuyos." +
             "{PAGE}{H}«Personajes nuevos»{/H}: añade un modelo como personaje nuevo,\n" +
@@ -273,7 +274,8 @@ namespace CrimeSightRevival.Mods
                 "choose {H}\"Download and join\"{/H}.",
             "In the launcher's {H}Mods → \"Models\"{/H}, give a character\n" +
                 "another 3D model, from the game or your own\n" +
-                "({H}.fbx{/H} or {H}.glb{/H}). Only its look changes." +
+                "({H}.fbx{/H} or {H}.glb{/H}). Only its look changes.\n" +
+                "{H}Sherlock{/H} and {H}Moriarty{/H} can have one too, and their pictures are made from it." +
             "{PAGE}{H}\"Animations\"{/H}: replace a character's idle, walk or run\n" +
                 "with your own." +
             "{PAGE}{H}\"New characters\"{/H}: add a model as a new character,\n" +
@@ -438,7 +440,8 @@ namespace CrimeSightRevival.Mods
                 "{H}「ダウンロードして参加」{/H}を選んでください。",
             "ランチャーの{H}MOD→「モデル」{/H}で、キャラに別の3Dモデルを付けます。\n" +
                 "ゲームのものでも自作（{H}.fbx{/H}か{H}.glb{/H}）でも使えます。\n" +
-                "見た目だけが変わります。" +
+                "見た目だけが変わります。\n" +
+                "{H}Sherlock{/H}と{H}Moriarty{/H}も変えられ、その画像は新しいモデルから作られます。" +
             "{PAGE}{H}「アニメーション」{/H}：キャラの待機・歩き・走りを\n" +
                 "自分のものに変えます。" +
             "{PAGE}{H}「新キャラクター」{/H}：名前・画像・セリフを持つ\n" +
@@ -587,7 +590,8 @@ namespace CrimeSightRevival.Mods
                 "choisissez {H}\"Télécharger et rejoindre\"{/H}.",
             "Dans {H}Mods → \"Modèles\"{/H} du lanceur, donnez à un personnage\n" +
                 "un autre modèle 3D, du jeu ou le vôtre ({H}.fbx{/H} ou {H}.glb{/H}).\n" +
-                "Seule son apparence change." +
+                "Seule son apparence change.\n" +
+                "Cela vaut aussi pour {H}Sherlock{/H} et {H}Moriarty{/H} : leurs images en sont tirées." +
             "{PAGE}{H}\"Animations\"{/H} : remplacez l'attente, la marche ou la course\n" +
                 "d'un personnage par les vôtres." +
             "{PAGE}{H}\"Nouveaux personnages\"{/H} : ajoutez un modèle comme nouveau\n" +
@@ -732,7 +736,8 @@ namespace CrimeSightRevival.Mods
                 "scegli {H}\"Scarica ed entra\"{/H}.",
             "In {H}Mod → \"Modelli\"{/H} del launcher, dai a un personaggio\n" +
                 "un altro modello 3D, del gioco o tuo ({H}.fbx{/H} o {H}.glb{/H}).\n" +
-                "Cambia solo l'aspetto." +
+                "Cambia solo l'aspetto.\n" +
+                "Vale anche per {H}Sherlock{/H} e {H}Moriarty{/H}: le loro immagini nascono dal modello." +
             "{PAGE}{H}\"Animazioni\"{/H}: sostituisci la posa da fermo, la camminata\n" +
                 "o la corsa di un personaggio con le tue." +
             "{PAGE}{H}\"Nuovi personaggi\"{/H}: aggiungi un modello come nuovo personaggio,\n" +
@@ -880,7 +885,8 @@ namespace CrimeSightRevival.Mods
                 "Wähle {H}„Herunterladen und beitreten“{/H}.",
             "Gib im Launcher unter {H}Mods → „Modelle“{/H} einer Figur\n" +
                 "ein anderes 3D-Modell, aus dem Spiel oder dein eigenes\n" +
-                "({H}.fbx{/H} oder {H}.glb{/H}). Nur das Aussehen ändert sich." +
+                "({H}.fbx{/H} oder {H}.glb{/H}). Nur das Aussehen ändert sich.\n" +
+                "Das geht auch bei {H}Sherlock{/H} und {H}Moriarty{/H}: Ihre Bilder entstehen daraus." +
             "{PAGE}{H}„Animationen“{/H}: Ersetze Stehen, Gehen oder Laufen einer Figur\n" +
                 "durch deine eigenen." +
             "{PAGE}{H}„Neue Figuren“{/H}: Füge ein Modell als neue Figur hinzu,\n" +
@@ -1025,7 +1031,8 @@ namespace CrimeSightRevival.Mods
                 "escolha {H}\"Baixar e entrar\"{/H}.",
             "Em {H}Mods → \"Modelos\"{/H} do launcher, dê a um personagem\n" +
                 "outro modelo 3D, do jogo ou seu ({H}.fbx{/H} ou {H}.glb{/H}).\n" +
-                "Só a aparência muda." +
+                "Só a aparência muda.\n" +
+                "Vale também para {H}Sherlock{/H} e {H}Moriarty{/H}: suas imagens são feitas com ele." +
             "{PAGE}{H}\"Animações\"{/H}: troque a pose parada, o andar ou a corrida\n" +
                 "de um personagem pelos seus." +
             "{PAGE}{H}\"Novos personagens\"{/H}: adicione um modelo como personagem novo,\n" +
@@ -1171,7 +1178,8 @@ namespace CrimeSightRevival.Mods
                 "выберите {H}«Скачать и войти»{/H}.",
             "В лаунчере, в {H}Моды → «Модели»{/H}, дайте персонажу\n" +
                 "другую 3D-модель, из игры или свою ({H}.fbx{/H} или {H}.glb{/H}).\n" +
-                "Меняется только внешний вид." +
+                "Меняется только внешний вид.\n" +
+                "Можно и {H}Sherlock{/H}, и {H}Moriarty{/H}: их изображения создаются из модели." +
             "{PAGE}{H}«Анимации»{/H}: замените стойку, ходьбу или бег персонажа\n" +
                 "своими." +
             "{PAGE}{H}«Новые персонажи»{/H}: добавьте модель как нового персонажа\n" +
@@ -1315,7 +1323,8 @@ namespace CrimeSightRevival.Mods
                 "{H}'내려받고 참가'{/H}를 고르세요.",
             "런처의 {H}모드 → '모델'{/H}에서 캐릭터에 다른 3D 모델을 입힙니다.\n" +
                 "게임의 모델이나 내 모델({H}.fbx{/H} 또는 {H}.glb{/H})을 쓸 수 있습니다.\n" +
-                "모습만 바뀝니다." +
+                "모습만 바뀝니다.\n" +
+                "{H}Sherlock{/H}과 {H}Moriarty{/H}도 바꿀 수 있으며, 그림은 새 모델로 만들어집니다." +
             "{PAGE}{H}'애니메이션'{/H}: 캐릭터의 대기, 걷기, 달리기를\n" +
                 "내 것으로 바꿉니다." +
             "{PAGE}{H}'새 캐릭터'{/H}: 이름·이미지·대사를 가진\n" +
@@ -1457,7 +1466,8 @@ namespace CrimeSightRevival.Mods
                 "选择{H}“下载并加入”{/H}。",
             "在启动器的{H}模组 → “模型”{/H}中，给角色换上另一个3D模型，\n" +
                 "游戏中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）均可。\n" +
-                "只改变外观。" +
+                "只改变外观。\n" +
+                "{H}Sherlock{/H}和{H}Moriarty{/H}也可以更换，他们的图片会用新模型生成。" +
             "{PAGE}{H}“动画”{/H}：把角色的待机、行走或奔跑\n" +
                 "换成你自己的。" +
             "{PAGE}{H}“新角色”{/H}：把模型作为新角色加入，\n" +
@@ -1599,7 +1609,8 @@ namespace CrimeSightRevival.Mods
                 "選擇{H}「下載並加入」{/H}。",
             "在啟動器的{H}模組 → 「模型」{/H}中，替角色換上另一個3D模型，\n" +
                 "遊戲中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）皆可。\n" +
-                "只改變外觀。" +
+                "只改變外觀。\n" +
+                "{H}Sherlock{/H}和{H}Moriarty{/H}也可以更換，他們的圖片會用新模型產生。" +
             "{PAGE}{H}「動畫」{/H}：把角色的待機、走路或跑步\n" +
                 "換成你自己的。" +
             "{PAGE}{H}「新角色」{/H}：把模型作為新角色加入，\n" +

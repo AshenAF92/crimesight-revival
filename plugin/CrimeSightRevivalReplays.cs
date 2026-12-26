@@ -74,21 +74,24 @@ namespace CrimeSightRevival.Mods
             Patch(h, typeof(OutGameManager), "ReplayResult", pre: nameof(BeforeReplayResult));
             Patch(h, typeof(ReplayManager), "BootReplay", pre: nameof(BeforeBootReplay), fin: nameof(BootReplayFailed));
             Patch(h, typeof(OutGameManager), "SetRootPhase", post: nameof(AfterRootPhase));
+            Patch(h, typeof(Home), "Awake", pre: nameof(BeforeHome));
             Patch(h, typeof(GameStartRegister), "OnStart", pre: nameof(BeforeRealMatch));
             Patch(h, typeof(ItemManager), "CreateMatchItemList", pre: nameof(BeforeItemList));
             // the ending's scene (CrimeSightRevivalReplayScene.cs)
             Patch(h, typeof(GameManager), "PlayKillScene", pre: nameof(BeforeKillScene));
-            Patch(h, typeof(GameManager), "AbandonCallback", pre: nameof(BeforeForfeitEnd));
+            Patch(h, typeof(GameManager), "PlayKillPrevendScene", pre: nameof(BeforeStoppedScene));
             Patch(h, typeof(GameManager), "GoToResult", pre: nameof(BeforeGoToResult));
             Patch(h, typeof(CameraManager), "RestoreZoom", pre: nameof(BeforeRestoreZoom));
             Patch(h, typeof(SteamSystem), "AddCountToUserStat", pre: nameof(BeforeCountStat));
+            Patch(h, typeof(InGameLogManager), "Regist", pre: nameof(BeforeLogLine), args: 3);
         }
 
-        static void Patch(Harmony h, Type t, string method, string pre = null, string post = null, string fin = null)
+        /// <summary>args: how many it takes, where several have that name.</summary>
+        static void Patch(Harmony h, Type t, string method, string pre = null, string post = null, string fin = null, int args = -1)
         {
             try
             {
-                var m = AccessTools.Method(t, method);
+                var m = args < 0 ? AccessTools.Method(t, method) : AccessTools.GetDeclaredMethods(t).Find(x => x.Name == method && x.GetParameters().Length == args);
                 if (m == null) { Plugin.L.LogWarning("[Replays] cannot find " + t.Name + "." + method); return; }
                 HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(Replays).GetMethod(n,
                     System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
@@ -107,13 +110,14 @@ namespace CrimeSightRevival.Mods
                 var rm = ReplayManager.Instance;
                 if (rm == null || rm.isReplay || string.IsNullOrEmpty(rm.replayStageName) || !Whole()) return;
                 Hold(rm.replayRandomSeed);
+                var look = ToSave();                               // the match's mods, with the files it carries
+                _match = Write(rm, look);
                 Directory.CreateDirectory(Dir);
                 string tag = "_" + rm.replayRandomSeed.ToString(CultureInfo.InvariantCulture);
                 // already saved (the Results screen asked again), kept or not
                 if (Directory.GetFiles(Dir, "*" + tag + Ext).Length + Directory.GetFiles(Dir, "*" + tag + Fav + Ext).Length > 0) return;
                 string path = Path.Combine(Dir, DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + tag + Ext);
-                var look = ToSave();                               // the match's mods, with the files it carries
-                SaveFile(path, Write(rm, look), look);
+                SaveFile(path, _match, look);
                 int n = 0;
                 foreach (var e in Saved(read: false))
                     if (!e.kept && ++n > Keep) try { File.Delete(e.path); } catch { }
@@ -171,7 +175,7 @@ namespace CrimeSightRevival.Mods
                 w.WriteString("result", Result());
                 w.WriteBoolean("murder", EndedInMurder(GameManager.instance?.resultInfo));
                 w.WriteNumber("weapon", _murderWeapon);            // the murder's (item id), or -1
-                w.WriteBoolean("forfeit", _forfeit);
+                w.WriteBoolean("scene", _hadScene);
                 // a custom stage's own id (the game has its base's: StageLab loads that one in its place)
                 w.WriteString("stage", look != null && look.json.TryGetValue(StageId, out var custom) ? custom : rm.replayStageName);
                 w.WriteNumber("maxTurn", rm.replayMaxTurn);
@@ -305,78 +309,111 @@ namespace CrimeSightRevival.Mods
                 if (rm == null || rm.isReplay) return;
                 using var doc = JsonDocument.Parse(ReadJson(path));
                 var r = doc.RootElement;
-                var data = new Il2CppSystem.Collections.Generic.List<ReplayData>();
-                foreach (var a in r.GetProperty("data").EnumerateArray())
-                {
-                    var d = new ReplayData();
-                    d.dataType = (ReplayData.DataType)a[0].GetInt32();
-                    d.nameId = a[1].GetString();
-                    d.turn = a[2].GetInt32();
-                    d.gridId = a[3].GetInt32();
-                    d.playerIndex = a[4].GetInt32();
-                    d.pingType = (Ping.Type)a[5].GetInt32();
-                    d.pingPos = new Vector3(a[6].GetSingle(), a[7].GetSingle(), a[8].GetSingle());
-                    d.objectIndex = a[9].GetInt32();
-                    d.uniqId = a[10].GetInt32();
-                    d.isActive = a[11].GetInt32() != 0;
-                    d.isKiller = a[12].GetInt32() != 0;
-                    d.isTarget = a[13].GetInt32() != 0;
-                    d.notKillerPawnIndex = a[14].GetInt32();
-                    data.Add(d);
-                }
-                rm.registReplayData = data;
-                rm.checkReplayData = new Il2CppSystem.Collections.Generic.List<ReplayData>();
-                rm.replayStageName = r.GetProperty("stage").GetString();
-                rm.replayMaxTurn = r.GetProperty("maxTurn").GetInt32();
-                rm.replayRandomSeed = r.GetProperty("seed").GetInt32();
-                rm.replayKillerPawnName = r.GetProperty("killer").GetString();
-                rm.replayTargetPawnName = r.GetProperty("target").GetString();
-                rm.isSherlock = r.GetProperty("isSherlock").GetBoolean();
-                rm.isMoriarty = r.GetProperty("isMoriarty").GetBoolean();
-                rm.isIrene = r.GetProperty("isIrene").GetBoolean();
-                rm.isWatson = r.GetProperty("isWatson").GetBoolean();
-                rm.ownPlayerId = r.GetProperty("ownPlayerId").GetInt32();
-                rm.sherlockPlayerId = r.GetProperty("sherlockPlayerId").GetInt32();
-                rm.moriartyPlayerId = r.GetProperty("moriartyPlayerId").GetInt32();
-                rm.irenePlayerId = r.GetProperty("irenePlayerId").GetInt32();
-                rm.watsonPlayerId = r.GetProperty("watsonPlayerId").GetInt32();
-                var names = new Il2CppSystem.Collections.Generic.Dictionary<int, string>();
-                foreach (var p in r.GetProperty("players").EnumerateObject()) names[int.Parse(p.Name, CultureInfo.InvariantCulture)] = p.Value.GetString();
-                rm.playerNameList = names;
-                var pos = new Il2CppSystem.Collections.Generic.Dictionary<int, Vector3>();
-                foreach (var p in r.GetProperty("searchObjectPos").EnumerateObject())
-                    pos[int.Parse(p.Name, CultureInfo.InvariantCulture)] = new Vector3(p.Value[0].GetSingle(), p.Value[1].GetSingle(), p.Value[2].GetSingle());
-                rm.searchObjectPos = pos;
-                rm.pawnKiller = Flags(r.GetProperty("pawnKiller"));
-                rm.pawnTarget = Flags(r.GetProperty("pawnTarget"));
-                var weapon = new Il2CppSystem.Collections.Generic.Dictionary<string, int>();
-                foreach (var p in r.GetProperty("pawnHaveWeaponTurn").EnumerateObject()) weapon[p.Name] = p.Value.GetInt32();
-                rm.pawnHaveWeaponTurn = weapon;
-                var items = new Il2CppStructArray<int>(Math.Max(100, r.GetProperty("itemIdTable").GetArrayLength()));
-                int i = 0;
-                foreach (var n in r.GetProperty("itemIdTable").EnumerateArray()) items[i++] = n.GetInt32();
-                rm.itemIdTable = items;
-                // what the viewer fills in itself as it goes
-                rm.replayThreat = new Il2CppReferenceArray<Threat>(rm.replayThreat?.Length ?? 8);
-                rm.replayGaspipe = new Il2CppReferenceArray<Gaspipe>(rm.replayGaspipe?.Length ?? 8);
-                rm.replayByway = new Il2CppReferenceArray<Byway>(rm.replayByway?.Length ?? 8);
-                rm.replayDropItem = new Il2CppReferenceArray<DropItem>(rm.replayDropItem?.Length ?? 30);
-                rm.addDropItemIndex = 0;
-                rm.replayTurn = rm.replayTurnPre = 0;
-                rm.isPingDisplay = true;
+                Load(r, rm);
                 if (!Whole())
                 {
                     Plugin.L.LogWarning("[Replays] " + Path.GetFileName(path) + " is not a whole replay");
+                    MatchBack();
                     return;
                 }
-                UseCountsOf(r, items);
+                UseCountsOf(r);
                 _bootLook = ReadLook(r, path);
                 _fromList = true;
-                Plugin.L.LogInfo("[Replays] watching " + Path.GetFileName(path) + " (" + data.Count + " entries, " + rm.replayMaxTurn + " turns)");
+                Plugin.L.LogInfo("[Replays] watching " + Path.GetFileName(path) + " (" + rm.registReplayData.Count + " entries, " + rm.replayMaxTurn + " turns)");
                 ReplayManager.BootReplay();
-                ReadEnding(r, rm);                                 // (the game took the last match's)
+                _matchResult = rm.savedResultInfo;                 // (the game took the last match's)
+                ReadEnding(r, rm);
             }
-            catch (Exception e) { _fromList = false; _bootLook = null; _wantItems = -1; Plugin.L.LogWarning("[Replays] could not start the replay: " + e); }
+            catch (Exception e)
+            {
+                _fromList = false; _bootLook = null; _wantItems = -1;
+                Plugin.L.LogWarning("[Replays] could not start the replay: " + e);
+                MatchBack();
+            }
+        }
+
+        // The game has one place for a replay's match and for how it ended, the last match's, which Profile's last result
+        // shows too: one from the list takes it while it is watched.
+        static byte[] _match;               // the last match's (a replay's json), from its Results screen
+        static ResultInfo _matchResult;     // how it ended, while one from the list plays
+
+        /// <summary>The last match again, after one from the list.</summary>
+        static void MatchBack()
+        {
+            try
+            {
+                if (_matchResult != null && GameManager.instance != null) GameManager.instance.resultInfo = _matchResult;
+                _matchResult = null;
+                if (_match == null) return;
+                using var doc = JsonDocument.Parse(_match);
+                Load(doc.RootElement, ReplayManager.Instance);
+                NoteEnding(doc.RootElement, false);
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Replays] the last match: " + e.Message); }
+        }
+
+        /// <summary>A saved match into the game's place for it.</summary>
+        static void Load(JsonElement r, ReplayManager rm)
+        {
+            var data = new Il2CppSystem.Collections.Generic.List<ReplayData>();
+            foreach (var a in r.GetProperty("data").EnumerateArray())
+            {
+                var d = new ReplayData();
+                d.dataType = (ReplayData.DataType)a[0].GetInt32();
+                d.nameId = a[1].GetString();
+                d.turn = a[2].GetInt32();
+                d.gridId = a[3].GetInt32();
+                d.playerIndex = a[4].GetInt32();
+                d.pingType = (Ping.Type)a[5].GetInt32();
+                d.pingPos = new Vector3(a[6].GetSingle(), a[7].GetSingle(), a[8].GetSingle());
+                d.objectIndex = a[9].GetInt32();
+                d.uniqId = a[10].GetInt32();
+                d.isActive = a[11].GetInt32() != 0;
+                d.isKiller = a[12].GetInt32() != 0;
+                d.isTarget = a[13].GetInt32() != 0;
+                d.notKillerPawnIndex = a[14].GetInt32();
+                data.Add(d);
+            }
+            rm.registReplayData = data;
+            rm.checkReplayData = new Il2CppSystem.Collections.Generic.List<ReplayData>();
+            rm.replayStageName = r.GetProperty("stage").GetString();
+            rm.replayMaxTurn = r.GetProperty("maxTurn").GetInt32();
+            rm.replayRandomSeed = r.GetProperty("seed").GetInt32();
+            rm.replayKillerPawnName = r.GetProperty("killer").GetString();
+            rm.replayTargetPawnName = r.GetProperty("target").GetString();
+            rm.isSherlock = r.GetProperty("isSherlock").GetBoolean();
+            rm.isMoriarty = r.GetProperty("isMoriarty").GetBoolean();
+            rm.isIrene = r.GetProperty("isIrene").GetBoolean();
+            rm.isWatson = r.GetProperty("isWatson").GetBoolean();
+            rm.ownPlayerId = r.GetProperty("ownPlayerId").GetInt32();
+            rm.sherlockPlayerId = r.GetProperty("sherlockPlayerId").GetInt32();
+            rm.moriartyPlayerId = r.GetProperty("moriartyPlayerId").GetInt32();
+            rm.irenePlayerId = r.GetProperty("irenePlayerId").GetInt32();
+            rm.watsonPlayerId = r.GetProperty("watsonPlayerId").GetInt32();
+            var names = new Il2CppSystem.Collections.Generic.Dictionary<int, string>();
+            foreach (var p in r.GetProperty("players").EnumerateObject()) names[int.Parse(p.Name, CultureInfo.InvariantCulture)] = p.Value.GetString();
+            rm.playerNameList = names;
+            var pos = new Il2CppSystem.Collections.Generic.Dictionary<int, Vector3>();
+            foreach (var p in r.GetProperty("searchObjectPos").EnumerateObject())
+                pos[int.Parse(p.Name, CultureInfo.InvariantCulture)] = new Vector3(p.Value[0].GetSingle(), p.Value[1].GetSingle(), p.Value[2].GetSingle());
+            rm.searchObjectPos = pos;
+            rm.pawnKiller = Flags(r.GetProperty("pawnKiller"));
+            rm.pawnTarget = Flags(r.GetProperty("pawnTarget"));
+            var weapon = new Il2CppSystem.Collections.Generic.Dictionary<string, int>();
+            foreach (var p in r.GetProperty("pawnHaveWeaponTurn").EnumerateObject()) weapon[p.Name] = p.Value.GetInt32();
+            rm.pawnHaveWeaponTurn = weapon;
+            var items = new Il2CppStructArray<int>(Math.Max(100, r.GetProperty("itemIdTable").GetArrayLength()));
+            int i = 0;
+            foreach (var n in r.GetProperty("itemIdTable").EnumerateArray()) items[i++] = n.GetInt32();
+            rm.itemIdTable = items;
+            // what the viewer fills in itself as it goes
+            rm.replayThreat = new Il2CppReferenceArray<Threat>(rm.replayThreat?.Length ?? 8);
+            rm.replayGaspipe = new Il2CppReferenceArray<Gaspipe>(rm.replayGaspipe?.Length ?? 8);
+            rm.replayByway = new Il2CppReferenceArray<Byway>(rm.replayByway?.Length ?? 8);
+            rm.replayDropItem = new Il2CppReferenceArray<DropItem>(rm.replayDropItem?.Length ?? 30);
+            rm.addDropItemIndex = 0;
+            rm.replayTurn = rm.replayTurnPre = 0;
+            rm.isPingDisplay = true;
         }
 
         // the saved replay being started: its counts and how many items it has, until the game makes its item list
@@ -385,10 +422,10 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] CountNames = { "boardCount", "bywaySketchCount", "maxThreatSpawnCount", "maxGaspipeSpawnCount" };
 
-        static void UseCountsOf(JsonElement r, Il2CppStructArray<int> items)
+        static void UseCountsOf(JsonElement r)
         {
             var seen = new HashSet<int>();
-            foreach (int n in items) seen.Add(n);
+            foreach (var n in r.GetProperty("itemIdTable").EnumerateArray()) seen.Add(n.GetInt32());
             _wantItems = seen.Count;
             _counts = null;
             if (r.TryGetProperty("counts", out var c))

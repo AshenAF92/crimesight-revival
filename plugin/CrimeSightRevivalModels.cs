@@ -18,6 +18,8 @@
 // have (Sherlock's and Moriarty's separate eyes, eyebrows and mouth) are created next to them. The character's own
 // extra meshes are switched off. If the skeleton doesn't fit (e.g. an animal), it isn't touched. Only whoever has it
 // set sees it. The 2D portraits (cards, results) don't change.
+// "sherlock" and "moriarty" can have another model too: they are only in the game's scenes (c_hum_10 and c_hum_11 in
+// KillCutPrefab, p0155, p0220 and the menu's 221B); their pictures are RulerArt's.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,6 +29,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using HarmonyLib;
 using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace CrimeSightRevival.Mods
 {
@@ -66,6 +69,7 @@ namespace CrimeSightRevival.Mods
             public bool eyesFollow, eyesOn, eyesMoved;                             // the game's were found / tinted, moved now
             public bool killer;                                                    // for a picture of the killer: its eyes stay red
             public readonly List<(Transform fx, Vector3 rest, Transform bone, Vector3 at)> glow = new(); // the glow of the game's eyes, put on the .glb's
+            public readonly List<(SkinnedMeshRenderer from, int i, SkinnedMeshRenderer to, int j)> faces = new();   // Sherlock and Moriarty: the original's expressions (LateFaces)
             public readonly List<Renderer> shown = new();                          // a .glb's meshes: seen when the game shows its own
         }
 
@@ -97,12 +101,32 @@ namespace CrimeSightRevival.Mods
                 HarmonyMethod M(string n) => new HarmonyMethod(typeof(Models).GetMethod(n, flags));
                 h.Patch(AccessTools.Method(typeof(Pawn), "Start"), postfix: M(nameof(PawnStart)));
                 h.Patch(AccessTools.Method(typeof(Threat), "Start"), postfix: M(nameof(ThreatStart)));
+                h.Patch(AccessTools.DeclaredMethod(typeof(UTJ.SpringManager), "Awake"), postfix: M(nameof(ClothAwake)));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Models] character hooks: " + e.Message); }
         }
 
         static void PawnStart(Pawn __instance) { var d = __instance?.pawnTypeData; if (d != null) Born(__instance.gameObject, d.name); }
         static void ThreatStart(Threat __instance) { var d = __instance?.threatTypeData; if (d != null) Born(__instance.gameObject, d.name); }
+
+        /// <summary>Sherlock and Moriarty have no script of their own in the scenes, only their clothes' (on the model
+        /// itself): with it, they are dressed as the scene is created.</summary>
+        static void ClothAwake(UTJ.SpringManager __instance)
+        {
+            string key = RulerOf(__instance);
+            if (key != null) Born(__instance.gameObject, key);
+        }
+
+        internal static bool IsRuler(string key) => key == "sherlock" || key == "moriarty";
+
+        static string RulerOf(UTJ.SpringManager cloth)
+        {
+            string n = cloth != null ? cloth.name : "";
+            return n.StartsWith("c_hum_10") ? "sherlock" : n.StartsWith("c_hum_11") ? "moriarty" : null;
+        }
+
+        /// <summary>The model a character has instead of its own ("custom:..." or the game's), or null.</summary>
+        internal static string Wears(string key) => _swaps.TryGetValue(key, out var v) ? v : null;
 
         static void Born(GameObject owner, string key)
         {
@@ -135,6 +159,7 @@ namespace CrimeSightRevival.Mods
             for (int i = _prep.Count - 1; i >= 0; i--)                          // one model's meshes per frame
             {
                 bool ready, built = false;
+                if (IsRuler(_prep[i].key) && !RulersLoaded()) continue;
                 try { ready = Prefit(_prep[i].id, _prep[i].key); if (ready) built = Premesh(_prep[i].id, _prep[i].key); }
                 catch (Exception e) { ready = true; Warn("prep", "[Models] " + e.Message); }
                 if (ready) _prep.RemoveAt(i);
@@ -150,6 +175,33 @@ namespace CrimeSightRevival.Mods
                 Scan();
             }
             catch (Exception e) { Warn("frame", "[Models] " + e.Message); }
+        }
+
+        // The menu's Sherlock while a replay starts: he keeps his look until the menu is gone, not the replay's.
+        static readonly Dictionary<int, GameObject> _leaving = new();
+
+        /// <summary>A replay is starting (true) or it is over: Sherlock and Moriarty as they are now stay so meanwhile.</summary>
+        internal static void KeepRulers(bool on)
+        {
+            _leaving.Clear();
+            if (!on) return;
+            try
+            {
+                foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UTJ.SpringManager>()))
+                {
+                    var c = o.TryCast<UTJ.SpringManager>();
+                    var root = RulerOf(c) != null ? ModelRoot(c.gameObject) : null;
+                    if (root != null) _leaving[root.GetInstanceID()] = root;
+                }
+            }
+            catch (Exception e) { Warn("leaving", "[Models] " + e.Message); }
+        }
+
+        /// <summary>The menu a replay was started from is still there.</summary>
+        internal static bool Leaving()
+        {
+            foreach (var root in _leaving.Values) if (root != null && root.activeInHierarchy) return true;
+            return false;
         }
 
         /// <summary>A replay is starting: its models are read and prepared now, and put on its characters as soon as
@@ -230,6 +282,13 @@ namespace CrimeSightRevival.Mods
                 }
             if (_swaps.Count == 0 && _anims.Count == 0) return;
             if (_swaps.ContainsValue("sherlock") || _swaps.ContainsValue("moriarty")) AskKillCut();
+            if (_swaps.ContainsKey("sherlock") || _swaps.ContainsKey("moriarty"))
+                foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UTJ.SpringManager>()))
+                {
+                    var c = o.TryCast<UTJ.SpringManager>();
+                    string key = RulerOf(c);
+                    if (key != null) Handle(c.gameObject, key);
+                }
 
             foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<Pawn>()))
             {
@@ -259,10 +318,12 @@ namespace CrimeSightRevival.Mods
         static bool Handle(GameObject owner, string key)
         {
             if (!_swaps.TryGetValue(key, out var target)) return true;
+            if (IsRuler(key) && !RulersLoaded()) return false;              // its rest pose is in there
             if (InPreview(owner)) return true;                              // a preview (the traitor has its script in the prefab): PreviewChar decides
             var root = ModelRoot(owner);
             if (root == null) return false;
             int id = root.GetInstanceID();
+            if (_leaving.ContainsKey(id)) return true;
             if (_applied.TryGetValue(id, out var a) && a.target == target) return true;
             if (target.StartsWith(CustomPrefix))
             {
@@ -270,7 +331,7 @@ namespace CrimeSightRevival.Mods
                 if (!Prefit(target.Substring(CustomPrefix.Length), key)) return false;     // the heavy part, on another thread: assembled when ready
                 if (a != null) { Revert(a); _applied.Remove(id); }
                 var ac = ApplyCustom(root, target, key);
-                if (ac != null) { _applied[id] = ac; _customTried.Remove(id); }
+                if (ac != null) { _applied[id] = ac; _customTried.Remove(id); if (IsRuler(key)) FollowFace(ac); }
                 else _customTried[id] = target + "|" + CustomSig(target);
                 return true;
             }
@@ -315,6 +376,13 @@ namespace CrimeSightRevival.Mods
             return null;
         }
 
+        /// <summary>Whether the murder scene has been loaded, asking for it (true as well if it can't be).</summary>
+        static bool RulersLoaded()
+        {
+            AskKillCut();
+            try { return _killCut != null || _killCutHandle.IsDone; } catch { return true; }
+        }
+
         /// <summary>The game's murder scene (it has Sherlock and Moriarty): requested once from
         /// Addressables.</summary>
         static void AskKillCut()
@@ -332,7 +400,8 @@ namespace CrimeSightRevival.Mods
                 }
                 if (!_killCutHandle.IsDone) return;
                 _killCut = _killCutHandle.Result;
-                Plugin.L.LogInfo(_killCut != null ? "[Models] Sherlock and Moriarty ready" : "[Models] could not load KillCutPrefab");
+                if (_killCut != null) Plugin.L.LogInfo("[Models] Sherlock and Moriarty ready");
+                else Warn("killcut", "[Models] could not load KillCutPrefab");
             }
             catch (Exception e) { Warn("killcut", "[Models] KillCutPrefab: " + e.Message); }
         }
@@ -346,6 +415,24 @@ namespace CrimeSightRevival.Mods
         {
             var m = Slot.Match(name.Replace("(Clone)", ""));
             return m.Success ? m.Groups[1].Value : name;
+        }
+
+        static readonly Dictionary<(string, IntPtr), Material> _sceneMats = new();
+
+        /// <summary>Copies of the materials for Sherlock or Moriarty: the scenes light them in the materials themselves,
+        /// and the character whose model it is would stay lit like that.</summary>
+        static Il2CppReferenceArray<Material> SceneMats(SkinnedMeshRenderer ts, string key)
+        {
+            var mats = ToArr(ts.sharedMaterials);
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null) continue;
+                var k = (key, mats[i].Pointer);
+                if (!_sceneMats.TryGetValue(k, out var own) || own == null)
+                    _sceneMats[k] = own = new Material(mats[i]) { name = mats[i].name, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                mats[i] = own;
+            }
+            return new Il2CppReferenceArray<Material>(mats);
         }
 
         static Applied Apply(GameObject root, GameObject tpl, string target, string key)
@@ -405,7 +492,7 @@ namespace CrimeSightRevival.Mods
                 for (int i = 0; i < tb.Length; i++)
                     nb[i] = tb[i] == null ? null : mine != null && mine.TryGetValue(tb[i].name, out var m) ? m : Bone(tb[i], bones, tplBones, root.transform, a);
                 dst.sharedMesh = ts.sharedMesh;
-                dst.sharedMaterials = ts.sharedMaterials;
+                dst.sharedMaterials = IsRuler(key) ? SceneMats(ts, key) : ts.sharedMaterials;
                 dst.bones = nb;
                 dst.rootBone = ts.rootBone == null ? dst.rootBone
                     : mine != null && mine.TryGetValue(ts.rootBone.name, out var mr) ? mr : Bone(ts.rootBone, bones, tplBones, root.transform, a);
@@ -526,8 +613,12 @@ namespace CrimeSightRevival.Mods
 
         static void RevertAll()
         {
-            foreach (var a in _applied.Values) Revert(a);
-            _applied.Clear();
+            foreach (var kv in new List<KeyValuePair<int, Applied>>(_applied))
+            {
+                if (_leaving.ContainsKey(kv.Key)) continue;
+                Revert(kv.Value);
+                _applied.Remove(kv.Key);
+            }
         }
 
         static T[] ToArr<T>(IEnumerable<T> e) => new List<T>(e).ToArray();

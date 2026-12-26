@@ -950,8 +950,9 @@ MODEL_SLOTS = [("PawnTypeData_A", "Agatha"), ("PawnTypeData_B", "Berkeley"), ("P
                ("ThreatTypeData_Traitor", None)]
 # The Survivor (the game's unused "Victim") never appears in a match: its model is only something to put on the traitor.
 MODEL_SURVIVOR = ("ThreatTypeData_Survivor", None)
-# Sherlock and Moriarty (the game's murder scene): models to put on the characters, they have no slot of their own.
-MODEL_EXTRA = [("sherlock", "Sherlock"), ("moriarty", "Moriarty")]
+# Sherlock and Moriarty: they only appear in the game's scenes (no walking animations) and in its pictures, which are made
+# from their new model (CrimeSightRevivalRulerArt.cs). Their models can go on the characters too.
+MODEL_RULERS = [("sherlock", "Sherlock"), ("moriarty", "Moriarty")]
 
 
 def dev_launcher():
@@ -984,7 +985,7 @@ def dev_ai_player():
 def model_targets():
     """The models that can be used: the characters, the Survivor, Sherlock, Moriarty and your own models (.glb)."""
     custom = [(CUSTOM_PREFIX + n, n) for n in custom_models()]
-    return list(MODEL_SLOTS) + [MODEL_SURVIVOR] + list(MODEL_EXTRA) + custom
+    return list(MODEL_SLOTS) + [MODEL_SURVIVOR] + MODEL_RULERS + custom
 
 
 def model_fits(slot, target):
@@ -998,7 +999,7 @@ def model_fits(slot, target):
 def model_swaps():
     """{slot: model} picked in the launcher (only those that change something and are available)."""
     sw = load_config().get("model_swaps") or {}
-    slots, targets = {k for k, _ in MODEL_SLOTS}, {k for k, _ in model_targets()}
+    slots, targets = {k for k, _ in MODEL_SLOTS + MODEL_RULERS}, {k for k, _ in model_targets()}
     return {k: v for k, v in sw.items() if k in slots and v in targets and k != v and model_fits(k, v)}
 
 
@@ -1600,7 +1601,7 @@ def my_model_set():
         ms["files"][sha] = {"kind": kind, "size": os.path.getsize(path), "name": name, "path": path}
         return modelpack.FILE_PREFIX + sha
     for slot, v in model_swaps().items():
-        if v in slots or v == MODEL_SURVIVOR[0] or v in dict(MODEL_EXTRA):
+        if v in slots or v == MODEL_SURVIVOR[0] or v in dict(MODEL_RULERS):
             ms["swaps"][slot] = v
         elif v.startswith(CUSTOM_PREFIX):
             ref = add("model", v[len(CUSTOM_PREFIX):], msrc.get(v[len(CUSTOM_PREFIX):]), model_issues)

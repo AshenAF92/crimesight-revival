@@ -1,9 +1,10 @@
 // CRIMESIGHT Revival - the ending's scene in replays.
 //
 // A replay only shows the board turn by turn. On the last one, where the arrow to the next turn would disappear, a button
-// with a knife takes its place. It plays how the match ended, with its villain, target and weapon, where they were: the
-// game's murder scene, or, when there was no murder, its scene where Sherlock stops it (p0155_Demo_scene). Then it comes
-// back to the last turn. A match that ended by forfeit has no scene: no button.
+// with a knife takes its place. It plays the scene the match ended with, with its villain, target and weapon, where they
+// were: the game's murder scene, or the one where Sherlock stops it (p0155_Demo_scene: the villain was found out and their
+// last turn went by without a murder). Then it comes back to the last turn. A match that ended with an accusation or a
+// forfeit had no scene: no button.
 //
 // The villain and the target are in every replay (PAWN_SET_KILLER_TARGET). The weapon is the one the villain carried in
 // the last recorded turn; one picked up in the very turn of the murder isn't recorded, so the match's own murder scene
@@ -25,7 +26,7 @@ namespace CrimeSightRevival.Mods
     static partial class Replays
     {
         static int _murderWeapon = -1;      // the weapon (item id) of the last match's murder, or of the replay from the list
-        static bool _forfeit;               // that match ended by forfeit (or someone leaving): it has no scene
+        static bool _hadScene;              // that match ended with a scene (not with an accusation or a forfeit)
         static bool _scene;                 // the ending's scene is playing in a replay
         static Button _sceneButton;
         static UnityEngine.Events.UnityAction _onScene;
@@ -35,12 +36,13 @@ namespace CrimeSightRevival.Mods
         static void BeforeKillScene(GameManager __instance)
         {
             if (ReplayManager.IsReplay()) return;
+            _hadScene = true;
             try { _murderWeapon = __instance.killerPawn?.weaponItem != null ? __instance.killerPawn.weaponItemId : -1; }
             catch (Exception e) { _murderWeapon = -1; Plugin.L.LogWarning("[Replays] the murder's weapon: " + e.Message); }
         }
 
-        /// <summary>A real match ends by forfeit: the game still says one side's ending happened.</summary>
-        static void BeforeForfeitEnd() => _forfeit = true;
+        /// <summary>A real match's scene where Sherlock stops the murder.</summary>
+        static void BeforeStoppedScene() { if (!ReplayManager.IsReplay()) _hadScene = true; }
 
         static bool EndedInMurder(ResultInfo r) => r != null && r.stateType == ResultInfo.StateType.KILL_SUCCESS;
 
@@ -55,12 +57,18 @@ namespace CrimeSightRevival.Mods
                 string result = r.TryGetProperty("result", out var res) ? res.GetString() : "";
                 murder = result == (rm.isMoriarty || rm.isIrene ? "win" : "lose") && Together(rm);
             }
-            _murderWeapon = r.TryGetProperty("weapon", out var w) ? w.GetInt32() : -1;
-            _forfeit = r.TryGetProperty("forfeit", out var f) && f.GetBoolean();
+            NoteEnding(r, murder);
             rm.savedResultInfo = new ResultInfo
             {
                 stateType = murder ? ResultInfo.StateType.KILL_SUCCESS : ResultInfo.StateType.ARREST_SUCCESS
             };
+        }
+
+        static void NoteEnding(JsonElement r, bool murder)
+        {
+            _murderWeapon = r.TryGetProperty("weapon", out var w) ? w.GetInt32() : -1;
+            // (1.6.10 only noted a forfeit, and before that nothing: only a murder is certain)
+            _hadScene = r.TryGetProperty("scene", out var s) ? s.GetBoolean() : murder && !(r.TryGetProperty("forfeit", out var f) && f.GetBoolean());
         }
 
         static (string killer, string target) Roles(ReplayManager rm)
@@ -115,7 +123,7 @@ namespace CrimeSightRevival.Mods
             if (_askedPanel != panel.Pointer)
             {
                 _askedPanel = panel.Pointer;
-                _hasScene = !_forfeit && (!EndedInMurder(rm.savedResultInfo) || Weapon(rm, Roles(rm).killer) >= 0);
+                _hasScene = _hadScene && (!EndedInMurder(rm.savedResultInfo) || Weapon(rm, Roles(rm).killer) >= 0);
                 if (_sceneButton != null) UnityEngine.Object.Destroy(_sceneButton.gameObject);
                 _sceneButton = null;
             }
@@ -355,5 +363,9 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>The game counts what a replay shows (the villain identified, this murder) in the player's Steam stats.</summary>
         static bool BeforeCountStat() => !ReplayManager.IsReplay();
+
+        /// <summary>A replay has no log, but the game forgets it for a line closed with its Skip (Moriarty's, after the
+        /// murder): with a line in it, the log's button was seen while the replay faded out.</summary>
+        static bool BeforeLogLine() => !ReplayManager.IsReplay();
     }
 }

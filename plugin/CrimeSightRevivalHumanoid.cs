@@ -642,6 +642,24 @@ namespace CrimeSightRevival.Mods
                         q.boneW[v * 4 + k] = k < top4.Count && sum > 0 ? top4[k].Value / sum : 0;
                     }
                 }
+                if (p.faces != null)                                                // its expressions: the same turns, without the places
+                {
+                    q.faces = new List<Glb.Face>();
+                    foreach (var from in p.faces)
+                    {
+                        var to = new Glb.Face { name = from.name, at = from.at, move = new float[from.move.Length] };
+                        for (int i = 0; i < from.at.Length; i++)
+                        {
+                            var d = Scale(Apply(rot, new double[] { from.move[i * 3], from.move[i * 3 + 1], from.move[i * 3 + 2] }), scale);
+                            for (int k = from.at[i] * 4; k < from.at[i] * 4 + 4; k++)
+                            {
+                                var t = Apply(jDelta[p.boneIdx[k]], d);
+                                for (int c = 0; c < 3; c++) to.move[i * 3 + c] += (float)(p.boneW[k] * t[c]);
+                            }
+                        }
+                        q.faces.Add(to);
+                    }
+                }
                 outModel.parts.Add(q);
             }
             foreach (var jt in outModel.joints.ToList()) foreach (var an in jt.ancestors) GameJoint(an);   // the whole chain up to the root

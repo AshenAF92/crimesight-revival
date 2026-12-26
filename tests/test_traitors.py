@@ -111,7 +111,8 @@ class SurvivorModel(unittest.TestCase):
 
 
 class MurderSceneModels(unittest.TestCase):
-    """Sherlock and Moriarty: models for everyone (not only developer mode), on the characters, shared in rooms."""
+    """Sherlock and Moriarty: models for everyone (not only developer mode), on the characters, shared in rooms;
+    and they can have another model themselves."""
     def swaps(self, sw):
         with mock.patch.object(core, "load_config", lambda: {"model_swaps": sw}), \
                 mock.patch.object(core, "custom_models", lambda: []):
@@ -131,7 +132,26 @@ class MurderSceneModels(unittest.TestCase):
         meta = modelpack.empty()
         meta["swaps"] = {"PawnTypeData_A": "sherlock", "PawnTypeData_B": "moriarty"}
         self.assertEqual(modelpack.clean(meta)["swaps"], {"PawnTypeData_A": "sherlock", "PawnTypeData_B": "moriarty"})
-        meta["swaps"] = {"sherlock": "PawnTypeData_A"}
+
+    def test_they_can_have_another_model(self):
+        swaps = {"sherlock": "PawnTypeData_A", "moriarty": "sherlock"}
+        self.assertEqual(self.swaps(dict(swaps)), swaps)
+        self.assertEqual(self.swaps({"sherlock": modelpack.SURVIVOR, "moriarty": "moriarty"}), {})
+        meta = dict(modelpack.empty(), swaps=dict(swaps))
+        self.assertEqual(modelpack.clean(meta)["swaps"], swaps)
+
+    def test_your_own_model_reaches_the_room_and_the_game(self):
+        sha = "ab" * 32
+        meta = dict(modelpack.empty(), swaps={"sherlock": modelpack.FILE_PREFIX + sha},
+                    files={sha: {"kind": "model", "size": 10, "name": "Detective"}})
+        room = modelpack.clean(meta)
+        room["files"][sha]["path"] = "x.glb"
+        self.assertEqual(core._room_install_set(room)[0], {"sherlock": "custom:rm_" + sha[:16]})
+
+    def test_they_have_no_animations(self):
+        sha = "ab" * 32
+        meta = dict(modelpack.empty(), anims={"sherlock": {"idle": modelpack.FILE_PREFIX + sha}},
+                    files={sha: {"kind": "anim", "size": 10, "name": "Wave"}})
         with self.assertRaises(modelpack.ModelError):
             modelpack.clean(meta)
 

@@ -266,9 +266,8 @@ namespace CrimeSightRevival.Mods
         /// <summary>The replay runs: the game goes faster, dialogue is skipped, music and ambience are muted and input is
         /// blocked.</summary>
         public static bool CatchingUp { get; private set; }
-        // Replay speed: 8x (the plugin's rush through scenes, TalkSkip) for the first 3 turns, then 2x faster per turn
-        // more, so a late rejoin doesn't take much longer than an early one: 16x at turn 7, 32x at turn 15. Unity's
-        // limit is 100x.
+        // Replay speed: 8x for the first 3 turns, then 2x faster per turn more, so a late rejoin doesn't take much
+        // longer than an early one: 16x at turn 7, 32x at turn 15. Unity's limit is 100x.
         static float Speed = 8f;
         const float MinSpeed = 8f, MaxSpeed = 100f;
         const float MaxSeconds = 1800f;             // safety: never stuck if the end signal doesn't arrive
