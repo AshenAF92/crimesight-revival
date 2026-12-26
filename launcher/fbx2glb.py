@@ -2,15 +2,15 @@
 
 Python only (and Pillow, which already ships with the launcher, for textures that aren't PNG or JPG). Reads binary and
 text (ASCII) FBX from 6.1 on: the bone hierarchy in the bind pose, the meshes with their
-normals, UVs and materials, the skin weights, and the colour textures (inside the .fbx or next to it). The
+normals, UVs, materials and face shapes, the skin weights, and the colour textures (inside the .fbx or next to it). The
 skeleton stays as it comes: the plugin recognises it and adapts it to the game's (CrimeSightRevivalHumanoid.cs).
 """
 import io, json, math, os, struct, zlib
 from array import array
 
 # Raise it when the converted .glb changes for the same .fbx (the launcher converts its cached models again).
-# 2: see-through materials (Opacity).
-VERSION = 3
+# 2: see-through materials (Opacity). 4: face shapes.
+VERSION = 4
 
 # ------------------------------------------------------------------------------------------ notices
 # Notices and errors go as (key, data) so the launcher translates them (i18n: models_<key>).
@@ -896,6 +896,7 @@ def _mesh(geo_obj, model, mats, clusters, bidx, bind_global, g, geometric, axis,
             note(notes, "mesh_static", name=model.name)
     m = mat_mul(axis, to_world)
     nm = normal_matrix(m)
+    shapes = _shapes(geo_obj, m)
 
     # corners -> unique vertices by (point, normal, uv, material)
     prims = {}
@@ -913,7 +914,7 @@ def _mesh(geo_obj, model, mats, clusters, bidx, bind_global, g, geometric, axis,
             mi = mat_layer[1][poly] if mat_layer[0] == "ByPolygon" and poly < len(mat_layer[1]) else mat_layer[1][0]
         pr = prims.get(mi)
         if pr is None:
-            pr = prims[mi] = {"key": {}, "pos": [], "nrm": [], "uv": [], "j": [], "w": [], "idx": []}
+            pr = prims[mi] = {"key": {}, "pos": [], "nrm": [], "uv": [], "j": [], "w": [], "idx": [], "cp": []}
         ids = []
         for k, cp in enumerate(cps):
             c = start + k
@@ -933,6 +934,7 @@ def _mesh(geo_obj, model, mats, clusters, bidx, bind_global, g, geometric, axis,
             vi = pr["key"].get(key)
             if vi is None:
                 vi = pr["key"][key] = len(pr["pos"]) // 3
+                pr["cp"].append(cp)
                 pr["pos"].extend(point(m, verts[cp * 3], verts[cp * 3 + 1], verts[cp * 3 + 2]))
                 if nn is not None:
                     x, y, z = direction(nm, *nn)
@@ -956,8 +958,25 @@ def _mesh(geo_obj, model, mats, clusters, bidx, bind_global, g, geometric, axis,
         out.append({"pos": pr["pos"], "nrm": pr["nrm"] if len(pr["nrm"]) == len(pr["pos"]) else None,
                     "uv": pr["uv"] if len(pr["uv"]) * 3 == len(pr["pos"]) * 2 else None,
                     "j": pr["j"], "w": pr["w"], "idx": pr["idx"],
+                    "shapes": [[(v, mv[cp]) for v, cp in enumerate(pr["cp"]) if cp in mv] for _, mv in shapes],
                     "mat": mats[mi] if 0 <= mi < len(mats) else (mats[0] if mats else None)})
-    return {"name": model.name or "mesh", "prims": out, "skinned": skinned}
+    return {"name": model.name or "mesh", "prims": out, "skinned": skinned, "shapes": [n for n, _ in shapes]}
+
+
+def _shapes(geo_obj, m):
+    """The mesh's shapes (blend shapes): [(name, {control point: how far it moves})]."""
+    out = []
+    for d in geo_obj.src:
+        if d.cls != "Deformer" or d.sub != "BlendShape":
+            continue
+        for ch in d.src:
+            shapes = [s for s in ch.src if s.cls == "Geometry" and s.sub == "Shape"] if ch.sub == "BlendShapeChannel" else []
+            if not shapes:
+                continue
+            ind, mv = _arr(shapes[-1].node, "Indexes") or [], _arr(shapes[-1].node, "Vertices") or []   # several: steps up to the last
+            out.append((ch.name, {i: direction(m, *mv[k * 3:k * 3 + 3]) for k, i in enumerate(ind)
+                                  if k * 3 + 2 < len(mv) and any(mv[k * 3:k * 3 + 3])}))
+    return out
 
 
 # ------------------------------------------------------------------------------------------ writing the .glb
@@ -982,6 +1001,19 @@ def _write_glb(order, names, node_glob, meshes, images, notes, anims=()):
             n = {"VEC3": 3}[typ]
             acc["min"] = [min(values[i::n]) for i in range(n)]
             acc["max"] = [max(values[i::n]) for i in range(n)]
+        accessors.append(acc)
+        return len(accessors) - 1
+
+    def add_moves(moves, count):
+        """A shape's moves: only the vertices that move."""
+        acc = {"componentType": 5126, "count": count, "type": "VEC3", "min": [0.0] * 3, "max": [0.0] * 3}
+        if moves:
+            for i in range(3):
+                vals = array("f", [mv[i] for _, mv in moves] + ([0.0] if len(moves) < count else []))
+                acc["min"][i], acc["max"][i] = min(vals), max(vals)
+            acc["sparse"] = {"count": len(moves),
+                             "indices": {"bufferView": add_view(array("I", [v for v, _ in moves]).tobytes()), "componentType": 5125},
+                             "values": {"bufferView": add_view(array("f", [x for _, mv in moves for x in mv]).tobytes())}}
         accessors.append(acc)
         return len(accessors) - 1
 
@@ -1036,7 +1068,11 @@ def _write_glb(order, names, node_glob, meshes, images, notes, anims=()):
             big = max(p["idx"]) > 65535
             ind = add_acc(p["idx"], "I" if big else "H", 5125 if big else 5123, "SCALAR", 34963)
             prims.append({"attributes": attr, "indices": ind, "material": mat_of[key]})
+            if m["shapes"]:
+                prims[-1]["targets"] = [{"POSITION": add_moves(mv, len(p["pos"]) // 3)} for mv in p["shapes"]]
         gl_meshes.append({"name": m["name"], "primitives": prims})
+        if m["shapes"]:
+            gl_meshes[-1]["extras"] = {"targetNames": m["shapes"]}
         node = {"name": m["name"], "mesh": len(gl_meshes) - 1}
         if skin and m["skinned"]:
             node["skin"] = 0
