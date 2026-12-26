@@ -25,10 +25,6 @@ namespace CrimeSightRevival.Mods
                 if (m == null) { Plugin.L.LogWarning("[Skip] CharaTalkDialogue.LateUpdate does not exist"); return; }
                 h.Patch(m, postfix: new HarmonyMethod(typeof(TalkSkip).GetMethod(nameof(AfterLateUpdate),
                     System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-                var c = AccessTools.DeclaredMethod(typeof(CharaTalkDialogue), "OnDialogueClose");
-                if (c != null)
-                    h.Patch(c, postfix: new HarmonyMethod(typeof(TalkSkip).GetMethod(nameof(AfterClose),
-                        System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Skip] " + e.Message); }
         }
@@ -51,75 +47,10 @@ namespace CrimeSightRevival.Mods
             {
                 var d = Current();
                 if (d == null) return false;
-                _byUser = true;
                 d.OnDialogueClose();
-                _byUser = false;
                 return true;
             }
             catch (Exception e) { Plugin.L.LogWarning("[Skip] " + e.Message); return false; }
-        }
-
-        // ---------------------------------------------------------------- what is left of the scene, at once
-        // When skipping a scene's dialogue (the end-of-match ones), the scene went on without text: a few
-        // seconds of black screen or flicker. If you are the one skipping and a scene is running (PlayableDirector),
-        // the game runs 8 times faster until the scene ends or another dialogue shows (6 s at most), so nothing
-        // the scene does is skipped (its notices to the game arrive the same, only sooner).
-        static bool _byUser;
-        static float _rushUntil, _rushStart, _noScene;
-        static bool _rushing;
-        const float Rush = 8f;
-
-        static void AfterClose()
-        {
-            try
-            {
-                bool user = _byUser || Input.GetMouseButtonUp(0) || Input.GetMouseButton(0) || Input.GetKeyDown(KeyCode.Escape);
-                if (!user) return;
-                var playing = PlayingScenes();
-                if (playing.Length == 0) return;
-                if (!_rushing && Time.timeScale > 0.5f && Time.timeScale < 1.5f)
-                {
-                    _rushing = true;
-                    Time.timeScale = Rush;
-                    _rushStart = Time.unscaledTime;
-                    Plugin.L.LogInfo("[Skip] rest of the scene at once: " + playing);
-                }
-                _rushUntil = Time.unscaledTime + 6f;
-                _noScene = 0f;
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Skip] scene: " + e.Message); }
-        }
-
-        static string PlayingScenes()
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (var o in UnityEngine.Object.FindObjectsOfType(Il2CppInterop.Runtime.Il2CppType.Of<UnityEngine.Playables.PlayableDirector>()))
-            {
-                var pd = o.TryCast<UnityEngine.Playables.PlayableDirector>();
-                if (pd == null || pd.state != UnityEngine.Playables.PlayState.Playing) continue;
-                sb.Append(sb.Length > 0 ? ", " : "").Append(pd.name).Append(' ').Append(pd.time.ToString("0.0")).Append('/').Append(pd.duration.ToString("0.0"));
-            }
-            return sb.ToString();
-        }
-
-        /// <summary>Every frame: back to normal speed as soon as another dialogue shows, the scene ends or 6 s pass.</summary>
-        public static void Frame()
-        {
-            if (!_rushing) return;
-            try
-            {
-                bool stop = Time.unscaledTime > _rushUntil || Current() != null || Math.Abs(Time.timeScale - Rush) > 0.01f;
-                if (!stop)
-                {
-                    if (PlayingScenes().Length == 0) { if ((_noScene += Time.unscaledDeltaTime) > 0.25f) stop = true; }
-                    else _noScene = 0f;
-                }
-                if (!stop) return;
-                if (Math.Abs(Time.timeScale - Rush) < 0.01f) Time.timeScale = 1f;
-                _rushing = false;
-                Plugin.L.LogInfo($"[Skip] scene finished in {Time.unscaledTime - _rushStart:0.0} s");
-            }
-            catch { Time.timeScale = 1f; _rushing = false; }
         }
 
         static void AfterLateUpdate(CharaTalkDialogue __instance)

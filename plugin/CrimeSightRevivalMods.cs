@@ -48,6 +48,7 @@ namespace CrimeSightRevival.Mods
             RevivalCredits.Init(h);
             Manual.Init(h);
             TalkSkip.Init(h);
+            ActionSkip.Init(h);
             Roster.Init(h);
             PartnerIcon.Init(h);
             Team.Init(h);
@@ -284,7 +285,6 @@ namespace CrimeSightRevival.Mods
             { long t0 = Perf.T(); try { RevivalCredits.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Credits] " + e.Message); } Perf.Done("RevivalCredits.Frame", t0); }
             { long t0 = Perf.T(); try { Models.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Models] " + e.Message); } Perf.Done("Models.Frame", t0); }
             { long t0 = Perf.T(); try { Roster.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Characters] " + e.Message); } Perf.Done("Roster.Frame", t0); }
-            try { TalkSkip.Frame(); } catch { }
             try { Rejoin.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Rejoin] " + e.Message); }
             try { Invite.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Invite] " + e.Message); }
             try { Team.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
