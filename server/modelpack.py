@@ -16,7 +16,7 @@ import hashlib, io, json, re, struct
 SLOTS = ("PawnTypeData_A", "PawnTypeData_B", "PawnTypeData_C", "PawnTypeData_D", "PawnTypeData_E",
          "PawnTypeData_F", "ThreatTypeData_Traitor")
 SURVIVOR = "ThreatTypeData_Survivor"     # the game's unused Survivor ("Victim"): only a model to put on (the traitor), not a slot
-MURDER_SCENE = ("sherlock", "moriarty")  # Sherlock and Moriarty (the murder scene): only models to put on
+RULERS = ("sherlock", "moriarty")        # in the scenes and the pictures: a model of their own, no animations
 ANIM_KINDS = ("idle", "walk", "run")
 KINDS = ("model", "anim", "image")
 FILE_PREFIX = "file:"
@@ -127,10 +127,10 @@ def clean(meta):
         if isinstance(v, str) and v.startswith(FILE_PREFIX):
             s = v[len(FILE_PREFIX):]
             return s in files and files[s]["kind"] == kind
-        return kind == "model" and (v in SLOTS or v in (SURVIVOR,) + MURDER_SCENE)
+        return kind == "model" and (v in SLOTS or v in (SURVIVOR,) + RULERS)
     swaps = {}
     for slot, v in (meta.get("swaps") or {}).items():
-        if slot not in SLOTS or not target_ok(v, "model"):
+        if slot not in SLOTS + RULERS or not target_ok(v, "model"):
             raise ModelError("invalid model swap")
         if v != slot:
             swaps[slot] = v

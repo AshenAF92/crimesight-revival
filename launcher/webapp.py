@@ -633,12 +633,13 @@ class Api:
         except OSError:
             pass
         names = {"ThreatTypeData_Survivor": t("models_survivor"), "ThreatTypeData_Traitor": t("models_traitor")}
-        slots = [{"id": k, "name": n or names.get(k, k)} for k, n in core.MODEL_SLOTS]
+        slots = [{"id": k, "name": n or names.get(k, k)} for k, n in core.MODEL_SLOTS + core.MODEL_RULERS]
         targets = [{"id": k, "name": n or names.get(k, k)} for k, n in core.model_targets()
                    if not k.startswith(core.CUSTOM_PREFIX)]
         targets += [{"id": core.CUSTOM_PREFIX + n, "name": t("models_custom_tag", name=n), "custom": True}
                     for n in core.custom_models()]
         for s in slots:                        # each row only offers the models that fit its skeleton
+            s["moves"] = s["id"] not in dict(core.MODEL_RULERS)          # (only in scenes: no idle, walk or run)
             s["fits"] = [x["id"] for x in targets if x["id"] != s["id"] and core.model_fits(s["id"], x["id"])]
         issues = {core.CUSTOM_PREFIX + k: v for k, v in core.model_issues.items() if v}
         return {"slots": slots, "targets": targets, "swaps": core.model_swaps(), "issues": issues,
