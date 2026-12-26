@@ -39,27 +39,7 @@ namespace CrimeSightRevival.Mods
             var baseMat = HumanMaterial();
             foreach (var p in c.model.parts)
             {
-                int vc = p.pos.Length / 3;
-                var verts = new Vector3[vc];
-                for (int v = 0; v < vc; v++) verts[v] = new Vector3(p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2]);
-                var mesh = new Mesh { name = "csr_preview_" + id + "_" + p.name };
-                if (vc > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
-                mesh.vertices = verts;
-                if (p.nrm != null)
-                {
-                    var n = new Vector3[vc];
-                    for (int v = 0; v < vc; v++) n[v] = new Vector3(p.nrm[v * 3], p.nrm[v * 3 + 1], p.nrm[v * 3 + 2]);
-                    mesh.normals = n;
-                }
-                if (p.uv != null)
-                {
-                    var uv = new Vector2[vc];
-                    for (int v = 0; v < vc; v++) uv[v] = new Vector2(p.uv[v * 2], p.uv[v * 2 + 1]);
-                    mesh.uv = uv;
-                }
-                mesh.SetTriangles(p.tris, 0);
-                if (p.nrm == null) mesh.RecalculateNormals();
-                mesh.RecalculateBounds();
+                var mesh = MeshOf(p, Points(p.pos), "csr_preview_" + id + "_" + p.name);
                 made.Add(mesh);
                 var go = new GameObject("CSR_Preview_" + p.name);
                 go.layer = layer;
@@ -83,9 +63,24 @@ namespace CrimeSightRevival.Mods
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (Glb.Model fit, string report)> _fits = new();
         static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _fitting = new();
 
+        /// <summary>Tells a custom model's file from another one (null: there is none). A room's (rm_) are named after what is
+        /// in them: a replay's own copy is the same model, not to be read again.</summary>
         static string FileSigOf(string path)
         {
-            try { var fi = new FileInfo(path); return fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : null; } catch { return null; }
+            try
+            {
+                var fi = new FileInfo(path);
+                return !fi.Exists ? null : fi.Name.StartsWith("rm_") ? fi.Length.ToString() : fi.Length + ":" + fi.LastWriteTimeUtc.Ticks;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>A short mark of a custom model's file as it is now.</summary>
+        internal static string FileMark(string id)
+        {
+            uint h = 2166136261;
+            foreach (char c in FileSigOf(CustomPath(id)) ?? "") h = (h ^ c) * 16777619;
+            return h.ToString("x8");
         }
 
         /// <summary>Starts reading a custom model on another thread (if it isn't already read or being read).</summary>
@@ -187,6 +182,25 @@ namespace CrimeSightRevival.Mods
             var at = (neck ?? head).position;
             if (head != null) at.x = head.position.x;
             return at;
+        }
+
+        /// <summary>Between a preview's eyes: the custom model's (found by their parts), else by the bones; null if it
+        /// doesn't say.</summary>
+        internal static Vector3? PreviewEyes(Preview pv)
+        {
+            if (pv?.holder == null) return null;
+            Vector3 sum = Vector3.zero; int n = 0;
+            if (_applied.TryGetValue(pv.appliedId, out var a))
+                foreach (var g in a.glow) if (g.bone != null) { sum += g.bone.TransformPoint(g.at); n++; }
+            if (n == 2) return sum / 2f;
+            foreach (string start in new[] { "CSR_", "" })
+            {
+                sum = Vector3.zero; n = 0;
+                foreach (var t in pv.holder.GetComponentsInChildren<Transform>(true))
+                    if (t.name == start + "SKL_506_Left_EYE" || t.name == start + "SKL_507_Right_EYE") { sum += t.position; n++; }
+                if (n == 2) return sum / 2f;
+            }
+            return null;
         }
 
         /// <summary>The idle animation among several (an Animator's); seen notes their names.</summary>
@@ -353,6 +367,9 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e) { Warn("pvtick", "[Models] preview: " + e.Message); pv.idle = null; }
         }
+
+        /// <summary>The models' own skeletons follow the game's now (posed by hand), not at the end of the frame.</summary>
+        internal static void PreviewFollow() { LateLinks(); LateShoulders(); }
 
         internal static void PreviewDestroy(Preview pv)
         {

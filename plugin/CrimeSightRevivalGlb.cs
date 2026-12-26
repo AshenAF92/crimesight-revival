@@ -63,10 +63,14 @@ namespace CrimeSightRevival.Mods
             public int[] boneIdx;                             // 4 per vertex (indices of Model.joints)
             public float[] boneW;                             // 4 per vertex, they add up to 1
             public int[] tris;                                // already flipped for Unity
+            public List<Face> faces;                          // its expressions (Faces), or null
             public string material = "";                      // its material's name (which part of the eyes it is)
             public int image = -1;                            // colour texture (Model.images) or -1
             public float[] color = { 1, 1, 1, 1 };            // base colour (if there is no texture, or multiplied)
         }
+
+        /// <summary>One of the game's face shapes in a part: the vertices it moves and how much (Unity space).</summary>
+        public class Face { public string name; public int[] at; public float[] move; }
 
         public class Image
         {
@@ -208,6 +212,7 @@ namespace CrimeSightRevival.Mods
                 }
 
             // meshes
+            var shapes = FaceTargets(root, nodes, out var picked);
             for (int ni = 0; ni < nodes.Count; ni++)
             {
                 var node = nodes[ni];
@@ -246,6 +251,9 @@ namespace CrimeSightRevival.Mods
                         joints1 = null; weights1 = null;
                         map = new[] { j };
                     }
+                    if (picked.Count > 0 && prim.TryGetProperty("targets", out var targets))
+                        try { FacesOf(g, part, targets, node.mesh, shapes, picked, bind, joints0, weights0, joints1, weights1); }
+                        catch (Exception e) { part.faces = null; model.notes.Add($"{part.name}: could not read its expressions: {e.Message}"); }
                     Bake(part, bind, joints0, weights0, joints1, weights1, map);
                     model.parts.Add(part);
                 }
@@ -430,6 +438,100 @@ namespace CrimeSightRevival.Mods
             for (int t = 0; t + 2 < p.tris.Length; t += 3) { int a = p.tris[t + 1]; p.tris[t + 1] = p.tris[t + 2]; p.tris[t + 2] = a; }
         }
 
+        /// <summary>The names of the meshes' shapes, each with the ones it moves (mesh, target, how much): by the names the
+        /// targets have and by the expressions a VRM declares. picked: the ones that stand for the game's.</summary>
+        static Dictionary<string, List<(int mesh, int target, float k)>> FaceTargets(JsonElement root, List<Node> nodes, out List<Faces.Picked> picked)
+        {
+            var by = new Dictionary<string, List<(int, int, float)>>();
+            void Add(string name, int mesh, int target, float k)
+            {
+                if (name == null) return;
+                if (!by.TryGetValue(name, out var l)) by[name] = l = new List<(int, int, float)>();
+                l.Add((mesh, target, k));
+            }
+            try
+            {
+                if (root.TryGetProperty("meshes", out var jm))
+                {
+                    int mi = 0;
+                    foreach (var mesh in jm.EnumerateArray())
+                    {
+                        // (usually in the mesh; Unity's exporter leaves them in its primitives)
+                        if (!(mesh.TryGetProperty("extras", out var ex) && ex.ValueKind == JsonValueKind.Object && ex.TryGetProperty("targetNames", out var names)))
+                        {
+                            names = default;
+                            foreach (var prim in mesh.GetProperty("primitives").EnumerateArray())
+                                if (names.ValueKind != JsonValueKind.Array && prim.TryGetProperty("extras", out ex) && ex.ValueKind == JsonValueKind.Object) ex.TryGetProperty("targetNames", out names);
+                        }
+                        int ti = 0;
+                        if (names.ValueKind == JsonValueKind.Array)
+                            foreach (var n in names.EnumerateArray()) Add(n.ValueKind == JsonValueKind.String ? n.GetString() : null, mi, ti++, 1f);
+                        mi++;
+                    }
+                }
+                if (root.TryGetProperty("extensions", out var ext))
+                {
+                    if (ext.TryGetProperty("VRM", out var vrm) && vrm.TryGetProperty("blendShapeMaster", out var bm) && bm.TryGetProperty("blendShapeGroups", out var groups))
+                        foreach (var gr in groups.EnumerateArray())
+                            if (gr.TryGetProperty("binds", out var binds) && binds.ValueKind == JsonValueKind.Array)
+                                foreach (var b in binds.EnumerateArray())
+                                    Add("vrm_" + Str(gr, "presetName"), b.GetProperty("mesh").GetInt32(), b.GetProperty("index").GetInt32(), b.GetProperty("weight").GetSingle() / 100f);
+                    if (ext.TryGetProperty("VRMC_vrm", out vrm) && vrm.TryGetProperty("expressions", out var exs) && exs.TryGetProperty("preset", out var presets))
+                        foreach (var pr in presets.EnumerateObject())
+                            if (pr.Value.TryGetProperty("morphTargetBinds", out var binds))
+                                foreach (var b in binds.EnumerateArray())
+                                    Add("vrm_" + pr.Name, nodes[b.GetProperty("node").GetInt32()].mesh, b.GetProperty("index").GetInt32(), b.GetProperty("weight").GetSingle());
+                }
+            }
+            catch (Exception) { }                                      // odd ones: with what there is
+            picked = Faces.Pick(by.Keys);
+            return by;
+        }
+
+        /// <summary>A part's expressions, as they are once it is in the scene (Bake).</summary>
+        static void FacesOf(Reader g, Part p, JsonElement targets, int mesh, Dictionary<string, List<(int mesh, int target, float k)>> shapes,
+                            List<Faces.Picked> picked, float[][] bind, int[] j0, float[] w0, int[] j1, float[] w1)
+        {
+            var moves = new Dictionary<string, float[]>();
+            foreach (var pick in picked)
+                foreach (var name in pick.from)
+                    foreach (var (mi, ti, k) in shapes[name])
+                    {
+                        if (mi != mesh || ti < 0 || ti >= targets.GetArrayLength() || !targets[ti].TryGetProperty("POSITION", out var acc)) continue;
+                        var add = g.Accessor(acc.GetInt32(), out _);
+                        if (add.Length != p.pos.Length) continue;
+                        if (!moves.TryGetValue(pick.shape, out var to)) moves[pick.shape] = to = new float[add.Length];
+                        for (int i = 0; i < to.Length; i++) to[i] += add[i] * k;
+                    }
+            static float Size(float[] a, int v) => (float)Math.Sqrt(a[v * 3] * a[v * 3] + a[v * 3 + 1] * a[v * 3 + 1] + a[v * 3 + 2] * a[v * 3 + 2]);
+            int vc = p.pos.Length / 3;
+            // a smile of all the face can close the eyes too: they go by their own shapes
+            if (moves.TryGetValue(Faces.Closed, out var shut))
+            {
+                float most = 0f;
+                for (int v = 0; v < vc; v++) most = Math.Max(most, Size(shut, v));
+                foreach (var pick in picked)
+                    if (pick.whole && moves.TryGetValue(pick.shape, out var to))
+                        for (int i = 0; i < to.Length; i++) to[i] *= 1f - Math.Min(1f, Size(shut, i / 3) / Math.Max(most * 0.25f, 1e-9f));
+            }
+            var used = new bool[vc];                                    // (parts of one mesh can share all its vertices)
+            foreach (int v in p.tris) used[v] = true;
+            var m = new float[16];
+            foreach (var pick in picked)
+            {
+                if (!moves.TryGetValue(pick.shape, out var mv)) continue;
+                var at = new List<int>(); var by = new List<float>();
+                for (int v = 0; v < vc; v++)
+                {
+                    if (!used[v] || Size(mv, v) < 1e-7f) continue;
+                    VertexBind(bind, v, j0, w0, j1, w1, m);
+                    Dir(m, mv[v * 3], mv[v * 3 + 1], mv[v * 3 + 2], out var x, out var y, out var z);
+                    at.Add(v); by.Add(-x); by.Add(y); by.Add(z);
+                }
+                if (at.Count > 0) (p.faces ??= new List<Face>()).Add(new Face { name = pick.shape, at = at.ToArray(), move = by.ToArray() });
+            }
+        }
+
         static int Map(int[] map, int j) => j >= 0 && j < map.Length ? map[j] : map[0];
 
         /// <summary>Vertex v's matrix from the mesh to the scene: its bones' matrices blended by its weights (the first
@@ -557,9 +659,23 @@ namespace CrimeSightRevival.Mods
                 comps = type switch { "SCALAR" => 1, "VEC2" => 2, "VEC3" => 3, "VEC4" => 4, "MAT2" => 4, "MAT3" => 9, "MAT4" => 16, _ => 1 };
                 int ct = a.GetProperty("componentType").GetInt32();
                 bool norm = a.TryGetProperty("normalized", out var nn) && nn.GetBoolean();
-                var r = new float[count * comps];
-                if (!a.TryGetProperty("bufferView", out var bvp)) return r;   // all zeros (sparse isn't read)
-                var v = root.GetProperty("bufferViews")[bvp.GetInt32()];
+                var r = new float[count * comps];                             // all zeros without a bufferView
+                if (a.TryGetProperty("bufferView", out _)) Values(a, ct, norm, count, comps, r, null);
+                if (a.TryGetProperty("sparse", out var sp))                   // only some of them differ
+                {
+                    int n = sp.GetProperty("count").GetInt32();
+                    var ix = sp.GetProperty("indices");
+                    var at = new float[n];
+                    Values(ix, ix.GetProperty("componentType").GetInt32(), false, n, 1, at, null);
+                    Values(sp.GetProperty("values"), ct, norm, n, comps, r, at);
+                }
+                return r;
+            }
+
+            /// <summary>The numbers of a buffer view, into r: one after another, or each at its place in at.</summary>
+            void Values(JsonElement a, int ct, bool norm, int count, int comps, float[] r, float[] at)
+            {
+                var v = root.GetProperty("bufferViews")[a.GetProperty("bufferView").GetInt32()];
                 int size = ct switch { 5120 => 1, 5121 => 1, 5122 => 2, 5123 => 2, 5125 => 4, 5126 => 4, _ => 4 };
                 int baseOff = (v.TryGetProperty("byteOffset", out var vo) ? vo.GetInt32() : 0) + (a.TryGetProperty("byteOffset", out var ao) ? ao.GetInt32() : 0);
                 int stride = v.TryGetProperty("byteStride", out var st) ? st.GetInt32() : size * comps;
@@ -577,9 +693,8 @@ namespace CrimeSightRevival.Mods
                             5125 => BitConverter.ToUInt32(bin, p),
                             _ => 0,
                         };
-                        r[i * comps + c] = val;
+                        r[(at != null ? (int)at[i] : i) * comps + c] = val;
                     }
-                return r;
             }
         }
 

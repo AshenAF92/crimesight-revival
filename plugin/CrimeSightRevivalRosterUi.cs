@@ -518,7 +518,7 @@ namespace CrimeSightRevival.Mods
             if (mono == null || col == null || !ColorFit.TryGetValue(key, out var fit)) return null;
             try
             {
-                var mp = Roster.Pixels(mono); var cp = Roster.Pixels(col);
+                var mp = Px.Get(mono); var cp = Px.Get(col);
                 int W = mono.width, H = mono.height, cw = col.width, ch = col.height;
                 var px = new Color32[W * H];
                 for (int y = 0; y < H; y++)
@@ -813,7 +813,7 @@ namespace CrimeSightRevival.Mods
             _previewPic.raycastTarget = false;
             _preview = UiParts.Box("Model", pv, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero).gameObject.AddComponent<RawImage>();
             _preview.raycastTarget = false;
-            _rig = Rig.Make("CSR_SelectorVista", new Vector3(5000, -6000, 0));
+            _rig = Rig.Make("CSR_SelectorVista", new Vector3(100, -500, 0));
             _rig.Size(440, 600, new Color(0f, 0f, 0f, 0f));       // see-through: only the model
             _preview.texture = _rig.rt;
             _previewName = InkText(content, "", 32, new Vector2(511, -268), new Vector2(440, 50));

@@ -6,6 +6,8 @@
 using System;
 using System.Runtime.InteropServices;
 using UnityEngine;
+using Il2CppInterop.Runtime.InteropTypes;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace CrimeSightRevival.Mods
 {
@@ -24,6 +26,20 @@ namespace CrimeSightRevival.Mods
             var src = (byte*)IntPtr.Add(arr.Pointer, 4 * IntPtr.Size).ToPointer();
             fixed (Color32* dst = outp) Buffer.MemoryCopy(src, dst, (long)n * 4, (long)n * 4);
             return outp;
+        }
+
+        /// <summary>An array for the game with these values (given as it is, they would be copied one by one).</summary>
+        public static Il2CppStructArray<Vector3> Il2(Vector3[] from) => Fill(new Il2CppStructArray<Vector3>(from.Length), from, 12);
+        public static Il2CppStructArray<Vector2> Il2(Vector2[] from) => Fill(new Il2CppStructArray<Vector2>(from.Length), from, 8);
+        public static Il2CppStructArray<BoneWeight> Il2(BoneWeight[] from) => Fill(new Il2CppStructArray<BoneWeight>(from.Length), from, 32);
+        public static Il2CppStructArray<int> Il2(int[] from) => Fill(new Il2CppStructArray<int>(from.Length), from, 4);
+
+        static unsafe T Fill<T>(T to, Array from, int size) where T : Il2CppObjectBase
+        {
+            var h = GCHandle.Alloc(from, GCHandleType.Pinned);
+            try { Buffer.MemoryCopy(h.AddrOfPinnedObject().ToPointer(), IntPtr.Add(to.Pointer, 4 * IntPtr.Size).ToPointer(), (long)from.Length * size, (long)from.Length * size); }
+            finally { h.Free(); }
+            return to;
         }
 
         /// <summary>A new RGBA32 texture with these pixels (rows bottom to top, like GetPixels32). mips: with its smaller
