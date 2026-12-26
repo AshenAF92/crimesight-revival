@@ -4,6 +4,34 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Custom Sherlock and Moriarty / Sherlock y Moriarty personalizados
+
+### English
+
+- **Sherlock and Moriarty**: in Mods → Models, you can now give them another 3D model, from the game or your own.
+  - **Pictures**: their dialogue, splash screens and other pictures are made from the new model.
+  - **Expressions**: in the 3D scenes, the model makes the original's faces if it has face shapes.
+- **Skip Action**: the button is now there from the start of every action phase, except in the tutorial.
+- **Custom characters**: their portraits no longer have wavy edges.
+- **Replays**: fixed a few things.
+  - **Loading**: replays with custom characters start with less stutter.
+  - **Knife button**: it only shows if the match really ended with a scene.
+  - **Log button**: it no longer flashes when you quit.
+  - **Last result**: watching a saved replay no longer changes the one in your Profile.
+
+### Español
+
+- **Sherlock y Moriarty**: en Mods → Modelos ya puedes ponerles otro modelo 3D, del juego o tuyo.
+  - **Imágenes**: sus diálogos, pantallas de presentación y demás imágenes se hacen con el modelo nuevo.
+  - **Expresiones**: en las escenas 3D, el modelo pone las caras del original si trae expresiones propias.
+- **Omitir acción**: el botón ya está desde el principio de cada fase de acción, salvo en el tutorial.
+- **Personajes personalizados**: sus retratos ya no tienen los bordes ondulados.
+- **Repeticiones**: varios arreglos.
+  - **Carga**: las que tienen personajes personalizados empiezan con menos tirones.
+  - **Botón del cuchillo**: solo aparece si la partida acabó de verdad con una escena.
+  - **Botón del registro**: ya no aparece un instante al salir.
+  - **Último resultado**: ver una repetición guardada ya no cambia el de tu Perfil.
+
 ## 1.6 (update / actualización) · Replay endings and custom characters / Finales en las repeticiones y personajes personalizados
 
 ### English
