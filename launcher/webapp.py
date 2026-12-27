@@ -206,10 +206,9 @@ class Api:
         gd = self._cfg.get("game_dir")
         if not gd:
             return {"error": t("err_no_game")}
+        self._steam = core.steam_account()       # again: Steam may have been opened (or changed account) since
         if not self._steam[0]:
-            self._steam = core.steam_account()
-            if not self._steam[0]:
-                return {"error": t("err_no_steam")}
+            return {"error": t("err_no_steam")}
         args = args or {}
         if mode in ("join", "server") and not (args.get("address") or "").strip():
             return {"error": t("err_no_address")}

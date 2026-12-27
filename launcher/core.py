@@ -664,6 +664,7 @@ class LocalServer:
         if not getattr(LocalServer, "_logging", False):
             server.setup_logging(data_dir())
             LocalServer._logging = True
+        ensure_account(steam_account()[0])
         self.bg = server.BackgroundServer(host="0.0.0.0" if public else "127.0.0.1", port=port, release=VERSION,
                                           password=password, data_dir=data_dir(), mods=mods or [],
                                           owner=mod_owner(), player_mods=player_mods, mod_names=names,
@@ -735,17 +736,12 @@ def temp_mods_dir():
     return os.path.join(app_dir(), "mods_temp")
 
 
-_OWNER = []
-
-
 def mod_owner():
     """Your Steam account: it is part of your mods' id (so they don't clash with someone else's)."""
-    if not _OWNER:
-        try:
-            _OWNER.append(steam_account()[0] or "")
-        except Exception:  # noqa: BLE001
-            _OWNER.append("")
-    return _OWNER[0]
+    try:
+        return steam_account()[0] or ""
+    except Exception:  # noqa: BLE001
+        return ""
 
 
 def my_mods(cfg):
@@ -2567,6 +2563,18 @@ def set_announce(game_dir, a):
         logging.getLogger("crimesight").warning("Could not update announce.json: %s", e)
 
 
+def set_player(game_dir, steam_id):
+    """Tells the plugin who you are (csr_live/player.json): with Steam closed the game has no ID or name of its own,
+    and uses these to be the same player as the launcher."""
+    path = os.path.join(live_dir(game_dir), "player.json")
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"platform_id": str(steam_id or ""), "name": steam_account()[1]}, f, ensure_ascii=False)
+    except OSError as e:
+        logging.getLogger("crimesight").warning("Could not update player.json: %s", e)
+
+
 def set_rejoin(game_dir, room):
     """Tells the plugin about a kept match (csr_live/rejoin.json): it asks you whether to go back when you press Play.
     None removes it."""
@@ -2651,6 +2659,17 @@ def _local_user(st, steam_id):
     st.db["accounts"].setdefault(f"3:{steam_id}", {"player_id": pid, "token": token, "platform": 3,
                                                   "platform_id": steam_id, "country": ""})
     return user
+
+
+def ensure_account(steam_id):
+    """Your account in the local save, before this PC's server opens it. The game keeps its own login: with the save
+    deleted, it would sign in with an account the server doesn't know (error ACC-102)."""
+    if not steam_id:
+        return
+    st = _store()
+    if f"3:{steam_id}" not in st.db["accounts"]:
+        _local_user(st, steam_id)
+        st.save()
 
 
 def sync_profile(url, steam_id, password=""):

@@ -4,6 +4,20 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Playing with Steam closed / Jugar con Steam cerrado
+
+### English
+
+- **Steam closed**: you now keep your own name and profile if you play without Steam open.
+- **Signing in**: you can play again if your saved data was deleted.
+- **Steam account**: the launcher now notices if you open Steam or change accounts while it's open.
+
+### Español
+
+- **Steam cerrado**: ahora conservas tu nombre y tu perfil si juegas sin tener Steam abierto.
+- **Inicio de sesión**: ya puedes volver a jugar si se borraron tus datos guardados.
+- **Cuenta de Steam**: el lanzador ahora se da cuenta si abres Steam o cambias de cuenta mientras está abierto.
+
 ## 1.6 (update / actualización) · New pictures for custom Sherlock and Moriarty / Imágenes nuevas para Sherlock y Moriarty personalizados
 
 ### English

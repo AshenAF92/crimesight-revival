@@ -292,11 +292,10 @@ class App:
         if not gd:
             messagebox.showerror(TITLE, t("err_no_game"))
             return
+        self.steam_id, self.steam_name = core.steam_account()    # again: Steam may have been opened since
         if not self.steam_id:
-            self.steam_id, self.steam_name = core.steam_account()
-            if not self.steam_id:
-                messagebox.showerror(TITLE, t("err_no_steam"))
-                return
+            messagebox.showerror(TITLE, t("err_no_steam"))
+            return
         self.busy, self.cancel = True, False
         self.btn_stop.configure(state="normal")
 
