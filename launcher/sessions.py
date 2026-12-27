@@ -531,9 +531,9 @@ def solo(ctx, cfg):
     srv = core.LocalServer(public=False, port=port, mods=[m["folder"] for m in rs["mods"]],
                            names={m["folder"]: m["name"] for m in rs["mods"]}).start()
     ctx.log(t("srv_local_on"))
-    _models_room_start(cfg, srv)                        # your models and new characters, as in your room
     roster = None
     try:
+        _models_room_start(cfg, srv)                    # your models and new characters, as in your room
         url = f"http://127.0.0.1:{port}"
         steam_id = core.steam_account()[0]
         stages = _stages(ctx, cfg, url, "", steam_id)
@@ -564,10 +564,10 @@ def host(ctx, cfg, port):
     rs = core.my_room_set(cfg)
     srv = core.LocalServer(public=True, port=port, mods=[m["folder"] for m in rs["mods"]], player_mods="ask",
                            names={m["folder"]: m["name"] for m in rs["mods"]}).start()
-    _models_room_start(cfg, srv)                           # your models and characters are the room's
     mapping = upnp.PortMapping(port)
     roster = joining = None
     try:
+        _models_room_start(cfg, srv)                       # your models and characters are the room's
         ctx.log(t("host_upnp"))
         if mapping.open():
             ctx.log(t("port_opened", port=port))
@@ -637,12 +637,12 @@ def join(ctx, cfg, steam_id, address, password=""):
     rm = _room_models(ctx, url, password, _room_model_list(url, password, info.get("models"), steam_id))
     rs = _offer_own(ctx, cfg, url, password, rs)
     rm, offer = _offer_own_models(ctx, url, password, rm)
-    core.room_models = rm
     cur = {"mods": rs, "models": rm, "hold": 0.0, "busy": False}
     ctx.log(t("syncing"))
     ctx.log(t("record", **core.sync_profile(url, steam_id, password)))
     stages = _stages(ctx, cfg, url, password, steam_id, cur)
     _first(ctx, stages)
+    core.room_models = rm                          # from here on, the end of the session puts yours back
     roster = _roster_watcher(ctx, cfg, url, steam_id, None, password)
     joining = _join_check(ctx, gd, url, password, steam_id, cur, stages.apply)
     try:

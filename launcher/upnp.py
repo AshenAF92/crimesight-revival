@@ -5,13 +5,14 @@ Only used in "Host": asks the router to forward the server port to this PC
 so friends can get in. If the router has no UPnP, nothing happens: it explains how to
 open it by hand or use a private network (Tailscale, ZeroTier, Radmin VPN).
 """
-import re, socket, urllib.request
+import http.client, re, socket, urllib.request
 from urllib.parse import urljoin
 
 SSDP_ADDR = ("239.255.255.250", 1900)
 SERVICES = ("urn:schemas-upnp-org:service:WANIPConnection:1",
             "urn:schemas-upnp-org:service:WANIPConnection:2",
             "urn:schemas-upnp-org:service:WANPPPConnection:1")
+ROUTER_ERRORS = (OSError, ValueError, http.client.HTTPException)      # no answer, or one that makes no sense
 
 
 def _discover(timeout=3.0):
@@ -27,7 +28,7 @@ def _discover(timeout=3.0):
             m = re.search(rb"(?im)^location:\s*(\S+)", data)
             if m and m.group(1).decode() not in locations:
                 locations.append(m.group(1).decode())
-    except OSError:
+    except ROUTER_ERRORS:
         pass
     finally:
         s.close()
@@ -92,10 +93,10 @@ class PortMapping:
                     r = _soap(url, svc, "GetExternalIPAddress", {})
                     m = re.search(r"<NewExternalIPAddress>\s*([\d.]+)\s*<", r)
                     self.external_ip = m.group(1) if m else None
-                except OSError:
+                except ROUTER_ERRORS:
                     pass
                 return True
-            except OSError:
+            except ROUTER_ERRORS:
                 continue
         return False
 
@@ -106,6 +107,6 @@ class PortMapping:
         try:
             _soap(url, svc, "DeletePortMapping", {"NewRemoteHost": "", "NewExternalPort": self.port,
                                                   "NewProtocol": "TCP"})
-        except OSError:
+        except ROUTER_ERRORS:
             pass
         self.ctrl = None
