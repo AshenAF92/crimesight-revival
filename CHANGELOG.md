@@ -4,6 +4,36 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · New pictures for custom Sherlock and Moriarty / Imágenes nuevas para Sherlock y Moriarty personalizados
+
+### English
+
+- **Sherlock and Moriarty**: with another 3D model, their pictures now look much more like the originals.
+  - **Profile and room**: these now always show the original Sherlock and Moriarty.
+- **Custom models**: fixed a few things.
+  - **Colours**: the ones set in the model's file now look right.
+  - **Damaged files**: they no longer freeze the game.
+- **Mods**: the launcher's Mods window is tidier and easier to read.
+- **Countdown**: the room can no longer change while a match is starting.
+- **Rejoining**: you no longer get stuck if you come back during the accusation or the results.
+- **Replays**: the Quit button stays in place if you unplug the controller.
+- **Restoring the game**: the launcher now asks you to close the game first.
+- **Server admin page**: it now fits phone screens.
+
+### Español
+
+- **Sherlock y Moriarty**: con otro modelo 3D, sus imágenes ahora se parecen mucho más a las originales.
+  - **Perfil y sala**: ahora siempre muestran a los Sherlock y Moriarty originales.
+- **Modelos personalizados**: varios arreglos.
+  - **Colores**: los que vienen en el archivo del modelo ahora se ven bien.
+  - **Archivos dañados**: ya no congelan el juego.
+- **Mods**: la ventana de Mods del lanzador está más ordenada y se lee mejor.
+- **Cuenta atrás**: la sala ya no puede cambiar mientras empieza una partida.
+- **Volver a una partida**: ya no te quedas atascado si vuelves durante la acusación o los resultados.
+- **Repeticiones**: el botón de salir se queda en su sitio si desconectas el mando.
+- **Restaurar el juego**: el lanzador ahora te pide que cierres antes el juego.
+- **Página de administración del servidor**: ahora se adapta a la pantalla del móvil.
+
 ## 1.6 (update / actualización) · Custom Sherlock and Moriarty / Sherlock y Moriarty personalizados
 
 ### English
