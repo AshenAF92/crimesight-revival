@@ -363,7 +363,8 @@ async def handle_api(request: web.Request):
     ssid = req.get("ssid", "")
     api: Api = request.app["api"]
     api.request_base = f"http://{request.host}"   # the host comes in through 127.0.0.1 and their friend through the public IP
-    fn = getattr(api, cmd.replace(".", "_"), None)
+    # only the game's commands, not this class's own functions
+    fn = getattr(api, cmd.replace(".", "_"), None) if cmd.startswith(("account.", "user.", "match.")) else None
     if fn is None:
         log.warning("COMMAND NOT IMPLEMENTED %s %s", cmd, json.dumps(params, ensure_ascii=False)[:500])
         return reply({})
@@ -752,9 +753,10 @@ async def handle_models_upload(request):
         return web.json_response({"error": "not_expected"}, status=409)
     size, kind = want
     path = room.upload_path(sha)
+    part = f"{path}.{secrets.token_hex(4)}.part"            # its own: two players may be uploading the same file
     h, n = hashlib.sha256(), 0
     try:
-        with open(path + ".part", "wb") as f:
+        with open(part, "wb") as f:
             async for chunk in request.content.iter_chunked(1 << 16):
                 n += len(chunk)
                 if n > size:
@@ -763,16 +765,17 @@ async def handle_models_upload(request):
                 f.write(chunk)
         if n != size or h.hexdigest() != sha:
             raise modelpack.ModelError("the file does not match")
-        with open(path + ".part", "rb") as f:
+        with open(part, "rb") as f:
             data = f.read()
         await asyncio.get_running_loop().run_in_executor(None, modelpack.check_file, data, kind)
-        os.replace(path + ".part", path)
+        os.replace(part, path)
     except modelpack.ModelError as e:
+        return web.json_response({"error": str(e)}, status=400)
+    finally:
         try:
-            os.remove(path + ".part")
+            os.remove(part)                     # refused, or the player's connection dropped halfway
         except OSError:
             pass
-        return web.json_response({"error": str(e)}, status=400)
     room.add_file(oid, sha, path)
     return web.json_response({"ok": True})
 

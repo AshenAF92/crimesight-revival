@@ -15,7 +15,7 @@ namespace CrimeSightRevival.Mods
     static partial class Models
     {
         /// <summary>A game character's material (so the model shows with its shading), or null.</summary>
-        static Material HumanMaterial()
+        internal static Material HumanMaterial()
         {
             try
             {
@@ -184,25 +184,6 @@ namespace CrimeSightRevival.Mods
             return at;
         }
 
-        /// <summary>Between a preview's eyes: the custom model's (found by their parts), else by the bones; null if it
-        /// doesn't say.</summary>
-        internal static Vector3? PreviewEyes(Preview pv)
-        {
-            if (pv?.holder == null) return null;
-            Vector3 sum = Vector3.zero; int n = 0;
-            if (_applied.TryGetValue(pv.appliedId, out var a))
-                foreach (var g in a.glow) if (g.bone != null) { sum += g.bone.TransformPoint(g.at); n++; }
-            if (n == 2) return sum / 2f;
-            foreach (string start in new[] { "CSR_", "" })
-            {
-                sum = Vector3.zero; n = 0;
-                foreach (var t in pv.holder.GetComponentsInChildren<Transform>(true))
-                    if (t.name == start + "SKL_506_Left_EYE" || t.name == start + "SKL_507_Right_EYE") { sum += t.position; n++; }
-                if (n == 2) return sum / 2f;
-            }
-            return null;
-        }
-
         /// <summary>The idle animation among several (an Animator's); seen notes their names.</summary>
         internal static AnimationClip IdleClip(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<AnimationClip> clips, List<string> seen)
         {
@@ -367,9 +348,6 @@ namespace CrimeSightRevival.Mods
             }
             catch (Exception e) { Warn("pvtick", "[Models] preview: " + e.Message); pv.idle = null; }
         }
-
-        /// <summary>The models' own skeletons follow the game's now (posed by hand), not at the end of the frame.</summary>
-        internal static void PreviewFollow() { LateLinks(); LateShoulders(); }
 
         internal static void PreviewDestroy(Preview pv)
         {

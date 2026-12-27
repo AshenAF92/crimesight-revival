@@ -94,7 +94,18 @@ namespace CrimeSightRevival.Mods
                         }
                     }
                     var t = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "csr_" + id + "_" + i, hideFlags = HideFlags.DontUnloadUnusedAsset };
-                    if (ImageConversion.LoadImage(t, model.images[i].data, false)) { t.wrapMode = TextureWrapMode.Repeat; c.tex[i] = t; }
+                    if (ImageConversion.LoadImage(t, im.data, false))
+                    {
+                        t.wrapMode = TextureWrapMode.Repeat;
+                        if (im.tint != null)
+                        {
+                            var px = Px.Get(t);
+                            TexDec.Tint(System.Runtime.InteropServices.MemoryMarshal.AsBytes(px.AsSpan()), im.tint);
+                            t.SetPixels32(Px.Il2(px));
+                            t.Apply();
+                        }
+                        c.tex[i] = t;
+                    }
                     else Plugin.L.LogWarning($"[Models] {id}: could not read texture {i} ({model.images[i].mime})");
                 }
                 int verts = 0; foreach (var p in model.parts) verts += p.pos.Length / 3;
@@ -818,7 +829,7 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>Which part of the eyes each of a .glb's parts is, by its material's name (or, if none of them says, by its
         /// mesh's).</summary>
-        static Eye[] EyeParts(Glb.Model model)
+        internal static Eye[] EyeParts(Glb.Model model)
         {
             var eyes = new Eye[model.parts.Count];
             bool any = false;
@@ -1184,7 +1195,8 @@ namespace CrimeSightRevival.Mods
                 }
             var src = tex != null && part.uv != null ? Px.Get(tex) : null;
             int tw = src != null ? tex.width : 1, th = src != null ? tex.height : 1;
-            var flat = (Color32)new Color(part.color[0], part.color[1], part.color[2], part.color[3]);
+            var own = Glb.Shown(part.color);
+            var flat = (Color32)new Color(own[0], own[1], own[2], own[3]);
             var near = new float[f.px.Length];
             for (int i = 0; i < near.Length; i++) near[i] = float.NegativeInfinity;
             float[] x = new float[3], y = new float[3], z = new float[3], tu = new float[3], tv = new float[3];
@@ -1508,17 +1520,19 @@ namespace CrimeSightRevival.Mods
             }
             m.name = "csr_" + id;
             m.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            Texture t = tex != null ? tex : Solid(color);
+            Paint(m, tex != null ? tex : Solid(Glb.Shown(color)));
+            _customMats[key] = m;
+            return m;
+        }
+
+        /// <summary>Puts a texture on a copy of a character's material, instead of what the character has there.</summary>
+        internal static void Paint(Material m, Texture t)
+        {
             foreach (var prop in new[] { "_Tex2D_Color", "_BaseMap", "_MainTex" })
                 if (m.HasProperty(prop)) m.SetTexture(prop, t);
             if (m.HasProperty("_Tex2D_Normal")) m.SetTexture("_Tex2D_Normal", FlatNormal());
             foreach (var prop in new[] { "_Tex2D_SpeRoughRim", "_Specluar_Color_Map" })
                 if (m.HasProperty(prop)) m.SetTexture(prop, Texture2D.blackTexture);
-            if (tex != null && (color[0] < 0.999f || color[1] < 0.999f || color[2] < 0.999f))
-                foreach (var prop in new[] { "_BaseColor", "_Color" })
-                    if (m.HasProperty(prop)) m.SetColor(prop, new Color(color[0], color[1], color[2], color[3]));
-            _customMats[key] = m;
-            return m;
         }
 
         static Texture2D Solid(float[] c)

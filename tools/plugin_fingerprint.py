@@ -11,7 +11,7 @@ import re
 import sys
 
 PLUGIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plugin")
-SOURCES = ("*.cs", "*.csproj", "*.png", "guide/*.jpg")
+SOURCES = ("*.cs", "*.csproj", "*.png", "guide/*.jpg", "ruler/*")
 TEXT = (".cs", ".csproj")          # git may change their line endings: they don't count
 MARK = "CSR-SOURCES:"
 

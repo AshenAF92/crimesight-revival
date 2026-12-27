@@ -125,9 +125,9 @@ class ModelRoom:
                 self.pending.pop(k, None)
             if was:
                 have = self._known_files(ms)                # files already here (also the old offer's) aren't re-sent
-                for k in was:
-                    self.accepted.pop(k, None)
+                gone = [self.accepted.pop(k) for k in was]
                 self.accepted[oid] = {"player": player, "pid": pid, "ms": ms, "have": have}
+                self._remove_unused(p for off in gone for p in off["have"].values())
                 self.ms = self._build()
                 log.info("%s updates their models (already accepted)", player)
                 return "accepted", oid, self._need(oid)
@@ -227,7 +227,8 @@ class ModelRoom:
         """A file of an accepted offer has arrived (and been checked)."""
         with self.lock:
             off = self.accepted.get(oid)
-            if not off:
+            if not off:                                  # the player left or changed their offer meanwhile
+                self._remove_unused([path])
                 return self.ms
             off["have"][sha] = path
             for other in self.accepted.values():         # another offer with the same file doesn't upload it either
@@ -289,13 +290,16 @@ class ModelRoom:
                 self.pending.pop(k, None)
                 self.accepted.pop(k, None)
             if gone:
-                used = {p for off in self.accepted.values() for p in off["have"].values()}
-                for off in gone:
-                    for path in set(off["have"].values()) - used:
-                        if os.path.dirname(path) == os.path.join(self.offers_dir, "files"):
-                            try:
-                                os.remove(path)
-                            except OSError:
-                                pass
+                self._remove_unused(p for off in gone for p in off["have"].values())
                 self.ms = self._build()
             return names
+
+    def _remove_unused(self, paths):
+        """Deletes these uploaded files, except the ones an accepted offer uses (the host's own files are never here)."""
+        used = {p for off in self.accepted.values() for p in off["have"].values()}
+        for path in set(paths) - used:
+            if os.path.dirname(path) == os.path.join(self.offers_dir, "files"):
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass

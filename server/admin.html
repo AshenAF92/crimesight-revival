@@ -49,6 +49,32 @@ input{background:#0b0d11;color:var(--text);border:1px solid var(--line);border-r
 .item:hover,tbody tr:hover td,table tr:hover td{background:#1e222b}
 h3{font-size:12px;color:var(--dim);margin:14px 0 6px;font-weight:600}
 .win{color:var(--ok)}
+/* phones, also held sideways: the header in rows, each table row a card (data-l: its column's name), sections fold by tapping their title */
+@media (max-width:960px){
+  body{overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+  header{padding:12px}header .in{flex-wrap:wrap;gap:8px}header .in>button,nav button{flex:1}
+  header h1{width:100%}header .meta{width:100%;margin:0;font-size:12.5px}nav{order:1;width:100%}
+  main{padding:10px;gap:10px;grid-template-columns:minmax(0,1fr)}section{padding:12px}
+  button{min-height:40px}
+  input,select,#ann-text,#ann-min,#ann-when{font-size:16px;min-height:40px;min-width:0}   /* under 16px iPhones zoom in on them */
+  input[type=checkbox]{min-height:0;width:18px;height:18px;vertical-align:-4px}
+  #login{margin:40px auto;padding:0 16px}
+  .row{flex-wrap:wrap}.row button,.row select{flex:1}#ann-text,#ann-when,#cat-q,.row>span{flex:1 0 100%}#view-catalog h2{margin:0}
+  #view-server section>h2,#view-server .row>h2{display:flex;justify-content:space-between;margin:-12px -12px -4px;padding:12px;cursor:pointer;user-select:none}
+  #view-server .row>h2{flex:1 0 calc(100% + 24px)}
+  #view-server .shut h2{margin-bottom:-12px}#view-server h2::after{content:'▾'}#view-server .shut h2::after{content:'▸'}
+  .shut>:not(:first-child),.shut>.row>:not(h2){display:none}
+  table,tbody{display:block}tr{display:block;position:relative;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px}
+  tr:first-child{display:none}
+  td{display:block;border:0;padding:2px 0}td[data-l]{padding-left:80px;position:relative}
+  td[data-l]::before{content:attr(data-l);position:absolute;left:0;color:var(--dim)}
+  td[data-l=Turns],td[data-l=Took]{display:inline-block;width:49%}
+  tr:has(.act button) td:first-child{padding-right:110px;min-height:40px}
+  td.act{position:absolute;top:8px;right:10px;width:auto;padding:0}
+  .item .line b{flex:1}.item .line button{margin:0}.item .line .empty{order:1;width:100%}
+  .log{max-height:60vh;font-size:11px}
+}
+@media (hover:none){.item:hover,tbody tr:hover td,table tr:hover td{background:none}}
 </style>
 </head>
 <body>
@@ -68,7 +94,7 @@ h3{font-size:12px;color:var(--dim);margin:14px 0 6px;font-weight:600}
   </div></header>
   <main id="view-server">
     <section class="banner" id="update" hidden></section>
-    <section><h2>Announcement</h2>
+    <section class="shut"><h2>Announcement</h2>
       <div id="ann-now" class="empty"></div>
       <div class="row" style="margin-top:8px">
         <input id="ann-text" class="grow" maxlength="300" placeholder="Scrolls along the top of every player's game, e.g. The server restarts at (Insert time) for an update">
@@ -87,11 +113,11 @@ h3{font-size:12px;color:var(--dim);margin:14px 0 6px;font-weight:600}
       </div>
       <div id="ann-preview" class="empty" style="margin-top:6px"></div></section>
     <section><h2>Rooms</h2><div id="rooms"></div></section>
-    <section><h2>AI player</h2><div id="ai"></div></section>
+    <section class="shut"><h2>AI player</h2><div id="ai"></div></section>
     <section><h2>Connected players</h2><div id="players"></div></section>
-    <section><h2>Shared by players</h2><div id="mods"></div></section>
-    <section><h2>Recent matches</h2><div id="matches"></div></section>
-    <section><div class="row"><h2 class="grow">Server log</h2><label class="empty"><input type="checkbox" id="onlyerr" onchange="loadLog()"> Errors and warnings only</label></div>
+    <section class="shut"><h2>Shared by players</h2><div id="mods"></div></section>
+    <section class="shut"><h2>Recent matches</h2><div id="matches"></div></section>
+    <section class="shut"><div class="row"><h2 class="grow">Server log</h2><label class="empty"><input type="checkbox" id="onlyerr" onchange="loadLog()"> Errors and warnings only</label></div>
       <div class="log" id="log"></div></section>
   </main>
   <main id="view-catalog" hidden>
@@ -130,7 +156,7 @@ async function call(path, body){
 }
 
 function signIn(){ PW = $('#pw').value; sessionStorage.setItem('csr_admin', PW); load(true); }
-function signOut(msg){ PW=''; sessionStorage.removeItem('csr_admin'); clearInterval(timer);
+function signOut(msg){ PW=''; sessionStorage.removeItem('csr_admin'); clearInterval(timer); timer = null;
   $('#app').hidden = true; $('#login').hidden = false; $('#err').textContent = msg || ''; }
 $('#pw').addEventListener('keydown', e => { if(e.key === 'Enter') signIn(); });
 $('#ann-text').addEventListener('keydown', e => { if(e.key === 'Enter') announce(); });
@@ -171,22 +197,22 @@ async function load(all){
     <tr><th>Room</th><th>State</th><th>Scenario</th><th>Players</th><th>Open for</th><th></th></tr>
     ${st.rooms.map(r => `<tr>
       <td><b>${esc(r.id)}</b><br>${r.private ? '<span class="tag">private</span>' : '<span class="tag">public</span>'}${r.async ? '<span class="tag async">async</span>' : ''}</td>
-      <td>${r.phase === 'lobby' ? 'Lobby' : r.recorded || r.phase === 'ended' ? 'Ended'
+      <td data-l="State">${r.phase === 'lobby' ? 'Lobby' : r.recorded || r.phase === 'ended' ? 'Ended'
           : `<span class="tag live">${esc(r.phase)}</span> turn ${r.turn}/${esc(r.max_turn)}`}
           ${r.async && r.idle != null && r.phase !== 'lobby' ? `<br><span class="empty">last move ${dur(r.idle)} ago</span>` : ''}
           ${r.waiting_for && r.waiting_for.length ? `<br>waiting for ${r.waiting_for.map(esc).join(', ')}` : ''}
           ${r.deadline != null ? `<br><span class="${r.deadline < 86400 ? 'old' : 'empty'}">ends in ${dur(r.deadline)} if nobody moves</span>` : ''}
           ${r.watchers ? `<br><span class="empty">${r.watchers} watching</span>` : ''}</td>
-      <td>${esc(r.stage)}</td>
-      <td>${r.members.map(m => `<span class="${m.bot ? 'bot' : m.here ? 'here' : 'away'}" title="${m.bot ? 'AI' : m.here ? 'Connected' : 'Away (seat kept)'}">${esc(m.name)}</span>${m.role || m.bot ? `<span class="role">${esc([m.role, m.bot ? 'AI' : ''].filter(Boolean).join(' · '))}</span>` : ''}`).join('<br>')}</td>
-      <td>${dur(r.age)}</td>
+      <td data-l="Scenario">${esc(r.stage)}</td>
+      <td data-l="Players">${r.members.map(m => `<span class="${m.bot ? 'bot' : m.here ? 'here' : 'away'}" title="${m.bot ? 'AI' : m.here ? 'Connected' : 'Away (seat kept)'}">${esc(m.name)}</span>${m.role || m.bot ? `<span class="role">${esc([m.role, m.bot ? 'AI' : ''].filter(Boolean).join(' · '))}</span>` : ''}`).join('<br>')}</td>
+      <td data-l="Open for">${dur(r.age)}</td>
       <td class="act"><button class="danger" onclick="${on(() => closeRoom(r.id))}">Close</button></td></tr>`).join('')}</table>`;
 
   $('#players').innerHTML = !st.players.length ? '<div class="empty">Nobody connected.</div>' : `<table>
     <tr><th>Name</th><th>Launcher release</th><th>Room</th><th></th></tr>
     ${st.players.map(p => `<tr><td>${esc(p.name)}</td>
-      <td class="${p.release !== st.release && p.release !== 'dev' ? 'old' : ''}">${esc(p.release)}</td>
-      <td>${p.room ? esc(p.room) : '<span class="empty">In the menus</span>'}${p.watching ? ' <span class="empty">(watching)</span>' : ''}</td>
+      <td data-l="Release" class="${p.release !== st.release && p.release !== 'dev' ? 'old' : ''}">${esc(p.release)}</td>
+      <td data-l="Room">${p.room ? esc(p.room) : '<span class="empty">In the menus</span>'}${p.watching ? ' <span class="empty">(watching)</span>' : ''}</td>
       <td class="act">${p.connected ? `<button class="danger" onclick="${on(() => disconnect(p.pid, p.name))}">Disconnect</button>` : ''}</td></tr>`).join('')}</table>`;
 }
 
@@ -259,6 +285,12 @@ function view(v){
   $('#tab-server').classList.toggle('on', v === 'server'); $('#tab-catalog').classList.toggle('on', v === 'catalog');
 }
 view(VIEW);
+/* phones: a tap on a section's title folds or opens it (class shut does nothing on a wide screen) */
+$('#view-server').addEventListener('click', e => {
+  const h = e.target.closest('h2'); if(!h) return;
+  h.closest('section').classList.toggle('shut');
+  $('#log').scrollTop = $('#log').scrollHeight;
+});
 async function loadCatalog(){
   try { CATALOG = (await call('/revival/admin/catalog')).entries; } catch(e){ return; }
   drawCatalog();
@@ -303,9 +335,9 @@ async function loadMatches(){
   $('#matches').innerHTML = !m.matches.length ? '<div class="empty">No matches yet.</div>' : `<table>
     <tr><th>Started</th><th>Players</th><th>Result</th><th>Turns</th><th>Took</th></tr>
     ${m.matches.map(x => `<tr><td>${when(x.date)}<br><span class="empty">${esc(x.stage)}</span></td>
-      <td>${x.players.map(p => `${esc(p.name)}<span class="role">${esc(ROLE[p.role] || p.role)}${p.bot ? ' · AI ' + esc(p.difficulty || '') : ''}</span>`).join('<br>')}</td>
-      <td><span class="win">${esc(SIDE[x.winner] || x.winner || 'No result')}</span><br><span class="empty">${esc(x.how || '')}</span></td>
-      <td>${x.turns ?? ''}/${x.max_turn ?? ''}</td><td>${x.ended && x.date ? dur(x.ended - x.date) : ''}</td></tr>`).join('')}</table>`;
+      <td data-l="Players">${x.players.map(p => `${esc(p.name)}<span class="role">${esc(ROLE[p.role] || p.role)}${p.bot ? ' · AI ' + esc(p.difficulty || '') : ''}</span>`).join('<br>')}</td>
+      <td data-l="Result"><span class="win">${esc(SIDE[x.winner] || x.winner || 'No result')}</span><br><span class="empty">${esc(x.how || '')}</span></td>
+      <td data-l="Turns">${x.turns ?? ''}/${x.max_turn ?? ''}</td><td data-l="Took">${x.ended && x.date ? dur(x.ended - x.date) : ''}</td></tr>`).join('')}</table>`;
 }
 
 async function loadLog(){

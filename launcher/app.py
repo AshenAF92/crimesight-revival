@@ -227,10 +227,13 @@ class App:
         gd = self.cfg.get("game_dir")
         if self.busy or not gd:
             return
-        if core.restore_game(gd):
-            self.log(t("restored"))
-        else:
-            self.log(t("already_original"))
+        if core.game_running():              # its files can't be put back while it has them open
+            self.log(t("bep_busy"))
+            return
+        try:
+            self.log(t("restored") if core.restore_game(gd) else t("already_original"))
+        except OSError as e:
+            self.log(t("err_unexpected", err=e))
 
     # ---------------------------------------------------------------- progress
     def auto_backup(self):

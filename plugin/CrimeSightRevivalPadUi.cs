@@ -1463,6 +1463,7 @@ namespace CrimeSightRevival.Mods
             try { if (_gearHint != null) _gearHint.SetActive(false); } catch { }
             try { ManualGap(null); } catch { }
             try { BoxGap(null); } catch { }
+            try { QuitGap(null); } catch { }
             try { if (_kickHint != null) _kickHint.SetActive(false); if (_plusHint != null) _plusHint.SetActive(false); if (_downHint != null) _downHint.SetActive(false); if (_yHint != null) _yHint.SetActive(false); } catch { }
             _uiTalkClose = null;
             _tagText.Clear();

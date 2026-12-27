@@ -702,12 +702,18 @@ def mods_dir():
         with open(meta, "w", encoding="utf-8") as f:
             # empty name = the usual one ("Main folder")
             json.dump({"name": "", "author": ""}, f, ensure_ascii=False, indent=2)
+    _write_readme(d, "mods_readme")
+    return d
+
+
+def _write_readme(d, key):
+    """The folder's instructions (README.txt), in the launcher's language."""
     readme = os.path.join(d, "README.txt")
-    text = t("mods_readme") + "\n"
+    text = t(key) + "\n"
     try:
         with open(readme, encoding="utf-8-sig") as f:
             same = f.read() == text
-    except OSError:
+    except (OSError, UnicodeDecodeError):                    # none yet, or saved by the player in another encoding
         same = False
     if not same:
         try:
@@ -715,7 +721,6 @@ def mods_dir():
                 f.write(text)
         except OSError:
             pass
-    return d
 
 
 def _in_mods(name):
@@ -819,25 +824,11 @@ BEPINEX_FILES = ("winhttp.dll", "doorstop_config.ini", ".doorstop_version", "cha
 PLUGIN_NAME = "CrimeSightRevival.Mods.dll"
 
 
-
-
 def cursor_dir():
     """Your own cursor (cursor.png and, if you want, the game's other cursors), in mods/cursor. Its instructions
     (README.txt) are in the launcher's language, like the other folders'."""
     d = _in_mods("cursor")
-    readme = os.path.join(d, "README.txt")
-    text = t("cursor_readme") + "\n"
-    try:
-        with open(readme, encoding="utf-8-sig") as f:
-            same = f.read() == text
-    except (OSError, UnicodeDecodeError):
-        same = False
-    if not same:
-        try:
-            with open(readme, "w", encoding="utf-8-sig") as f:
-                f.write(text)
-        except OSError:
-            pass
+    _write_readme(d, "cursor_readme")
     return d
 
 
@@ -1011,26 +1002,12 @@ CUSTOM_PREFIX = "custom:"
 SKELETON_DIR = "skeletons"
 
 
-
-
 def models_dir():
     """Your 3D models (mods/models): one .glb per model. The first time it is created with some instructions and the
     skeletons folder."""
     d = _in_mods("models")
     os.makedirs(os.path.join(d, SKELETON_DIR), exist_ok=True)
-    readme = os.path.join(d, "README.txt")
-    text = t("models_readme") + "\n"
-    try:
-        with open(readme, encoding="utf-8-sig") as f:
-            same = f.read() == text
-    except OSError:
-        same = False
-    if not same:
-        try:
-            with open(readme, "w", encoding="utf-8-sig") as f:
-                f.write(text)
-        except OSError:
-            pass
+    _write_readme(d, "models_readme")
     return d
 
 
@@ -1515,10 +1492,18 @@ def set_model_swap(slot, target):
     return model_swaps()
 
 
+_models_lock = threading.Lock()
+
+
 def install_models(game_dir):
     """Writes to the plugin's folder which character is seen with which model. True if something changed."""
     if not game_dir or not live_mode(game_dir):
         return False
+    with _models_lock:                 # called by the window and by the running session's watchers
+        return _install_models(game_dir)
+
+
+def _install_models(game_dir):
     d = live_dir(game_dir)
     os.makedirs(d, exist_ok=True)
     if room_models is not None:                         # in a room: the room's (yours put aside for a while)
@@ -2286,8 +2271,8 @@ def download_mods(url, password, expected_hash, timeout=60, steam_id="", room=""
             data = r.read(modpack.MAX_PACK_BYTES + 1)
     except urllib.error.HTTPError as e:
         raise ValueError(t("need_password") if e.code == 403 else t("mods_download_failed", err=e.code))
-    except urllib.error.URLError as e:
-        raise ValueError(t("mods_download_failed", err=e.reason))
+    except OSError as e:                  # also a connection that drops or times out halfway (not a URLError)
+        raise ValueError(t("mods_download_failed", err=getattr(e, "reason", e)))
     if expected_hash and got != expected_hash:
         raise ValueError(t("mods_download_failed", err="hash"))
     modpack.clear_temp(temp_mods_dir())
@@ -2522,8 +2507,8 @@ def server_info(url, timeout=6, steam_id="", room="", loaded=None, join=False):
         if info.get("server") != "crimesight-revival":
             raise ValueError(t("err_not_revival"))
         return info
-    except urllib.error.URLError as e:
-        raise ValueError(t("err_unreachable", url=url, reason=e.reason))
+    except OSError as e:
+        raise ValueError(t("err_unreachable", url=url, reason=getattr(e, "reason", e)))
 
 
 _match_cache = {}
@@ -2688,8 +2673,8 @@ def sync_profile(url, steam_id, password=""):
                 theirs = ""
             raise ValueError(release_error(theirs))
         raise ValueError(t("err_sync_rejected", code=e.code))
-    except urllib.error.URLError as e:
-        raise ValueError(t("err_sync_failed", url=url, reason=e.reason))
+    except OSError as e:
+        raise ValueError(t("err_sync_failed", url=url, reason=getattr(e, "reason", e)))
     stats.merge_into(user, remote.get("profile") or {})
     st.save()
     return local_record(steam_id)
@@ -2717,8 +2702,8 @@ def _discord_call(url, password, body=None, steam_id=""):
         except ValueError:
             detail = None
         raise ValueError(detail or f"HTTP {e.code}")
-    except urllib.error.URLError as e:
-        raise ValueError(t("err_unreachable", url=url, reason=e.reason))
+    except OSError as e:
+        raise ValueError(t("err_unreachable", url=url, reason=getattr(e, "reason", e)))
 
 
 def server_status(address, steam_id=""):
@@ -2969,7 +2954,7 @@ def stage_room_fetch(url, password, steam_id="", room="", timeout=20):
     try:
         with _http(url + "/revival/stages" + _asking(steam_id, room), password, timeout=timeout) as r:
             data = json.load(r)
-    except (urllib.error.URLError, ValueError) as e:
+    except (OSError, ValueError) as e:
         raise ValueError(t("err_unexpected", err=e))
     return str(data.get("hash") or ""), [s for s in data.get("stages") or []
                                          if isinstance(s, dict) and isinstance(s.get("layout"), dict)]
@@ -2987,7 +2972,7 @@ def stage_report(url, password, steam_id, have, seen="", live=True, timeout=10):
         with _http(url + "/revival/stages/have", password, data=body, method="POST", timeout=timeout,
                    headers={"Content-Type": "application/json"}):
             return True
-    except (urllib.error.URLError, ValueError):
+    except (OSError, ValueError):
         return False
 
 
@@ -3081,7 +3066,7 @@ MAX_GAME_STAGES = 20             # your active ones
 MAX_ROOM_STAGES = 60             # a room's, its players' together (stageroom.MAX_ROOM_STAGES)
 
 
-_stage_lock = __import__("threading").Lock()
+_stage_lock = threading.Lock()
 
 
 def stage_publish(game_dir, stages, cat=None):

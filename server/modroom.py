@@ -104,8 +104,12 @@ class ModRoom:
                 return "ignored"
         folder = os.path.join(self.offers_dir, oid)
         shutil.rmtree(folder, ignore_errors=True)
-        folders = modpack.unpack(data, folder)          # checks everything (raises ModError if it is not valid)
-        mods = [modpack.load_mod(f) for f in folders]
+        try:
+            folders = modpack.unpack(data, folder)      # checks everything (raises ModError if it is not valid)
+            mods = [modpack.load_mod(f) for f in folders]
+        except Exception:
+            shutil.rmtree(folder, ignore_errors=True)
+            raise
         with self.lock:
             old_p, old_a = self._mine(self.pending, pid), self._mine(self.accepted, pid)
             if self.per_player:                  # what others bring doesn't count: they may be in another room

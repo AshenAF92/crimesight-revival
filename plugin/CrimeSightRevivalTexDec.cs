@@ -23,10 +23,20 @@ namespace CrimeSightRevival.Mods
                 var px = Png(img.data, out int w, out int h);
                 if (px == null) return;
                 while (Math.Max(w, h) > Max && w > 1 && h > 1) px = Half(px, ref w, ref h);
+                Tint(px, img.tint);
                 img.raw = Mips(px, w, h, out img.rmips);
                 img.rw = w; img.rh = h;
             }
             catch { img.raw = null; }
+        }
+
+        /// <summary>Puts a colour over these pixels (RGBA; null: none).</summary>
+        internal static void Tint(Span<byte> px, float[] by)
+        {
+            if (by == null) return;
+            var to = new byte[3 * 256];
+            for (int i = 0; i < to.Length; i++) to[i] = (byte)(i % 256 * by[i / 256] + 0.5f);
+            for (int i = 0; i + 3 < px.Length; i += 4) { px[i] = to[px[i]]; px[i + 1] = to[256 + px[i + 1]]; px[i + 2] = to[512 + px[i + 2]]; }
         }
 
         public static int MipCount(int w, int h) { int n = 1, m = Math.Max(w, h); while (m > 1) { m >>= 1; n++; } return n; }
@@ -41,10 +51,12 @@ namespace CrimeSightRevival.Mods
                 && (w == 0 || Int(16) == w && Int(20) == h);
         }
 
-        /// <summary>A PNG's pixels, bottom to top.</summary>
-        internal static UnityEngine.Color32[] Pixels(byte[] png, out int w, out int h)
+        /// <summary>A PNG's pixels, bottom to top (halved until it is no bigger than most).</summary>
+        internal static UnityEngine.Color32[] Pixels(byte[] png, out int w, out int h, int most = int.MaxValue, float[] tint = null)
         {
             var d = Png(png, out w, out h) ?? throw new InvalidDataException("not a PNG it can read");
+            while (Math.Max(w, h) > most && w > 1 && h > 1) d = Half(d, ref w, ref h);
+            Tint(d, tint);
             var px = new UnityEngine.Color32[w * h];
             for (int i = 0; i < px.Length; i++) px[i] = Px.C(d[i * 4], d[i * 4 + 1], d[i * 4 + 2], d[i * 4 + 3]);
             return px;

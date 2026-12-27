@@ -220,8 +220,8 @@ class Api:
 
     def _run(self, mode, args):
         self._mode = mode
-        self._session_url = core.normalize_address(args.get("address", "")) if mode in ("join", "server") else None
         try:
+            self._session_url = core.normalize_address(args.get("address", "")) if mode in ("join", "server") else None
             core.ensure_keys(self._cfg["game_dir"])
             self._bep_ready()
             if mode == "solo":
@@ -356,7 +356,12 @@ class Api:
         gd = self._cfg.get("game_dir")
         if not gd:
             return None
-        return t("restored") if core.restore_game(gd) else t("already_original")
+        if core.game_running():              # its files can't be put back while it has them open
+            return t("bep_busy")
+        try:
+            return t("restored") if core.restore_game(gd) else t("already_original")
+        except OSError as e:
+            return t("err_unexpected", err=e)
 
     # ---------------------------------------------------------------- progress
     def _dialog(self, kind, **kw):

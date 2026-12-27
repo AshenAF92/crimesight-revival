@@ -32,7 +32,19 @@ namespace CrimeSightRevival.Mods
         public static Il2CppStructArray<Vector3> Il2(Vector3[] from) => Fill(new Il2CppStructArray<Vector3>(from.Length), from, 12);
         public static Il2CppStructArray<Vector2> Il2(Vector2[] from) => Fill(new Il2CppStructArray<Vector2>(from.Length), from, 8);
         public static Il2CppStructArray<BoneWeight> Il2(BoneWeight[] from) => Fill(new Il2CppStructArray<BoneWeight>(from.Length), from, 32);
+        public static Il2CppStructArray<Color32> Il2(Color32[] from) => Fill(new Il2CppStructArray<Color32>(from.Length), from, 4);
         public static Il2CppStructArray<int> Il2(int[] from) => Fill(new Il2CppStructArray<int>(from.Length), from, 4);
+
+        /// <summary>One of the game's arrays as one of ours, n long (of something laid out the same), all at once. What the game's
+        /// doesn't have (a mesh without them) stays at zero.</summary>
+        public static unsafe T[] Out<T>(Il2CppObjectBase from, int n) where T : struct
+        {
+            var to = new T[n];
+            int have = (int)*(long*)IntPtr.Add(from.Pointer, 3 * IntPtr.Size).ToPointer();
+            new Span<T>(IntPtr.Add(from.Pointer, 4 * IntPtr.Size).ToPointer(), Math.Min(have, n)).CopyTo(to);
+            GC.KeepAlive(from);
+            return to;
+        }
 
         static unsafe T Fill<T>(T to, Array from, int size) where T : Il2CppObjectBase
         {
