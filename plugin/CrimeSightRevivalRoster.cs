@@ -96,6 +96,7 @@ namespace CrimeSightRevival.Mods
         public static void Frame()
         {
             try { Snaps(); } catch (Exception e) { Warn("snap", "[Characters] " + e.Message); }
+            RulerStudio.Frame();
             try { SpriteJobs(); } catch (Exception e) { Warn("jobs", "[Characters] " + e.Message); }
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
@@ -2292,70 +2293,29 @@ namespace CrimeSightRevival.Mods
             }
         }
 
-        /// <summary>pose: one of RulerPose's, seen as in its picture (close: only the face), instead of standing.</summary>
-        static void Take(Models.Preview pv, string path, int w, int h, float frac, string what, string pose = null, bool close = false)
+        static void Take(Models.Preview pv, string path, int w, int h, float frac, string what)
         {
             _autoTaking.Add(path);
-            Vector2? at = null, eyes = null;
-            var hand = new List<Vector2>();
-            float size = 0f, perMetre = 0f;
+            Vector2? at = null;
             Snap(pv.holder, null, w, h, frac, new Color(PortraitBg.r, PortraitBg.g, PortraitBg.b, 0f), shot =>
             {
                 var px = Px.Get(shot);
                 UnityEngine.Object.Destroy(shot);
-                if (at is Vector2 n && pose != null) eyes ??= new Vector2(n.x, n.y + size * perMetre * 0.45f);
                 var bg = (Color32)PortraitBg;
                 // cut out and saved on another thread (Saved): it takes a tenth of a second
                 _saving.Add((path, what, System.Threading.Tasks.Task.Run(() =>
                 {
-                    var cut = CutOut(px, w, h, bg, out int cw, out int ch, out int cutX, out int cutY, pose == null);
+                    var cut = CutOut(px, w, h, bg, out int cw, out int ch, out int cutX, out int cutY);
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
-                    string P(Vector2 v) => (int)(v.x - cutX) + " " + (int)(v.y - cutY);
-                    File.WriteAllText(NeckPath(path), at is Vector2 v ? P(v) + (eyes is Vector2 e ? " " + P(e) : "") + (pose != null ? " " + (int)(size * perMetre) + " 0" : "") + string.Concat(hand.ConvertAll(v => " " + P(v))) : "");
+                    File.WriteAllText(NeckPath(path), at is Vector2 v ? (int)(v.x - cutX) + " " + (int)(v.y - cutY) : "");
                     File.WriteAllBytes(path + ".part", TexDec.ToPng(cut, cw, ch));
                     File.Move(path + ".part", path, true);
                 })));
             }, () =>
             {
-                try
-                {
-                    if (Models.PreviewNeck(pv) is Vector3 n) at = _snapRig.cam.WorldToScreenPoint(n);
-                    if (pose != null && Models.PreviewEyes(pv) is Vector3 e) eyes = _snapRig.cam.WorldToScreenPoint(e);
-                    if (pose == "book") foreach (var v in RulerPose.Hand(pv)) hand.Add(_snapRig.cam.WorldToScreenPoint(v));
-                }
+                try { if (Models.PreviewNeck(pv) is Vector3 n) at = _snapRig.cam.WorldToScreenPoint(n); }
                 finally { Models.PreviewDestroy(pv); }
-            }, pose == null ? null : rig =>
-            {
-                size = RulerPose.Head(pv);
-                if (size <= 0f) size = 0.3f;
-                perMetre = (close ? 1200f : 560f) / size;
-                RulerPose.Set(pv, pose, size);
-                var neck = Models.PreviewNeck(pv) ?? new Vector3(0f, 1.4f, 0f);
-                var look = neck - new Vector3(0f, size * 0.75f, 0f);
-                var piece = close ? (Models.PreviewEyes(pv) ?? neck + new Vector3(0f, size * 0.45f, 0f)) + new Vector3(pose == "back" ? size * 0.34f : 0f, 0f, 0f) : look;
-                rig.AimAt(look, size * 10f, perMetre, piece - look);
             });
-        }
-
-        /// <summary>A photo of the model Sherlock or Moriarty has (Models.Wears) in one of the poses of their pictures
-        /// (RulerPose), whole or, closer, its face; null while it can't be taken or if it couldn't be. The game's characters
-        /// are photographed too. Its .txt says where the neck and the eyes are, and how big its head is.</summary>
-        internal static string RulerPhoto(string wears, string pose, bool close)
-        {
-            bool custom = wears.StartsWith(Models.CustomPrefix);
-            string id = custom ? wears.Substring(Models.CustomPrefix.Length) : wears;
-            // your own models, outside a room, go by their file's name: another file, another photo
-            string name = !custom || id.StartsWith("rm_") ? id : id + "_" + Models.FileMark(id);
-            string path = Path.Combine(LiveMods.LiveDir, "cache", "ruler_" + pose + (close ? "_close_" : "_") + name + ".png");
-            if (_autoFailed.Contains(path) || _autoTaking.Contains(path)) return null;
-            if (File.Exists(path)) return path;
-            string body = Array.IndexOf(Pawns, wears) >= 0 ? wears : Pawns[0];
-            if (custom && !Models.Prefit(id, body)) return null;
-            var pv = Models.PreviewChar(body, custom ? id : null, Rig.Layer, Models.IsRuler(wears) ? wears : null);
-            if (pv == null || Models.IsRuler(wears) && pv.appliedId == 0) { Models.PreviewDestroy(pv); return null; }
-            Models.PreviewTick(pv, 0f);
-            Take(pv, path, close ? 3000 : 2576, close ? 840 : 2352, 1f, "Sherlock/Moriarty picture of " + id + " (" + pose + ")", pose, close);
-            return null;
         }
 
         // The Character Selection's new characters get their portraits while you're in the room, so a match start
@@ -2479,7 +2439,7 @@ namespace CrimeSightRevival.Mods
         }
 
         /// <summary>Its pixels (works on another thread). cutX, cutY: what was cropped off its left and its bottom.</summary>
-        static Color32[] CutOut(Color32[] px, int W, int H, Color32 bg, out int w, out int h, out int cutX, out int cutY, bool fades = true)
+        static Color32[] CutOut(Color32[] px, int W, int H, Color32 bg, out int w, out int h, out int cutX, out int cutY)
         {
             cutX = cutY = 0; w = W; h = H;
             int solid = 0;
@@ -2499,7 +2459,7 @@ namespace CrimeSightRevival.Mods
             x0 = Math.Max(0, x0 - 4); x1 = Math.Min(W - 1, x1 + 4); y1 = Math.Min(H - 1, y1 + 4);
             cutX = x0; cutY = y0;
             w = x1 - x0 + 1; h = y1 - y0 + 1;
-            int fade = fades ? h * 3 / 10 : 0;
+            int fade = h * 3 / 10;
             var outPx = new Color32[w * h];
             for (int y = 0; y < h; y++)
             {
@@ -2536,20 +2496,19 @@ namespace CrimeSightRevival.Mods
         class Job
         {
             public GameObject content; public List<UnityEngine.Object> made; public int w, h, frames;
-            public float frac; public Color bg; public Action<Texture2D> done; public Action cleanup; public Action<Rig> aim;
+            public float frac; public Color bg; public Action<Texture2D> done; public Action cleanup;
         }
         static readonly Queue<Job> _jobs = new();
         static Job _job;
         static Rig _snapRig;
 
         /// <summary>Takes a photo of content (which becomes ours and is destroyed afterwards). frac: top part of the
-        /// model that fits in (1 = whole); -1 = orthographic camera that frames a text. aim: poses it and places the camera
-        /// itself.</summary>
-        internal static void Snap(GameObject content, List<UnityEngine.Object> made, int w, int h, float frac, Color bg, Action<Texture2D> done, Action cleanup = null, Action<Rig> aim = null)
+        /// model that fits in (1 = whole); -1 = orthographic camera that frames a text.</summary>
+        internal static void Snap(GameObject content, List<UnityEngine.Object> made, int w, int h, float frac, Color bg, Action<Texture2D> done, Action cleanup = null)
         {
             content.SetActive(false);
             if (content.transform.parent == null) UnityEngine.Object.DontDestroyOnLoad(content);   // a scene change doesn't take it
-            _jobs.Enqueue(new Job { content = content, made = made, w = w, h = h, frac = frac, bg = bg, done = done, cleanup = cleanup, aim = aim });
+            _jobs.Enqueue(new Job { content = content, made = made, w = w, h = h, frac = frac, bg = bg, done = done, cleanup = cleanup });
         }
 
         /// <summary>Photo of a character at idle (the game's, or with a custom model on top). false if it
@@ -2575,7 +2534,7 @@ namespace CrimeSightRevival.Mods
             Saved();
             if (_job != null)
             {
-                if (++_job.frames == 2) { if (_job.aim != null) _job.aim(_snapRig); else _snapRig.Aim(true); return; }       // painted once: framed again by the meshes as drawn
+                if (++_job.frames == 2) { _snapRig.Aim(true); return; }       // painted once: framed again by the meshes as drawn
                 if (_job.frames < 4) return;                                // painted (at the end of the previous frame)
                 Texture2D tex = null;
                 try
@@ -2686,7 +2645,6 @@ namespace CrimeSightRevival.Mods
         public void Aim(bool painted = false, bool turning = false)
         {
             if (content == null) return;
-            cam.ResetProjectionMatrix();                                   // (AimAt's)
             var b = Measure(content, painted);
             if (turning)
             {
@@ -2721,20 +2679,6 @@ namespace CrimeSightRevival.Mods
             cam.transform.rotation = Quaternion.LookRotation(Vector3.back);
             cam.nearClipPlane = Math.Max(0.01f, dist * 0.05f);
             cam.farClipPlane = dist * 3f + b.size.magnitude * 2f;
-        }
-
-        /// <summary>Looks from the front at a point, with so many pixels per metre there. aside: only the piece of that view
-        /// that is so far from the point, seen from the same place.</summary>
-        public void AimAt(Vector3 at, float far, float perMetre, Vector3 aside)
-        {
-            cam.orthographic = false;
-            cam.fieldOfView = 2f * Mathf.Atan(rt.height * 0.5f / perMetre / far) * Mathf.Rad2Deg;
-            cam.transform.position = at + new Vector3(0, 0, far);
-            cam.transform.rotation = Quaternion.LookRotation(Vector3.back);
-            cam.nearClipPlane = far * 0.05f;
-            cam.farClipPlane = far * 3f;
-            float k = cam.nearClipPlane / far, x = -aside.x * k, y = aside.y * k, halfW = rt.width * 0.5f / perMetre * k, halfH = rt.height * 0.5f / perMetre * k;
-            cam.projectionMatrix = Matrix4x4.Frustum(x - halfW, x + halfW, y - halfH, y + halfH, cam.nearClipPlane, cam.farClipPlane);
         }
 
         /// <summary>What it takes up: the bones of the skinned meshes (their "bounds" aren't valid until they are

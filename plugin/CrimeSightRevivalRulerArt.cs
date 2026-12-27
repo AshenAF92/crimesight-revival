@@ -1,9 +1,8 @@
 // CRIMESIGHT Revival - Sherlock's and Moriarty's pictures when they have another model (Models.Wears).
 //
-// Made again from photos of the model posed as in each (Roster.RulerPhoto, RulerPose): their lines (HintTalkData), the two
-// splash screens (Hud), the role's banner at the start (NoticeRoleToast), the waiting room's buttons
-// (RoomRoleSelectButton), the Results (ResultHud) and the Profile (OutGameProfile). RulerPaint paints them.
-// The emblems and the avatars stay.
+// Made with the model (RulerStudio): the role's banner at the start (NoticeRoleToast; RulerPaint puts it in the game's), their lines
+// (HintTalkData), the two splash screens (Hud) and the Results (ResultHud). Only during a match and in its results: the waiting room,
+// the Profile, the emblems and the avatars stay.
 // Each window gets them just before it uses its own (Dress), and once they can be made, the ones already there.
 using System;
 using System.Collections.Generic;
@@ -18,17 +17,16 @@ namespace CrimeSightRevival.Mods
 {
     static class RulerArt
     {
-        sealed class Role { public string wears; public readonly Dictionary<string, string> photos = new(); }        // photos: the pose -> its file
+        sealed class Role { public string wears; public readonly Dictionary<string, string> files = new(); }        // files: what is made of it (Of) -> where it is ("": it can't be)
         static readonly Dictionary<string, Role> _roles = new() { ["sherlock"] = new Role(), ["moriarty"] = new Role() };
 
-        // By the game's picture's name and the photos it is made from (KeyOf): the ones in use stay made during a replay
+        // By the game's picture's name and the file it is made from (KeyOf): the ones in use stay made during a replay
         // with other models.
         static readonly Dictionary<string, (Sprite sprite, string name)> _made = new();
         static readonly Dictionary<IntPtr, Sprite> _origOf = new();                 // ours -> the game's
         static readonly Dictionary<string, (Task<Color32[]> task, string name, int w, int h)> _painting = new();
         static readonly HashSet<string> _failed = new();                            // couldn't be painted: the game's stays
         static bool _left;                                                          // there may be some made for another model
-        static readonly Dictionary<string, Sprite> _splash = new();                 // the game's two splash screens
         static readonly List<HintTalkData> _talks = new();
         static readonly HashSet<string> _warned = new();
 
@@ -44,22 +42,16 @@ namespace CrimeSightRevival.Mods
             On(typeof(Hud), "OpenCutSceneSherlock", nameof(BeforeHud));
             On(typeof(Hud), "OpenCutSceneMoriarty", nameof(BeforeHud));
             On(typeof(NoticeRoleToast), "Awake", nameof(BeforeToast));
-            On(typeof(RoomRoleSelectButton), "Start", nameof(BeforeButton));
             On(typeof(ResultHud), "Awake", nameof(BeforeResults));
-            On(typeof(OutGameProfile), "Awake", nameof(BeforeProfile));
             On(typeof(ResultHud), "SetBGAIImage", nameof(BeforeResultsShow));
-            On(typeof(OutGameProfile), "SetRoleImage", nameof(BeforeProfileShow));
         }
 
         static void BeforeTalk(ref HintTalkData __0) { var d = __0; Try("line", () => Dress(d)); }
         static void BeforeHud(Hud __instance) => Try("splash screen", () => Dress(__instance));
         static void BeforeToast(NoticeRoleToast __instance) => Try("banner", () => Dress(__instance));
-        static void BeforeButton(RoomRoleSelectButton __instance) => Try("button", () => Dress(__instance));
-        // (these two load with the home screen, long before they are seen: they don't wait for their pictures until then)
+        // (it loads with the home screen, long before it is seen: it doesn't wait for its pictures until then)
         static void BeforeResults(ResultHud __instance) => Try("results", () => Dress(__instance, false));
-        static void BeforeProfile(OutGameProfile __instance) => Try("profile", () => Dress(__instance, false));
         static void BeforeResultsShow(ResultHud __instance) => Try("results", () => Dress(__instance));
-        static void BeforeProfileShow(OutGameProfile __instance) => Try("profile", () => Dress(__instance));
 
         static void Try(string what, Action a)
         {
@@ -67,26 +59,29 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { if (_warned.Add(what)) Plugin.L.LogWarning("[Models] pictures, " + what + ": " + e.Message); }
         }
 
-        /// <summary>Once a second: the models they have now, and their photos once they can be taken.</summary>
+        /// <summary>Once a second: the models they have now, and what is made of them once it can be.</summary>
         internal static void Frame()
         {
             if (Models.Leaving()) return;
             bool changed = false;
             foreach (var kv in _roles) changed |= Now(kv.Key) != kv.Value.wears;
-            if (changed) foreach (var kv in _roles) { kv.Value.wears = Now(kv.Key); kv.Value.photos.Clear(); }
+            if (changed)
+            {
+                foreach (var kv in _roles) { kv.Value.wears = Now(kv.Key); kv.Value.files.Clear(); }
+                RulerStudio.Stop();
+            }
             bool dress = changed && _made.Count > 0, all = true;
             foreach (var kv in _roles)
             {
                 var r = kv.Value;
                 if (r.wears == null) continue;
-                foreach (var shot in RulerPaint.Shots(kv.Key))              // one after another
+                foreach (var what in RulerStudio.Pictures)
                 {
-                    if (r.photos.ContainsKey(shot)) continue;
-                    string path = Roster.RulerPhoto(r.wears.Split('|')[0], shot.Replace("_close", ""), shot.EndsWith("_close"));
-                    if (path == null) { all = false; break; }
-                    r.photos[shot] = path;
+                    if (r.files.ContainsKey(what)) continue;
+                    string path = RulerStudio.Path(kv.Key, r.wears, what);
+                    if (path == null) { all = false; continue; }
+                    r.files[what] = path;
                     changed = dress = true;
-                    if (r.photos.Count == RulerPaint.Shots(kv.Key).Length) Plugin.L.LogInfo("[Models] " + kv.Key + ": pictures from " + r.wears.Split('|')[0]);
                 }
             }
             if (changed)
@@ -129,24 +124,6 @@ namespace CrimeSightRevival.Mods
             return wears != null && wears.StartsWith(Models.CustomPrefix) ? wears + "|" + Models.FileMark(wears.Substring(Models.CustomPrefix.Length)) : wears;
         }
 
-        static readonly Dictionary<string, WeakReference<RulerPaint.Shot>> _shots = new();
-
-        /// <summary>A photo's pixels and points (on the painting's thread). Kept while something uses it: they are big.</summary>
-        static RulerPaint.Shot Read(string path)
-        {
-            lock (_shots)
-            {
-                if (_shots.TryGetValue(path, out var w) && w.TryGetTarget(out var have)) return have;
-                var px = TexDec.Pixels(File.ReadAllBytes(path), out int sw, out int sh);
-                var at = File.ReadAllText(Path.ChangeExtension(path, ".txt")).Split(' ');
-                float N(int n) => int.Parse(at[n]);
-                var s = new RulerPaint.Shot { px = px, w = sw, h = sh, eyes = new(N(2), N(3)), head = N(4), hand = new System.Numerics.Vector2[(at.Length - 6) / 2] };
-                for (int k = 0; k < s.hand.Length; k++) s.hand[k] = new(N(6 + k * 2), N(7 + k * 2));
-                _shots[path] = new WeakReference<RulerPaint.Shot>(s);
-                return s;
-            }
-        }
-
         // ------------------------------------------------------------ where they are
         /// <summary>The windows there are now (also the ones not open yet, and the prefabs of the next).</summary>
         static void DressAll()
@@ -157,9 +134,7 @@ namespace CrimeSightRevival.Mods
             }
             All<Hud>(x => Dress(x, false));
             All<NoticeRoleToast>(x => Dress(x, false));
-            All<RoomRoleSelectButton>(x => Dress(x, false));
             All<ResultHud>(x => Dress(x, false));
-            All<OutGameProfile>(x => Dress(x, false));
             All<CharaTalkDialogue>(x => { foreach (var i in x.GetComponentsInChildren<Image>(true)) Dress(i, false); });     // (the line open now)
         }
 
@@ -178,10 +153,7 @@ namespace CrimeSightRevival.Mods
             foreach (var all in new[] { x.CutSceneSherlockObj, x.CutSceneMoriartyObj })
                 if (all != null)
                 {
-                    var images = all.GetComponentsInChildren<Image>(true);
-                    foreach (var i in images)                                   // (the strip with the eyes is painted from the splash screen)
-                        if (i.sprite != null && Game(i.sprite) is Sprite s && s.name.EndsWith("_End")) _splash[s.name] = s;
-                    foreach (var i in images) Dress(i, now);
+                    foreach (var i in all.GetComponentsInChildren<Image>(true)) Dress(i, now);
                 }
         }
 
@@ -190,15 +162,6 @@ namespace CrimeSightRevival.Mods
             x.SherlockSprite = For(x.SherlockSprite, now);
             x.MoriartySprite = For(x.MoriartySprite, now);
             Dress(x.ToastImage, now);
-        }
-
-        static void Dress(RoomRoleSelectButton x, bool now = true)
-        {
-            x.DefaultSprite = For(x.DefaultSprite, now);
-            x.MouseOverSprite = For(x.MouseOverSprite, now);
-            x.SelectedSprite = For(x.SelectedSprite, now);
-            x.NonRoleSprite = For(x.NonRoleSprite, now);
-            Dress(x.MainImage, now);
         }
 
         static void Dress(ResultHud x, bool now = true)
@@ -211,13 +174,6 @@ namespace CrimeSightRevival.Mods
             Dress(x.AiSubBG, now);
         }
 
-        static void Dress(OutGameProfile x, bool now = true)
-        {
-            x.SherlockAISprite = For(x.SherlockAISprite, now);
-            x.MoriartyAISprite = For(x.MoriartyAISprite, now);
-            Dress(x.AIImage, now);
-        }
-
         static void Dress(Image i, bool now)
         {
             if (i == null) return;
@@ -227,48 +183,54 @@ namespace CrimeSightRevival.Mods
         }
 
         // ------------------------------------------------------------ the pictures
-        /// <summary>What our picture for one of the game's goes by (_made); null: the game's stays (it isn't one of theirs, its role
-        /// has its own model, or its photo isn't taken yet).</summary>
-        static string KeyOf(string name) => KeyOf(name, out _, out _);
-        static string KeyOf(string name, out string sherlock, out string moriarty)
+        /// <summary>Which of them goes in one of the game's pictures (by its name); null: it isn't one of these.</summary>
+        static string Of(string name) => name switch
         {
-            string s = null, m = null;
-            if (name.StartsWith("BtnRole_") && name.EndsWith("_Random"))        // (it shows both: each one that has another model)
-            {
-                s = _roles["sherlock"].photos.GetValueOrDefault("reach");
-                m = _roles["moriarty"].photos.GetValueOrDefault("back");
-            }
-            else if (RulerPaint.ShotOf(name) is string shot)
-            {
-                if (name.IndexOf("moriarty", StringComparison.OrdinalIgnoreCase) >= 0) m = _roles["moriarty"].photos.GetValueOrDefault(shot);
-                else if (name.IndexOf("sherlock", StringComparison.OrdinalIgnoreCase) >= 0) s = _roles["sherlock"].photos.GetValueOrDefault(shot);
-            }
-            sherlock = s; moriarty = m;
-            return s == null && m == null ? null : name + "|" + s + "|" + m;
+            "talk_chara_sherlock" or "talk_chara_moriarty" => "talk_normal",
+            "talk_chara_sherlock_impatient" or "talk_chara_moriarty_impatient" => "talk_impatient",
+            "talk_chara_sherlock_smug" or "talk_chara_moriarty_smug" => "talk_smug",
+            _ when name.StartsWith("BgImgChara_") => "win",
+            _ when name.StartsWith("Result_ImgDirectingAi_") => "side",
+            _ when name.StartsWith("InGameRoleAnnounce_") => "banner",
+            _ when !name.StartsWith("Cutin_") => null,
+            _ when name.EndsWith("_Horizontal") => "strip",
+            _ when name.EndsWith("Blur") => "blur",
+            _ when name.EndsWith("_End") || Glint(name) => "end",
+            _ => null,
+        };
+
+        /// <summary>The light of the original's eyes and glasses in its splash screen: where those were, so out.</summary>
+        static bool Glint(string name) => name.EndsWith("_EyeTrail") || name.EndsWith("_MeganeLight");
+
+        /// <summary>What our picture for one of the game's goes by (_made); null: the game's stays (it isn't one of theirs, its role
+        /// has its own model, or it isn't made yet).</summary>
+        static string KeyOf(string name) => KeyOf(name, out _);
+        static string KeyOf(string name, out string file)
+        {
+            file = null;
+            if (Of(name) is not string what) return null;
+            foreach (var kv in _roles) if (name.IndexOf(kv.Key, StringComparison.OrdinalIgnoreCase) >= 0) file = kv.Value.files.GetValueOrDefault(what);
+            return string.IsNullOrEmpty(file) ? null : name + "|" + file;
         }
 
         /// <summary>The picture that goes where this one is: ours if its role has another model, else the game's. now: it is
-        /// about to be seen, so it waits for it (some hundredths of a second); otherwise the next Frame puts it on.</summary>
+        /// about to be seen, so it waits for it (a tenth of a second); otherwise the next Frame puts it on.</summary>
         static Sprite For(Sprite s, bool now = true)
         {
             if (s == null) return s;
             s = Game(s);
-            string name = s.name, key = KeyOf(name, out string sherlock, out string moriarty);
+            string name = s.name, key = KeyOf(name, out string file);
             if (key == null || _failed.Contains(key)) return s;
             if (_made.TryGetValue(key, out var have)) return have.sprite;
             if (!_painting.TryGetValue(key, out var p))
             {
                 int w = (int)s.rect.width, h = (int)s.rect.height;
-                Color32[] big = null;
-                int bw = 0, bh = 0;
-                if (name.EndsWith("_Horizontal"))
-                {
-                    if (!_splash.TryGetValue(name.Replace("_Horizontal", "_End"), out var b) || b == null) return s;
-                    big = Whole(b, bw = (int)b.rect.width, bh = (int)b.rect.height);
-                }
-                var own = Whole(s, w, h);
-                _painting[key] = p = (Task.Run(() => name.EndsWith("_Random") ? RulerPaint.Both(name, own, w, h, sherlock == null ? null : Read(sherlock), moriarty == null ? null : Read(moriarty))
-                                                                              : RulerPaint.Make(name, own, w, h, Read(sherlock ?? moriarty), big, bw, bh)), name, w, h);
+                var own = Of(name) == "banner" ? Whole(s, w, h) : null;
+                _painting[key] = p = (Task.Run(() => {
+                    if (Glint(name)) return new Color32[w * h];
+                    var px = TexDec.Pixels(File.ReadAllBytes(file), out _, out _);
+                    return own != null ? RulerPaint.Banner(own, w, h, px, name.Contains("Moriarty")) : px;
+                }), name, w, h);
             }
             if (!now && !p.task.IsCompleted) return s;
             _painting.Remove(key);
