@@ -2,8 +2,10 @@
 //
 // The game is only played with mouse and keyboard. Its input manager (KeySettingManager) already has
 // gamepad functions, but empty. Here:
-//   - The gamepad is read with XInput. Steam presents PlayStation and Switch pads and the Steam Deck
-//     itself as an Xbox pad, so it works for all of them (also on Linux with Proton).
+//   - Every connected gamepad is read, and the last one touched is the one in use, with its icons.
+//   - Gamepads are read with XInput. Steam presents PlayStation and Switch pads and the Steam Deck
+//     itself as an Xbox pad, so it works for all of them (also on Linux with Proton). Without Steam Input,
+//     PlayStation pads are read directly (CrimeSightRevivalPadSony.cs).
 //   - The left stick really moves the cursor and A / B do left / right click: that way every
 //     menu and button of the game works without touching them.
 //   - The camera, the indicator menu, seeing suspects and the arrows are given to the game's input
@@ -25,6 +27,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 using HarmonyLib;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -85,7 +88,7 @@ namespace CrimeSightRevival.Mods
         static bool _cursorHeld;               // _cx/_cy follow the real cursor
         const float CursorDead = 0.16f;
         static int _rotDone;                   // pixels moved to turn (given back on release)
-        static bool _rotating, _connected, _announced;
+        static bool _rotating, _connected;
         static readonly Dictionary<string, ushort> Buttons = new()
         {
             ["PingStampMenu"] = X, ["ViewHint"] = Y, ["Cancel"] = B,          // Cancel (Esc): only in the match
@@ -232,8 +235,7 @@ namespace CrimeSightRevival.Mods
         static bool Read(out XState s)
         {
             s = default;
-            if (_noXInput) return false;
-            if (_get == null)
+            if (_get == null && !_noXInput)
             {
                 var gets = new GetStateFn[] { Get14, Get13, Get910 };
                 var sets = new SetStateFn[] { Set14, Set13, Set910 };
@@ -243,20 +245,83 @@ namespace CrimeSightRevival.Mods
                     catch (DllNotFoundException) { }
                     catch (EntryPointNotFoundException) { }
                 }
-                if (_get == null) { _noXInput = true; Log("XInput not available: no controller support"); return false; }
+                if (_get == null) { _noXInput = true; Log("XInput not available"); }
             }
-            // with the gamepad connected its slot is read every frame; without a gamepad the four are searched once
-            // a second (asking about empty slots is slow and would stutter)
-            if (_slot >= 0 && _get((uint)_slot, out s) == 0) return true;
-            _slot = -1;
-            if (Time.unscaledTime < _nextScan) return false;
-            _nextScan = Time.unscaledTime + 1f;
-            for (uint u = 0; u < 4; u++)
-                if (_get(u, out s) == 0) { _slot = (int)u; return true; }
-            return false;
+            return ReadUsed(out s);
         }
-        static int _slot = -1;
-        static float _nextScan;
+
+        // Every connected pad is listened to, and the last one touched is the one in use (PadTurn): its input, its icons
+        // and its vibration. XInput's four slots, and after them a PlayStation pad read directly.
+        const int SONY = 4;
+        static readonly PadTurn _turn = new(SONY + 1);
+        static readonly XState[] _pads = new XState[SONY + 1];
+        static readonly bool[] _there = new bool[SONY + 1];
+        static readonly string[] _styles = new string[SONY];       // each slot's icons, if Steam says
+        static int _slot = -1;                                     // the slot in use; -1: none, or the PlayStation pad
+
+        static bool ReadUsed(out XState s)
+        {
+            StartWatch();
+            int on = Volatile.Read(ref _slots);
+            for (int u = 0; u < SONY; u++)
+            {
+                _there[u] = (on & 1 << u) != 0 && _get != null && _get((uint)u, out _pads[u]) == 0;
+                if (_there[u]) continue;
+                _styles[u] = null; _steamUntil[u] = 0;
+                if (_steamSony == u) _steamSony = -1;
+                if ((on & 1 << u) != 0) Interlocked.And(ref _slots, ~(1 << u));      // gone: asking about empty slots is slow
+            }
+            _there[SONY] = PadSony.Read(out var p);
+            _pads[SONY] = new XState { buttons = p.buttons, lt = p.lt, rt = p.rt, lx = p.lx, ly = p.ly, rx = p.rx, ry = p.ry };
+            int was = _turn.Used;
+            for (int i = 0; i <= SONY; i++) _turn.See(i, _there[i], Touched(_pads[i]));
+            int used = _turn.Choose();
+            if (used != was)
+            {
+                Send(0, 0);                          // the one before isn't left vibrating
+                _slot = used == SONY ? -1 : used;
+            }
+            s = used >= 0 ? _pads[used] : default;
+            return used >= 0;
+        }
+
+        static bool Touched(XState s)
+        {
+            float x = s.lx / 32767f, y = s.ly / 32767f;
+            return s.buttons != 0 || s.lt > 30 || s.rt > 30 || Stick(s.rx) != 0 || Stick(s.ry) != 0 || x * x + y * y > CursorDead * CursorDead;
+        }
+
+        // Which slots have a pad, once a second and on a thread of its own (asking about empty slots is slow and would
+        // stutter). A PlayStation pad is only read directly if every slot is a real Xbox pad: Steam Input and DS4Windows
+        // make one up for it, and each button would count twice.
+        static int _slots;                           // one bit per slot
+        static volatile bool _madeUp;                // some slot is made up
+        static volatile string _guess = "xbox";      // the icons of the slots Steam says nothing about
+        static volatile int _steamSony = -1;         // the slot that Steam says is a PlayStation pad
+        static Thread _watch;
+
+        static void StartWatch()
+        {
+            if (_watch != null) return;
+            _watch = new Thread(WatchSlots) { IsBackground = true, Name = "CSR pads" };
+            _watch.Start();
+            PadSony.Start(Log);
+        }
+
+        static void WatchSlots()
+        {
+            while (true)
+            {
+                int on = 0, n = 0;
+                for (uint u = 0; u < SONY && _get != null; u++)
+                    if (_get(u, out _) == 0) { on |= 1 << (int)u; n++; }
+                _madeUp = n > 0 && n > RealXbox();
+                _guess = _madeUp ? DetectStyle() : "xbox";      // each time: a pad just plugged in isn't in every list yet
+                PadSony.Wanted = !_madeUp && _steamSony < 0;
+                Volatile.Write(ref _slots, on);
+                Thread.Sleep(1000);
+            }
+        }
 
         [StructLayout(LayoutKind.Sequential)] struct Rect32 { public int left, top, right, bottom; }
         [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out Rect32 r);
@@ -316,15 +381,11 @@ namespace CrimeSightRevival.Mods
                 if (_connected) { Release(); _connected = false; HideHints(); }
                 return;
             }
-            if (!_connected)
-            {
-                _connected = true;
-                if (!_announced) { _style = DetectStyle(); Log("controller connected (" + _style + ")"); _announced = true; }
-            }
+            _connected = true;
+            UsedStyle();
             if (!Application.isFocused) { Release(); return; }
             Icons();
             ClickStep();
-            SteamStyle();
 
             _prev = _now;
             _now = s.buttons;
@@ -838,7 +899,7 @@ namespace CrimeSightRevival.Mods
         static void UpdateMode(XState s)
         {
             float now = Time.unscaledTime;
-            bool pad = s.buttons != 0 || _lx != 0 || _ly != 0 || _rawLx * _rawLx + _rawLy * _rawLy > CursorDead * CursorDead || _rx != 0 || _ry != 0 || _lt != 0 || _rt != 0;
+            bool pad = Touched(s);
             if (pad) _lastPadInput = now;
             if (pad && !_padMode) SetMode(true);
             else if (_padMode && now - _lastPadInput > 0.4f && now - _lastInjected > 0.4f)
@@ -904,12 +965,18 @@ namespace CrimeSightRevival.Mods
         }
         static bool _fixWarned;
 
-        // Gamepad type, for its icons. With Steam Input the game sees an Xbox pad, but the physical pad
-        // is still in the device list: the vendor is checked (Sony 054C, Nintendo 057E). It can be fixed
-        // in csr_live/pad.txt (third value: auto, xbox, ps or sw).
-        [StructLayout(LayoutKind.Sequential)] struct RawDevice { public IntPtr handle; public uint type; }
-        [DllImport("user32.dll")] static extern uint GetRawInputDeviceList([Out] RawDevice[] list, ref uint count, uint size);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint GetRawInputDeviceInfoW(IntPtr dev, uint cmd, System.Text.StringBuilder data, ref uint size);
+        // Gamepad type, for its icons. The game only sees an Xbox pad (Steam Input, DS4Windows...), and Steam hides the
+        // physical one from the usual device lists (raw input, SetupAPI): Windows' device manager still has it. The
+        // maker is checked (Sony 054C, Nintendo 057E). It can be fixed in csr_live/pad.txt (third value: auto, xbox,
+        // ps or sw).
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_ID_List_SizeW(out uint len, string filter, uint flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_ID_ListW(string filter, [Out] char[] ids, uint len, uint flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Locate_DevNodeW(out uint node, string id, uint flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_DevNode_Registry_PropertyW(uint node, uint prop, IntPtr type, [Out] char[] data, ref uint bytes, uint flags);
+        [DllImport("cfgmgr32.dll")] static extern int CM_Get_Parent(out uint parent, uint node, uint flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)] static extern int CM_Get_Device_IDW(uint node, [Out] char[] id, uint len, uint flags);
+        const uint CONNECTED_HID = 0x101;            // CM_GETIDLIST_FILTER_ENUMERATOR (the "HID" ones) | _PRESENT
+        const uint HARDWARE_IDS = 2;                 // CM_DRP_HARDWAREID
 
         // With Steam Input the game only sees an Xbox pad. Steam knows which is the real one: it is asked.
         const string SteamDll = "steam_api64";
@@ -920,8 +987,9 @@ namespace CrimeSightRevival.Mods
         [DllImport(SteamDll)] static extern int SteamAPI_ISteamInput_GetConnectedControllers(IntPtr self, [Out] ulong[] handles);
         [DllImport(SteamDll)] static extern int SteamAPI_ISteamInput_GetInputTypeForHandle(IntPtr self, ulong handle);
         static IntPtr _steamInput;
-        static bool _steamFailed, _steamFound;
-        static float _steamNext, _steamUntil = -1;
+        static bool _steamFailed;
+        static float _steamNext;
+        static readonly float[] _steamUntil = new float[SONY];     // each slot: until when it is asked; -1: no more
 
         static string SteamTypeStyle(int t) => t switch
         {
@@ -932,11 +1000,11 @@ namespace CrimeSightRevival.Mods
 
         static void SteamStyle()
         {
-            if (_steamFailed || _steamFound || _styleSetting != "auto") return;
+            if (_steamFailed || _slot < 0 || _steamUntil[_slot] < 0) return;    // _slot < 0: read directly
             float now = Time.unscaledTime;
-            if (_steamUntil < 0) _steamUntil = now + 20f;            // it is tried for 20 s
+            if (_steamUntil[_slot] == 0) _steamUntil[_slot] = now + 20f;       // it is tried for 20 s
             if (now < _steamNext) return;
-            if (now > _steamUntil) { _steamFailed = true; Log("Steam does not say which controller it is"); return; }
+            if (now > _steamUntil[_slot]) { _steamUntil[_slot] = -1; Log("Steam does not say which controller it is"); return; }
             _steamNext = now + 1f;
             try
             {
@@ -948,47 +1016,113 @@ namespace CrimeSightRevival.Mods
                 }
                 SteamAPI_ISteamInput_RunFrame(_steamInput, false);
                 int type = 0;
-                ulong h = _slot >= 0 ? SteamAPI_ISteamInput_GetControllerForGamepadIndex(_steamInput, _slot) : 0;
+                ulong h = SteamAPI_ISteamInput_GetControllerForGamepadIndex(_steamInput, _slot);
                 if (h != 0) type = SteamAPI_ISteamInput_GetInputTypeForHandle(_steamInput, h);
-                if (type == 0)
+                if (type == 0 && _madeUp)                // not for a real Xbox pad: it would get another one's
                 {
                     var hs = new ulong[16];
                     int n = SteamAPI_ISteamInput_GetConnectedControllers(_steamInput, hs);
-                    if (n > 0) type = SteamAPI_ISteamInput_GetInputTypeForHandle(_steamInput, hs[0]);
+                    if (n == 1) type = SteamAPI_ISteamInput_GetInputTypeForHandle(_steamInput, hs[0]);
                 }
                 var st = SteamTypeStyle(type);
                 if (st == null) return;
-                _steamFound = true;
-                Log("Steam says the controller is of type " + type + " (" + st + ")");
-                if (st != _style) { _style = st; Aliases(); if (_iconsReady && _padMode) RefreshHelp(); }
+                _steamUntil[_slot] = -1;
+                _styles[_slot] = st;
+                if (st == "ps") { _steamSony = _slot; PadSony.Wanted = false; }
+                Log("Steam says the controller in slot " + _slot + " is of type " + type + " (" + st + (h != 0 ? "" : ", the only one it has") + ")");
             }
             catch (Exception e) { _steamFailed = true; Log("Steam Input not available: " + e.Message); }
         }
 
+        static int _styleOf = -1;                    // whose icons were last written down in the log
+
+        /// <summary>The icons of the pad in use.</summary>
+        static void UsedStyle()
+        {
+            string st = _styleSetting;
+            if (st == "auto")
+            {
+                SteamStyle();
+                st = _slot < 0 ? "ps" : _styles[_slot] ?? _guess;
+            }
+            if (st == _style && _styleOf == _turn.Used) return;
+            _styleOf = _turn.Used;
+            Log("controller in use: " + (_slot < 0 ? "PlayStation, read directly" : "slot " + _slot) + " (" + st + ")");
+            if (st == _style) return;
+            _style = st;
+            Aliases();
+            if (_iconsReady && _padMode) RefreshHelp();
+        }
+
         static string DetectStyle()
         {
-            if (_styleSetting != "auto") return _styleSetting;
             try
             {
-                uint n = 0, sz = (uint)Marshal.SizeOf<RawDevice>();
-                GetRawInputDeviceList(null, ref n, sz);
-                if (n == 0 || n > 512) return "xbox";
-                var list = new RawDevice[n];
-                if (GetRawInputDeviceList(list, ref n, sz) == uint.MaxValue) return "xbox";
-                bool sony = false, nintendo = false;
-                foreach (var d in list)
+                bool nintendo = false;
+                foreach (var id in HidDevices())
                 {
-                    if (d.type != 2) continue;                       // HID
-                    uint len = 512;
-                    var sb = new System.Text.StringBuilder(512);
-                    if (GetRawInputDeviceInfoW(d.handle, 0x20000007, sb, ref len) == uint.MaxValue) continue;
-                    var name = sb.ToString().ToUpperInvariant();
-                    if (name.Contains("VID_054C") || name.Contains("054C_PID")) sony = true;          // USB and Bluetooth (VID&0002054C_PID)
-                    if (name.Contains("VID_057E") || name.Contains("057E_PID")) nintendo = true;
+                    var name = id.ToUpperInvariant();
+                    bool sony = name.Contains("VID_054C") || name.Contains("054C_PID");       // USB and Bluetooth (VID&0002054C_PID)
+                    if (!sony && !name.Contains("VID_057E") && !name.Contains("057E_PID")) continue;
+                    if (!IsGamepad(id)) continue;            // a Sony headset, a controller's touchpad...
+                    if (sony) return "ps";
+                    nintendo = true;
                 }
-                return sony ? "ps" : nintendo ? "sw" : "xbox";
+                return nintendo ? "sw" : "xbox";
             }
-            catch { return "xbox"; }
+            catch (Exception e) { ListFailed(e); return "xbox"; }
+        }
+
+        static string[] HidDevices()
+        {
+            if (CM_Get_Device_ID_List_SizeW(out uint n, "HID", CONNECTED_HID) != 0 || n == 0) return Array.Empty<string>();
+            var ids = new char[n];
+            if (CM_Get_Device_ID_ListW("HID", ids, n, CONNECTED_HID) != 0) return Array.Empty<string>();
+            return new string(ids).Split('\0', StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        /// <summary>How many Xbox pads are really connected: Windows marks them with "IG_", and the made-up ones of
+        /// DS4Windows and the like hang from a device that isn't hardware ("ROOT\", other than the PC itself). Steam's
+        /// aren't in the list.</summary>
+        static int RealXbox()
+        {
+            int n = 0;
+            try
+            {
+                foreach (var id in HidDevices())
+                {
+                    if (!id.ToUpperInvariant().Contains("IG_") || CM_Locate_DevNodeW(out uint node, id, 0) != 0) continue;
+                    bool real = true;
+                    var name = new char[512];
+                    while (real && CM_Get_Parent(out node, node, 0) == 0 && CM_Get_Device_IDW(node, name, (uint)name.Length, 0) == 0)
+                        real = !MadeUp(new string(name));
+                    if (real) n++;
+                }
+            }
+            catch (Exception e) { ListFailed(e); }
+            return n;
+        }
+
+        static bool _listFailed;
+        static void ListFailed(Exception e)
+        {
+            if (_listFailed) return;
+            _listFailed = true;
+            Log("connected controllers not available: " + e.Message);
+        }
+
+        static bool MadeUp(string device) => device.StartsWith("ROOT\\", StringComparison.OrdinalIgnoreCase)
+                                             && !device.StartsWith("ROOT\\ACPI_HAL\\", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Windows lists that device as a joystick (HID usage 1:4) or a gamepad (1:5).</summary>
+        static bool IsGamepad(string id)
+        {
+            if (CM_Locate_DevNodeW(out uint node, id, 0) != 0) return false;
+            var data = new char[2048];
+            uint bytes = (uint)data.Length * 2;
+            if (CM_Get_DevNode_Registry_PropertyW(node, HARDWARE_IDS, IntPtr.Zero, data, ref bytes, 0) != 0) return false;
+            var hw = new string(data, 0, (int)bytes / 2).ToUpperInvariant();
+            return hw.Contains("UP:0001_U:0004") || hw.Contains("UP:0001_U:0005");
         }
 
         // ------------------------------------------------------------ vibration
@@ -1113,7 +1247,9 @@ namespace CrimeSightRevival.Mods
 
         static void Send(ushort l, ushort r)
         {
-            if (_set == null || _slot < 0 || (l == _sentL && r == _sentR)) return;
+            if (l == _sentL && r == _sentR) return;
+            if (_slot < 0) { PadSony.Rumble(l, r); _sentL = l; _sentR = r; return; }
+            if (_set == null) return;
             var v = new XVibration { left = l, right = r };
             try { _set((uint)_slot, ref v); _sentL = l; _sentR = r; } catch { }
         }
