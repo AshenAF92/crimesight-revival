@@ -605,6 +605,40 @@ class TheMatchIsOver(unittest.TestCase):
         run(m.room.replay_run(wa))
         self.assertEqual(told, [True, False])
 
+    def catching_up(self, *what):
+        """wa comes back once these were sent; "told" gets the order of what their game is sent and the waits."""
+        m, wa, _ = self.back()
+        m.room.replay_log["wa"] = [("ev", m.room.topic, {"Control": {c: {}}}, None) for c in what]
+        told = []
+        wa.sub_for = lambda topic: 1
+
+        async def send(msg):
+            told.append(next(iter(msg[5]["Control"])))
+        wa.send = send
+
+        async def sleep(seconds):
+            told.append(seconds)
+        return m, wa, told, mock.patch.object(match.asyncio, "sleep", sleep)
+
+    def test_catching_up_plays_the_last_actions_before_the_results(self):
+        m, wa, told, no_sleep = self.catching_up("StartActionPhase", "StartResultPhase")
+        with no_sleep:
+            run(m.room.replay_run(wa))
+            self.assertIn("StartActionPhase", told)
+            self.assertNotIn("StartResultPhase", told)      # sent now, their game would miss it and wait for ever
+            wa.replay["run"] = lambda sess: asyncio.sleep(0)
+            run(m.room.replay_call(wa, "SetTurnEnd"))
+            run(m.room.replay_run(wa))
+        self.assertIn("StartResultPhase", told)
+
+    def test_catching_up_lets_the_accusation_open_before_the_choice(self):
+        m, wa, told, no_sleep = self.catching_up("StartSelectionPhase", "SelectionData")
+        wa.replay["early"].append("SetSelectionPhase")
+        with no_sleep:
+            run(m.room.replay_run(wa))
+        i = told.index("StartSelectionPhase")
+        self.assertEqual(told[i:i + 3], ["StartSelectionPhase", match.SELECTION_OPENS, "SelectionData"])
+
     def test_a_rematch_waits_for_who_is_still_catching_up(self):
         m, wa, told = self.back()
         run(m.room.forfeit("mo", message="x"))
@@ -698,6 +732,43 @@ class DuringTheCountdown(unittest.TestCase):
             run(go())
         self.assertEqual(r.phase, "lobby")
         self.assertFalse(r.has_space())             # nobody can get into a room with no host
+
+    def test_nothing_in_the_room_changes(self):
+        """An AI's seat freed, or other numbers of players: the match would start without one of the roles."""
+        async def change(m):
+            r = m.room
+            for pid in r.bots():
+                await r.p_Kick(m.s["ho"], {"player_id": pid + "#free"})
+                await r.p_Kick(m.s["ho"], {"player_id": pid})
+            await r.p_ChangeCapacity(m.s["ho"], {"capacity": 4})
+            await r.p_ChangeSettings(m.s["ho"], {"watson_count": 0, "irene_count": 1})
+            self.assertEqual((r.settings["capacity"], r.settings["watson_count"], r.settings["irene_count"]), (3, 1, 0))
+
+        async def alone(m):
+            await m.room.leave(m.s.pop("mo"))
+            await m.room.leave(m.s.pop("sh"))
+            await change(m)
+        for name, what in (("people", change), ("AIs", alone)):
+            with self.subTest(name):
+                self.start(what)
+
+    def test_starting_twice(self):
+        def again(m):
+            dealt = m.room.killer, m.room.target, m.room.countdown_task
+            m.sent.clear()
+
+            async def go():
+                await m.room.p_StartCountDown(m.s["ho"], {})
+                self.assertEqual((m.room.killer, m.room.target, m.room.countdown_task), dealt)
+                self.assertEqual(m.sent, [])
+            return go()
+        self.start(again)
+
+    def test_starting_during_the_match(self):
+        m = Match({"mo": S, "sh": D})
+        m.sent.clear()
+        run(m.room.p_StartCountDown(m.s["mo"], {}))
+        self.assertEqual((m.room.phase, m.room.counting_down(), m.sent), ("playing", False, []))
 
     def test_cancelling_too_late(self):
         m = Match({"mo": S, "sh": D})               # the countdown has just ended

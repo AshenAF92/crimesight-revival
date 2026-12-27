@@ -279,6 +279,11 @@ namespace CrimeSightRevival.Mods
                     Team.EndSeat();
                     Rejoin.SetCatchUp("0");
                 }
+                else if (Rejoin.CatchingUp)
+                {
+                    Plugin.L.LogInfo("[Rejoin] the game's error window while catching up: input back");
+                    Rejoin.SetCatchUp("0");
+                }
                 return true;
             }
             _quietUntil = 0f;

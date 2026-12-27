@@ -26,7 +26,6 @@ WATCH_PREFIX = "csr_watch:"         # room list: a match to watch (the plugin re
 # The match is over: the last thing a spectator gets (forfeit, murder or final deduction)
 END = {"Abandon", "StartResultPhase", "StartAnswerPhase"}
 IDLE = 0.25                         # seconds between looks at the match while a spectator is up to date
-SELECTION_OPENS = 3.0               # seconds the accusation's opening takes before their game takes the choice
 HEARTBEAT = 3.0                     # seconds between the players' "ready" signals going to a spectator again
 WAIT_TAGS = ("returnInstruct", "endWaitInstruct")
 # Caught up while their game still plays these (the actions, the move to the next turn): it stays fast until it has
@@ -255,10 +254,6 @@ async def _run(room, sess):
             continue
         what = list(kw["Control"])[0] if isinstance(kw.get("Control"), dict) else kw.get("tag")
         need = match.REPLAY_PACE.get(what)
-        if what == "StartResultPhase":
-            # the results come at a turn's end (a murder, or the final turn after the killer was found out), as soon
-            # as the players' games have played its actions: theirs is still playing them and would miss it
-            need = "SetTurnEnd"
         if need and rp.get("cleared") != rp["i"]:
             if need in rp["early"]:
                 rp["early"].remove(need)
@@ -273,9 +268,7 @@ async def _run(room, sess):
         elif what in match.REPLAY_INPUT:
             await asyncio.sleep(1.0)    # the game is in that phase (accusation) before what follows arrives
         elif what == "SelectionData":
-            # the suspect chosen: sent at once after the accusation starts (catching up), their game takes it before
-            # it is in that phase, plays the answer and then waits for good. Live it comes a few seconds later.
-            await asyncio.sleep(SELECTION_OPENS)
+            await asyncio.sleep(match.SELECTION_OPENS)
         if what == "StartActionPhase":
             await signal(room, sess, True, orders=False)
         if what == "StartCommandPhase":

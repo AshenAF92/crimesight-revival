@@ -167,6 +167,16 @@ class Watching(unittest.TestCase):
         settle()
         self.assertEqual(len(g.got), before)
 
+    def test_someone_outside_the_room_neither_hears_it_nor_sends_to_it(self):
+        r = Room({"mo": S, "sh": D})
+        out = Game(r.hub, "out")
+        run(r.hub.dispatch(out, [M.SUBSCRIBE, 1, {}, r.room.topic]))
+        run(r.room.control("ChangeSettings", None))
+        self.assertEqual(out.controls(), [])
+        before = len(r.games["sh"].got)
+        run(r.hub.publish(out, [M.PUBLISH, 1, {}, r.room.topic, [], {"Control": {"Breakup": None}}]))
+        self.assertEqual(len(r.games["sh"].got), before)
+
     def test_ai_sherlock_seat(self):
         r = Room({"mo": S}, bots=1)
         seat = r.room.watch_seat

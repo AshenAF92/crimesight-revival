@@ -203,10 +203,15 @@ REPLAY_CALLS = {"PrepareMatchData", "SetCommandPhase", "SetActionPhase", "SetTur
 # The replay sends each phase start only once the game says it is ready for it, as the server does during a match:
 # sent too soon (turns played while they were away have no calls of theirs to wait for), the game ignores it and falls
 # behind. The orders and the final accusation need the player, whose input is blocked while catching up: those
-# phases get a moment instead (REPLAY_INPUT).
+# phases get a moment instead (REPLAY_INPUT). The results come at a turn's end (a murder, or the final turn after the
+# killer was found out): a game still playing that turn's actions would miss them and wait for ever.
 REPLAY_PACE = {"RoleData": "PrepareMatchData", "StartCommandPhase": "SetCommandPhase",
-               "StartTransitionPhase": "SetTurnEnd", "StartSelectionPhase": "SetSelectionPhase"}
+               "StartTransitionPhase": "SetTurnEnd", "StartSelectionPhase": "SetSelectionPhase",
+               "StartResultPhase": "SetTurnEnd"}
 REPLAY_INPUT = ("StartActionPhase", "StartAnswerPhase")
+# Seconds the accusation's opening takes before the game takes the suspect chosen ("SelectionData"): sent at once after
+# the accusation starts, the game plays the answer and then waits for good. Live it comes a few seconds later.
+SELECTION_OPENS = 3.0
 KEPT_SECONDS = 15 * 60      # how long a dropped player's seat is kept for them to come back
 HANDOVER_GRACE = 10         # seconds a command phase waits for a rejoining player's game before starting without them
 # Async matches (room creation toggle, dedicated servers only): each player sends their orders whenever they come
@@ -530,7 +535,8 @@ class Hub:
                 await sess.room.leave(sess)
             await sess.send([GOODBYE, {}, "wamp.error.goodbye_and_out"])
         elif t == SUBSCRIBE:
-            await sess.send([SUBSCRIBED, m[1], self.subscribe(sess, m[3])])
+            if sess.room is not None and sess.room.topic == m[3]:       # never another room's messages
+                await sess.send([SUBSCRIBED, m[1], self.subscribe(sess, m[3])])
         elif t == UNSUBSCRIBE:
             sess.subs.pop(m[2], None)
             await sess.send([UNSUBSCRIBED, m[1]])
@@ -577,9 +583,8 @@ class Hub:
             # Private channel of Moriarty and Irene (see private_team): the game sends it to everyone and each game
             # hides it, but replies to it still showed on Sherlock's side. Only Moriarty's side gets it now.
             eligible = room.team_members("moriarty", eligible) | {sess.player_id}
-        if topic is not None:
-            await self.emit(topic, kw, var=room.vars if room else None, exclude=None if echo else sess,
-                            eligible=eligible)
+        if room is not None:        # only to the room they are in
+            await self.emit(topic, kw, var=room.vars, exclude=None if echo else sess, eligible=eligible)
         if room is not None and room.redealt:
             room.redealt = False
             await room.control("ChangeSettings", None)      # everyone (the sender too) sees the roles dealt again
@@ -1542,6 +1547,8 @@ class Room:
                     return
             if what in REPLAY_INPUT:
                 await asyncio.sleep(1.0)    # the game is in that phase (orders, accusation) before what follows arrives
+            elif what == "SelectionData":
+                await asyncio.sleep(SELECTION_OPENS)
             if what == "StartCommandPhase":
                 rp["orders"] = None         # orders given before this were for an earlier turn (cleared before sending:
                                             # the game may answer while it is being sent)
@@ -2045,7 +2052,18 @@ class Room:
         log.info("Room %s: quick match with no preference -> %s players (Irene %s, Watson %s)",
                  self.id, cap, irene, watson)
 
+    async def locked(self):
+        """During the countdown nothing in the room changes, or the match would start without one of the roles just
+        dealt: the games get the room as it is again."""
+        if not self.counting_down():
+            return False
+        self.refresh_vars()
+        await self.control("ChangeSettings", None)
+        return True
+
     async def p_ChangeCapacity(self, sess, p):
+        if await self.locked():
+            return rc({"changed": False})
         self.settings["capacity"] = max(len(self.humans()), min(4, int(p.get("capacity", self.settings["capacity"]))))
         self.open_seats = 0     # when the number of players changes, the AIs take the free seats again
         self.fill_bots()
@@ -2054,6 +2072,8 @@ class Room:
         return rc({"changed": True})
 
     async def p_ChangeSettings(self, sess, p):
+        if await self.locked():
+            return rc({})
         self.settings.update({k: v for k, v in p.items() if k != "async"})     # async is chosen when creating it
         self.clamp_turns()
         self.refresh_vars()
@@ -2063,6 +2083,8 @@ class Room:
 
     async def p_Kick(self, sess, p):
         pid = str(p.get("player_id") or "")
+        if pid not in self.sessions and await self.locked():        # an AI (a person can be kicked: an AI takes their role)
+            return rc({})
         if "#" in pid:
             # The plugin picks the difficulty with its window: "bot0001#expert", "bot0001#expert#all", "bot0001#free"
             pid, _, choice = pid.partition("#")
@@ -2115,10 +2137,7 @@ class Room:
         return rc({})
 
     async def p_SetRoles(self, sess, p):
-        if self.counting_down():
-            # roles locked during the countdown: everyone gets the room's roles again
-            self.refresh_vars()
-            await self.control("ChangeSettings", None)
+        if await self.locked():
             return rc({})
         for pid, role in zip(p.get("player_ids", []), p.get("roles", [])):
             if pid in self.members:
@@ -2128,6 +2147,8 @@ class Room:
         return rc({})
 
     async def p_StartCountDown(self, sess, p):
+        if self.phase != "lobby" or self.counting_down():
+            return rc({})           # already starting: a second countdown would deal again and start the match twice
         for pid, role in zip(p.get("player_ids", []), p.get("roles", [])):
             if pid in self.members:
                 self.members[pid]["role"] = int(role)
