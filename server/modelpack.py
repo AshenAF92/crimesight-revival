@@ -288,7 +288,12 @@ def check_file(data, kind):
             raise ModelError("image too large")
         _check_image(data)
         return
-    check_glb(data, kind)
+    try:
+        check_glb(data, kind)
+    except ModelError:
+        raise
+    except Exception as e:  # noqa: BLE001 - a file with values of the wrong type
+        raise ModelError("damaged .glb") from e
 
 
 def check_glb(data, kind):

@@ -552,12 +552,16 @@ def unpack(data, dest_dir):
     if len(data) > MAX_PACK_BYTES:
         raise ModError("mod pack too large")
     try:
-        z = zipfile.ZipFile(io.BytesIO(data))
-        manifest = json.loads(_member(z, "manifest.json"))
-    except ModError:
+        return _unpack(data, dest_dir)
+    except (ModError, OSError):
         raise
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:  # noqa: BLE001 - not a zip, damaged, or with values of the wrong type
         raise ModError(f"unreadable mod pack ({e})")
+
+
+def _unpack(data, dest_dir):
+    z = zipfile.ZipFile(io.BytesIO(data))
+    manifest = json.loads(_member(z, "manifest.json"))
     if manifest.get("format") != "crimesight-revival-mods":
         raise ModError("unknown mod pack")
     os.makedirs(dest_dir, exist_ok=True)

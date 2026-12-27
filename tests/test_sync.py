@@ -1,5 +1,5 @@
 """The launcher's profile sync (/revival/sync): a launcher of another release is told so before the password is
-checked, and the password goes in X-CSR-Password like every other request."""
+checked, and the password goes in X-CSR-Password like every other request. Also which commands the game's API answers."""
 import asyncio
 import json
 import shutil
@@ -45,6 +45,23 @@ class Sync(unittest.TestCase):
 
     def test_another_release_is_told_before_the_password(self):
         self.assertEqual(self.sync({"X-CSR-Version": "0.9.0"}), 426)
+
+    def command(self, name, params, ssid=""):
+        async def go():
+            body = json.dumps({"command_name": name, "params": params, "ssid": ssid})
+            with mock.patch("cscrypto.decrypt", lambda raw, key: raw), mock.patch("cscrypto.encrypt", lambda raw: raw):
+                r = await self.client.post(server.API_PATH, data=body)
+                return json.loads(await r.read())
+        return self.loop.run_until_complete(go())
+
+    def test_only_the_games_commands_are_answered(self):
+        """The server's own functions can't be called: one of them forfeits the match of the player id it is given."""
+        forfeit = mock.AsyncMock(return_value="ok")
+        self.client.app["hub"].async_enabled = True
+        with mock.patch.object(self.client.app["hub"], "async_forfeit", forfeit):
+            self.assertEqual(self.command("_async_forfeit", "someone else", "ROOM")["result"], {})
+        forfeit.assert_not_called()
+        self.assertEqual(self.command("match.CountWaiting", {})["result"], {"count": 0})
 
 
 if __name__ == "__main__":
