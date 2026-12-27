@@ -29,7 +29,7 @@ def _mods(ctx, game_dir, rs):
         ctx.log(t("mods_failed", err=e))
 
 
-def _play(ctx, game_dir, url, rs=None, watch=None, every=3, server=None):
+def _play(ctx, game_dir, url, steam_id, rs=None, watch=None, every=3, server=None):
     if core.game_running():
         # with the game open its files can't be prepared (and it wouldn't connect to this session)
         raise ValueError(t("err_game_open"))
@@ -50,6 +50,7 @@ def _play(ctx, game_dir, url, rs=None, watch=None, every=3, server=None):
         log.warning("Could not save the models: %s", e)
     core.set_rejoin(game_dir, None)        # a kept match only counts on its own server: this session's watcher
                                            # (_rejoin_watcher) writes it again if this server keeps one
+    core.set_player(game_dir, steam_id)
     core.set_server_features(game_dir, server)     # what the server allows (async matches): only when joining one
     ctx.log(t("pointing", url=url))
     core.point_game_to(game_dir, url)
@@ -541,8 +542,8 @@ def solo(ctx, cfg):
         roster = _roster_watcher(ctx, cfg, url, steam_id, srv)
         watch = _both(_own_watcher(ctx, cfg, rs, srv), _solo_models_watcher(ctx, cfg, srv), roster, stages,
                       _rejoin_watcher(gd, url, steam_id), _presence_watcher(cfg, url, steam_id, "solo"))
-        _play(ctx, gd, url, rs, watch=watch)
-        _while_kept(ctx, srv, steam_id, lambda: _play(ctx, gd, url, None, watch=watch))   # mods already in the game
+        _play(ctx, gd, url, steam_id, rs, watch=watch)
+        _while_kept(ctx, srv, steam_id, lambda: _play(ctx, gd, url, steam_id, watch=watch))   # mods already in the game
     finally:
         if roster is not None:
             roster.stop()
@@ -590,9 +591,9 @@ def host(ctx, cfg, port):
         watch = _both(_host_offers_watcher(ctx, cfg, srv), _room_watcher(ctx, cfg, url, "", cur, steam_id),
                       _room_models_watcher(ctx, cfg, url, "", cur, steam_id), roster, stages,
                       _rejoin_watcher(gd, url, steam_id), _presence_watcher(cfg, url, steam_id, "host", reach))
-        _play(ctx, gd, url, rs, watch=watch)
+        _play(ctx, gd, url, steam_id, rs, watch=watch)
         # mid-match the guests keep playing (an AI plays for you) and you can come back: the server stays up
-        _while_kept(ctx, srv, steam_id, lambda: _play(ctx, gd, url, None, watch=watch))   # mods already in the game
+        _while_kept(ctx, srv, steam_id, lambda: _play(ctx, gd, url, steam_id, watch=watch))   # mods already in the game
     finally:
         if roster is not None:
             roster.stop()
@@ -647,12 +648,12 @@ def join(ctx, cfg, steam_id, address, password=""):
     joining = _join_check(ctx, gd, url, password, steam_id, cur, stages.apply)
     try:
         # every 3 s: stages (the room doesn't allow starting until it has them), mods and models (_room_watcher)
-        _play(ctx, gd, url, rs, watch=_both(_room_watcher(ctx, cfg, url, password, cur, steam_id),
-                                            _room_models_watcher(ctx, cfg, url, password, cur, steam_id, offer),
-                                            roster, stages, _host_gone_watcher(ctx, url, steam_id, password),
-                                            _rejoin_watcher(gd, url, steam_id), _announce_watcher(gd, url, steam_id),
-                                            _presence_watcher(cfg, url, steam_id, "join", reach, password)),
-                    every=3, server=info)
+        watch = _both(_room_watcher(ctx, cfg, url, password, cur, steam_id),
+                      _room_models_watcher(ctx, cfg, url, password, cur, steam_id, offer),
+                      roster, stages, _host_gone_watcher(ctx, url, steam_id, password),
+                      _rejoin_watcher(gd, url, steam_id), _announce_watcher(gd, url, steam_id),
+                      _presence_watcher(cfg, url, steam_id, "join", reach, password))
+        _play(ctx, gd, url, steam_id, rs, watch=watch, every=3, server=info)
     finally:
         roster.stop()
         joining.set()

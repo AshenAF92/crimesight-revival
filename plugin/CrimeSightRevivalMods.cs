@@ -38,6 +38,7 @@ namespace CrimeSightRevival.Mods
             ClassInjector.RegisterTypeInIl2Cpp<LiveMods>();
             AddComponent<LiveMods>();
             var h = Harmony.CreateAndPatchAll(typeof(Hooks));
+            Player.Init(h);
             StageLab.Init(h);
             Pad.Init(h);
             Quit.Init(h);
