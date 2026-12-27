@@ -965,7 +965,7 @@ namespace CrimeSightRevival.Mods
         {
             public readonly RectTransform Rt; public readonly string Btn; public readonly int Side; public readonly bool Faded;
             public Hint(RectTransform rt, string btn, int side, bool faded) { Rt = rt; Btn = btn; Side = side; Faded = faded; }
-            public string Key => Btn + "/" + Side + "/" + Faded;
+            public string Key => _style + "/" + Btn + "/" + Side + "/" + Faded;
         }
 
         static readonly Dictionary<int, (GameObject go, string key)> _btnHints = new();
@@ -1109,7 +1109,7 @@ namespace CrimeSightRevival.Mods
         static void SideHint(ref GameObject hint, Button b, string[] icons, bool faded = false)
         {
             if (b == null || (faded ? !Visible(b) : !Shown(b))) { if (hint != null && hint.activeSelf) hint.SetActive(false); return; }
-            string key = string.Join(",", icons);
+            string key = _style + ":" + string.Join(",", icons);
             if (hint == null || hint.transform.parent != b.transform || hint.name != "CSR_PadHint:" + key)
             {
                 if (hint != null) UnityEngine.Object.Destroy(hint);

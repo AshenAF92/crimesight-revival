@@ -4,6 +4,18 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · PlayStation controllers without Steam Input / Mandos de PlayStation sin Steam Input
+
+### English
+
+- **PlayStation controllers**: DualSense and DualShock 4 now work without Steam Input, with their own icons and vibration.
+- **Several controllers**: with more than one connected, the game follows the last one you touch and shows its icons.
+
+### Español
+
+- **Mandos de PlayStation**: DualSense y DualShock 4 ahora funcionan sin Steam Input, con sus propios iconos y vibración.
+- **Varios mandos**: si hay más de uno conectado, el juego sigue al último que toques y muestra sus iconos.
+
 ## 1.6 (update / actualización) · Playing with Steam closed / Jugar con Steam cerrado
 
 ### English
