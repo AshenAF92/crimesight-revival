@@ -495,7 +495,7 @@ namespace CrimeSightRevival.Mods
                 var chain = new List<string> { jt.name };
                 chain.AddRange(jt.ancestors);
                 for (int i = 0; i < chain.Count; i++)
-                    if (!parent.ContainsKey(chain[i])) parent[chain[i]] = i + 1 < chain.Count ? chain[i + 1] : null;
+                    if (!parent.ContainsKey(chain[i])) parent[chain[i]] = i + 1 < chain.Count ? Above(parent, chain[i], chain[i + 1]) : null;
                 pos[jt.name] = D(jt.pos);
             }
             foreach (var nm in parent.Keys.ToList())
@@ -710,7 +710,7 @@ namespace CrimeSightRevival.Mods
                 var n = src.nodes[i];
                 if (index.ContainsKey(n.name)) continue;
                 index[n.name] = i;
-                parent[n.name] = n.parent >= 0 ? src.nodes[n.parent].name : null;
+                parent[n.name] = n.parent >= 0 ? Above(parent, n.name, src.nodes[n.parent].name) : null;
                 pos[n.name] = PosU(rest[i]);
             }
             var weight = new Dictionary<string, double>();
@@ -749,6 +749,14 @@ namespace CrimeSightRevival.Mods
             foreach (var (g, node, pre, post) in m.bones) outRot.Add((g, Mul(Mul(pre, RotU(gl[node])), post)));
             hipUp = 0;
             if (m.hips >= 0) hipUp = Apply(m.rot, Sub(PosU(gl[m.hips]), m.hipRest))[1] * m.scale;
+        }
+
+        /// <summary>The parent for a bone, or null if it already hangs from that bone: two with the same name, one inside
+        /// the other ("Root" > "Armature" > "Root"), would go round forever.</summary>
+        static string Above(Dictionary<string, string> parent, string bone, string up)
+        {
+            for (var x = up; x != null; x = parent.GetValueOrDefault(x)) if (x == bone) return null;
+            return up;
         }
 
         static string Lca(string a, string b, Dictionary<string, string> parent)

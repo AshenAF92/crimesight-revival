@@ -66,7 +66,7 @@ namespace CrimeSightRevival.Mods
             public List<Face> faces;                          // its expressions (Faces), or null
             public string material = "";                      // its material's name (which part of the eyes it is)
             public int image = -1;                            // colour texture (Model.images) or -1
-            public float[] color = { 1, 1, 1, 1 };            // base colour (if there is no texture, or multiplied)
+            public float[] color = { 1, 1, 1, 1 };            // base colour (linear; with a texture it is already in the image)
         }
 
         /// <summary>One of the game's face shapes in a part: the vertices it moves and how much (Unity space).</summary>
@@ -75,6 +75,7 @@ namespace CrimeSightRevival.Mods
         public class Image
         {
             public byte[] data; public string mime;
+            public float[] tint;                              // its material's own colour, which goes over it (Shown), or null
             // already decoded on another thread (TexDec): RGBA32 bottom to top with all its mipmaps, ready to upload
             public byte[] raw; public int rw, rh, rmips;
         }
@@ -182,7 +183,7 @@ namespace CrimeSightRevival.Mods
                     if (n.TryGetProperty("children", out var ch)) foreach (var c in ch.EnumerateArray()) node.children.Add(c.GetInt32());
                     nodes.Add(node);
                 }
-            for (int i = 0; i < nodes.Count; i++) foreach (var c in nodes[i].children) if (c >= 0 && c < nodes.Count) nodes[c].parent = i;
+            for (int i = 0; i < nodes.Count; i++) foreach (var c in nodes[i].children) if (c >= 0 && c < nodes.Count && !Inside(nodes, i, c)) nodes[c].parent = i;
             for (int i = 0; i < nodes.Count; i++) Global(nodes, i);
             foreach (var n in nodes)
             {
@@ -365,6 +366,13 @@ namespace CrimeSightRevival.Mods
             else { float s = (float)Math.Sqrt(1 + c2z - c0x - c1y) * 2; q[3] = (c0y - c1x) / s; q[0] = (c2x + c0z) / s; q[1] = (c2y + c1z) / s; q[2] = 0.25f * s; }
         }
 
+        /// <summary>A material's colour as the game's textures have theirs (a .glb gives it linear).</summary>
+        public static float[] Shown(float[] c)
+        {
+            float To(float v) => (float)Math.Pow(Math.Max(0f, Math.Min(1f, v)), 1 / 2.2);
+            return new[] { To(c[0]), To(c[1]), To(c[2]), c[3] };
+        }
+
         static int RootJoint(Model m)
         {
             int i = m.joints.FindIndex(j => j.name == "<root>");
@@ -384,11 +392,17 @@ namespace CrimeSightRevival.Mods
             return model.joints.Count - 1;
         }
 
+        /// <summary>Whether a node is the other one or hangs from it (a damaged file could put each inside the other).</summary>
+        static bool Inside(List<Node> nodes, int node, int other)
+        {
+            for (int p = node; p >= 0; p = nodes[p].parent) if (p == other) return true;
+            return false;
+        }
+
         static float[] Global(List<Node> nodes, int i)
         {
             var n = nodes[i];
             if (n.global != null) return n.global;
-            n.global = Identity();                                        // in case there is a cycle
             n.global = n.parent >= 0 ? Mul(Global(nodes, n.parent), n.local) : n.local;
             return n.global;
         }
@@ -568,7 +582,7 @@ namespace CrimeSightRevival.Mods
         class Reader
         {
             readonly JsonElement root; readonly byte[] bin; readonly Model model;
-            readonly Dictionary<int, int> imageOfTexture = new();
+            readonly Dictionary<(int, string), int> imageOfTexture = new();
             public Reader(JsonElement root, byte[] bin, Model model) { this.root = root; this.bin = bin; this.model = model; }
 
             public Part Primitive(JsonElement prim, string name, out int[] j0, out float[] w0, out int[] j1, out float[] w1)
@@ -601,12 +615,13 @@ namespace CrimeSightRevival.Mods
                 if (!m.TryGetProperty("pbrMetallicRoughness", out var pbr)) return;
                 if (pbr.TryGetProperty("baseColorFactor", out var f)) part.color = Floats(f, 4);
                 if (pbr.TryGetProperty("baseColorTexture", out var bt) && bt.TryGetProperty("index", out var ti))
-                    part.image = Texture(ti.GetInt32());
+                    part.image = Texture(ti.GetInt32(), part.color[0] < 0.999f || part.color[1] < 0.999f || part.color[2] < 0.999f ? Shown(part.color) : null);
             }
 
-            int Texture(int tex)
+            int Texture(int tex, float[] tint)
             {
-                if (imageOfTexture.TryGetValue(tex, out var have)) return have;
+                var key = (tex, tint != null ? string.Join(",", tint) : "");
+                if (imageOfTexture.TryGetValue(key, out var have)) return have;
                 int result = -1;
                 try
                 {
@@ -624,11 +639,11 @@ namespace CrimeSightRevival.Mods
                             data = Convert.FromBase64String(uri.Substring(comma + 1));
                         }
                         else model.notes.Add("a texture is outside the .glb: export as glTF Binary with the textures inside");
-                        if (data != null) { model.images.Add(new Image { data = data, mime = mime }); result = model.images.Count - 1; }
+                        if (data != null) { model.images.Add(new Image { data = data, mime = mime, tint = tint }); result = model.images.Count - 1; }
                     }
                 }
                 catch (Exception e) { model.notes.Add("texture: " + e.Message); }
-                imageOfTexture[tex] = result;
+                imageOfTexture[key] = result;
                 return result;
             }
 
@@ -706,6 +721,7 @@ namespace CrimeSightRevival.Mods
             while (p + 8 <= f.Length)
             {
                 int len = BitConverter.ToInt32(f, p); uint type = BitConverter.ToUInt32(f, p + 4);
+                if (len < 0) throw new InvalidDataException("damaged .glb");
                 if (type == 0x4E4F534A) json = Encoding.UTF8.GetString(f, p + 8, len);
                 else if (type == 0x004E4942) { bin = new byte[len]; Buffer.BlockCopy(f, p + 8, bin, 0, len); }
                 p += 8 + len;
