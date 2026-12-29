@@ -245,11 +245,13 @@ namespace CrimeSightRevival.Mods
 
         public static LiveMods Instance;
         int _syncFrame = -1;
+        bool _ticking;
 
-        // called from the hooks (at most once per frame)
+        // called from the hooks (at most once per frame, and not while Tick runs: it refreshes the stamp wheels, which
+        // call this again)
         public void Sync()
         {
-            if (Time.frameCount == _syncFrame) return;
+            if (_ticking || Time.frameCount == _syncFrame) return;
             _syncFrame = Time.frameCount;
             try { Tick(); }
             catch (Exception e) { Plugin.L.LogError(e); }
@@ -310,6 +312,13 @@ namespace CrimeSightRevival.Mods
         }
 
         void Tick()
+        {
+            _ticking = true;
+            try { Apply(); }
+            finally { _ticking = false; }
+        }
+
+        void Apply()
         {
             ReadLive();
             if (_pending != null && _pending.hash != _appliedHash)
