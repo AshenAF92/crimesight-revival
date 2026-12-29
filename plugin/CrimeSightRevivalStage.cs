@@ -125,12 +125,15 @@ namespace CrimeSightRevival.Mods
                 catch (Exception e) { Warn($"{t.Name}.{method}: {e.Message}"); }
             }
             Patch(typeof(OutGameRoomPopupRoomSetting), "CreateStageList", nameof(BeforeStageList));
+            Patch(typeof(OutGameRoomPopupRoomSetting), "SystemSettingOpen", nameof(BeforeSettingOpen));
             Patch(typeof(MatchSettings), "LoadStageData", nameof(MapStage));
             Patch(typeof(OutGameManager), "StartInGame", nameof(MapStage));
             Patch(typeof(GameManager), "LoadStage", nameof(BeforeLoadStage));
             foreach (var t in new[] { typeof(Stage), typeof(Area), typeof(Room), typeof(Door), typeof(OutDoor), typeof(Shelf), typeof(WindowShelf) })
                 Patch(t, "Awake", nameof(BeforeAwake));
             Patch(typeof(Stage), "Start", nameof(BeforeStageStart));
+            try { h.Patch(AccessTools.DeclaredMethod(typeof(Stage), "Start"), postfix: M(nameof(AfterStageStart))); }
+            catch (Exception e) { Warn("Stage.Start (after): " + e.Message); }
             Patch(typeof(NonPlayerCharacterTraitor), "PostProgress", nameof(BeforeWalkEnd));
         }
 
@@ -188,6 +191,37 @@ namespace CrimeSightRevival.Mods
                     if (list[i]?.StageName == "Random") { random = i; break; }
                 foreach (var e in Index())
                     list.Insert(random++, new OutGameRoomPopupRoomSetting.StageData { StageName = e.id });
+                _listOf = (__instance.Pointer, Listed());
+            }
+            catch (Exception e) { Plugin.L.LogError(e); }
+        }
+
+        static (IntPtr window, string stages) _listOf;      // the last list made: its window and our stages in it
+        static string Listed() => string.Join("|", Array.ConvertAll(Index(), e => e.id));
+
+        // The game makes that list once, when the room's screen appears, and then only shows and hides the window: the
+        // stages that came or went since (yours after a match, another player's) need it made again.
+        static void BeforeSettingOpen(OutGameRoomPopupRoomSetting __instance)
+        {
+            try
+            {
+                if (_listOf.window != __instance.Pointer || _listOf.stages == Listed()) return;
+                var parent = __instance.StageListParent;
+                for (int i = 0; i < parent.childCount; i++) parent.GetChild(i).gameObject.SetActive(false);   // they go at the end of the frame
+                __instance.CreateStageList();
+                var win = __instance;
+                for (int i = 0; i < __instance.StageToggleViewList.Count; i++)          // as the game's SetButtonAction does
+                {
+                    var v = __instance.StageToggleViewList[i];
+                    v.ToggleButton.onValueChanged.AddListener(
+                        Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<bool>>(
+                            new Action<bool>(_ => win.SetApplyButtonEnable(true))));
+                    UIScriptingHelper.SetToggleClickSound(v.ToggleButton);
+                    UiBaseManager.SetToggleColor(v.ToggleButton);
+                    UIScriptingHelper.SetMouseOverSoundEvent(v.ToggleButton);
+                }
+                __instance.SetFontColor();
+                Log($"stage list made again: {Index().Length} saved stage(s)");
             }
             catch (Exception e) { Plugin.L.LogError(e); }
         }
@@ -405,7 +439,25 @@ namespace CrimeSightRevival.Mods
             Log($"layout applied in {sw.ElapsedMilliseconds} ms");
         }
 
-        // camera limits and digital floor panels, at the new house's size
+        // the main door's porch, seen from above (x0, z0, x1, z1): "wide", and as deep as "deep" with its middle
+        // "forward" of the door
+        static IEnumerable<Vector4> Porches(StageLayout cfg, float forward, float wide, float deep)
+        {
+            foreach (var p in cfg.pieces ?? Array.Empty<LPose>())
+            {
+                if (p.name == null || !p.name.StartsWith("Out_door")) continue;
+                var f = Quaternion.Euler(0, p.yaw, 0) * Vector3.forward;           // towards the inside of the house
+                float cx = p.x - f.x * forward, cz = p.z - f.z * forward;
+                bool alongX = Mathf.Abs(f.z) > 0.5f;
+                float hx = (alongX ? wide : deep) / 2, hz = (alongX ? deep : wide) / 2;
+                yield return new Vector4(cx - hx, cz - hz, cx + hx, cz + hz);
+            }
+        }
+
+        // the panel under the porch, the size of the game's own
+        static IEnumerable<Vector4> PorchPanels(StageLayout cfg) => Porches(cfg, 0.6f, 6.8f, 4.6f);
+
+        // camera limits and the panels under the house (one per room, and the porch's), at the new house's size
         static void FitExtras(Transform root, StageLayout cfg)
         {
             if (cfg.bounds == null || cfg.bounds.Length != 4) return;
@@ -423,17 +475,67 @@ namespace CrimeSightRevival.Mods
             for (int i = 0; i < panels.childCount; i++) list.Add(panels.GetChild(i));
             var tpl = list[0];
             float y = tpl.position.y, sy = tpl.localScale.y;
-            for (int i = 0; i < cfg.rooms.Length; i++)
+            var areas = new List<Vector4>();
+            foreach (var r in cfg.rooms)
+                if (r.w > 0 && r.d > 0) areas.Add(new Vector4(r.x - r.w / 2 - 0.7f, r.z - r.d / 2 - 0.7f, r.x + r.w / 2 + 0.7f, r.z + r.d / 2 + 0.7f));
+            areas.AddRange(PorchPanels(cfg));
+            for (int i = 0; i < areas.Count; i++)
             {
-                var r = cfg.rooms[i];
-                if (r.w <= 0 || r.d <= 0) continue;
+                var a = areas[i];
                 Transform p = i < list.Count ? list[i]
                     : UnityEngine.Object.Instantiate((UnityEngine.Object)tpl.gameObject, panels, false).Cast<GameObject>().transform;
-                p.position = new Vector3(r.x, y, r.z);
+                p.position = new Vector3((a.x + a.z) / 2, y, (a.y + a.w) / 2);
                 p.rotation = Quaternion.identity;
-                p.localScale = new Vector3((r.w + 1.4f) / 10f, sy, (r.d + 1.4f) / 10f);
+                p.localScale = new Vector3((a.z - a.x) / 10f, sy, (a.w - a.y) / 10f);
             }
-            for (int i = cfg.rooms.Length; i < list.Count; i++) list[i].gameObject.SetActive(false);
+            for (int i = areas.Count; i < list.Count; i++) list[i].gameObject.SetActive(false);
+        }
+
+        // The black floor the house stands on (Digital_World/Base) is shared by every stage: Stage.Start moves and
+        // resizes it with the stage's own numbers (MatchSettings.foundation*). Ours get theirs worked out here, with
+        // the same space on every side, and the base's are put back once it's placed.
+        const float FLOOR_SPACE = 5.1f;         // from the house (porch included) to the edge: the average of the game's stages
+        static (Vector3 pos, Vector3 scale)? _baseFloor;
+        static Transform _floor;
+        static Vector4 _house;                  // the outline of the rooms and the porch: x0, z0, x1, z1
+
+        static void FitFloor(StageLayout cfg)
+        {
+            var world = GameObject.Find("Digital_World");
+            var plane = world == null ? null : world.transform.Find("Base/Digital_Plane");
+            if (plane == null) { Warn("floor: not found"); return; }
+            float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue;
+            var areas = new List<Vector4>();
+            foreach (var r in cfg.rooms)
+                if (r.w > 0 && r.d > 0) areas.Add(new Vector4(r.x - r.w / 2, r.z - r.d / 2, r.x + r.w / 2, r.z + r.d / 2));
+            if (areas.Count == 0) return;
+            areas.AddRange(PorchPanels(cfg));
+            foreach (var a in areas)
+            {
+                x0 = Mathf.Min(x0, a.x); z0 = Mathf.Min(z0, a.y);
+                x1 = Mathf.Max(x1, a.z); z1 = Mathf.Max(z1, a.w);
+            }
+            _floor = plane; _house = new Vector4(x0, z0, x1, z1);
+            Vector3 at = plane.position, size = plane.lossyScale * 10f;            // Unity's plane is 10 x 10
+            Vector3 unit = plane.parent.lossyScale;     // the game adds the position inside the parent, which is stretched
+            Vector3 pos = MatchSettings.foundationPosition, scale = MatchSettings.foundationScale;
+            _baseFloor = (pos, scale);
+            MatchSettings.foundationPosition = new Vector3(((x0 + x1) / 2 - at.x) / unit.x, pos.y, ((z0 + z1) / 2 - at.z) / unit.z);
+            MatchSettings.foundationScale = new Vector3((x1 - x0 + 2 * FLOOR_SPACE) / size.x, scale.y, (z1 - z0 + 2 * FLOOR_SPACE) / size.z);
+        }
+
+        static void AfterStageStart()
+        {
+            if (_baseFloor == null) return;
+            (MatchSettings.foundationPosition, MatchSettings.foundationScale) = _baseFloor.Value;
+            _baseFloor = null;
+            try
+            {
+                Vector3 at = _floor.position, half = _floor.lossyScale * 5f;
+                Log($"floor placed, space around the house: left {_house.x - at.x + half.x:0.0}, right {at.x + half.x - _house.z:0.0}, "
+                    + $"front {_house.y - at.z + half.z:0.0}, back {at.z + half.z - _house.w:0.0}");
+            }
+            catch (Exception e) { Warn("floor: " + e.Message); }
         }
 
         // ---------------------------------------------------------------- duplicates and points of interest
@@ -464,6 +566,7 @@ namespace CrimeSightRevival.Mods
                 if (_skipped > 0) Log($"hidden pieces not initialised: {_skipped}");
                 Locators(__instance, _cfg);
                 try { TrimSearchSpots(_root, _cfg); } catch (Exception e) { Warn("search spots: " + e.Message); }
+                try { FitFloor(_cfg); } catch (Exception e) { Warn("floor: " + e.Message); }
                 try { FogMask(_root, _cfg); } catch (Exception e) { Warn("fog: " + e.Message); }
             }
             catch (Exception e) { Plugin.L.LogError(e); }
@@ -501,6 +604,10 @@ namespace CrimeSightRevival.Mods
         // The fog around the house (GB_Plane_Top / _Under) has a texture with the hole of the original
         // house. A new one is painted with the layout's hole: R = general soft disc,
         // G = 0 inside the house, B = 0 inside and a wide halo around it (like the game's).
+        // The planes go over the middle of the layout's house, and grow with a big one so the fog's disc ends as far
+        // past its farthest corner as in stage 01.
+        const float FOG_END = 34.8f;            // from the planes' centre to where the fog is gone, at the game's size
+        const float FOG_PAST = 2.7f;            // from stage 01's farthest corner to there
         static Texture2D _fogTex;
         static float Smooth(float a, float b, float x)
         {
@@ -521,14 +628,26 @@ namespace CrimeSightRevival.Mods
             var rects = new List<Vector4>();
             foreach (var r in cfg.rooms)
                 if (r.w > 0 && r.d > 0) rects.Add(new Vector4(r.x - r.w / 2, r.z - r.d / 2, r.x + r.w / 2, r.z + r.d / 2));
-            foreach (var p in cfg.pieces ?? Array.Empty<LPose>())
+            rects.AddRange(Porches(cfg, 1.2f, 6f, 2.6f));
+            if (rects.Count > 0)
             {
-                if (p.name == null || !p.name.StartsWith("Out_door")) continue;
-                var f = Quaternion.Euler(0, p.yaw, 0) * Vector3.forward;           // towards the inside of the house
-                float cx = p.x - f.x * 1.2f, cz = p.z - f.z * 1.2f;
-                bool alongX = Mathf.Abs(f.z) > 0.5f;
-                float hx = alongX ? 3f : 1.3f, hz = alongX ? 1.3f : 3f;
-                rects.Add(new Vector4(cx - hx, cz - hz, cx + hx, cz + hz));
+                Vector4 all = rects[0];
+                foreach (var r in rects)
+                    all = new Vector4(Mathf.Min(all.x, r.x), Mathf.Min(all.y, r.y), Mathf.Max(all.z, r.z), Mathf.Max(all.w, r.w));
+                float mx = (all.x + all.z) / 2, mz = (all.y + all.w) / 2, far = 0;
+                foreach (var r in rects)
+                {
+                    float dx = Mathf.Max(mx - r.x, r.z - mx), dz = Mathf.Max(mz - r.y, r.w - mz);
+                    far = Mathf.Max(far, Mathf.Sqrt(dx * dx + dz * dz));
+                }
+                float grow = Mathf.Max(1f, (far + FOG_PAST) / FOG_END);
+                foreach (var t in planes)
+                {
+                    var s = t.localScale;
+                    t.position = new Vector3(mx, t.position.y, mz);
+                    t.localScale = new Vector3(s.x * grow, s.y, s.z * grow);
+                }
+                Log($"fog: middle at ({mx:0.#}, {mz:0.#}), size x{grow:0.##}");
             }
             var inside = new bool[N * N];
             for (int py = 1; py < N - 1; py++)
