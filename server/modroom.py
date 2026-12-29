@@ -8,7 +8,8 @@ is temporary: it is deleted when the server closes.
 
 On a dedicated server (no host to answer) the players' mods are ignored, unless it is started with
 --accept-player-mods. Each room only uses its own players' mods (view); a standalone server (per_player) also
-keeps each player's offer apart, without the host's say.
+keeps each player's offer apart, without the host's say. The offers always have each player's latest version; a room
+that is locked uses its own copy of them (modlock.py).
 """
 import hashlib, logging, os, shutil, threading
 
@@ -19,19 +20,22 @@ MAX_OFFERS = 64          # players with mods at once (one offer each; up to 24 M
 
 
 class ModRoom:
-    def __init__(self, folders=None, mods_dir=None, owner="", offers_dir=None, auto_accept=False, names=None,
-                 per_player=False):
+    def __init__(self, mods=None, mods_dir=None, owner="", offers_dir=None, auto_accept=False, per_player=False):
+        """mods: the host's, already loaded (only the kinds they have on). mods_dir: a dedicated server's own."""
         self.lock = threading.Lock()
-        self.names = dict(names or {})       # folder -> name to show (e.g. "Main folder")
         self.owner = owner or ""
-        self.base = list(folders or []) + modpack.list_folders(mods_dir)
         self.offers_dir = offers_dir
         self.auto_accept = auto_accept
         self.per_player = per_player
         self.pending = {}        # id -> {"player", "pid", "uids", "mods", "summary"}
         self.accepted = {}       # id -> the same (the host took them)
-        self._views = {}         # ((offer ids), with the server's own) -> {"rs", "pack"}
-        self._base = []
+        self._views = {}         # what is in it (view) -> {"rs", "pack"}
+        self._base = list(mods or [])        # the server's own (own)
+        for f in modpack.list_folders(mods_dir):
+            m = modpack.load_mod(f, self.owner)
+            for err in m["errors"]:
+                log.warning("Mod %s: %s", m["name"], err)
+            self._base.append(m)
         self.blocked = lambda key: False     # removed from the admin page (admin.py): "mod:<pid>:<uid>"
         if offers_dir:
             shutil.rmtree(offers_dir, ignore_errors=True)
@@ -39,15 +43,7 @@ class ModRoom:
 
     # ------------------------------------------------------------ the room's set
     def _build(self):
-        loaded = []
-        for f in self.base:
-            m = modpack.load_mod(f, self.owner)
-            if f in self.names:
-                m["name"] = self.names[f]
-            for err in m["errors"]:
-                log.warning("Mod %s: %s", m["name"], err)
-            loaded.append(m)
-        self._base = list(loaded)
+        loaded = list(self._base)
         for off in self.accepted.values():
             loaded += off["mods"]
         rs = modpack.room_set(loaded)
@@ -57,28 +53,45 @@ class ModRoom:
                      ", ".join(m["name"] for m in rs["mods"]))
         return rs
 
-    def set_base(self, folders, names=None):
+    def set_base(self, mods):
         """The host's mods changed (hot reload)."""
         with self.lock:
-            self.base = list(folders)
-            if names:
-                self.names = dict(names)
+            self._base = list(mods)
             self.rs = self._build()
             return self.rs
 
-    def view(self, pids, base=True):
-        """The mods these players see: those of the players given, and the server's own (the host's) if base.
+    def view(self, pids, base=True, lock=None):
+        """The mods these players see: those of the players given, and the server's own (the host's) if base. lock: the
+        room's (modlock.RoomLock), whose copies count for the players it has.
         Returns {"rs", "pack"}; the pack is made the first time it is asked for (view_pack)."""
         with self.lock:
-            oids = tuple(sorted(k for k, v in self.accepted.items() if v["pid"] in pids))
-            got = self._views.get((oids, base))
+            held = lock.players if lock is not None else {}
+            offers = [off for p in dict.fromkeys(pids) for off in (held[p].mods if p in held else self._live(p))]
+            offers.sort(key=lambda off: off["oid"])
+            own = (self._base if lock is None else lock.base_mods) if base else []
+            # an offer keeps its id when the admin page takes a mod out of it
+            key = id(own) if base else None, tuple((off["oid"], tuple(off["uids"])) for off in offers)
+            got = self._views.get(key)
             if got is None:
-                mods = (self._base if base else []) + [m for k in oids for m in self.accepted[k]["mods"]]
-                got = self._views[(oids, base)] = {"rs": modpack.room_set(mods), "pack": None}
+                got = self._views[key] = {"rs": modpack.room_set(own + [m for off in offers for m in off["mods"]]),
+                                          "pack": None}
             return got
 
-    def view_pack(self, pids, base=True):
-        got = self.view(pids, base)
+    def _live(self, pid):
+        return [dict(v, oid=k) for k, v in self.accepted.items() if v["pid"] == pid]
+
+    def offers_of(self, pid):
+        """What that player brings now (copies, for a room's lock)."""
+        with self.lock:
+            return self._live(pid)
+
+    def own(self):
+        """The server's own mods now (the host's; the list is never changed, a new one takes its place)."""
+        with self.lock:
+            return self._base
+
+    def view_pack(self, pids, base=True, lock=None):
+        got = self.view(pids, base, lock)
         with self.lock:
             if got["pack"] is None and got["rs"]["hash"]:
                 got["pack"] = modpack.pack(got["rs"])

@@ -109,8 +109,9 @@ namespace CrimeSightRevival.Mods
         static void BeforeMyAvatar() => LiveMods.Instance?.Sync();
 
         // Every way into a room (the room list, an invite, the room ID search, Quick Match) ends here: asked first if
-        // that room has mods you don't have (JoinMods). Going back to a match (comeback) isn't; watching one is checked
-        // before it gets here (JoinMods.AllowWatch).
+        // that room has mods you don't have (JoinMods). Going back to a match (comeback) isn't: the launcher already has
+        // its mods in the game. Watching one, or going back to an async one, is checked before it gets here
+        // (JoinMods.AllowWatch).
         [HarmonyPrefix, HarmonyPatch(typeof(NetworkManager), nameof(NetworkManager.EnterRoom))]
         static bool BeforeEnterRoom(NetworkManager __instance, string __0, bool __1, bool __2, Il2CppSystem.Action __3,
             Il2CppSystem.Action<string, NetworkManager.ErrorCode> __4)
@@ -244,11 +245,13 @@ namespace CrimeSightRevival.Mods
 
         public static LiveMods Instance;
         int _syncFrame = -1;
+        bool _ticking;
 
-        // called from the hooks (at most once per frame)
+        // called from the hooks (at most once per frame, and not while Tick runs: it refreshes the stamp wheels, which
+        // call this again)
         public void Sync()
         {
-            if (Time.frameCount == _syncFrame) return;
+            if (_ticking || Time.frameCount == _syncFrame) return;
             _syncFrame = Time.frameCount;
             try { Tick(); }
             catch (Exception e) { Plugin.L.LogError(e); }
@@ -309,6 +312,13 @@ namespace CrimeSightRevival.Mods
         }
 
         void Tick()
+        {
+            _ticking = true;
+            try { Apply(); }
+            finally { _ticking = false; }
+        }
+
+        void Apply()
         {
             ReadLive();
             if (_pending != null && _pending.hash != _appliedHash)

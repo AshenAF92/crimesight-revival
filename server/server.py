@@ -24,6 +24,7 @@ import discordping
 import match
 import modelpack
 import modelroom
+import modlock
 import modpack
 import modroom
 import savefile
@@ -504,8 +505,14 @@ async def handle_info(request):
                 hub.joining[pid] = {"room": room.id, "since": now, "last": now}
             else:
                 j["last"] = now
+            hub.mod_locks.update(room)
             info["ready"] = _join_ready(request.app, pid, room)
-        info["in_room"] = hub.room_of(pid, request.remote or "") is not None
+        info["seat"] = room is not None and pid in room.members       # going back to a match of theirs
+        there = hub.room_of(pid, request.remote or "")
+        info["in_room"] = there is not None
+        info["locked"] = hub.mod_locks.reason(there or hub.rooms.get(hub.suspended_room(pid)))  # their changes wait
+        if there is not None:
+            info["shared"] = _shared(request.app, pid, there)
     if "catalog" in request.app:
         info["catalog"] = True                              # the launchers' Browse tab uses this server
     if hub.discord is not None:
@@ -516,7 +523,7 @@ async def handle_info(request):
     ms = _room_models(request)
     if ms["hash"]:
         info["models"] = modelpack.summary(ms)
-    stages = request.app["stages"].summary(_room_stage_pids(request))
+    stages = request.app["stages"].summary(*_room_stages(request))
     if stages:
         info["stages"] = stages
     return web.json_response(info)
@@ -591,15 +598,17 @@ def _joiners(hub, room):
 
 
 def _seen_by(request):
-    """Whose mods and models the player asking (?platform_id=) sees: (mods, models, with the server's own), the first
-    two lists of player ids. In a room, or in the one they are about to join (?room=: the game asks before joining,
-    JoinMods in the plugin): its players' ones in the order they came in, then those of the players about to join
-    (_joiners), then the server's own (on a server someone hosts, the host's). A spectator keeps their own stamps too
-    (the game would take them off their wheel). Outside a room, only their own (the host: theirs are the server's own).
+    """Whose mods and models the player asking (?platform_id=) sees: (mods, models, with the server's own, the room's
+    lock or None: modlock.py), the first two lists of player ids. In a room, or in the one they are about to join
+    (?room=: the game asks before joining, JoinMods in the plugin): its players' ones in the order they came in, then
+    those of the players about to join (_joiners), then the server's own (on a server someone hosts, the host's). A
+    spectator keeps their own stamps too (the game would take them off their wheel). With a match keeping their seat
+    after they dropped out, that room's: their game loads its stage as soon as they go back. Outside a room, only
+    their own (the host: theirs are the server's own).
     If it doesn't say who asks, only the server's own: never other players'."""
     pid = _asker(request)
     if pid is None:
-        return [], [], True
+        return [], [], True, None
     hub = request.app["hub"]
     # their launcher checks every few seconds while its session lasts: their mods stay, also between rooms (when
     # their game isn't connected)
@@ -609,9 +618,35 @@ def _seen_by(request):
     if joining:
         room = hub.rooms[str(request.query["room"])]
     if room is None:
-        return [pid], [pid], str(request.query["platform_id"]) == request.app["room"].owner
+        room = hub.rooms.get(hub.suspended_room(pid))
+    if room is None:
+        return [pid], [pid], str(request.query["platform_id"]) == request.app["room"].owner, None
     people = room.people() + [p for p in _joiners(hub, room) if p not in room.people()]
-    return people + [pid], (people + [pid] if joining else people), True
+    return people + [pid], (people + [pid] if joining else people), True, hub.mod_locks.get(room)
+
+
+def _shared(app, pid, room):
+    """What each player brought to that room, for the launcher's log of the one asking: {"room", "players": [{"name",
+    "own", "hash", and how many "stamps", "avatars", "models", "anims", "chars" and "stages"}]}. Those with nothing,
+    or with files still arriving, aren't there."""
+    lock, players = app["hub"].mod_locks.get(room), []
+    host = derived_ids(3, app["room"].owner)[0] if app["room"].owner else None
+    for p in room.people():
+        held = lock.players.get(p) if lock is not None else None
+        if held is None and (app["room"].arriving(p) or app["models"].arriving(p)):
+            continue
+        rs, ms = app["room"].view([p], p == host, lock)["rs"], app["models"].view([p], p == host, lock)
+        off = held.stages if held is not None else app["stages"].offer_of(p)
+        stages = (off or {}).get("stages") or {}
+        if rs["hash"] or ms["hash"] or stages:
+            what = [rs["hash"], ms["hash"], sorted((k, s["hash"], s["name"]) for k, s in stages.items())]
+            m = room.members[p]
+            players.append({"name": m.get("human_name") or m["name"], "own": p == pid,
+                            "hash": hashlib.sha1(json.dumps(what).encode()).hexdigest()[:16],
+                            "stamps": len(rs["stamps"]), "avatars": len(rs["avatars"]), "models": len(ms["swaps"]),
+                            "anims": sum(len(k) for k in ms["anims"].values()), "chars": len(ms["chars"]),
+                            "stages": len(stages)})
+    return {"room": room.id, "players": players}
 
 
 def _join_ready(app, pid, room):
@@ -623,7 +658,8 @@ def _join_ready(app, pid, room):
         return False
     hub = app["hub"]
     pids = room.people() + [p for p in _joiners(hub, room) if p not in room.people()]
-    target = app["room"].view(pids, True)["rs"]["hash"], app["models"].view(pids, True)["hash"]
+    lock = hub.mod_locks.get(room)
+    target = app["room"].view(pids, True, lock)["rs"]["hash"], app["models"].view(pids, True, lock)["hash"]
     now = time.time()
     for p in room.people():
         got = hub.loaded.get(p)
@@ -637,18 +673,19 @@ def _join_ready(app, pid, room):
 def _room_mods(request):
     """The mods the player asking sees: (their set, a function that gives its pack or None)."""
     room, seen = request.app["room"], _seen_by(request)
-    return room.view(seen[0], seen[2])["rs"], lambda: room.view_pack(seen[0], seen[2])
+    return room.view(seen[0], *seen[2:])["rs"], lambda: room.view_pack(seen[0], *seen[2:])
 
 
-def _room_stage_pids(request):
-    """Whose stages the player asking sees."""
-    return _seen_by(request)[0]
+def _room_stages(request):
+    """Whose stages the player asking sees: (player ids, the room's lock)."""
+    seen = _seen_by(request)
+    return seen[0], seen[3]
 
 
 def _room_models(request):
     """The models the player asking sees."""
     seen = _seen_by(request)
-    return request.app["models"].view(seen[1], seen[2])
+    return request.app["models"].view(seen[1], *seen[2:])
 
 
 async def handle_mods(request):
@@ -785,7 +822,7 @@ async def handle_stages(request):
     joining a room and when they change."""
     if not _password_ok(request):
         return web.json_response({"error": "password"}, status=403)
-    return web.json_response(request.app["stages"].pack(_room_stage_pids(request)))
+    return web.json_response(request.app["stages"].pack(*_room_stages(request)))
 
 
 async def handle_stages_offer(request):
@@ -842,14 +879,16 @@ async def _ai_player(app):
 
 
 async def _stage_watch(app):
-    """Watches which rooms are waiting for someone to have the chosen stage (and when they stop waiting)."""
+    """Watches which rooms' mods can change (modlock.py), and which are waiting for someone to have the chosen stage
+    (and when they stop waiting)."""
     async def loop():
         while True:
             await asyncio.sleep(1)
             try:
+                app["hub"].mod_locks.update_all()
                 await app["hub"].stage_poll()
             except Exception:  # noqa: BLE001
-                log.exception("Failed watching the rooms' stages")
+                log.exception("Failed watching the rooms' mods and stages")
     task = asyncio.ensure_future(loop())
     yield
     task.cancel()
@@ -908,10 +947,11 @@ def same_release(a, b):
 
 
 def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=None, mods=None,
-              mods_dir=None, owner="", player_mods="ask", mod_names=None, stages_dir=None,
+              mods_dir=None, owner="", player_mods="ask", stages_dir=None,
               idle_reset=False, async_matches=False, discord=None, release=None, admin_password="", catalog=False,
               ai_player=""):
-    """player_mods: "ask" (offers wait for the host's launcher, which takes them if it has hot reload on), "accept"
+    """mods: the host's stamps and avatars, already loaded (modpack.load_mod).
+    player_mods: "ask" (offers wait for the host's launcher, which takes them if it has hot reload on), "accept"
     (accepted automatically) or
     "ignore" (dedicated server with nobody to answer).
     idle_reset: standalone server, drop each player's mods once they are gone.
@@ -963,12 +1003,14 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     log.info("Release %s", app["release"])
     app["room"] = modroom.ModRoom(mods, mods_dir, owner=owner,
                                   offers_dir=None if player_mods == "ignore" else os.path.join(data_dir, "mods_offers"),
-                                  auto_accept=player_mods == "accept", names=mod_names, per_player=idle_reset)
+                                  auto_accept=player_mods == "accept", per_player=idle_reset)
     api.hub.mod_room = app["room"]      # the AIs check which game stamp each mod stamp is equivalent to
     app["models"] = modelroom.ModelRoom(
         offers_dir=None if player_mods == "ignore" else os.path.join(data_dir, "models_offers"),
         auto_accept=player_mods == "accept", per_player=idle_reset)
     api.hub.model_room = app["models"]  # each match draws which characters appear
+    api.hub.mod_locks = modlock.ModLocks(api.hub, app["room"], app["models"], app["stages"],
+                                         lambda room: _joiners(api.hub, room))
     if idle_reset:
         app.cleanup_ctx.append(_mods_cleanup)
     if catalog:

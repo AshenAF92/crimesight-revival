@@ -147,7 +147,8 @@ namespace CrimeSightRevival.Mods
                 "Solo lo ves tú." +
             "{PAGE}En una sala, todos ven {H}los mods de todos{/H}.\n" +
                 "Si te falta alguno, el juego te pregunta antes:\n" +
-                "elige {H}«Descargar y unirme»{/H}.",
+                "elige {H}«Descargar y unirme»{/H}.\n" +
+                "Los cambios en tus mods se ven al salir de ella.",
             "En {H}Mods → «Modelos»{/H} del lanzador, dale a un personaje\n" +
                 "otro modelo 3D, del juego o tuyo ({H}.fbx{/H} o {H}.glb{/H}).\n" +
                 "Solo cambia su aspecto.\n" +
@@ -271,7 +272,8 @@ namespace CrimeSightRevival.Mods
                 "Only you see it." +
             "{PAGE}In a room, everyone sees {H}everyone's mods{/H}.\n" +
                 "If you're missing any, the game asks first:\n" +
-                "choose {H}\"Download and join\"{/H}.",
+                "choose {H}\"Download and join\"{/H}.\n" +
+                "Changes to your mods show once you leave it.",
             "In the launcher's {H}Mods → \"Models\"{/H}, give a character\n" +
                 "another 3D model, from the game or your own\n" +
                 "({H}.fbx{/H} or {H}.glb{/H}). Only its look changes.\n" +
@@ -437,7 +439,8 @@ namespace CrimeSightRevival.Mods
                 "見えるのはあなただけです。" +
             "{PAGE}ルームでは、{H}全員のMOD{/H}が全員に表示されます。\n" +
                 "持っていないMODがあると、先にゲームが確認します。\n" +
-                "{H}「ダウンロードして参加」{/H}を選んでください。",
+                "{H}「ダウンロードして参加」{/H}を選んでください。\n" +
+                "MODの変更は、ルームを出ると反映されます。",
             "ランチャーの{H}MOD→「モデル」{/H}で、キャラに別の3Dモデルを付けます。\n" +
                 "ゲームのものでも自作（{H}.fbx{/H}か{H}.glb{/H}）でも使えます。\n" +
                 "見た目だけが変わります。\n" +
@@ -587,7 +590,8 @@ namespace CrimeSightRevival.Mods
                 "Vous seul le voyez." +
             "{PAGE}Dans un salon, tout le monde voit {H}les mods de tous{/H}.\n" +
                 "S'il vous en manque, le jeu vous le demande d'abord :\n" +
-                "choisissez {H}\"Télécharger et rejoindre\"{/H}.",
+                "choisissez {H}\"Télécharger et rejoindre\"{/H}.\n" +
+                "Les changements de vos mods apparaissent quand vous le quittez.",
             "Dans {H}Mods → \"Modèles\"{/H} du lanceur, donnez à un personnage\n" +
                 "un autre modèle 3D, du jeu ou le vôtre ({H}.fbx{/H} ou {H}.glb{/H}).\n" +
                 "Seule son apparence change.\n" +
@@ -733,7 +737,8 @@ namespace CrimeSightRevival.Mods
                 "Lo vedi solo tu." +
             "{PAGE}In una stanza, tutti vedono {H}i mod di tutti{/H}.\n" +
                 "Se te ne manca qualcuno, il gioco te lo chiede prima:\n" +
-                "scegli {H}\"Scarica ed entra\"{/H}.",
+                "scegli {H}\"Scarica ed entra\"{/H}.\n" +
+                "Le modifiche ai tuoi mod si vedono quando ne esci.",
             "In {H}Mod → \"Modelli\"{/H} del launcher, dai a un personaggio\n" +
                 "un altro modello 3D, del gioco o tuo ({H}.fbx{/H} o {H}.glb{/H}).\n" +
                 "Cambia solo l'aspetto.\n" +
@@ -882,7 +887,8 @@ namespace CrimeSightRevival.Mods
                 "deinen eigenen {H}Cursor{/H}. Nur du siehst ihn." +
             "{PAGE}In einem Raum sehen alle {H}die Mods von allen{/H}.\n" +
                 "Fehlen dir welche, fragt das Spiel zuerst:\n" +
-                "Wähle {H}„Herunterladen und beitreten“{/H}.",
+                "Wähle {H}„Herunterladen und beitreten“{/H}.\n" +
+                "Änderungen an deinen Mods erscheinen, sobald du ihn verlässt.",
             "Gib im Launcher unter {H}Mods → „Modelle“{/H} einer Figur\n" +
                 "ein anderes 3D-Modell, aus dem Spiel oder dein eigenes\n" +
                 "({H}.fbx{/H} oder {H}.glb{/H}). Nur das Aussehen ändert sich.\n" +
@@ -1028,7 +1034,8 @@ namespace CrimeSightRevival.Mods
                 "Só você o vê." +
             "{PAGE}Em uma sala, todos veem {H}os mods de todos{/H}.\n" +
                 "Se faltar algum para você, o jogo pergunta antes:\n" +
-                "escolha {H}\"Baixar e entrar\"{/H}.",
+                "escolha {H}\"Baixar e entrar\"{/H}.\n" +
+                "As mudanças nos seus mods aparecem quando você sai dela.",
             "Em {H}Mods → \"Modelos\"{/H} do launcher, dê a um personagem\n" +
                 "outro modelo 3D, do jogo ou seu ({H}.fbx{/H} ou {H}.glb{/H}).\n" +
                 "Só a aparência muda.\n" +
@@ -1175,7 +1182,8 @@ namespace CrimeSightRevival.Mods
                 "Его видите только вы." +
             "{PAGE}В комнате все видят {H}моды всех игроков{/H}.\n" +
                 "Если каких-то у вас нет, игра сначала спросит:\n" +
-                "выберите {H}«Скачать и войти»{/H}.",
+                "выберите {H}«Скачать и войти»{/H}.\n" +
+                "Изменения ваших модов появятся, когда вы из неё выйдете.",
             "В лаунчере, в {H}Моды → «Модели»{/H}, дайте персонажу\n" +
                 "другую 3D-модель, из игры или свою ({H}.fbx{/H} или {H}.glb{/H}).\n" +
                 "Меняется только внешний вид.\n" +
@@ -1320,7 +1328,8 @@ namespace CrimeSightRevival.Mods
                 "나에게만 보입니다." +
             "{PAGE}방에서는 {H}모두의 모드{/H}가 모두에게 보입니다.\n" +
                 "없는 모드가 있으면 게임이 먼저 묻습니다.\n" +
-                "{H}'내려받고 참가'{/H}를 고르세요.",
+                "{H}'내려받고 참가'{/H}를 고르세요.\n" +
+                "모드 변경 사항은 방을 나가면 나타납니다.",
             "런처의 {H}모드 → '모델'{/H}에서 캐릭터에 다른 3D 모델을 입힙니다.\n" +
                 "게임의 모델이나 내 모델({H}.fbx{/H} 또는 {H}.glb{/H})을 쓸 수 있습니다.\n" +
                 "모습만 바뀝니다.\n" +
@@ -1463,7 +1472,8 @@ namespace CrimeSightRevival.Mods
                 "只有你能看到。" +
             "{PAGE}在房间里，大家都能看到{H}所有人的模组{/H}。\n" +
                 "如果你缺少其中的模组，游戏会先询问：\n" +
-                "选择{H}“下载并加入”{/H}。",
+                "选择{H}“下载并加入”{/H}。\n" +
+                "模组的更改会在你离开房间后显示。",
             "在启动器的{H}模组 → “模型”{/H}中，给角色换上另一个3D模型，\n" +
                 "游戏中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）均可。\n" +
                 "只改变外观。\n" +
@@ -1606,7 +1616,8 @@ namespace CrimeSightRevival.Mods
                 "只有你看得到。" +
             "{PAGE}在房間裡，大家都看得到{H}所有人的模組{/H}。\n" +
                 "如果你缺少其中的模組，遊戲會先詢問：\n" +
-                "選擇{H}「下載並加入」{/H}。",
+                "選擇{H}「下載並加入」{/H}。\n" +
+                "模組的變更會在你離開房間後顯示。",
             "在啟動器的{H}模組 → 「模型」{/H}中，替角色換上另一個3D模型，\n" +
                 "遊戲中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）皆可。\n" +
                 "只改變外觀。\n" +

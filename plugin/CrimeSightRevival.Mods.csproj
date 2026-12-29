@@ -8,7 +8,7 @@
 
     Compiles against the DLLs BepInEx generates on the game's first start (dotnet, BepInEx\core,
     BepInEx\interop); no game files are included. The DLL is then copied here (the committed one) and to
-    the game's BepInEx\plugins. Close the game first.
+    the game's BepInEx\plugins, with SDL3.dll (reads the controllers; the official build, 3.4.22). Close the game first.
   -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
@@ -66,6 +66,6 @@
 
   <Target Name="CopyPlugin" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\BepInEx\plugins" Condition="Exists('$(GameDir)\BepInEx\plugins')" ContinueOnError="true" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\SDL3.dll" DestinationFolder="$(GameDir)\BepInEx\plugins" Condition="Exists('$(GameDir)\BepInEx\plugins')" ContinueOnError="true" />
   </Target>
 </Project>

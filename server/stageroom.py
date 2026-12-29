@@ -3,9 +3,10 @@ CRIMESIGHT Revival - stage creator stages in a room, shared like the mods.
 
 Each player's launcher sends their active stages to the server (POST /revival/stages/offer) when its session starts
 and whenever they change. A room has the stages of the players in it, the first to come in first, plus the server's
-own (--stages-dir): view(). Outside a room a player only sees their own (and the server's). On joining a room, its
-stages come with the rest of its mods (the game asks first, sessions._join_check); players already inside get a
-newcomer's at once. A standalone server drops a player's stages once they are gone, like their mods.
+own (--stages-dir): _view(). A room that is locked uses its own copy of them (modlock.py). Outside a room a player
+only sees their own (and the server's). On joining a room, its stages come with the rest of its mods (the game asks
+first, sessions._join_check); players already inside get a newcomer's at once. A standalone server drops a player's
+stages once they are gone, like their mods.
 
 Each launcher gets its room's stages ready in its game and reports which it has (POST /revival/stages/have). A custom
 stage is only played if ALL the players in the room have it exactly the same: if someone is missing it (or doesn't
@@ -81,17 +82,21 @@ class StageRoom:
         self.blocked = lambda key: False   # removed from the admin page (admin.py): "stage:<pid>:<id>:<fingerprint>"
 
     # ------------------------------------------------------------ what each room has
-    def _view(self, pids):
-        """{id: stage} that those players see: the server's, then each player's in order. The
-        same stage from two players is one; another one with an id already taken gets its fingerprint added, and one
-        with a name already taken gets its player's name after it."""
-        pids = tuple(dict.fromkeys(pids))
-        got = self._views.get(pids)
+    def _view(self, pids, lock=None):
+        """{id: stage} that those players see: the server's, then each player's in order (lock: the room's,
+        modlock.RoomLock, whose copies count for the players it has). The same stage from two players is one; another
+        one with an id already taken gets its fingerprint added, and one with a name already taken gets its player's
+        name after it."""
+        held = lock.players if lock is not None else {}
+        offers = [held[p].stages if p in held else self.offers.get(p) for p in dict.fromkeys(pids)]
+        sources = [(off["player"], off["stages"]) for off in offers if off]
+        what = tuple((player, tuple((s["id"], s["hash"], s["name"]) for s in stages.values()))
+                     for player, stages in sources)
+        got = self._views.get(what)
         if got is not None:
             return got
         out, names = {}, set()
-        sources = [("", self.base)] + [(self.offers[p]["player"], self.offers[p]["stages"])
-                                       for p in pids if p in self.offers]
+        sources.insert(0, ("", self.base))
         for player, stages in sources:
             for s in stages.values():
                 if len(out) >= MAX_ROOM_STAGES:
@@ -116,23 +121,23 @@ class StageRoom:
                 for k, _ in sorted(self.first.items(), key=lambda kv: kv[1])[:1000]:
                     del self.first[k]
             self.first[key] = now
-        got = self._views[pids] = (out, key)
+        got = self._views[what] = (out, key)
         return got
 
-    def key(self, pids):
+    def key(self, pids, lock=None):
         """Fingerprint of the stage list those players see ("" if there are none)."""
         with self.lock:
-            return self._view(pids)[1]
+            return self._view(pids, lock)[1]
 
-    def summary(self, pids):
+    def summary(self, pids, lock=None):
         with self.lock:
-            stages, key = self._view(pids)
+            stages, key = self._view(pids, lock)
             lst = [{"id": s["id"], "name": s["name"], "hash": s["hash"]} for s in stages.values()]
         return {"hash": key, "list": lst} if lst else None
 
-    def pack(self, pids):
+    def pack(self, pids, lock=None):
         with self.lock:
-            stages, key = self._view(pids)
+            stages, key = self._view(pids, lock)
             return {"hash": key, "stages": list(stages.values())}
 
     # ------------------------------------------------------------ the players' stages
@@ -150,6 +155,12 @@ class StageRoom:
                 self.offers.pop(pid, None)
             self._views = {}
         return "accepted"
+
+    def offer_of(self, pid):
+        """That player's stages now (a copy, for a room's lock), or None."""
+        with self.lock:
+            off = self.offers.get(pid)
+            return off and {"player": off["player"], "stages": dict(off["stages"])}
 
     def owners(self):
         with self.lock:
@@ -199,13 +210,13 @@ class StageRoom:
         with self.lock:
             return str(player) in self.live
 
-    def state(self, stage, player, pids, now=None):
-        """"ok": that player has the stage the players pids see; "sync": their launcher is still catching up;
-        "missing": they don't have it and won't (without the plugin, or not in that room's list)."""
+    def state(self, stage, player, pids, now=None, lock=None):
+        """"ok": that player has the stage the players pids see (lock: their room's); "sync": their launcher is still
+        catching up; "missing": they don't have it and won't (without the plugin, or not in that room's list)."""
         now = now or time.time()
         player = str(player)
         with self.lock:
-            stages, key = self._view(pids)
+            stages, key = self._view(pids, lock)
             mine = stages.get(stage)
             if mine is None:
                 return "missing"                      # not in that room's list (whoever brought it has left)

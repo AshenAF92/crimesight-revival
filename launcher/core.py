@@ -656,7 +656,7 @@ def wait_game(log, start_timeout=180, stop_flag=lambda: False, game_dir=None):
 
 # ------------------------------------------------------------------ local server
 class LocalServer:
-    def __init__(self, public=False, port=DEFAULT_PORT, password="", mods=None, player_mods="ignore", names=None):
+    def __init__(self, public=False, port=DEFAULT_PORT, password="", mods=None, player_mods="ignore"):
         os.environ["CSR_DATA_DIR"] = data_dir()
         import server
         import match
@@ -667,7 +667,7 @@ class LocalServer:
         ensure_account(steam_account()[0])
         self.bg = server.BackgroundServer(host="0.0.0.0" if public else "127.0.0.1", port=port, release=VERSION,
                                           password=password, data_dir=data_dir(), mods=mods or [],
-                                          owner=mod_owner(), player_mods=player_mods, mod_names=names,
+                                          owner=mod_owner(), player_mods=player_mods,
                                           ai_player=dev_ai_player())
         self.port = port
 
@@ -818,6 +818,7 @@ BEPINEX_SHA256 = "616ec7eb06cf11b2a0000e8fcef04d1b12bb58e84a2e0bdac9523234fc193c
 BEPINEX_SIZE = 34146254
 BEPINEX_FILES = ("winhttp.dll", "doorstop_config.ini", ".doorstop_version", "changelog.txt", "BepInEx", "dotnet")
 PLUGIN_NAME = "CrimeSightRevival.Mods.dll"
+PLUGIN_FILES = (PLUGIN_NAME, "SDL3.dll")          # SDL: how the plugin reads the controllers
 
 
 def cursor_dir():
@@ -1823,16 +1824,17 @@ def room_model_list(url, password, expected_hash, steam_id="", room=""):
     return ms
 
 
-def models_missing(ms):
+def models_missing(ms, own=None):
     """The room's model files that aren't on this PC (sha256 list). Files downloaded before are kept and checked by
-    their contents; your own (the ones you offer to the room) are copied from this PC, not downloaded again."""
+    their contents; your own (the ones you offer to the room; own: that set, if you have it) are copied from this PC,
+    not downloaded again."""
     d = temp_models_dir()
     os.makedirs(d, exist_ok=True)
     missing = [s for s in ms["files"] if not (os.path.isfile(os.path.join(d, s + ".glb")) and
                                                _sha256_file(os.path.join(d, s + ".glb")) == s)]
     if missing:
         try:
-            own = {s: f["path"] for s, f in my_model_set()["files"].items() if s in missing}
+            own = {s: f["path"] for s, f in (own or my_model_set())["files"].items() if s in missing}
         except Exception:                                            # noqa: BLE001 (then they are downloaded)
             own = {}
         for sha, src in own.items():
@@ -1844,6 +1846,14 @@ def models_missing(ms):
             except OSError:
                 pass
     return missing
+
+
+def session_models(ms):
+    """Your model set for the server you run (Host / Play solo), with a copy of its files that lasts the session: a
+    match or a room that is locked keeps using them after you change or delete yours (server/modlock.py)."""
+    missing = set(models_missing(ms, own=ms))
+    return dict(ms, files={s: f if s in missing else dict(f, path=os.path.join(temp_models_dir(), s + ".glb"))
+                           for s, f in ms["files"].items()})
 
 
 def download_models(url, password, expected_hash, progress=None, ms=None, steam_id="", room=""):
@@ -1951,11 +1961,10 @@ def roster_answer(game_dir):
 
 
 def offer_models(url, password, ms, player, steam_id=""):
-    """Offers your models to the host (only the list). Returns (state, id, files it asks for)."""
+    """Offers your models to the host (only the list; an empty set takes back the ones you offered before). Returns
+    (state, id, files it asks for)."""
     import modelpack
     from urllib.parse import quote
-    if not ms.get("hash"):
-        return "none", "", []
     body = json.dumps(modelpack.manifest(ms)).encode("utf-8")
     try:
         with _http(url + "/revival/models/offer", password, data=body, method="POST", timeout=30,
@@ -2021,9 +2030,9 @@ def live_mode(game_dir):
     return bepinex_state(game_dir)["plugin"]
 
 
-def _plugin_source():
+def _plugin_source(name):
     for base in (getattr(sys, "_MEIPASS", ""), os.path.dirname(HERE)):
-        p = os.path.join(base, "plugin", PLUGIN_NAME)
+        p = os.path.join(base, "plugin", name)
         if base and os.path.isfile(p):
             return p
     raise ValueError(t("bep_no_plugin"))
@@ -2053,7 +2062,8 @@ def install_bepinex(game_dir, progress=None):
         raise ValueError(t("bep_download_failed", err="zip"))
     plugins = os.path.join(game_dir, "BepInEx", "plugins")
     os.makedirs(plugins, exist_ok=True)
-    shutil.copy2(_plugin_source(), os.path.join(plugins, PLUGIN_NAME))
+    for name in PLUGIN_FILES:
+        shutil.copy2(_plugin_source(name), os.path.join(plugins, name))
     _quiet_bepinex(game_dir)
     import modinject
     modinject.restore(game_dir, fix=False)   # with the plugin, the game files go back to being the original ones
@@ -2133,12 +2143,16 @@ def update_plugin(game_dir):
     """If the launcher brings a new version of the plugin, it copies it."""
     if not live_mode(game_dir):
         return False
-    src, dst = _plugin_source(), os.path.join(game_dir, "BepInEx", "plugins", PLUGIN_NAME)
-    with open(src, "rb") as a, open(dst, "rb") as b:
-        if a.read() == b.read():
-            return False
-    shutil.copy2(src, dst)
-    return True
+    changed = False
+    for name in PLUGIN_FILES:
+        src, dst = _plugin_source(name), os.path.join(game_dir, "BepInEx", "plugins", name)
+        if os.path.isfile(dst):
+            with open(src, "rb") as a, open(dst, "rb") as b:
+                if a.read() == b.read():
+                    continue
+        shutil.copy2(src, dst)
+        changed = True
+    return changed
 
 
 def uninstall_bepinex(game_dir):
@@ -2280,12 +2294,11 @@ def download_mods(url, password, expected_hash, timeout=60, steam_id="", room=""
 
 
 def offer_mods(url, password, rs, player, steam_id="", timeout=60, refused=None):
-    """Offers your mods to the room's host. Returns 'pending', 'accepted', 'known' or 'ignored'. refused (a list): gets
-    the ids of your mods the server won't take (removed from its admin page)."""
+    """Offers your mods to the room's host (an empty set takes back the ones you offered before). Returns 'pending',
+    'accepted', 'known' or 'ignored'. refused (a list): gets the ids of your mods the server won't take (removed from
+    its admin page)."""
     import modpack
     from urllib.parse import quote
-    if not rs["hash"]:
-        return "none"
     try:
         with _http(url + "/revival/mods/offer", password, data=modpack.pack(rs), method="POST", timeout=timeout,
                    headers={"X-CSR-Player": quote(player or "?"), "X-CSR-Platform-Id": str(steam_id or ""),

@@ -17,7 +17,8 @@ Only with --admin-password (or CSR_ADMIN_PASSWORD); without it every /revival/ad
   GET /revival/admin/catalog/backup every scenario in one zip.
 - POST /revival/admin/disconnect {"pid"}: closes that player's connection (they can come back, as after a drop).
 - POST /revival/admin/ai_player {"on": true|false} lets an outside AI (aiplayer.py) take an AI seat, or not (a match it is
-  in goes on with the normal AI); {"take_out": true} only takes it out of its room. Off after a restart.
+  in goes on with the normal AI); {"take_out": true} only takes it out of its room. Off until it is
+  turned on; the choice is kept (db.json "ai_player").
 - POST /revival/admin/restart  restarts the server (systemd starts it again).
 - POST /revival/admin/announce {"text", "minutes"}: a message that scrolls along the top of every player's game until
   it expires (the launcher gets it with /revival/match and hands it to the plugin); an empty text takes it down.
@@ -59,6 +60,8 @@ def setup(app, password):
         app.router.add_get("/revival/admin/catalog", handle_catalog)
         app.router.add_post("/revival/admin/catalog/remove", handle_catalog_remove)
         app.router.add_get("/revival/admin/catalog/backup", handle_catalog_backup)
+    if app["admin_password"] and app["api"].s.db.get("ai_player") and app["hub"].ai_player is None:
+        app["hub"].ai_player = _new_ai_player(app)        # left on: it starts with the server
     app["hub"].on_ended = lambda: _apply_removals(app)
     app.router.add_post("/revival/admin/announce", handle_announce)
     app.router.add_get("/revival/admin", handle_page)
@@ -237,6 +240,36 @@ async def handle_matches(request):
     return web.json_response({"matches": got})
 
 
+def _mod_offers(app):
+    """Every stamps/avatars offer: [(id, entry, accepted)], also the versions only a locked room still uses."""
+    live = app["room"].offers()
+    seen = {k for k, _, _ in live}
+    return live + list({off["oid"]: (off["oid"], off, True) for _, h in app["hub"].mod_locks.held() for off in h.mods
+                        if off["oid"] not in seen and off["mods"]}.values())
+
+
+def _model_offers(app):
+    """The same with the 3D models."""
+    mr = app["models"]
+    with mr.lock:
+        live = [(k, e, acc) for acc, entries in ((False, mr.pending), (True, mr.accepted)) for k, e in entries.items()]
+    seen = {k for k, _, _ in live}
+    return live + list({off["oid"]: (off["oid"], off, True) for _, h in app["hub"].mod_locks.held() for off in h.models
+                        if off["oid"] not in seen}.values())
+
+
+def _stage_offers(app):
+    """Every player's scenarios: [(player id, their name, [scenario])], also the versions only a locked room uses."""
+    with app["stages"].lock:
+        out = {pid: (off["player"], list(off["stages"].values())) for pid, off in app["stages"].offers.items()}
+    for pid, h in app["hub"].mod_locks.held():
+        if h.stages:
+            _, got = out.setdefault(pid, (h.stages["player"], []))
+            have = {(s["id"], s["hash"]) for s in got}
+            got += [s for s in h.stages["stages"].values() if (s["id"], s["hash"]) not in have]
+    return [(pid, player, got) for pid, (player, got) in out.items() if got]
+
+
 async def handle_mods(request):
     """What the players share now, by player, and what was removed (it stays out)."""
     _allowed(request)
@@ -244,20 +277,14 @@ async def handle_mods(request):
     mods = [{"oid": oid, "player": e["player"], "pid": e["pid"], "accepted": acc,
              "mods": [{"uid": m["uid"], "name": m["name"], "author": m.get("author", ""),
                        "stamps": len(m["stamps"]), "avatars": len(m["avatars"])} for m in e["mods"]]}
-            for oid, e, acc in app["room"].offers()]
-    models = []
-    with app["models"].lock:
-        for acc, entries in ((False, app["models"].pending), (True, app["models"].accepted)):
-            for oid, e in entries.items():
-                ms = e["ms"]
-                models.append({"oid": oid, "player": e["player"], "pid": e["pid"], "accepted": acc,
-                               "chars": sorted(c.get("name") or k for k, c in ms.get("chars", {}).items()),
-                               "swaps": sorted(ms.get("swaps", {})), "anims": sorted(ms.get("anims", {}))})
-    stages = []
-    with app["stages"].lock:
-        for pid, off in app["stages"].offers.items():
-            stages.append({"pid": pid, "player": off["player"],
-                           "stages": [{"id": k, "name": s["name"]} for k, s in off["stages"].items()]})
+            for oid, e, acc in _mod_offers(app)]
+    models = [{"oid": oid, "player": e["player"], "pid": e["pid"], "accepted": acc,
+               "chars": sorted(c.get("name") or k for k, c in e["ms"].get("chars", {}).items()),
+               "swaps": sorted(e["ms"].get("swaps", {})), "anims": sorted(e["ms"].get("anims", {}))}
+              for oid, e, acc in _model_offers(app)]
+    stages = [{"pid": pid, "player": player,
+               "stages": [{"id": s["id"], "name": s["name"], "hash": s["hash"]} for s in got]}
+              for pid, player, got in _stage_offers(app)]
     removed = [dict(v, key=k) for k, v in sorted(app["api"].s.db.get("removed_mods", {}).items(),
                                                  key=lambda kv: -kv[1].get("when", 0))]
     return web.json_response({"mods": mods, "models": models, "stages": stages, "removed": removed})
@@ -267,7 +294,7 @@ async def handle_mod_img(request):
     """One stamp or avatar picture of a shared mod: ?oid=&uid=&kind=stamps|avatars&n=0."""
     _allowed(request)
     q = request.query
-    for oid, e, _ in request.app["room"].offers():
+    for oid, e, _ in _mod_offers(request.app):
         if oid != q.get("oid"):
             continue
         for m in e["mods"]:
@@ -291,6 +318,7 @@ def _in_match(app, pid):
 def _take_out(app, item):
     """Takes one removed thing out of every room now (if it is still there)."""
     kind, pid = item["kind"], item["pid"]
+    app["hub"].mod_locks.take_out(item)
     if kind == "mod":
         for oid, e, _ in app["room"].offers():
             if e["pid"] == pid and item["uid"] in e["uids"]:
@@ -325,23 +353,22 @@ def _apply_removals(app):
 
 async def handle_mod_remove(request):
     """{"kind": "mod", "oid", "uid"} one stamps/avatars mod; {"kind": "models", "oid"} a player's 3D models;
-    {"kind": "stage", "pid", "id"} one scenario. It goes from every room now, or, if a match that isn't over uses it,
-    once that match ends; from then on it is refused when that player offers it again (until "Allow again")."""
+    {"kind": "stage", "pid", "id", "hash"} one scenario. It goes from every room now, or, if a match that isn't
+    over uses it, once that match ends; from then on it is refused when that player offers it again (until "Allow again")."""
     _allowed(request)
     app, body = request.app, await request.json()
     kind = body.get("kind")
     if kind == "mod":
         oid, uid = str(body.get("oid", "")), str(body.get("uid", ""))
-        found = [(e, m) for k, e, _ in app["room"].offers() if k == oid for m in e["mods"] if m["uid"] == uid]
+        found = [(e, m) for k, e, _ in _mod_offers(app) if k == oid for m in e["mods"] if m["uid"] == uid]
         if not found:
             return web.json_response({"error": "gone"}, status=404)
         e, m = found[0]
         key, item = f"mod:{e['pid']}:{uid}", {"kind": kind, "pid": e["pid"], "uid": uid,
                                              "what": f"Stamps/avatars: {m['name']}", "player": e["player"]}
     elif kind == "models":
-        oid, mr = str(body.get("oid", "")), app["models"]
-        with mr.lock:
-            e = mr.pending.get(oid) or mr.accepted.get(oid)
+        oid = str(body.get("oid", ""))
+        e = next((e for k, e, _ in _model_offers(app) if k == oid), None)
         if e is None:
             return web.json_response({"error": "gone"}, status=404)
         names = ", ".join(sorted(c.get("name") or k for k, c in e["ms"].get("chars", {}).items())) or "models"
@@ -349,13 +376,12 @@ async def handle_mod_remove(request):
                                                  "what": f"3D models: {names}", "player": e["player"]}
     elif kind == "stage":
         pid, sid = str(body.get("pid", "")), str(body.get("id", ""))
-        with app["stages"].lock:
-            off = app["stages"].offers.get(pid) or {}
-            st = off.get("stages", {}).get(sid)
+        player, st = next(((player, s) for p, player, got in _stage_offers(app) if p == pid for s in got
+                           if s["id"] == sid and s["hash"] == body.get("hash", s["hash"])), ("", None))
         if st is None:
             return web.json_response({"error": "gone"}, status=404)
         key, item = f"stage:{pid}:{sid}:{st['hash']}", {"kind": kind, "pid": pid, "id": sid, "hash": st["hash"],
-                                                        "what": f"Scenario: {st['name']}", "player": off["player"]}
+                                                        "what": f"Scenario: {st['name']}", "player": player}
     else:
         return web.json_response({"error": "kind"}, status=400)
     item["when"] = int(time.time())
@@ -423,20 +449,28 @@ async def handle_disconnect(request):
     return web.json_response({"ok": True, "closed": len(found)})
 
 
+def _new_ai_player(app):
+    return aiplayer.AiPlayer(app["hub"], _data_dir(app), AI_PLAYER)
+
+
 async def handle_ai_player(request):
     _allowed(request)
-    hub, body = request.app["hub"], await request.json()
+    hub, store, body = request.app["hub"], request.app["api"].s, await request.json()
     player = hub.ai_player
     if body.get("take_out"):
         if player is not None:
             await player.take_out()
     elif body.get("on") and player is None:
-        hub.ai_player = aiplayer.AiPlayer(hub, _data_dir(request.app), AI_PLAYER)
+        hub.ai_player = _new_ai_player(request.app)
         hub.ai_player.start()
+        store.db["ai_player"] = True
+        store.save()
         log.info("Admin page: AI player on")
     elif not body.get("on") and player is not None:
         await player.turn_off()
         hub.ai_player = None
+        store.db.pop("ai_player", None)
+        store.save()
         log.info("Admin page: AI player off")
     return web.json_response({"ok": True})
 

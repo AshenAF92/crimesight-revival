@@ -364,9 +364,19 @@ namespace CrimeSightRevival.Mods
                 var status = Status(__0);
                 // a room waiting for players: joined as usual (its mods are asked about on the way in, JoinMods)
                 if (status == null || status == Lobby) return true;
-                Plugin.L.LogInfo("[Async] back to async match " + __0.Id);
-                try { __instance.CloseSelectRoom(); } catch (Exception e) { Plugin.L.LogWarning("[Async] closing the list: " + e.Message); }
-                return !Rejoin.GoBack(null, __0.Id);
+                // its mods and custom stage come first: the match keeps the ones it started with (server/modlock.py)
+                string match = __0.Id;
+                var rooms = __instance;
+                bool back = false;
+                void Back()
+                {
+                    Plugin.L.LogInfo("[Async] back to async match " + match);
+                    try { rooms.CloseSelectRoom(); } catch (Exception e) { Plugin.L.LogWarning("[Async] closing the list: " + e.Message); }
+                    back = Rejoin.GoBack(null, match);
+                }
+                if (!JoinMods.AllowWatch(match, Back)) return false;     // the launcher checks first: Back() once it's done
+                Back();
+                return !back;
             }
             catch (Exception e) { Plugin.L.LogWarning("[Async] " + e.Message); return true; }
         }

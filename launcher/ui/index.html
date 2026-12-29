@@ -171,6 +171,7 @@ footer .updpill.on{display:inline-block}
 .pane{display:none}.pane.on{display:block}
 .modal .box.full .mods{max-height:none}
 .modal p.warn{color:#ffb37a}
+.modal p.modslock{margin:0 0 10px;flex:none}.modal p.modslock:empty{display:none}
 .modal .box.full .mod .info{flex:0 0 220px}
 .mod .thumbs.big{flex:1;flex-wrap:wrap;min-width:0}
 .mod .thumbs.big img{width:48px;height:48px}
@@ -336,6 +337,7 @@ footer .updpill.on{display:inline-block}
       <button class="tab" data-tab="models" onclick="modTab('models')" data-t="mods_tab_models"></button>
       <button class="tab" data-tab="dev" id="devtab" onclick="modTab('dev')" style="display:none">Developer</button>
     </div>
+    <p class="warn modslock"></p>
     <div class="tabbody">
       <div class="pane" data-pane="general">
         <div class="sub" data-t="bep_title"></div>
@@ -460,6 +462,7 @@ footer .updpill.on{display:inline-block}
         <button class="btn ghost small" id="stcopy" onclick="SE.saveCopy()" data-t="stage_copy" disabled></button>
       </div>
     </div>
+    <p class="warn modslock"></p>
     <div class="cbody" id="stbrowse">
       <div class="cgrid" id="cgrid"></div>
       <div class="cstate" id="cstate"></div>
@@ -557,6 +560,8 @@ function selectMode(m){
 }
 document.querySelectorAll('.card').forEach(c=>c.addEventListener('click',()=>{ if(!BUSY) selectMode(c.dataset.mode)}));
 
+/* your mod changes wait (a match, or a room with other people): the Mods and Scenario Creator windows say so */
+function modsLocked(t){document.querySelectorAll('.modslock').forEach(e=>e.textContent=t||'')}
 function render(s){
   STATE=s;
   if(s.i18n){TX=s.i18n;document.documentElement.lang=s.lang||'en';applyT()}
@@ -570,6 +575,7 @@ function render(s){
     document.querySelectorAll('[data-art]').forEach(e=>{const a=s.art[e.dataset.art]; if(a) e.style.backgroundImage=`url(${a})`});
   }
   if(!BUSY) selectMode(MODE);
+  modsLocked(s.mods_locked);
   if(s.notice) toast(s.notice);
 }
 
@@ -895,6 +901,7 @@ window.ui={
   state(s){render(s)},
   loading(msg){if(msg){$('#loadmsg').textContent=msg;$('#loading').classList.remove('off')}else $('#loading').classList.add('off')},
   error(t){toast(t)},
+  modsLocked,
   discord(a,st){discordShow(a,st)},
   bepProgress(t,pct){
     $('#bepstatus').textContent=t;$('#bepbartxt').textContent=t;
