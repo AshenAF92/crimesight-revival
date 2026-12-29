@@ -4,6 +4,34 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Easier controllers and simpler mod changes / Mandos más fáciles y cambios de mods más simples
+
+### English
+
+- **Controllers**: many more, like the Switch Pro, should now work without Steam Input.
+  - **Several at once**: any mix of them can be connected, and the last one you touch is the one in use.
+- **Changing mods while you play**: all mods now follow the same rule.
+  - **Alone in a room**: changes show right away, or after the match if one is going.
+  - **With other people**: changes show once you leave the room.
+- **Custom scenarios**: fixed a few things.
+  - **Floor**: the black floor and the fog now fit the house, whatever its size.
+  - **Scenario list**: it now updates while you're in a room.
+- **Launcher log**: it's shorter, and says which mods each player shared in the room.
+- **Revival Guide**: the "!" on its button now pulses like the others.
+
+### Español
+
+- **Mandos**: muchos más, como el Switch Pro, ahora deberían funcionar sin Steam Input.
+  - **Varios a la vez**: puedes conectar los que quieras, y se usa el último que toques.
+- **Cambiar mods mientras juegas**: todos los mods siguen ahora la misma regla.
+  - **A solas en una sala**: los cambios se ven enseguida, o al terminar la partida si hay una en marcha.
+  - **Con más gente**: los cambios se ven al salir de la sala.
+- **Escenarios personalizados**: se han arreglado varias cosas.
+  - **Suelo**: el suelo negro y la niebla ahora se ajustan a la casa, sea cual sea su tamaño.
+  - **Lista de escenarios**: ahora se actualiza mientras estás en una sala.
+- **Registro del lanzador**: es más corto y dice qué mods ha compartido cada jugador en la sala.
+- **Guía Revival**: el «!» de su botón ahora late como los demás.
+
 ## 1.6 (update / actualización) · PlayStation controllers without Steam Input / Mandos de PlayStation sin Steam Input
 
 ### English
