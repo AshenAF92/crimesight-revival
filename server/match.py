@@ -292,6 +292,7 @@ class Hub:
         self.on_ended = None            # called whenever something ends (admin.py: removals waiting for a match)
         self.mod_room = None            # the server's mods (modroom.ModRoom): which game stamp each mod stamp stands for
         self.model_room = None          # the server's models (modelroom.ModelRoom): each match draws its characters
+        self.mod_locks = None           # which rooms' mods don't change now (modlock.ModLocks)
         self.roster_seq = 0             # numbers each character draw
         # player id -> {"room", "since", "last"}: their game is about to join that room and waits until the players
         # there have loaded their mods and models (server.py, _join_ready); kept while their launcher keeps asking
@@ -1027,7 +1028,8 @@ class Room:
         room = self.hub.mod_room
         if room is None or stamp in BOT_REPLIES or stamp in TEAM_ROGER_STAMPS:
             return stamp
-        stamps = room.view(self.people())["rs"].get("stamps", [])      # the room's own set: types are numbered per set
+        # the room's own set: types are numbered per set
+        stamps = room.view(self.people(), lock=self.mod_lock)["rs"].get("stamps", [])
         means = next((s.get("means") for s in stamps if s.get("type") == stamp), None)
         return modpack.MEANS.get(means, stamp)
 
@@ -1308,8 +1310,21 @@ class Room:
         self.members.setdefault(sess.player_id, {"name": sess.name, "role": ROLE_RANDOM,
                                                   "match_count": int(user.get("match_count", 0))})
         self.sessions[sess.player_id] = sess
+        self.hub.joining.pop(sess.player_id, None)      # they are in: no longer about to join
+        self.lock_mods()
         self.refresh_vars()
         return self.hub.subscribe(sess, self.topic)
+
+    def lock_mods(self, starting=False):
+        """Someone came in or the match is about to start: from now on the room's mods don't change (modlock.py; the
+        server unlocks them when it's time)."""
+        if self.hub.mod_locks is not None:
+            self.hub.mod_locks.update(self, starting)
+
+    @property
+    def mod_lock(self):
+        """The room's locked mods (modlock.RoomLock), or None."""
+        return self.hub.mod_locks.get(self) if self.hub.mod_locks is not None else None
 
     async def leave(self, sess, disconnected=False):
         pid = sess.player_id
@@ -1920,7 +1935,7 @@ class Room:
         if room_stages is None:
             return {p: missing for p in humans}
         people = self.people()          # the room's stage list is its players' (stageroom.StageRoom)
-        states = {p: room_stages.state(stage, p, people) for p in humans}
+        states = {p: room_stages.state(stage, p, people, lock=self.mod_lock) for p in humans}
         return {p: sync if st == "sync" else missing for p, st in states.items() if st != "ok"}
 
     def clamp_turns(self):
@@ -2154,6 +2169,7 @@ class Room:
                 self.members[pid]["role"] = int(role)
         self.assign_roles()
         self.boost_support()
+        self.lock_mods(starting=True)
         self.current_stage = self.pick_stage()
         want = self.forced()
         self.draw_roster([c for c in (want or {}).values() if c])
@@ -2225,7 +2241,7 @@ class Room:
         except Exception:  # noqa: BLE001
             log.exception("Could not read the Character Selection")
         try:
-            r = mr.draw(self.disabled, must, self.people())
+            r = mr.draw(self.disabled, must, self.people(), self.mod_lock)
             self.hub.roster_seq += 1
             r["id"] = "%s-%d" % (self.id, self.hub.roster_seq)
             self.roster = r

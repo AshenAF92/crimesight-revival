@@ -254,7 +254,7 @@ async function loadMods(){
     `by ${esc(o.player)}${o.swaps.length ? ' · replaces: ' + o.swaps.map(esc).join(', ') : ''}${o.anims.length ? ' · animations: ' + o.anims.map(esc).join(', ') : ''}`,
     rm({kind:'models', oid:o.oid}, o.player + "'s 3D models"))).join(''));
   h += '<h3>Scenarios</h3>' + (!m.stages.length ? none : m.stages.map(o => o.stages.map(st => item(esc(st.name),
-    `by ${esc(o.player)}`, rm({kind:'stage', pid:o.pid, id:st.id}, st.name))).join('')).join(''));
+    `by ${esc(o.player)}`, rm({kind:'stage', pid:o.pid, id:st.id, hash:st.hash}, st.name))).join('')).join(''));
   if(m.removed.length) h += '<h3>Removed (refused when that player shares it again)</h3>' + m.removed.map(r => item(esc(r.what),
     `by ${esc(r.player)} · ${dur(Date.now()/1000 - r.when)} ago`,
     `<button onclick="${on(() => allowMod(r.key))}">${r.waiting ? 'Cancel' : 'Allow again'}</button>`,

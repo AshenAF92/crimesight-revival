@@ -70,7 +70,7 @@ def can_watch(room, pid=None, listing=False):
                 return False
             if listing:
                 return stages.can_get(pid)
-            if stages.state(stage, pid, room.people()) != "ok":
+            if stages.state(stage, pid, room.people(), lock=room.mod_lock) != "ok":
                 return False
     return True
 

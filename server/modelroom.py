@@ -7,7 +7,8 @@ host's launcher accepts it by itself when it has hot reload on), the guest uploa
 all there, they move into the room and each one downloads them (only the ones they don't have). The host's rule: the
 guest's only fill the characters the host hasn't changed. Everything is temporary: when the server closes
 it is deleted. Each room only uses its own players' models, the first one in the room first (view); a standalone
-server (per_player) also keeps each player's offer apart.
+server (per_player) also keeps each player's offer apart. A room that is locked uses its own copy of the offers
+(modlock.py), and their files stay while it does.
 """
 import hashlib, json, logging, os, random, shutil, threading
 
@@ -23,7 +24,8 @@ class ModelRoom:
         self.offers_dir = offers_dir
         self.auto_accept = auto_accept
         self.per_player = per_player
-        self._views = {}                       # ((offer ids), with the host's) -> model set
+        self._views = {}                       # what is in it (view) -> model set
+        self.locked = lambda: []               # the locked rooms' copies (modlock.RoomLock)
         self.base = modelpack.empty()          # the host's (with each file's path)
         self.pending = {}                      # id -> {"player", "ms"}
         self.accepted = {}                     # id -> {"player", "ms", "have": {sha: path}} (in order)
@@ -46,10 +48,10 @@ class ModelRoom:
                     self.disabled.add(cid)
         return ms
 
-    def _parts(self, oids, base=True):
-        parts = [self.base] if base else []
-        for k in oids:
-            off = self.accepted[k]
+    @staticmethod
+    def _parts(offers, base=None):
+        parts = [base] if base is not None else []
+        for off in offers:
             if all(s in off["have"] for s in off["ms"]["files"]):          # only when all have arrived
                 ms = dict(off["ms"])
                 ms["files"] = {s: dict(f, path=off["have"][s]) for s, f in ms["files"].items()}
@@ -58,7 +60,7 @@ class ModelRoom:
 
     def _merge(self):
         self._views = {}
-        ms = modelpack.merge(self._parts(list(self.accepted)))
+        ms = modelpack.merge(self._parts(self.accepted.values(), self.base))
         if ms["hash"]:
             s = modelpack.summary(ms)
             log.info("Room models: %d model(s) and %d animation(s), %.1f MB", s["models"], s["anims"], s["bytes"] / 1e6)
@@ -78,16 +80,38 @@ class ModelRoom:
             f = self.base["files"].get(sha) or self.ms["files"].get(sha)
             if f and f.get("path"):
                 return f["path"]
-            return next((off["have"][sha] for off in self.accepted.values() if sha in off["have"]), None)
+            return self._offered(sha) or next((lock.base_models["files"][sha].get("path") for lock in self.locked()
+                                               if sha in lock.base_models["files"]), None)
 
-    def view(self, pids, base=True):
+    def _offers(self):
+        """Every accepted offer, also the ones only a locked room still uses."""
+        return list(self.accepted.values()) + [off for lock in self.locked() for h in list(lock.players.values())
+                                               for off in h.models]
+
+    def _offered(self, sha):
+        """That file, if some player uploaded it."""
+        return next((off["have"][sha] for off in self._offers() if sha in off["have"]), None)
+
+    def view(self, pids, base=True, lock=None):
         """The models these players see, each one's only filling the characters the ones before haven't changed (pids
-        in the order they came into the room), after the host's if base."""
+        in the order they came into the room), after the host's if base. lock: the room's (modlock.RoomLock), whose
+        copies count for the players it has."""
         with self.lock:
-            oids = tuple(k for p in dict.fromkeys(pids) for k, v in self.accepted.items() if v["pid"] == p)
-            if (oids, base) not in self._views:
-                self._views[(oids, base)] = modelpack.merge(self._parts(oids, base))
-            return self._views[(oids, base)]
+            held = lock.players if lock is not None else {}
+            offers = [off for p in dict.fromkeys(pids) for off in (held[p].models if p in held else self._live(p))]
+            own = (self.base if lock is None else lock.base_models) if base else None
+            key = id(own) if base else None, tuple(off["oid"] for off in offers)
+            if key not in self._views:
+                self._views[key] = modelpack.merge(self._parts(offers, own))
+            return self._views[key]
+
+    def _live(self, pid):
+        return [dict(v, oid=k) for k, v in self.accepted.items() if v["pid"] == pid]
+
+    def offers_of(self, pid):
+        """What that player brings now (copies, for a room's lock)."""
+        with self.lock:
+            return self._live(pid)
 
     def local(self):
         """The room's model set with this PC's paths (for the host's game)."""
@@ -104,7 +128,8 @@ class ModelRoom:
         if not self.offers_dir or not pid:
             return "ignored", "", []
         ms = modelpack.clean(meta)
-        if not ms["hash"]:
+        if not ms["hash"]:                       # they have none now: the ones they brought before go
+            self.drop_players({pid})
             return "known", "", []
         # per_player: the same models from two players are two offers (each one goes to its own player's rooms)
         oid = hashlib.sha1(((pid + "/") if self.per_player else "").encode() +
@@ -169,12 +194,9 @@ class ModelRoom:
         have = {}
         for s in ms["files"]:
             f = self.ms["files"].get(s)
-            if f and f.get("path"):
-                have[s] = f["path"]
-            else:
-                for off in self.accepted.values():
-                    if s in off["have"]:
-                        have[s] = off["have"][s]
+            path = (f and f.get("path")) or self._offered(s)
+            if path:
+                have[s] = path
         return have
 
     def _need(self, oid):
@@ -265,10 +287,10 @@ class ModelRoom:
                     out.append({"id": cid, "role": "traitor", "name": c.get("name", ""), "enabled": cid not in self.disabled})
             return modelpack.fill_enabled(out)
 
-    def draw(self, disabled, must, pids):
+    def draw(self, disabled, must, pids, lock=None):
         """Cast of a new match (the room asks for it when the countdown starts).
-        disabled: the room's own Character Selection (None: the server's). pids: the room's players."""
-        ms = self.view(pids)
+        disabled: the room's own Character Selection (None: the server's). pids, lock: the room's players and lock."""
+        ms = self.view(pids, lock=lock)
         with self.lock:
             return modelpack.draw(ms, self.disabled if disabled is None else disabled, self.rng, must)
 
@@ -294,9 +316,15 @@ class ModelRoom:
                 self.ms = self._build()
             return names
 
+    def remove_unused(self, paths):
+        """A locked room no longer uses these files (modlock.py)."""
+        with self.lock:
+            self._remove_unused(paths)
+
     def _remove_unused(self, paths):
-        """Deletes these uploaded files, except the ones an accepted offer uses (the host's own files are never here)."""
-        used = {p for off in self.accepted.values() for p in off["have"].values()}
+        """Deletes these uploaded files, except the ones an accepted offer or a locked room uses (the host's own files
+        are never here)."""
+        used = {p for off in self._offers() for p in off["have"].values()}
         for path in set(paths) - used:
             if os.path.dirname(path) == os.path.join(self.offers_dir, "files"):
                 try:

@@ -1,10 +1,12 @@
 """Players' mods and models on a standalone server: each player's go once they are gone (server.py _mods_kept and
 _mods_cleanup), and a player's new offer replaces the one they made before (modroom.py, modelroom.py)."""
+import asyncio
 import hashlib
 import io
 import json
 import os
 import shutil
+import socket
 import tempfile
 import time
 import types
@@ -23,6 +25,7 @@ import sessions
 from PIL import Image
 
 GONE = server.IDLE_RESET + 1
+UNLOCKED = {"mod_locks": types.SimpleNamespace(get=lambda room: None), "suspended_room": lambda pid: ""}    # a hub's
 
 
 def room(members, phase="playing", recorded=False):
@@ -286,6 +289,17 @@ class JoinCheck(unittest.TestCase):
         self.ask()
         self.assertIn("5.0", self.reply("ask")["body"])
 
+    def test_back_to_a_match_of_yours_downloads_without_asking(self):
+        """A match keeps your seat (async): you already said yes to its mods. The game is told to wait for them."""
+        self.info = {"mods": self.MODS, "seat": True}
+        said = []
+        real = core.join_reply
+        with mock.patch.object(core, "join_reply", side_effect=lambda *a, **k: (said.append(a[2]), real(*a, **k))):
+            self.ask()
+            self.reply("go")
+        self.assertEqual(said, ["wait", "go"])
+        self.download_mods.assert_called_once()
+
     def test_a_failure_is_told_in_the_game(self):
         self.info = {"mods": self.MODS}
         self.download_mods.side_effect = ValueError("broken")
@@ -293,6 +307,204 @@ class JoinCheck(unittest.TestCase):
         self.reply("ask")
         self.answer(True)
         self.assertIn("broken", self.reply("fail")["body"])
+
+
+class OwnChanges(unittest.TestCase):
+    """On someone else's server, the mods you change while you're there go to it (sessions._own_changes_watcher)."""
+    def setUp(self):
+        self.mods, self.models, self.told, self.logs = {"hash": "m1"}, {"hash": "o1"}, [], []
+        for name, kw in (("live_mode", {"return_value": True}), ("steam_account", {"return_value": ("765", "Ann")}),
+                         ("my_room_set", {"side_effect": lambda cfg: self.mods}),
+                         ("my_model_set", {"side_effect": lambda: self.models}),
+                         ("offer_mods", {"return_value": "accepted"}),
+                         ("offer_models", {"return_value": ("accepted", "oid", [])})):
+            p = mock.patch.object(core, name, **kw)
+            setattr(self, name, p.start())
+            self.addCleanup(p.stop)
+        self.cur = {"mods": {"hash": "m1"}, "models": {"hash": "o1"}}
+
+    def watcher(self, sent=("m1", "o1")):
+        ctx = types.SimpleNamespace(log=self.logs.append, mods_waiting=lambda: self.told.append(1))
+        return sessions._own_changes_watcher(ctx, {"game_dir": "g"}, "http://x", "", self.cur, "765", sent)
+
+    def test_only_what_changed_goes(self):
+        check = self.watcher()
+        check()
+        self.assertFalse(self.offer_mods.called or self.offer_models.called or self.told)
+        self.mods = {"hash": "m2"}
+        check()
+        check()
+        self.offer_mods.assert_called_once()
+        self.offer_models.assert_not_called()
+        self.models = {"hash": "o2"}
+        check()
+        self.assertEqual(self.cur["offer"], ("oid", self.models))        # its files are uploaded next
+        self.assertEqual(len(self.told), 2)
+
+    def test_models_wait_for_the_upload_going_on(self):
+        check = self.watcher()
+        self.models, self.cur["uploading"] = {"hash": "o2"}, True
+        check()
+        self.offer_models.assert_not_called()
+        self.cur["uploading"] = False
+        check()
+        self.offer_models.assert_called_once()
+
+    def test_none_left_takes_back_what_the_server_kept(self):
+        self.mods = {"hash": ""}
+        self.watcher(("", "o1"))()
+        self.offer_mods.assert_called_once()
+
+    def test_a_failure_is_said_once_and_tried_again_later(self):
+        check = self.watcher()
+        self.mods, self.offer_mods.side_effect = {"hash": "m2"}, ValueError("down")
+        now = time.time()
+        for later in (0, 1, 31, 62):
+            with mock.patch.object(sessions.time, "time", return_value=now + later):
+                check()
+        self.assertEqual(self.offer_mods.call_count, 3)
+        self.assertEqual(len(self.logs), 1)
+
+
+class SharedLog(unittest.TestCase):
+    """The log's line for the mods shared in a room (sessions._log_shared)."""
+    def setUp(self):
+        self.logs = []
+        self.ctx = types.SimpleNamespace(log=self.logs.append)
+        self.cur = {"mods": {"hash": ""}, "models": {"hash": ""}, "stages": ""}
+        p = mock.patch.object(sessions, "t", lambda key, **kw: " ".join([key, *(str(v) for v in kw.values())]))
+        p.start()
+        self.addCleanup(p.stop)
+
+    @staticmethod
+    def player(name, own=False, hash="h", **n):
+        return {"name": name, "own": own, "hash": hash, **n}
+
+    def log(self, *players, room="ABCDEF", mods=""):
+        self.logs.clear()
+        info = {"mods": {"hash": mods}}
+        if room:
+            info["shared"] = {"room": room, "players": list(players)}
+        sessions._log_shared(self.ctx, self.cur, info)
+        return list(self.logs)
+
+    def test_yours_is_one_line_for_each_room(self):
+        me = self.player("Ann", True, stamps=3, avatars=0, stages=1)
+        line = ["mods_shared ABCDEF shared_n_stamps 3, shared_n_stages 1"]
+        self.assertEqual(self.log(me), line)
+        self.assertEqual(self.log(me), [])
+        self.assertEqual(self.log(self.player("Ann", True, "h2", stamps=4)), ["mods_shared ABCDEF shared_n_stamps 4"])
+        self.assertEqual(self.log(room=None), [])
+        self.assertEqual(self.log(me), line)                                # went out and in again
+
+    def test_others_once_your_game_has_them(self):
+        ben = self.player("Ben", models=2)
+        self.assertEqual(self.log(ben, mods="room"), [])                    # still to be downloaded
+        self.cur["mods"] = {"hash": "room"}
+        self.assertEqual(self.log(ben, mods="room"), ["mods_shared_by Ben shared_n_models 2"])
+        self.assertEqual(self.log(ben, mods="room"), [])
+
+
+class YourServer(unittest.TestCase):
+    """Play solo and hosting against a real server: your changes reach your game while the room lets them, and a match
+    keeps what it started with, also after you delete the files (sessions, server/modlock.py)."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.model = os.path.join(self.tmp, "own.glb")
+        self.live = []
+        for target, name, kw in ((core, "app_dir", {"return_value": self.tmp}), (core, "live_mode", {"return_value": True}),
+                                 (core, "write_live", {"side_effect": lambda rs, gd: self.live.append(rs)}),
+                                 (core, "install_models", {}), (core, "characters", {"return_value": []}),
+                                 (core, "room_models", {"new": None}),
+                                 (core, "my_room_set", {"side_effect": lambda cfg: self.own}),
+                                 (core, "my_model_set", {"side_effect": self.models}),
+                                 (modelpack, "check_file", {}), (server.cscrypto, "_keys", {"new": lambda: None})):
+            p = mock.patch.object(target, name, **kw)
+            p.start()
+            self.addCleanup(p.stop)
+        self.mod(b"one", "a1")
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        self.srv = server.BackgroundServer(port=port, release="dev", data_dir=os.path.join(self.tmp, "data"),
+                                           mods=self.own["mods"], owner="765", player_mods="ignore").start()
+        self.addCleanup(self.srv.stop)
+        self.srv.models.set_base(core.session_models(core.my_model_set()))
+        cur = {"mods": self.own, "models": self.srv.models.local(), "hold": 0.0, "busy": False}
+        self.cur, self.waits, self.logs = cur, [], []
+        ctx = types.SimpleNamespace(log=self.logs.append, mods_locked=self.waits.append)
+        cfg, url = {"game_dir": self.tmp}, f"http://127.0.0.1:{port}"
+        self.check = sessions._both(sessions._host_offers_watcher(ctx, cfg, self.srv),
+                                    sessions._room_watcher(ctx, cfg, url, "", cur, "765"),
+                                    sessions._room_models_watcher(ctx, cfg, url, "", cur, "765"))
+
+    def mod(self, model, *stamps):
+        folder = tempfile.mkdtemp(dir=self.tmp)
+        pack_of(folder, *stamps)
+        self.own = modpack.room_set([modpack.load_mod(os.path.join(folder, "src", s), "765") for s in stamps])
+        if model:
+            with open(self.model, "wb") as f:
+                f.write(model)
+        elif os.path.exists(self.model):
+            os.remove(self.model)
+
+    def models(self):
+        ms = modelpack.empty()
+        if os.path.exists(self.model):
+            sha = core._sha256_file(self.model)
+            ms["files"][sha] = {"kind": "model", "size": os.path.getsize(self.model), "name": "own", "path": self.model}
+            ms["swaps"]["PawnTypeData_A"] = modelpack.FILE_PREFIX + sha
+        ms["hash"] = modelpack.set_hash(ms)
+        return ms
+
+    def game_has(self):
+        data = [open(f["path"], "rb").read() for f in self.cur["models"]["files"].values()]
+        return [m["name"] for m in self.cur["mods"]["mods"]], data
+
+    def on_server(self, fn):
+        async def go():
+            fn()
+            self.srv.app["hub"].mod_locks.update_all()
+        asyncio.run_coroutine_threadsafe(go(), self.srv.loop).result(5)
+
+    def test_a_match_keeps_them_and_the_room_does_not(self):
+        hub = self.srv.app["hub"]
+        pid = server.derived_ids(3, "765")[0]
+        sess = mock.Mock(player_id=pid, subs={}, room=None, replay=None, watching=None, remote="127.0.0.1")
+        sess.name = "Ann"
+        room = server.match.Room(hub, "000001", sess)
+
+        def create():
+            hub.rooms[room.id] = room
+            hub.sessions.add(sess)
+            room.join(sess)
+        self.on_server(create)
+        self.check()
+        self.assertEqual(self.game_has(), (["a1"], [b"one"]))
+        shared = sessions.t("mods_shared", room=room.id, what="%s, %s" % (sessions.t("shared_n_stamps", n=1),
+                                                                          sessions.t("shared_n_models", n=1)))
+        self.assertEqual(self.logs, [shared])
+        self.mod(b"two!", "a2")                                             # in the room: right away
+        self.check()
+        self.assertEqual(self.game_has(), (["a2"], [b"two!"]))
+        self.assertEqual(self.waits, [])
+        self.on_server(lambda: setattr(room, "phase", "command"))
+        self.mod(None)                                                      # everything deleted mid-match
+        self.check()
+        self.check()
+        self.assertEqual(self.game_has(), (["a2"], [b"two!"]))
+        self.assertEqual(self.waits, ["match"])
+        self.on_server(lambda: setattr(room, "phase", "lobby"))
+        self.check()
+        self.assertEqual(self.game_has(), ([], []))
+        self.assertEqual(self.waits, ["match", ""])
+        self.assertEqual(set(self.logs), {shared})                          # nothing else to say in a room
+
+    def test_a_kind_switched_off_is_not_shared(self):
+        """Mods > Avatars off: the server used to load the whole folder, with the kind you had turned off."""
+        mods = [dict(m, stamps=[]) for m in self.own["mods"]]
+        self.assertEqual(modroom.ModRoom(mods).rs["hash"], "")
 
 
 class ModelRoomPlayers(unittest.TestCase):
@@ -495,30 +707,30 @@ class PerRoomSets(unittest.TestCase):
         pid = server.derived_ids(3, "765")[0]
         mine = types.SimpleNamespace(id="r0", members={"first": {}, pid: {}}, people=lambda: ["first", pid])
         other = types.SimpleNamespace(id="r1", members={"first": {}}, people=lambda: ["first"])
-        hub = types.SimpleNamespace(room_of=lambda p, remote: mine if self.in_room else None, rooms={"r1": other},
+        hub = types.SimpleNamespace(**UNLOCKED, room_of=lambda p, remote: mine if self.in_room else None, rooms={"r1": other},
                                     seen={}, joining={})
         query = {"platform_id": "765"}
         req = types.SimpleNamespace(app={"room": self.mods, "hub": hub}, query=query, remote="1.2.3.4")
         self.in_room = False
-        self.assertEqual(server._seen_by(req), ([pid], [pid], False))               # outside a room: only yours
+        self.assertEqual(server._seen_by(req), ([pid], [pid], False, None))               # outside a room: only yours
         query["room"] = "r1"                                                         # about to join it
-        self.assertEqual(server._seen_by(req), (["first", pid], ["first", pid], True))
+        self.assertEqual(server._seen_by(req), (["first", pid], ["first", pid], True, None))
         self.in_room = True
-        self.assertEqual(server._seen_by(req), (["first", pid, pid], ["first", pid], True))
+        self.assertEqual(server._seen_by(req), (["first", pid, pid], ["first", pid], True, None))
         query.pop("platform_id")
-        self.assertEqual(server._seen_by(req), ([], [], True))                      # no id: only the server's own
+        self.assertEqual(server._seen_by(req), ([], [], True, None))                      # no id: only the server's own
 
     def test_the_host_keeps_theirs_outside_a_room(self):
         """The host's own mods are the server's own: outside a room they still see them."""
         self.mods.owner = "765"
-        hub = types.SimpleNamespace(room_of=lambda p, remote: None, rooms={}, seen={}, joining={})
+        hub = types.SimpleNamespace(**UNLOCKED, room_of=lambda p, remote: None, rooms={}, seen={}, joining={})
         req = types.SimpleNamespace(app={"room": self.mods, "hub": hub}, query={"platform_id": "765"}, remote="")
         self.assertTrue(server._seen_by(req)[2])
 
     def test_the_room_sees_who_is_joining(self):
         """Someone about to join: the players in the room already see their mods and models, after their own."""
         room = types.SimpleNamespace(id="r1", members={"first": {}}, people=lambda: ["first"])
-        hub = types.SimpleNamespace(room_of=lambda p, remote: room, rooms={"r1": room}, seen={},
+        hub = types.SimpleNamespace(**UNLOCKED, room_of=lambda p, remote: room, rooms={"r1": room}, seen={},
                                     joining={"late": {"room": "r1", "since": 2, "last": time.time()},
                                              "new": {"room": "r1", "since": 1, "last": time.time()},
                                              "gone": {"room": "r1", "since": 0, "last": 0},
@@ -532,7 +744,7 @@ class PerRoomSets(unittest.TestCase):
         self.mods.offer(pack_of(self.tmp, "b1"), "Ben", "pb")
         room = types.SimpleNamespace(id="r1", members={"pa": {}}, people=lambda: ["pa"],
                                      sessions={p: None for p in sessions})
-        hub = types.SimpleNamespace(joining={"pb": {"room": "r1", "since": 0, "last": time.time()}}, loaded=loaded)
+        hub = types.SimpleNamespace(**UNLOCKED, joining={"pb": {"room": "r1", "since": 0, "last": time.time()}}, loaded=loaded)
         return {"room": self.mods, "models": self.models, "hub": hub}, room
 
     def test_join_waits_for_the_room_to_load_yours(self):
@@ -562,7 +774,7 @@ class PerRoomSets(unittest.TestCase):
 
     def test_the_launcher_asking_keeps_your_mods(self):
         pid = server.derived_ids(3, "765")[0]
-        hub = types.SimpleNamespace(room_of=lambda p, remote: None, rooms={}, seen={}, sessions=[])
+        hub = types.SimpleNamespace(**UNLOCKED, room_of=lambda p, remote: None, rooms={}, seen={}, sessions=[])
         req = types.SimpleNamespace(app={"room": self.mods, "hub": hub}, query={"platform_id": "765"}, remote="")
         server._seen_by(req)
         self.assertTrue(server._mods_kept({"hub": hub}, pid))

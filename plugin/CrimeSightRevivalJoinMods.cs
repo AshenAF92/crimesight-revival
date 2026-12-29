@@ -7,8 +7,8 @@
 // does) and then the game joins; No doesn't join. Before joining, the room's players also get yours (a window without
 // buttons while the launcher waits for them).
 // csr_live/join_on: the launcher checks (written for its session); join_check.json: the room the game wants to
-// join (watch: only to watch its match); join_reply.json: the launcher's word ("go", "ask", "wait" or "fail");
-// join_answer.json: Yes or No.
+// join (watch: to watch its match or go back to it, bringing nothing); join_reply.json: the
+// launcher's word ("go", "ask", "wait" or "fail"); join_answer.json: Yes or No.
 using System;
 using System.IO;
 using System.Text.Json;
@@ -83,9 +83,10 @@ namespace CrimeSightRevival.Mods
             return false;
         }
 
-        /// <summary>Watching a match (the room list, Async.BeforeEnterFromList): its mods and custom stage are checked
-        /// like a room you join. True to go in now; false while the launcher checks (watch: goes in once it's done;
-        /// declined: you stay on the list).</summary>
+        /// <summary>Watching a match, or going back to an async one of yours (the room list, Async.BeforeEnterFromList):
+        /// its mods and custom stage are checked like a room you join (yours: without asking, you already
+        /// said yes). True to go in now; false while the launcher checks (watch: goes in once it's done; declined: you
+        /// stay on the list).</summary>
         internal static bool AllowWatch(string room, Action watch)
         {
             return Allow(room, () => { _cleared = null; watch(); }, null, true);

@@ -57,6 +57,8 @@ class Api:
         self._bep_thread = None
         self._discord_busy = False
         self._session_url = None        # the server of the session going on (Join a friend / a server)
+        self._mods_wait = ""            # why your mod changes wait now (mods_locked), and whether you've been told
+        self._mods_told = False
         self._session_log = collections.deque(maxlen=2000)   # this window's log lines, for a bug report
 
     # ---------------------------------------------------------------- state
@@ -194,7 +196,7 @@ class Api:
               "game_dir": self._cfg.get("game_dir"), "servers": core.server_list(self._cfg),
               "port": self._cfg.get("port", core.DEFAULT_PORT), "last_friend": self._cfg.get("last_friend", ""),
               "lang": i18n.get_lang(), "i18n": i18n.table(), "version": VERSION,
-              "backup_dir": self._cfg.get("backup_dir", "")}
+              "backup_dir": self._cfg.get("backup_dir", ""), "mods_locked": self._mods_wait_text()}
         if with_art:
             st["art"] = art.data_urls(core.app_dir())
         return st
@@ -305,6 +307,21 @@ class Api:
 
     def set_address(self, addr):
         js("address", addr)
+
+    def mods_locked(self, why):
+        """Your mod changes wait now ("room": you're in one with other people; "match") or don't ("")."""
+        self._mods_wait, self._mods_told = why, False
+        js("modsLocked", self._mods_wait_text())
+
+    def _mods_wait_text(self):
+        return t("mods_locked_" + self._mods_wait) if self._mods_wait else ""
+
+    def mods_waiting(self):
+        """You changed a mod: if it has to wait, the window says so (once)."""
+        if self._mods_wait and not self._mods_told:
+            self._mods_told = True
+            self.log(self._mods_wait_text())
+            js("error", self._mods_wait_text())
 
     def cancelled(self):
         return self._cancel
@@ -840,6 +857,9 @@ class Api:
             live = self._stage_publish()
         except (OSError, ValueError, KeyError, TypeError, IndexError) as e:
             return {"error": t("err_unexpected", err=e)}
+        if live and not msg and self._mods_wait:           # said now: not again when the session sends it
+            self._mods_told = True
+            msg = "mods_locked_" + self._mods_wait
         msg = msg or ("stage_saved_live" if live else "stage_saved")
         return {"ok": True, "id": sid, "layouts": self._stage_layouts(), "msg": t(msg, n=core.MAX_GAME_STAGES)}
 
