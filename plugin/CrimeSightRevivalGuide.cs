@@ -97,7 +97,8 @@ namespace CrimeSightRevival.Mods
         static GameObject _src, _btn;
         static TextMeshProUGUI _label;
         static GameObject _badge;
-        static Transform _srcButton, _aiButton, _srcBadge;
+        static Transform _srcButton, _aiButton;
+        static SimpleAnimation _badgeAnim, _srcBadgeAnim;     // the pulse of the "!"
         static bool _fromTips;
         // pieces of the original and of the copy, in the same order: every frame the copy imitates the original
         // (so it has the same entry, exit and notice animations, without animating anything on its own)
@@ -185,7 +186,8 @@ namespace CrimeSightRevival.Mods
 
             _srcButton = button.transform;
             _aiButton = m.AIMatchButton != null ? m.AIMatchButton.transform : null;
-            _srcBadge = badge != null ? badge.transform : null;
+            _badgeAnim = _badge != null ? _badge.GetComponentInChildren<SimpleAnimation>(true) : null;
+            _srcBadgeAnim = badge != null ? badge.GetComponentInChildren<SimpleAnimation>(true) : null;
             _fromTips = tips;
             // What is inside the button animates on its own (hover, press) with its own animations; for the
             // menu's entry and exit it imitates the original, as long as nobody is over either of the two.
@@ -322,6 +324,7 @@ namespace CrimeSightRevival.Mods
                 for (int i = 0; i < _cs.Length; i++)
                 {
                     if (_cs[i] == null || _cd[i] == null) continue;
+                    if (_badge != null && _cd[i].transform.IsChildOf(_badge.transform)) continue;      // it has its own pulse
                     bool inner = _cs[i].transform != _src.transform && _cs[i].transform.IsChildOf(_srcButton);
                     if (inner && Time.unscaledTime < _hotUntil) continue;
                     if (_cd[i].alpha != _cs[i].alpha) _cd[i].alpha = _cs[i].alpha;
@@ -343,9 +346,23 @@ namespace CrimeSightRevival.Mods
                 else want = sr.position + new Vector3(0, -((RectTransform)sr).rect.height * sr.lossyScale.y * 1.1f, 0);
                 if ((root.position - want).sqrMagnitude > 1e-4f) root.position = want;
                 PlaceHelp();
+                PulseBadge();
                 if (_label != null) { var txt = ButtonLabel[GameLang.Index()]; if (_label.text != txt) _label.text = txt; }
             }
             catch (Exception e) { Plugin.L.LogWarning("[Guide] button (position): " + e.Message); _menu = null; }
+        }
+
+        // The menu starts the pulse of its own "!" (UpdateBadgeAnim); the copy's is started here, in time with the original's.
+        static void PulseBadge()
+        {
+            try
+            {
+                if (_badgeAnim == null || !_badgeAnim.isActiveAndEnabled || _badgeAnim.IsPlaying("loop")) return;
+                _badgeAnim.Play("loop");
+                if (_srcBadgeAnim != null && _srcBadgeAnim.isActiveAndEnabled && _srcBadgeAnim.IsPlaying("loop"))
+                    _badgeAnim.GetState("loop").time = _srcBadgeAnim.GetState("loop").time;
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Guide] pulse: " + e.Message); _badgeAnim = null; }
         }
 
         // Where the help text shows. The game copies the marker's localPosition onto the help box (which has another
