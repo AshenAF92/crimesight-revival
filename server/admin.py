@@ -17,7 +17,8 @@ Only with --admin-password (or CSR_ADMIN_PASSWORD); without it every /revival/ad
   GET /revival/admin/catalog/backup every scenario in one zip.
 - POST /revival/admin/disconnect {"pid"}: closes that player's connection (they can come back, as after a drop).
 - POST /revival/admin/ai_player {"on": true|false} lets an outside AI (aiplayer.py) take an AI seat, or not (a match it is
-  in goes on with the normal AI); {"take_out": true} only takes it out of its room. Off after a restart.
+  in goes on with the normal AI); {"take_out": true} only takes it out of its room. Off until it is
+  turned on; the choice is kept (db.json "ai_player").
 - POST /revival/admin/restart  restarts the server (systemd starts it again).
 - POST /revival/admin/announce {"text", "minutes"}: a message that scrolls along the top of every player's game until
   it expires (the launcher gets it with /revival/match and hands it to the plugin); an empty text takes it down.
@@ -59,6 +60,8 @@ def setup(app, password):
         app.router.add_get("/revival/admin/catalog", handle_catalog)
         app.router.add_post("/revival/admin/catalog/remove", handle_catalog_remove)
         app.router.add_get("/revival/admin/catalog/backup", handle_catalog_backup)
+    if app["admin_password"] and app["api"].s.db.get("ai_player") and app["hub"].ai_player is None:
+        app["hub"].ai_player = _new_ai_player(app)        # left on: it starts with the server
     app["hub"].on_ended = lambda: _apply_removals(app)
     app.router.add_post("/revival/admin/announce", handle_announce)
     app.router.add_get("/revival/admin", handle_page)
@@ -423,20 +426,28 @@ async def handle_disconnect(request):
     return web.json_response({"ok": True, "closed": len(found)})
 
 
+def _new_ai_player(app):
+    return aiplayer.AiPlayer(app["hub"], _data_dir(app), AI_PLAYER)
+
+
 async def handle_ai_player(request):
     _allowed(request)
-    hub, body = request.app["hub"], await request.json()
+    hub, store, body = request.app["hub"], request.app["api"].s, await request.json()
     player = hub.ai_player
     if body.get("take_out"):
         if player is not None:
             await player.take_out()
     elif body.get("on") and player is None:
-        hub.ai_player = aiplayer.AiPlayer(hub, _data_dir(request.app), AI_PLAYER)
+        hub.ai_player = _new_ai_player(request.app)
         hub.ai_player.start()
+        store.db["ai_player"] = True
+        store.save()
         log.info("Admin page: AI player on")
     elif not body.get("on") and player is not None:
         await player.turn_off()
         hub.ai_player = None
+        store.db.pop("ai_player", None)
+        store.save()
         log.info("Admin page: AI player off")
     return web.json_response({"ok": True})
 

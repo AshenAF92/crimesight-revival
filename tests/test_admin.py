@@ -255,6 +255,26 @@ class AdminPage(unittest.TestCase):
         self.assertIsNot(self.app["hub"].ai_player, first)
         self.loop.run_until_complete(first.loop)        # the one turned off ends on its own
 
+    def test_ai_player_switch_is_kept(self):
+        """A restart (every release does one) leaves the AI player as it was."""
+        def restarted(password="secret"):
+            app = server.build_app(data_dir=self.tmp, idle_reset=True, release="1.0.0", admin_password=password)
+
+            async def run():
+                async with TestClient(TestServer(app)):
+                    ai = app["hub"].ai_player
+                    return ai and (ai.name, ai.loop is not None and not ai.loop.done())
+            return self.loop.run_until_complete(run())
+        self.assertIsNone(restarted())
+        self.post("/revival/admin/ai_player", {"on": True})
+        self.assertEqual(restarted(), ("Claude", True))     # on, and running
+        self.assertEqual(restarted(), ("Claude", True))     # turning the server off isn't turning the switch off
+        self.assertIsNone(restarted(password=""))           # no admin page to turn it off from
+        ai = self.app["hub"].ai_player
+        self.post("/revival/admin/ai_player", {"on": False})
+        self.loop.run_until_complete(ai.loop)
+        self.assertIsNone(restarted())
+
     def test_disconnect(self):
         closed = []
 
