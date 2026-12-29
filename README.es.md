@@ -98,5 +98,7 @@ original.
 
 CRIMESIGHT Revival por **Amras95** ([GitHub](https://github.com/Amras95)) y **Ashen** ([GitHub](https://github.com/AshenAF92))
 
+Los mandos se leen con [SDL](https://libsdl.org) (licencia zlib).
+
 El icono del lanzador es un diseño propio del proyecto. CRIMESIGHT es una marca de Konami Digital
 Entertainment; este proyecto no está afiliado ni avalado por Konami.

@@ -26,6 +26,7 @@ args = ["--noconfirm", "--clean", "--onefile", "--windowed", "--name", "CrimeSig
         "--add-data", f"launcher{os.sep}ui{sep}ui", "--add-data", f"launcher{os.sep}icon.ico{sep}.",
         # optional BepInEx plugin (live mod reload); BepInEx is NOT included
         "--add-data", f"plugin{os.sep}CrimeSightRevival.Mods.dll{sep}plugin",
+        "--add-data", f"plugin{os.sep}SDL3.dll{sep}plugin",
         "--collect-all", "UnityPy",
         # UnityPy loads its audio module when extracting images: without the fmod library there are no illustrations
         "--collect-all", "fmod_toolkit", "--collect-all", "archspec", "--collect-data", "certifi"]
@@ -59,8 +60,9 @@ for src_file, dest in crypto_binaries():
 args.append(os.path.join("launcher", "webapp.py"))
 
 # What the .exe must carry no matter what: crypto (without it the server doesn't understand the game)
-# and UnityPy's audio library (without it the game's illustrations can't be extracted)
-REQUIRED = ["Crypto/Cipher/_raw_cbc.", "Crypto/Cipher/_raw_aes.", "Crypto/Util/_cpuid_c.", "fmod_toolkit/libfmod/"]
+# and UnityPy's audio library (without it the game's illustrations can't be extracted), and the plugin with SDL
+REQUIRED = ["Crypto/Cipher/_raw_cbc.", "Crypto/Cipher/_raw_aes.", "Crypto/Util/_cpuid_c.", "fmod_toolkit/libfmod/",
+            "plugin/CrimeSightRevival.Mods.dll", "plugin/SDL3.dll"]
 
 
 def check_exe(path):
@@ -69,7 +71,7 @@ def check_exe(path):
     missing = [r for r in REQUIRED if not any(n.startswith(r) for n in names)]
     if missing:
         sys.exit(f"ERROR: the executable is missing {missing}. Not publishing.")
-    print("Checked: the executable carries the crypto and artwork libraries.")
+    print("Checked: the executable carries the crypto and artwork libraries and the plugin.")
 
 
 import PyInstaller.__main__  # noqa: E402

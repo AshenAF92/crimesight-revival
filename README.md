@@ -96,5 +96,7 @@ must be kept, and modified versions must say so and must not pass themselves off
 
 CRIMESIGHT Revival by **Amras95** ([GitHub](https://github.com/Amras95)) and **Ashen** ([GitHub](https://github.com/AshenAF92))
 
+Controllers are read with [SDL](https://libsdl.org) (zlib license).
+
 The launcher icon is an original design made for this project. CRIMESIGHT is a trademark of Konami
 Digital Entertainment; this project is not affiliated with or endorsed by Konami.

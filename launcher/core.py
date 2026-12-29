@@ -818,6 +818,7 @@ BEPINEX_SHA256 = "616ec7eb06cf11b2a0000e8fcef04d1b12bb58e84a2e0bdac9523234fc193c
 BEPINEX_SIZE = 34146254
 BEPINEX_FILES = ("winhttp.dll", "doorstop_config.ini", ".doorstop_version", "changelog.txt", "BepInEx", "dotnet")
 PLUGIN_NAME = "CrimeSightRevival.Mods.dll"
+PLUGIN_FILES = (PLUGIN_NAME, "SDL3.dll")          # SDL: how the plugin reads the controllers
 
 
 def cursor_dir():
@@ -2021,9 +2022,9 @@ def live_mode(game_dir):
     return bepinex_state(game_dir)["plugin"]
 
 
-def _plugin_source():
+def _plugin_source(name):
     for base in (getattr(sys, "_MEIPASS", ""), os.path.dirname(HERE)):
-        p = os.path.join(base, "plugin", PLUGIN_NAME)
+        p = os.path.join(base, "plugin", name)
         if base and os.path.isfile(p):
             return p
     raise ValueError(t("bep_no_plugin"))
@@ -2053,7 +2054,8 @@ def install_bepinex(game_dir, progress=None):
         raise ValueError(t("bep_download_failed", err="zip"))
     plugins = os.path.join(game_dir, "BepInEx", "plugins")
     os.makedirs(plugins, exist_ok=True)
-    shutil.copy2(_plugin_source(), os.path.join(plugins, PLUGIN_NAME))
+    for name in PLUGIN_FILES:
+        shutil.copy2(_plugin_source(name), os.path.join(plugins, name))
     _quiet_bepinex(game_dir)
     import modinject
     modinject.restore(game_dir, fix=False)   # with the plugin, the game files go back to being the original ones
@@ -2133,12 +2135,16 @@ def update_plugin(game_dir):
     """If the launcher brings a new version of the plugin, it copies it."""
     if not live_mode(game_dir):
         return False
-    src, dst = _plugin_source(), os.path.join(game_dir, "BepInEx", "plugins", PLUGIN_NAME)
-    with open(src, "rb") as a, open(dst, "rb") as b:
-        if a.read() == b.read():
-            return False
-    shutil.copy2(src, dst)
-    return True
+    changed = False
+    for name in PLUGIN_FILES:
+        src, dst = _plugin_source(name), os.path.join(game_dir, "BepInEx", "plugins", name)
+        if os.path.isfile(dst):
+            with open(src, "rb") as a, open(dst, "rb") as b:
+                if a.read() == b.read():
+                    continue
+        shutil.copy2(src, dst)
+        changed = True
+    return changed
 
 
 def uninstall_bepinex(game_dir):
