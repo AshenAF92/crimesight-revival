@@ -1943,10 +1943,10 @@ def server_list(cfg):
     return public + own
 
 
-def roster_select(url, password, steam_id, disabled):
-    """Sends your Character Selection for the room you created on that server. Returns the room's list,
-    or None if the server didn't take it (you're not the room's creator)."""
-    body = json.dumps({"platform_id": str(steam_id or ""), "disabled": list(disabled or [])}).encode("utf-8")
+def roster_select(url, password, steam_id, disabled, start=False):
+    """Sends your Character Selection for the room you created on that server (start: the saved one, for a room that is
+    now yours). Returns the room's list, or None if the server didn't take it (you're not the room's creator)."""
+    body = json.dumps({"platform_id": str(steam_id or ""), "disabled": list(disabled or []), "start": start}).encode("utf-8")
     try:
         with _http(url + "/revival/roster/select", password, data=body, method="POST", timeout=6,
                    headers={"Content-Type": "application/json"}) as r:

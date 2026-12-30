@@ -99,6 +99,13 @@ def _new_characters():
     return fresh
 
 
+def _own_choice(disabled):
+    """What is kept of a room's Character Selection for the next one: the originals and your new characters. The other
+    players' start unticked in each room anyway."""
+    mine = {c["id"] for c in core.characters()}
+    return [x for x in disabled if x.startswith("orig:") or x in mine]
+
+
 SHARED = ("stamps", "avatars", "models", "anims", "chars", "stages")
 
 
@@ -893,7 +900,7 @@ def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
             seen = (core.room_models or {}).get("chars", {})
             core.room_disabled = srv.models.set_disabled(set(a[1]) | srv.models.unseen_off(srv.models.disabled, seen))
             c2 = core.load_config()
-            c2["roster_disabled"] = list(core.room_disabled)
+            c2["roster_disabled"] = _own_choice(core.room_disabled)
             core.write_config(c2)
             cfg["roster_disabled"] = c2["roster_disabled"]
         core.install_models(gd)
@@ -905,9 +912,9 @@ def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
         # turned off was still in it).
         srv.models.before_draw = pick_up
 
-    def send(ids, save):
+    def send(ids, save, start=False):
         """Room creator on someone else's server: the room's Character Selection goes to the server."""
-        done = core.roster_select(url, password, steam_id, ids)
+        done = core.roster_select(url, password, steam_id, ids, start)
         if done is None:
             return None
         with lock:
@@ -915,7 +922,7 @@ def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
             state["disabled"] = done
             if save:                                    # your choice is kept for the next room you create
                 c2 = core.load_config()
-                c2["roster_disabled"] = list(done)
+                c2["roster_disabled"] = _own_choice(done)
                 core.write_config(c2)
                 cfg["roster_disabled"] = c2["roster_disabled"]
         if core.room_models is not None and core.live_mode(gd):
@@ -957,10 +964,12 @@ def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
         if roster == "error":
             return
         if srv is None:
+            if room == state["pushed"] and not owner:
+                state["pushed"] = None                  # it passed to another player: sent again if it comes back
             if owner and room is not None and room != state["pushed"]:
                 # a room you just created starts with your last Character Selection
                 state["pushed"] = room
-                done = send(core.load_config().get("roster_disabled") or [], False)     # the file: it has every change
+                done = send(core.load_config().get("roster_disabled") or [], False, start=True)     # the file: it has every change
                 if done is not None:
                     disabled = done
             if owner != state["owner"] or room != state["room"]:

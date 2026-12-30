@@ -759,6 +759,8 @@ class Room:
         self.owner = owner.player_id
         self.told_owner = self.owner   # the host the players' games know (leave_info): mid-match it changes quietly
         self.disabled = None       # this room's Character Selection (None: the server's own choice)
+        self.chosen_by = None      # who made it: if the room passes to another player, it is no longer used
+        self.guest_chars = set()   # the other players' new characters it already has (untick_guests)
         self.members = {}          # player_id -> {"name", "role"}
         self.sessions = {}         # player_id -> Session
         self.settings = {"capacity": 1, "private": True, "stage": "", "time_limit": 90, "max_turn": 10}
@@ -2228,6 +2230,19 @@ class Room:
         self.killer, self.target = killer, target
         log.info("Room %s: [dev] killer %s, target %s (chosen: %s)", self.id, self.killer, self.target, want)
 
+    def untick_guests(self, start=False):
+        """The other players' new characters that have come since the last time start unticked in this room's Character
+        Selection, like the ones a host's guests bring (modelroom): its creator ticks them if they want them. start:
+        a new Selection, where all of them are new."""
+        mr = self.hub.model_room
+        if self.chosen_by != self.owner:
+            self.disabled = None
+        if mr is None or (self.disabled is None and not start):        # (the server's own choice has them unticked)
+            return
+        chars = set(mr.view(self.people(), lock=self.mod_lock)["chars"]) - set(mr.view([self.owner], lock=self.mod_lock)["chars"])
+        self.disabled = (self.disabled or set()) | (chars if start else chars - self.guest_chars)
+        self.guest_chars = chars if start else self.guest_chars | chars
+
     def draw_roster(self, must=()):
         """Which character is seen in each place in this match (the room's new characters, at random among the
         ticked ones). Each player's launcher checks it (GET /revival/roster) and passes it to the plugin."""
@@ -2241,6 +2256,7 @@ class Room:
         except Exception:  # noqa: BLE001
             log.exception("Could not read the Character Selection")
         try:
+            self.untick_guests()
             r = mr.draw(self.disabled, must, self.people(), self.mod_lock)
             self.hub.roster_seq += 1
             r["id"] = "%s-%d" % (self.id, self.hub.roster_seq)

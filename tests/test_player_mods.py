@@ -643,9 +643,10 @@ class NewCharactersUnticked(unittest.TestCase):
         self.assertEqual(room.disabled, {"orig:PawnTypeData_C", "bbbbbbbbbb"})
 
     def test_room_you_created(self):
-        sent = []
-        def select(url, pw, sid, ids):
+        sent, started = [], []
+        def select(url, pw, sid, ids, start):
             sent.append(sorted(ids))
+            started.append(start)
             return sorted(ids)
         with mock.patch.object(core, "roster_state", return_value=(None, ["orig:PawnTypeData_C"], "R1", True)), \
                 mock.patch.object(core, "roster_select", side_effect=select), \
@@ -660,6 +661,26 @@ class NewCharactersUnticked(unittest.TestCase):
             self.chars.append({"id": "bbbbbbbbbb"})
             check()
         self.assertEqual(sent[-1], ["bbbbbbbbbb", "orig:PawnTypeData_C"])
+        self.assertEqual(started, [True, False])
+
+    def test_a_room_that_comes_back_gets_your_choice_again(self):
+        now, sent = [("R1", True)], []
+        with mock.patch.object(core, "roster_state", side_effect=lambda *a: (None, [], *now[0])), \
+                mock.patch.object(core, "roster_select", side_effect=lambda *a: sent.append(a[4]) or []), \
+                mock.patch.object(core, "roster_answer", return_value=None), \
+                mock.patch.object(core, "load_config", return_value={}), \
+                mock.patch.object(core, "room_models", None):
+            check = sessions._roster_watcher(types.SimpleNamespace(log=lambda *a: None), {"game_dir": "g"}, "http://x", "765", None)
+            check.stop()
+            for state, times in ((("R1", True), 1), ((None, False), 1), (("R1", True), 1),        # a cut in between isn't a new room
+                                 (("R1", False), 1), (("R1", True), 2)):
+                now[0] = state
+                check()
+                self.assertEqual(sent, [True] * times)
+
+    def test_the_guests_arent_kept_for_the_next_room(self):
+        self.assertEqual(sessions._own_choice(["aaaaaaaaaa", "gggggggggg", "orig:PawnTypeData_C", modelpack.ORIG_TRAITOR]),
+                         ["aaaaaaaaaa", "orig:PawnTypeData_C", modelpack.ORIG_TRAITOR])
 
 
 class SendingModels(unittest.TestCase):

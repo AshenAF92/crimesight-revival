@@ -450,6 +450,8 @@ async def handle_roster(request):
         return web.json_response({"error": "platform_id"}, status=400)
     pid, _ = derived_ids(3, platform_id)
     room = request.app["hub"].room_of(pid, request.remote or "")
+    if room is not None:
+        room.untick_guests()
     disabled = room.disabled if room is not None and room.disabled is not None else request.app["models"].disabled
     return web.json_response({"roster": getattr(room, "roster", None) if room is not None else None,
                               "disabled": sorted(disabled),
@@ -461,8 +463,9 @@ MAX_SELECT = 200
 
 
 async def handle_roster_select(request):
-    """POST /revival/roster/select {"platform_id", "disabled": [...]}: the Character Selection of a room, sent by
-    the launcher of the player who created it (on a server nobody hosts from their launcher)."""
+    """POST /revival/roster/select {"platform_id", "disabled": [...][, "start": true]}: the Character Selection of a
+    room, sent by the launcher of the player who created it (on a server nobody hosts from their launcher). start: the
+    one they had saved, for a room that is now theirs (the other players' new characters aren't in it: untick_guests)."""
     if not _password_ok(request):
         return web.json_response({"error": "password"}, status=403)
     try:
@@ -478,13 +481,20 @@ async def handle_roster_select(request):
     room = request.app["hub"].room_of(pid, request.remote or "")
     if room is None or room.owner != pid:
         return web.json_response({"error": "not_owner"}, status=403)
+    start = body.get("start") is True
+    if not start:
+        before = set(room.disabled or ())
+        room.untick_guests()
+        ids |= set(room.disabled or ()) - before             # come just now: they weren't in the list yet
     models, people, lock = request.app["models"], room.people(), request.app["hub"].mod_locks.get(room)
     seen = models.view(people, True, lock, pid, pid == _host(request.app))["chars"]
     ids |= models.unseen_off(models.disabled if room.disabled is None else room.disabled, seen,
                              models.view(people, True, lock))
-    room.disabled = ids
-    log.info("Room %s: Character Selection changed (%d off)", room.id, len(ids))
-    return web.json_response({"disabled": sorted(ids)})
+    room.disabled, room.chosen_by = ids, pid
+    if start:
+        room.untick_guests(start=True)
+    log.info("Room %s: Character Selection changed (%d off)", room.id, len(room.disabled))
+    return web.json_response({"disabled": sorted(room.disabled)})
 
 
 async def handle_info(request):

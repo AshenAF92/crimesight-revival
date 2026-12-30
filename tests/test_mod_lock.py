@@ -421,11 +421,61 @@ class OthersModelsOff(Base):
         def select(*ids):
             self.send("/revival/roster/select", json.dumps({"platform_id": CAT, "disabled": ids}), CAT)
             return r.disabled
-        r.disabled = {anns}                                                 # Ben's is ticked
+        r.disabled, r.chosen_by, r.guest_chars = {anns}, r.owner, {anns, bens}  # Ben's is ticked
         self.assertEqual(select("orig:" + B), {anns, "orig:" + B})
         self.assertEqual(select(), {anns})
         self.locks.get(r).players[pid(CAT)].only_own = False                # seeing them, they decide on them
         self.assertEqual(select(bens), {bens})
+
+    def test_the_guests_new_characters_start_unticked(self):
+        anns, bens = self.new_character(ANN), "bbbbbbbbbb"
+
+        def select(who, *ids, **more):
+            return self.send("/revival/roster/select", json.dumps({"platform_id": who, "disabled": ids, **more}), who).get("disabled")
+
+        def off():
+            return self.ask("/revival/roster", ANN)["disabled"]
+        r = self.create(ANN)
+        self.assertEqual(select(ANN, "orig:" + B, start=True), ["orig:" + B])         # the creator's own: as they had it
+        self.enter(r, BEN)
+        self.assertEqual(off(), ["orig:" + B])
+        self.new_character(BEN, bens, b"ben")                               # it gets there after them
+        self.locks.rooms.clear()
+        self.assertEqual(off(), [bens, "orig:" + B])
+        self.assertEqual(select(ANN), [])                                   # ticked: it stays so
+        self.assertEqual(off(), [])
+        self.enter(r, CAT)
+        cats = self.new_character(CAT, "cccccccccc", b"cat")
+        self.locks.rooms.clear()
+        self.assertEqual(select(ANN, anns), [anns, cats])                   # came while they were choosing
+        self.assertEqual(select(ANN, anns), [anns])
+        self.run_(r.leave(r.sessions[pid(ANN)]))                            # the room is now Ben's
+        self.assertEqual(r.owner, pid(BEN))
+        self.assertEqual(select(BEN, start=True), [cats])
+
+    def test_the_choice_goes_with_whoever_has_the_room(self):
+        r = self.create(ANN)
+        self.enter(r, BEN)
+
+        def off():
+            return self.ask("/revival/roster", ANN)["disabled"]
+        self.send("/revival/roster/select", json.dumps({"platform_id": ANN, "disabled": ["orig:" + A], "start": True}), ANN)
+        self.assertEqual(off(), ["orig:" + A])
+        r.owner = pid(BEN)
+        self.assertEqual(off(), [])                                         # the server's own, until Ben's gets there
+        self.send("/revival/roster/select", json.dumps({"platform_id": BEN, "disabled": ["orig:" + B], "start": True}), BEN)
+        self.assertEqual(off(), ["orig:" + B])
+        r.owner = pid(ANN)                                                  # a host's launcher sends none: theirs is the server's
+        self.assertEqual(off(), [])
+
+    def test_the_draw_leaves_out_what_came_last(self):
+        r = self.create(ANN)
+        self.send("/revival/roster/select", json.dumps({"platform_id": ANN, "disabled": [], "start": True}), ANN)
+        bens = self.new_character(BEN)
+        self.enter(r, BEN)
+        for _ in range(20):
+            r.draw_roster()
+            self.assertNotIn(bens, r.roster["positions"].values())
 
     def test_a_change_waits_like_any_other(self):
         one = self.model(ANN, b"one")
