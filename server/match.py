@@ -15,6 +15,7 @@ import modelpack
 import modpack
 import matchlog
 import profiles
+import stagemap
 import stats
 import cscrypto
 import watch
@@ -2266,6 +2267,19 @@ class Room:
         except Exception:  # noqa: BLE001  (the draw must never stop a match)
             log.exception("Could not draw the characters")
 
+    def cast_names(self):
+        """{pawn id: name} of the new characters in this match."""
+        seats = {k: cid for k, cid in ((self.roster or {}).get("positions") or {}).items() if cid}
+        if not seats:
+            return {}
+        chars = self.hub.model_room.view(self.people(), lock=self.mod_lock).get("chars", {})
+        return {modelpack.PAWNS.index(k): (chars.get(cid) or {}).get("name") or cid for k, cid in seats.items()}
+
+    def stage_rooms(self):
+        """The squares of each room of the custom scenario being played, or None if unknown."""
+        stages = getattr(self.hub.api, "stages", None)
+        return stages and stagemap.rooms_of(stages.layout(self.current_stage, self.people(), self.mod_lock))
+
     def pick_stage(self):
         """Real stage of this match: the chosen one, or a random one if it is "Random" (or unknown).
         A creator stage only counts if every player in the room has the same one (each one's launcher
@@ -2310,6 +2324,9 @@ class Room:
             self.mlog = matchlog.MatchLog(os.path.dirname(self.hub.api.s.path), self.match_id,
                                           self.current_stage or self.settings.get("stage", ""), self.settings,
                                           self.members, self.killer, self.target, ROLE_KEY)
+            self.log_call("cast", self.cast_names())
+            if (self.current_stage or "").startswith(CUSTOM_STAGE_PREFIX):
+                self.log_call("rooms", self.stage_rooms())
         except Exception:  # noqa: BLE001  (the log must never stop a match)
             log.exception("Could not start the match log")
             self.mlog = None

@@ -67,8 +67,10 @@ if a friend can't join, and Linux / Steam Deck (still being tested):
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Watching-matches)
 - **Controller support:** Xbox, PlayStation, Switch and Steam Deck.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Controller)
-- **Your own stamps, avatars and cursor**, shared with the room.
+- **Your own stamps and avatars**, shared with the room, and your own cursor.
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/Stamps-avatars-and-cursor)
+- **Your own music** in place of the game's, or the game's in other moments.
+  [More](https://github.com/AshenAF92/crimesight-revival/wiki/Stamps-avatars-and-cursor#your-own-music)
 - **3D models, animations and new characters.**
   [More](https://github.com/AshenAF92/crimesight-revival/wiki/3D-models-and-new-characters)
 - **Scenario Creator:** rearrange the mansion's rooms into new scenarios, and browse and share them with other players.

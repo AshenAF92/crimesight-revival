@@ -11,11 +11,12 @@ Each player's progress lives on THEIR PC (the launcher's data folder). Other peo
 only borrow it: it is uploaded on joining, the new matches are brought back on leaving, and the
 two copies are merged by adding up matches (each one has a unique id, they are never duplicated).
 """
-import base64, hashlib, io, json, logging, os, platform, re, secrets, shutil, socket, stat, struct, subprocess, sys, threading, time
+import base64, filecmp, hashlib, io, json, logging, os, platform, re, secrets, shutil, socket, stat, struct, subprocess, sys, threading, time
 import urllib.error, urllib.parse, urllib.request, zipfile
 
 import i18n
 from i18n import t
+import music
 import netssl
 from version import ASSET, REPO, VERSION
 netssl.install()
@@ -390,9 +391,9 @@ def point_game_to(game_dir, url):
 
 
 def restore_game(game_dir):
-    import patch_client, credits_patch, modinject
+    import patch_client, credits_patch, modrestore
     unlock_game_files(game_dir)
-    m = modinject.restore(game_dir)
+    m = modrestore.restore(game_dir)
     if live_mode(game_dir):                 # the original game has no BepInEx
         uninstall_bepinex(game_dir)
         m = True
@@ -803,20 +804,22 @@ def mod_folder(name):
 
 
 def my_room_set(cfg):
-    """Your stamps and avatars as installed in the game and shared with your room: only the kinds switched on."""
+    """Your stamps and avatars as installed in the game and shared with your room: only the kinds switched on, and none
+    without BepInEx (they need it, like every mod)."""
+    if not live_mode(cfg.get("game_dir")):
+        return modpack.room_set([])
     return modpack.room_set([dict(m, **{k: [] for k in MOD_KINDS if not m[k + "_on"]}) for m in my_mods(cfg)])
 
 
-def install_mods(game_dir, rs, log=None):
-    """Leaves exactly those mods in the game (empty = none). True if something had to change.
-    With the BepInEx plugin (hot reload) the game files stay original and
-    the mods go to the folder the plugin watches; without it, they go into the game files."""
-    import modinject
+def install_mods(game_dir, rs):
+    """Leaves exactly those mods in the game (empty = none), in the folder the plugin watches; without the plugin
+    there are none. The game files stay original. True if something had to change."""
+    import modrestore
+    changed = modrestore.restore(game_dir)
     if live_mode(game_dir):
-        changed = modinject.restore(game_dir, fix=False)
         return write_live(rs, game_dir) or changed
     clear_live(game_dir)
-    return modinject.apply(game_dir, rs, log=log)
+    return changed
 
 
 # ------------------------------------------------------------------ hot reload (BepInEx, on by default)
@@ -934,6 +937,111 @@ def install_cursor(game_dir):
         with open(path, "wb") as b:
             b.write(data)
         changed = True
+    return changed
+
+
+# ---------------------------------------------------------------- music (your songs, or other music of the game's, in each moment)
+# Only you hear it. The songs are in mods/music; the picked ones are turned into what the game can play and go straight to
+# the plugin's folder (csr_live/music), with the bank that uses them (music.py) and music.json, which the plugin watches.
+# The game's own pieces are played from its own files.
+music_issues = {}           # {song: why it can't be used, or None}
+_music_lock = threading.Lock()
+
+
+def music_dir():
+    return _in_mods("music")
+
+
+def songs():
+    return sorted((f for f in os.listdir(music_dir()) if f.lower().endswith(music.EXTS)), key=str.lower)
+
+
+def music_picks():
+    """{moment: song, or one of the game's pieces} picked in the launcher (only the songs that are still there)."""
+    there = set(songs()) | set(music.PIECES)
+    picks = load_config().get("music") or {}
+    return {m: picks[m] for m in music.MOMENTS if picks.get(m) in there}
+
+
+def set_music(moment, song):
+    if moment not in music.MOMENTS:
+        return
+    cfg = load_config()
+    picks = dict(cfg.get("music") or {})
+    if song:
+        picks[moment] = song
+    else:
+        picks.pop(moment, None)
+    cfg["music"] = picks
+    write_config(cfg)
+
+
+def add_song(path):
+    """Copies a song of the player's to the music folder. Gives its name there."""
+    name, ext = os.path.splitext(os.path.basename(path))
+    if ext.lower() not in music.EXTS:
+        raise ValueError(t("music_bad"))
+    dst, n = os.path.join(music_dir(), name + ext), 2
+    while os.path.exists(dst) and not filecmp.cmp(path, dst, shallow=False):
+        dst, n = os.path.join(music_dir(), "%s (%d)%s" % (name, n, ext)), n + 1
+    if not os.path.exists(dst):
+        shutil.copyfile(path, dst + ".part")
+        os.replace(dst + ".part", dst)
+    return os.path.basename(dst)
+
+
+def install_music(game_dir):
+    """Prepares the picked songs and leaves them where the plugin looks. True if something changed."""
+    if not game_dir or not live_mode(game_dir):
+        return False
+    with _music_lock:                  # called by the window and on opening the game
+        return _install_music(game_dir)
+
+
+def _install_music(game_dir):
+    d = os.path.join(live_dir(game_dir), "music")
+    index = os.path.join(d, "music.json")
+    picks = music_picks()
+    if not picks and not os.path.isdir(d):
+        return False
+    os.makedirs(d, exist_ok=True)
+    try:
+        with open(index, encoding="utf-8") as f:
+            made = json.load(f)["songs"]
+    except (OSError, ValueError, KeyError, TypeError):
+        made = {}
+    ready, use = {}, {m: {"piece": p} for m, p in picks.items() if p in music.PIECES}
+    for name in sorted(set(picks.values()) - set(music.PIECES)):
+        src = os.path.join(music_dir(), name)
+        key = str(music.number("%s|%d" % (_file_sig(src), music.VERSION)))
+        dst = os.path.join(d, key + ".wem")
+        try:
+            song = made.get(key)
+            if not song or not os.path.isfile(dst) or os.path.getsize(dst) != song["size"]:
+                song = dict(music.convert(src, dst), id=int(key))
+            ready[key], music_issues[name] = song, None
+            use.update({m: song for m, s in picks.items() if s == name})
+        except ValueError as e:
+            music_issues[name] = t("music_long", min=music.MAX_MINUTES) if str(e) == "long" else t("music_bad")
+    out = {"bank": "", "events": [], "songs": ready}
+    if use:
+        sig = json.dumps([music.VERSION, use], sort_keys=True)
+        out["bank"] = "csr_" + hashlib.sha1(sig.encode()).hexdigest()[:10]
+        out["events"] = music.events(use)
+        bank = os.path.join(d, out["bank"] + ".bnk")
+        if not os.path.isfile(bank):
+            data = music.build(game_dir, out["bank"], use)
+            with open(bank + ".part", "wb") as f:
+                f.write(data)
+            os.replace(bank + ".part", bank)
+    changed = _write_json_if_changed(index, out)       # the last one: the plugin reads the rest when it changes
+    keep = {"music.json", out["bank"] + ".bnk"} | {k + ".wem" for k in ready}
+    for f in os.listdir(d):
+        if f not in keep:
+            try:
+                os.remove(os.path.join(d, f))
+            except OSError:                            # the game is still playing it: next time
+                pass
     return changed
 
 
@@ -1840,12 +1948,12 @@ def session_models(ms):
 
 def download_models(url, password, expected_hash, progress=None, ms=None, steam_id="", room=""):
     """Downloads the room's models (only the files you don't have yet) and returns the local model set.
-    ms: the room's list if room_model_list already gave it."""
+    ms: the room's list if room_model_list already gave it. progress: told how many bytes, before starting."""
     if ms is None:
         ms = room_model_list(url, password, expected_hash, steam_id, room)
     d = temp_models_dir()
     missing = models_missing(ms)
-    if missing and progress:
+    if progress:
         progress(sum(ms["files"][s]["size"] for s in missing))
     for sha in missing:
         f, path = ms["files"][sha], os.path.join(d, sha + ".glb")
@@ -2048,8 +2156,6 @@ def install_bepinex(game_dir, progress=None):
     for name in PLUGIN_FILES:
         shutil.copy2(_plugin_source(name), os.path.join(plugins, name))
     _quiet_bepinex(game_dir)
-    import modinject
-    modinject.restore(game_dir, fix=False)   # with the plugin, the game files go back to being the original ones
     return True
 
 
@@ -2153,6 +2259,9 @@ def write_live(rs, game_dir):
         with open(state_path, encoding="utf-8") as f:
             if json.load(f).get("hash") == rs["hash"]:
                 return False
+    except FileNotFoundError:
+        if not rs["hash"]:                  # no list yet is the same as an empty one: nothing to remove
+            return False
     except (OSError, ValueError):
         pass
     order = list(modpack.LANGS)

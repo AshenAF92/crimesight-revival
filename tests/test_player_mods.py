@@ -174,19 +174,21 @@ class JoinCheck(unittest.TestCase):
                     "stages": "", "stage_have": {"Stage_CSR_mine": "h0"}}
         self.info = {}
         for name, kw in (("server_info", {"side_effect": lambda *a, **k: self.info}),
-                         ("download_mods", {"return_value": {"hash": "room", "mods": []}}),
+                         ("download_mods", {"return_value": dict(modpack.room_set([]), hash="room")}),
                          ("write_live", {}), ("install_models", {}), ("models_missing", {"return_value": []}),
                          ("room_model_list", {"return_value": {"files": {}}}),
+                         ("my_room_set", {"return_value": modpack.room_set([])}),
                          ("download_models", {"return_value": {"hash": "rm", "swaps": {}, "anims": {}, "files": {}}})):
             patcher = mock.patch.object(core, name, **kw)
             setattr(self, name, patcher.start())
             self.addCleanup(patcher.stop)
-        ctx = types.SimpleNamespace(log=lambda *a: None)
+        self.logs = []
+        ctx = types.SimpleNamespace(log=self.logs.append)
         self.stages_apply = mock.Mock()
         live = mock.patch.object(core, "live_mode", return_value=True)
         live.start()
         self.addCleanup(live.stop)
-        self.stop = sessions._join_check(ctx, self.gd, "http://x", "", "765", self.cur, self.stages_apply)
+        self.stop = sessions._join_check(ctx, {"game_dir": self.gd}, "http://x", "", "765", self.cur, self.stages_apply)
         self.addCleanup(self.stop.set)
 
     def ask(self, rid="1", room="r1"):
@@ -289,6 +291,27 @@ class JoinCheck(unittest.TestCase):
         self.ask()
         self.assertIn("5.0", self.reply("ask")["body"])
 
+    def test_one_line_with_everything_downloaded(self):
+        """Stamps, 3D models and scenarios of a room: one line in the log, with what is new here added up."""
+        def png(mb):
+            return {"png": bytes([mb]) * mb * 1_000_000}
+        new = dict(modpack.room_set([]), hash="room", stamps=[png(1), png(2)], avatars=[png(3)])
+        for name, info, yours, want in (("all", {"mods": self.MODS, "models": {"hash": "rm", "models": 1}}, [], "11.0"),
+                                        ("you have one", {"mods": self.MODS, "models": {"hash": "rm", "models": 1}}, [png(3)], "8.0"),
+                                        ("no models", {"mods": self.MODS}, [], "6.0"),
+                                        ("a scenario", {"stages": {"hash": "k", "list": [{"id": "s", "name": "S", "hash": "h"}]}},
+                                         [], "0.1")):
+            with self.subTest(name):
+                self.logs.clear()
+                self.cur.update(mods=modpack.room_set([]), models={"hash": ""}, stages="")
+                self.info = dict(info, seat=True)
+                self.download_mods.return_value = new
+                self.my_room_set.return_value = dict(modpack.room_set([]), avatars=yours)
+                self.download_models.side_effect = lambda *a, progress, **k: progress(5_000_000) or {"hash": "rm"}
+                self.ask(rid=name)
+                self.reply("go", rid=name)
+                self.assertEqual(self.logs, [i18n.t("mods_downloading", mb=want)])
+
     def test_back_to_a_match_of_yours_downloads_without_asking(self):
         """A match keeps your seat (async): you already said yes to its mods. The game is told to wait for them."""
         self.info = {"mods": self.MODS, "seat": True}
@@ -325,7 +348,7 @@ class OwnChanges(unittest.TestCase):
 
     def watcher(self, sent=("m1", "o1")):
         ctx = types.SimpleNamespace(log=self.logs.append, mods_waiting=lambda: self.told.append(1))
-        return sessions._own_changes_watcher(ctx, {"game_dir": "g"}, "http://x", "", self.cur, "765", sent)
+        return sessions._own_changes_watcher(ctx, {"game_dir": "g"}, "http://x", "", self.cur, "765", sent, self.cur)
 
     def test_only_what_changed_goes(self):
         check = self.watcher()
@@ -507,6 +530,123 @@ class YourServer(unittest.TestCase):
         self.assertEqual(modroom.ModRoom(mods).rs["hash"], "")
 
 
+class BackWithoutThePlugin(unittest.TestCase):
+    """You played on someone else's server with your mods, removed BepInEx and came back: the server drops what it still
+    had of yours (sessions._own_changes_watcher), except in a room that is locked (server/modlock.py)."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.live = True
+        for target, name, kw in ((core, "live_mode", {"side_effect": lambda gd: self.live}),
+                                 (core, "steam_account", {"return_value": ("765", "Ann")}),
+                                 (core, "my_mods", {"side_effect": lambda cfg: self.mine}),
+                                 (core, "my_model_set", {"side_effect": lambda: self.models}),
+                                 (modelpack, "check_file", {}), (server.cscrypto, "_keys", {"new": lambda: None})):
+            p = mock.patch.object(target, name, **kw)
+            p.start()
+            self.addCleanup(p.stop)
+        pack_of(self.tmp, "a1")
+        self.mine = [dict(modpack.load_mod(os.path.join(self.tmp, "src", "a1"), "765"), stamps_on=True, avatars_on=True)]
+        path = os.path.join(self.tmp, "own.glb")
+        with open(path, "wb") as f:
+            f.write(b"one")
+        sha = core._sha256_file(path)
+        self.models = dict(modelpack.empty(), swaps={"PawnTypeData_A": modelpack.FILE_PREFIX + sha},
+                           files={sha: {"kind": "model", "size": 3, "name": "own", "path": path}})
+        self.models["hash"] = modelpack.set_hash(self.models)
+        self.cfg = {"game_dir": self.tmp}
+
+    def serve(self, **kw):
+        """That server, with your mods on it from before."""
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            port = s.getsockname()[1]
+        self.srv = server.BackgroundServer(port=port, release="dev", data_dir=os.path.join(self.tmp, "data"), **kw).start()
+        self.addCleanup(self.srv.stop)
+        self.url = f"http://127.0.0.1:{port}"
+        core.offer_mods(self.url, "", core.my_room_set(self.cfg), "Ann", "765")
+        _, oid, need = core.offer_models(self.url, "", self.models, "Ann", "765")
+        for room in (self.srv.room, self.srv.models):            # a friend's launcher takes them
+            for off in room.pending_list():
+                room.answer(off["id"], True)
+        core.upload_models(self.url, "", oid, self.models, need or list(self.models["files"]))
+        self.assertEqual(self.has(), (["a1"], 1))
+
+    def has(self, who="765"):
+        """What that player sees: (the mods, how many characters with another model)."""
+        info = core.server_info(self.url, steam_id=who)
+        return [m["name"] for m in (info.get("mods") or {}).get("mods", [])], (info.get("models") or {}).get("models", 0)
+
+    def come_back(self):
+        """You join, up to opening the game; then the watchers' first check. Returns how much was downloaded."""
+        got = []
+
+        def play(ctx, gd, url, steam_id, rs, watch, server):
+            watch()
+        with mock.patch.multiple(sessions, _play=play, _stages=mock.Mock(), _roster_watcher=mock.Mock(),
+                                 _join_check=mock.Mock(), _room_watcher=mock.Mock(), _room_models_watcher=mock.Mock(),
+                                 _presence_watcher=mock.Mock(), _session_mods_end=mock.Mock()), \
+                mock.patch.object(core, "room_models", None), mock.patch.object(core, "public_ip", return_value=""), \
+                mock.patch.object(core, "save_config"), mock.patch.object(core, "same_release", return_value=True), \
+                mock.patch.object(core, "sync_profile", return_value={"w": 0, "l": 0, "d": 0}), \
+                mock.patch.object(core, "app_dir", return_value=self.tmp), \
+                mock.patch.object(core, "download_mods", side_effect=lambda *a, **k: got.append("mods") or self.mine_set), \
+                mock.patch.object(core, "download_models", side_effect=lambda *a, **k: got.append("models") or self.models):
+            self.mine_set = core.my_room_set(self.cfg)
+            sessions.join(types.SimpleNamespace(log=lambda *a: None), self.cfg, "765", self.url, "")
+        return got
+
+    def test_the_server_drops_them(self):
+        for name, kw in (("public", {"player_mods": "accept", "idle_reset": True}), ("friend", {"player_mods": "ask"})):
+            with self.subTest(name):
+                self.live = True
+                self.serve(**kw)
+                self.come_back()
+                self.assertEqual(self.has(), (["a1"], 1))         # with BepInEx they stay
+                self.live = False
+                self.assertEqual(self.come_back(), [])            # nothing to download: it couldn't be used
+                self.assertEqual(self.has(), ([], 0))
+                self.assertFalse(self.srv.room.owners() | self.srv.models.owners())
+
+    def on_server(self, fn):
+        async def go():
+            fn()
+            self.srv.app["hub"].mod_locks.update_all()
+        asyncio.run_coroutine_threadsafe(go(), self.srv.loop).result(5)
+
+    def test_a_match_keeps_them(self):
+        self.serve(player_mods="accept", idle_reset=True)
+        hub, players = self.srv.app["hub"], []
+        for who in ("765", "766"):
+            players.append(mock.Mock(player_id=server.derived_ids(3, who)[0], subs={}, room=None, replay=None,
+                                     watching=None, remote="127.0.0.1"))
+            players[-1].name = who
+        ann, ben = players
+        room = server.match.Room(hub, "000001", ben)
+
+        def start():
+            hub.rooms[room.id] = room
+            hub.sessions.update(players)
+            room.join(ben)
+            room.join(ann)
+            room.phase = "command"
+        self.on_server(start)
+        self.live = False
+        self.come_back()
+        self.on_server(lambda: None)
+        self.assertEqual(self.has("766"), (["a1"], 1))            # Ben still sees them
+        self.on_server(lambda: setattr(room, "phase", "lobby"))
+        self.assertEqual(self.has("766"), (["a1"], 1))            # the match is over, but you're both still in the room
+
+        def leave():
+            room.members.pop(ann.player_id)
+            room.sessions.pop(ann.player_id)
+            hub.sessions.discard(ann)
+        self.on_server(leave)
+        self.assertEqual(self.has("766"), ([], 0))
+        self.assertEqual(self.has(), ([], 0))
+
+
 class ModelRoomPlayers(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
@@ -538,10 +678,10 @@ class RoomWatcher(unittest.TestCase):
     """sessions._room_watcher: every check says what your game has (a room waits for its players to load a newcomer's
     mods), and right after joining it keeps the room's until the server sees you in it."""
     def setUp(self):
-        self.cur = {"mods": {"hash": "m1"}, "models": {"hash": "o1"}, "hold": 0.0, "busy": False}
+        self.cur = {"mods": dict(modpack.room_set([]), hash="m1"), "models": {"hash": "o1"}, "hold": 0.0, "busy": False}
         self.info = {"mods": {"hash": "m1"}}
         for name, kw in (("server_info", {"side_effect": lambda *a, **k: self.info}), ("live_mode", {"return_value": True}),
-                         ("download_mods", {"return_value": {"hash": "m2"}}), ("write_live", {})):
+                         ("download_mods", {"return_value": dict(modpack.room_set([]), hash="m2")}), ("write_live", {}), ("my_room_set", {"return_value": modpack.room_set([])})):
             patcher = mock.patch.object(core, name, **kw)
             setattr(self, name, patcher.start())
             self.addCleanup(patcher.stop)
@@ -558,6 +698,31 @@ class RoomWatcher(unittest.TestCase):
         self.check()
         self.write_live.assert_called_once()
         self.assertEqual(self.server_info.call_args.kwargs["loaded"], ("m2", "o1", True))
+
+    def test_one_line_for_what_someone_brings(self):
+        """Someone comes in with stamps, a scenario and a model: one line; your own changes give none."""
+        logs, img = [], {"png": b"x" * 2_000_000}
+        ctx = types.SimpleNamespace(log=logs.append)
+        models = sessions._room_models_watcher(ctx, {"game_dir": "g"}, "http://x", "", self.cur, "765")
+        self.cur.update(stage_have={}, stage_own={"mine"})
+        with mock.patch.multiple(core, install_models=mock.DEFAULT, room_models=None, download_models=mock.Mock(
+                side_effect=lambda *a, progress, **k: progress(4_000_000) or {"hash": "o2"})):
+            for info, yours, want in (
+                    ({"mods": {"hash": "m2"}, "models": {"hash": "o2"},
+                      "stages": {"hash": "k", "list": [{"id": "his", "name": "S", "hash": "h"}]}}, [], ["6.0"]),
+                    ({"mods": {"hash": "m3"}, "models": {"hash": "o2"},
+                      "stages": {"hash": "k2", "list": [{"id": "mine", "name": "S", "hash": "h"}]}}, [img], []),
+                    ({"mods": {"hash": "m3"}, "models": {"hash": "o2"},
+                      "stages": {"hash": "k3", "list": [{"id": "his", "name": "S", "hash": "h2"}]}}, [img], ["0.1"])):
+                logs.clear()
+                self.info = dict(info, in_room=True)
+                self.cur["mods"] = dict(modpack.room_set([]), hash=self.cur["mods"]["hash"])
+                self.my_room_set.return_value = dict(modpack.room_set([]), stamps=yours)
+                self.download_mods.return_value = dict(modpack.room_set([]), hash=info["mods"]["hash"], stamps=[img])
+                for _ in range(2):
+                    self.check()
+                    models()
+                self.assertEqual(logs, [sessions.t("mods_downloading", mb=x) for x in want])
 
     def test_just_joined_keeps_the_rooms(self):
         self.cur["hold"] = time.time() + 60

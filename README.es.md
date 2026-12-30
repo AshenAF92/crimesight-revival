@@ -67,8 +67,10 @@ hacer si tu amigo no puede entrar y Linux / Steam Deck (todavía en pruebas):
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Ver-partidas)
 - **Mando:** Xbox, PlayStation, Switch y Steam Deck.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Mando)
-- **Tus propios stickers, avatares y cursor**, compartidos con la sala.
+- **Tus propios stickers y avatares**, compartidos con la sala, y tu propio cursor.
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Stickers-avatares-y-cursor)
+- **Tu propia música** en lugar de la del juego, o la del juego en otros momentos.
+  [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Stickers-avatares-y-cursor#tu-propia-música)
 - **Modelos 3D, animaciones y personajes nuevos.**
   [Más](https://github.com/AshenAF92/crimesight-revival/wiki/Modelos-3D-y-personajes-nuevos)
 - **Creador de escenarios:** recoloca las habitaciones de la mansión en escenarios nuevos, y explora y comparte escenarios con otros jugadores.

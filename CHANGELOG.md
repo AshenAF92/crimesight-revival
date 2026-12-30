@@ -4,6 +4,24 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.7 (update / actualización) · Your own music / Tu propia música
+
+### English
+
+- **Your own music**: in Mods → Music, choose your own songs for each moment, or use the game's music in other moments. Only you hear it.
+- **Stamps and avatars**: they now need BepInEx, like every other mod. It's on by default.
+- **Launcher log**: one line now covers all the mods you send or download, with their total size.
+- **Revival Guide**: it has a new page about music, and new pictures of the Mods menu.
+- **Server admin page**: click a match to see its details and a map of each turn.
+
+### Español
+
+- **Tu propia música**: en Mods → Música, elige tus propias canciones para cada momento, o usa la música del juego en otros momentos. Solo la oyes tú.
+- **Stickers y avatares**: ahora necesitan BepInEx, como todos los demás mods. Viene activado por defecto.
+- **Registro del lanzador**: una sola línea incluye ahora todos los mods que envías o descargas, con su tamaño total.
+- **Guía Revival**: tiene una página nueva sobre la música e imágenes nuevas del menú de Mods.
+- **Página de administración del servidor**: haz clic en una partida para ver sus detalles y un mapa de cada turno.
+
 ## 1.6 (update / actualización) · Custom model fixes and a tidier scenario catalog / Arreglos en los modelos personalizados y un catálogo más limpio
 
 ### English

@@ -538,14 +538,14 @@ def _signature(game_dir):
     sig = [CATALOG_VERSION]
     for n in sorted(os.listdir(data_dir)):
         if n == "resources.assets" or (n.startswith("level") and n[5:].isdigit()):
-            orig = os.path.join(data_dir, n + ".original")      # with mods without BepInEx, the original
+            orig = os.path.join(data_dir, n + ".original")      # if there is a copy of the original, that one
             st = os.stat(orig if os.path.isfile(orig) else os.path.join(data_dir, n))
             sig.append([n, st.st_size])
     return sig
 
 
 def _source(game_dir, name):
-    """Mods without BepInEx rewrite some files: the original is always read if it exists."""
+    """An earlier launcher may have left mods in some files: the original is always read if it exists."""
     p = os.path.join(game_dir, DATA, name)
     return p + ".original" if os.path.isfile(p + ".original") else p
 

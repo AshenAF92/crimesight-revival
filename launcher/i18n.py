@@ -53,10 +53,10 @@ _add("en",
      stopping="Ending the session…", err_unexpected="Unexpected error: {err}",
      err_bad_folder="That file doesn't look like CRIMESIGHT's executable (CrimeSight.exe).",
      err_finish_first="End the session first.", restored="Game restored to its original state.",
-     already_original="The game was already in its original state.", loading_art="Preparing the artwork from your copy of the game (first time only)…",
+     already_original="The game was already in its original state.", loading_art="Preparing the artwork from your copy of the game… (first time only)",
      srv_local_on="Local server running.",
      opening="Opening CRIMESIGHT…", srv_stopped="Server stopped. See you next time!",
-     host_upnp="Server started. Trying to open the port on your router (UPnP)…", port_opened="Port {port} is open on your router.",
+     host_upnp="Server started. Trying to open the port on your router… (UPnP)", port_opened="Port {port} is open on your router.",
      port_failed="Your router didn't let me open port {port} automatically. Open it manually (forward TCP to this PC), or use a private network (Tailscale, ZeroTier or Radmin VPN) and share that network's IP.",
      give_address="Give your friend this address: {addr}   (on the same home network: {lan})",
      host_closed="Your game is no longer open to friends, and the server has stopped.", checking="Checking {url}…",
@@ -105,10 +105,10 @@ _add("es",
      stopping="Terminando la sesión…", err_unexpected="Error inesperado: {err}",
      err_bad_folder="Ese archivo no parece el ejecutable de CRIMESIGHT (CrimeSight.exe).",
      err_finish_first="Termina antes la sesión.", restored="Juego devuelto a su estado original.",
-     already_original="El juego ya estaba en su estado original.", loading_art="Preparando las ilustraciones desde tu copia del juego (solo la primera vez)…",
+     already_original="El juego ya estaba en su estado original.", loading_art="Preparando las ilustraciones desde tu copia del juego… (solo la primera vez)",
      srv_local_on="Servidor local en marcha.",
      opening="Abriendo CRIMESIGHT…", srv_stopped="Servidor parado. ¡Hasta la próxima!",
-     host_upnp="Servidor abierto. Intentando abrir el puerto en el router (UPnP)…", port_opened="Puerto {port} abierto en el router.",
+     host_upnp="Servidor abierto. Intentando abrir el puerto en el router… (UPnP)", port_opened="Puerto {port} abierto en el router.",
      port_failed="El router no ha dejado abrir el puerto {port} automáticamente. Ábrelo a mano (reenviar TCP a este PC) o usad una red privada (Tailscale, ZeroTier o Radmin VPN) y pasa la IP de esa red.",
      give_address="Pásale a tu amigo esta dirección: {addr}   (en tu misma casa: {lan})",
      host_closed="Partida cerrada para amigos y servidor parado.", checking="Comprobando {url}…",
@@ -157,10 +157,10 @@ _add("fr",
      stopping="Fin de la session…", err_unexpected="Erreur inattendue : {err}",
      err_bad_folder="Ce fichier ne semble pas être l'exécutable de CRIMESIGHT (CrimeSight.exe).",
      err_finish_first="Terminez d'abord la session.", restored="Jeu restauré à son état d'origine.",
-     already_original="Le jeu était déjà dans son état d'origine.", loading_art="Préparation des illustrations à partir de votre copie du jeu (première fois seulement)…",
+     already_original="Le jeu était déjà dans son état d'origine.", loading_art="Préparation des illustrations à partir de votre copie du jeu… (première fois seulement)",
      srv_local_on="Serveur local démarré.",
      opening="Ouverture de CRIMESIGHT…", srv_stopped="Serveur arrêté. À la prochaine !",
-     host_upnp="Serveur ouvert. Tentative d'ouverture du port du routeur (UPnP)…", port_opened="Port {port} ouvert sur le routeur.",
+     host_upnp="Serveur ouvert. Tentative d'ouverture du port du routeur… (UPnP)", port_opened="Port {port} ouvert sur le routeur.",
      port_failed="Le routeur n'a pas permis d'ouvrir le port {port} automatiquement. Ouvrez-le à la main (redirection TCP vers ce PC) ou utilisez un réseau privé (Tailscale, ZeroTier ou Radmin VPN) et partagez l'IP de ce réseau.",
      give_address="Donnez cette adresse à votre ami : {addr}   (même réseau domestique : {lan})",
      host_closed="Partie fermée aux amis et serveur arrêté.", checking="Vérification de {url}…",
@@ -209,10 +209,10 @@ _add("it",
      stopping="Chiusura della sessione…", err_unexpected="Errore imprevisto: {err}",
      err_bad_folder="Quel file non sembra l'eseguibile di CRIMESIGHT (CrimeSight.exe).",
      err_finish_first="Prima termina la sessione.", restored="Gioco riportato allo stato originale.",
-     already_original="Il gioco era già nello stato originale.", loading_art="Preparazione delle illustrazioni dalla tua copia del gioco (solo la prima volta)…",
+     already_original="Il gioco era già nello stato originale.", loading_art="Preparazione delle illustrazioni dalla tua copia del gioco… (solo la prima volta)",
      srv_local_on="Server locale avviato.",
      opening="Apertura di CRIMESIGHT…", srv_stopped="Server fermato. Alla prossima!",
-     host_upnp="Server aperto. Provo ad aprire la porta del router (UPnP)…", port_opened="Porta {port} aperta sul router.",
+     host_upnp="Server aperto. Provo ad aprire la porta del router… (UPnP)", port_opened="Porta {port} aperta sul router.",
      port_failed="Il router non ha permesso di aprire la porta {port} automaticamente. Aprila a mano (inoltro TCP a questo PC) o usate una rete privata (Tailscale, ZeroTier o Radmin VPN) e condividi l'IP di quella rete.",
      give_address="Dai al tuo amico questo indirizzo: {addr}   (stessa rete di casa: {lan})",
      host_closed="Partita chiusa agli amici e server fermato.", checking="Verifica di {url}…",
@@ -261,10 +261,10 @@ _add("de",
      stopping="Sitzung wird beendet…", err_unexpected="Unerwarteter Fehler: {err}",
      err_bad_folder="Diese Datei scheint nicht die EXE von CRIMESIGHT zu sein (CrimeSight.exe).",
      err_finish_first="Beende zuerst die Sitzung.", restored="Spiel in den Originalzustand zurückversetzt.",
-     already_original="Das Spiel war bereits im Originalzustand.", loading_art="Bilder werden aus deiner Spielkopie vorbereitet (nur beim ersten Mal)…",
+     already_original="Das Spiel war bereits im Originalzustand.", loading_art="Bilder werden aus deiner Spielkopie vorbereitet… (nur beim ersten Mal)",
      srv_local_on="Lokaler Server läuft.",
      opening="CRIMESIGHT wird gestartet…", srv_stopped="Server gestoppt. Bis zum nächsten Mal!",
-     host_upnp="Server offen. Versuche, den Router-Port zu öffnen (UPnP)…", port_opened="Port {port} am Router geöffnet.",
+     host_upnp="Server offen. Versuche, den Router-Port zu öffnen… (UPnP)", port_opened="Port {port} am Router geöffnet.",
      port_failed="Der Router hat das automatische Öffnen von Port {port} nicht erlaubt. Öffne ihn manuell (TCP an diesen PC weiterleiten) oder nutzt ein privates Netz (Tailscale, ZeroTier oder Radmin VPN) und gib die IP dieses Netzes weiter.",
      give_address="Gib deinem Freund diese Adresse: {addr}   (im selben Heimnetz: {lan})",
      host_closed="Spiel für Freunde geschlossen und Server gestoppt.", checking="Prüfe {url}…",
@@ -313,10 +313,10 @@ _add("pt",
      stopping="Encerrando a sessão…", err_unexpected="Erro inesperado: {err}",
      err_bad_folder="Esse arquivo não parece ser o executável do CRIMESIGHT (CrimeSight.exe).",
      err_finish_first="Encerre a sessão primeiro.", restored="Jogo restaurado ao estado original.",
-     already_original="O jogo já estava no estado original.", loading_art="Preparando as ilustrações a partir da sua cópia do jogo (só na primeira vez)…",
+     already_original="O jogo já estava no estado original.", loading_art="Preparando as ilustrações a partir da sua cópia do jogo… (só na primeira vez)",
      srv_local_on="Servidor local em execução.",
      opening="Abrindo CRIMESIGHT…", srv_stopped="Servidor parado. Até a próxima!",
-     host_upnp="Servidor aberto. Tentando abrir a porta no roteador (UPnP)…", port_opened="Porta {port} aberta no roteador.",
+     host_upnp="Servidor aberto. Tentando abrir a porta no roteador… (UPnP)", port_opened="Porta {port} aberta no roteador.",
      port_failed="O roteador não deixou abrir a porta {port} automaticamente. Abra-a manualmente (redirecionar TCP para este PC) ou usem uma rede privada (Tailscale, ZeroTier ou Radmin VPN) e passe o IP dessa rede.",
      give_address="Passe este endereço ao seu amigo: {addr}   (na mesma rede de casa: {lan})",
      host_closed="Partida fechada para amigos e servidor parado.", checking="Verificando {url}…",
@@ -365,10 +365,10 @@ _add("ru",
      stopping="Завершение сеанса…", err_unexpected="Непредвиденная ошибка: {err}",
      err_bad_folder="Этот файл не похож на исполняемый файл CRIMESIGHT (CrimeSight.exe).",
      err_finish_first="Сначала завершите сеанс.", restored="Игра возвращена в исходное состояние.",
-     already_original="Игра уже была в исходном состоянии.", loading_art="Подготовка иллюстраций из вашей копии игры (только в первый раз)…",
+     already_original="Игра уже была в исходном состоянии.", loading_art="Подготовка иллюстраций из вашей копии игры… (только в первый раз)",
      srv_local_on="Локальный сервер запущен.",
      opening="Запуск CRIMESIGHT…", srv_stopped="Сервер остановлен. До встречи!",
-     host_upnp="Сервер открыт. Пробую открыть порт на роутере (UPnP)…", port_opened="Порт {port} открыт на роутере.",
+     host_upnp="Сервер открыт. Пробую открыть порт на роутере… (UPnP)", port_opened="Порт {port} открыт на роутере.",
      port_failed="Роутер не дал открыть порт {port} автоматически. Откройте его вручную (проброс TCP на этот ПК) или используйте частную сеть (Tailscale, ZeroTier или Radmin VPN) и передайте IP этой сети.",
      give_address="Передайте другу этот адрес: {addr}   (в той же домашней сети: {lan})",
      host_closed="Игра закрыта для друзей, сервер остановлен.", checking="Проверка {url}…",
@@ -416,10 +416,10 @@ _add("ja",
      stopping="セッションを終了しています…", err_unexpected="予期しないエラー: {err}",
      err_bad_folder="そのファイルはCRIMESIGHTの実行ファイル（CrimeSight.exe）ではないようです。",
      err_finish_first="先にセッションを終了してください。", restored="ゲームを元の状態に戻しました。",
-     already_original="ゲームはすでに元の状態です。", loading_art="お持ちのゲームからイラストを準備しています（初回のみ）…",
+     already_original="ゲームはすでに元の状態です。", loading_art="お持ちのゲームからイラストを準備しています…（初回のみ）",
      srv_local_on="ローカルサーバーを起動しました。",
      opening="CRIMESIGHTを起動しています…", srv_stopped="サーバーを停止しました。またね！",
-     host_upnp="サーバーを公開しました。ルーターのポートを開けています（UPnP）…", port_opened="ルーターのポート {port} を開けました。",
+     host_upnp="サーバーを公開しました。ルーターのポートを開けています…（UPnP）", port_opened="ルーターのポート {port} を開けました。",
      port_failed="ルーターがポート {port} の自動開放を許可しませんでした。手動で開ける（このPCへTCPを転送）か、プライベートネットワーク（Tailscale・ZeroTier・Radmin VPN）を使い、そのIPを伝えてください。",
      give_address="友達にこのアドレスを伝えてください: {addr}   （同じ家のネットワーク: {lan}）",
      host_closed="友達への公開を終了し、サーバーを停止しました。", checking="{url} を確認しています…",
@@ -467,10 +467,10 @@ _add("ko",
      stopping="세션을 종료하는 중…", err_unexpected="예상치 못한 오류: {err}",
      err_bad_folder="그 파일은 CRIMESIGHT 실행 파일(CrimeSight.exe)이 아닌 것 같습니다.",
      err_finish_first="먼저 세션을 종료하세요.", restored="게임을 원래 상태로 되돌렸습니다.",
-     already_original="게임이 이미 원래 상태입니다.", loading_art="보유한 게임에서 일러스트를 준비하는 중(처음 한 번만)…",
+     already_original="게임이 이미 원래 상태입니다.", loading_art="보유한 게임에서 일러스트를 준비하는 중… (처음 한 번만)",
      srv_local_on="로컬 서버가 실행 중입니다.",
      opening="CRIMESIGHT를 실행하는 중…", srv_stopped="서버를 멈췄습니다. 다음에 또 만나요!",
-     host_upnp="서버를 열었습니다. 공유기 포트를 여는 중(UPnP)…", port_opened="공유기의 {port} 포트를 열었습니다.",
+     host_upnp="서버를 열었습니다. 공유기 포트를 여는 중… (UPnP)", port_opened="공유기의 {port} 포트를 열었습니다.",
      port_failed="공유기가 {port} 포트를 자동으로 열지 못하게 했습니다. 직접 열거나(이 PC로 TCP 포워딩) 개인 네트워크(Tailscale, ZeroTier, Radmin VPN)를 사용해 그 IP를 알려 주세요.",
      give_address="친구에게 이 주소를 알려 주세요: {addr}   (같은 집 네트워크: {lan})",
      host_closed="친구 공개를 닫고 서버를 멈췄습니다.", checking="{url} 확인 중…",
@@ -518,10 +518,10 @@ _add("zh-CN",
      stopping="正在结束会话…", err_unexpected="意外错误：{err}",
      err_bad_folder="该文件似乎不是 CRIMESIGHT 的可执行文件（CrimeSight.exe）。",
      err_finish_first="请先结束会话。", restored="游戏已恢复为原始状态。",
-     already_original="游戏已经是原始状态。", loading_art="正在从你的游戏副本中准备插图（仅首次）…",
+     already_original="游戏已经是原始状态。", loading_art="正在从你的游戏副本中准备插图…（仅首次）",
      srv_local_on="本地服务器已启动。",
      opening="正在启动 CRIMESIGHT…", srv_stopped="服务器已停止。下次见！",
-     host_upnp="服务器已开放。正在尝试打开路由器端口（UPnP）…", port_opened="已在路由器上打开端口 {port}。",
+     host_upnp="服务器已开放。正在尝试打开路由器端口…（UPnP）", port_opened="已在路由器上打开端口 {port}。",
      port_failed="路由器不允许自动打开端口 {port}。请手动打开（将 TCP 转发到此电脑），或使用私有网络（Tailscale、ZeroTier 或 Radmin VPN）并告知该网络的 IP。",
      give_address="请把这个地址发给好友：{addr}   （同一家庭网络：{lan}）",
      host_closed="已停止向好友开放，服务器已停止。", checking="正在检查 {url}…",
@@ -569,10 +569,10 @@ _add("zh-TW",
      stopping="正在結束工作階段…", err_unexpected="意外錯誤：{err}",
      err_bad_folder="該檔案似乎不是 CRIMESIGHT 的執行檔（CrimeSight.exe）。",
      err_finish_first="請先結束工作階段。", restored="遊戲已還原為原始狀態。",
-     already_original="遊戲已經是原始狀態。", loading_art="正在從你的遊戲副本準備插圖（僅限第一次）…",
+     already_original="遊戲已經是原始狀態。", loading_art="正在從你的遊戲副本準備插圖…（僅限第一次）",
      srv_local_on="本機伺服器已啟動。",
      opening="正在啟動 CRIMESIGHT…", srv_stopped="伺服器已停止。下次見！",
-     host_upnp="伺服器已開放。正在嘗試開啟路由器連接埠（UPnP）…", port_opened="已在路由器上開啟連接埠 {port}。",
+     host_upnp="伺服器已開放。正在嘗試開啟路由器連接埠…（UPnP）", port_opened="已在路由器上開啟連接埠 {port}。",
      port_failed="路由器不允許自動開啟連接埠 {port}。請手動開啟（將 TCP 轉送到這台電腦），或使用私人網路（Tailscale、ZeroTier 或 Radmin VPN）並告知該網路的 IP。",
      give_address="請把這個地址告訴好友：{addr}   （同一家用網路：{lan}）",
      host_closed="已停止向好友開放，伺服器已停止。", checking="正在檢查 {url}…",
@@ -596,154 +596,132 @@ _MODS = {
         mods_btn="Mods", mods_title="Mods",
         mods_desc="Add your own stamps and avatars. The game's own ones don't change. Images of any size work.",
         mods_how_stamps="Put your stamp images (PNG, JPG…) in the “stamps” folder inside the mods folder.", mods_how_avatars="Put your avatar images (PNG, JPG…) in the “avatars” folder inside the mods folder.",
-        cursor_none="No custom cursor", cursor_desc_on="{size} · appears when you open the game from the launcher, or within a few seconds if it's already open.", cursor_extra="{extra} extra cursor(s).", cursor_desc_none="Choose an image to use as the game's cursor. A transparent PNG works best. Only you can see it. Needs hot reload (BepInEx).", cursor_hot_tip="Click point: tip (arrow)", cursor_hot_center="Click point: centre (crosshair)", cursor_hot_custom="Click point: custom", cursor_pick="Choose image…", cursor_folder="Open cursor folder", cursor_enable="Turn on", cursor_disable="Turn off", cursor_bad_image="That image can't be read ({err}).", mods_cursor="Cursor", mods_open="Open mods folder", mods_reload="Reload", mods_empty="Your mods folder is empty.",
+        cursor_none="No custom cursor", cursor_desc_on="{size} · appears when you open the game from the launcher, or within a few seconds if it's already open.", cursor_extra="{extra} extra cursor(s).", cursor_desc_none="Choose an image to use as the game's cursor. A transparent PNG works best. Only you can see it.", cursor_need_bep="Needs hot reload (BepInEx).", cursor_hot_tip="Click point: tip (arrow)", cursor_hot_center="Click point: centre (crosshair)", cursor_hot_custom="Click point: custom", cursor_pick="Choose image…", cursor_folder="Open cursor folder", cursor_enable="Turn on", cursor_disable="Turn off", cursor_bad_image="That image can't be read ({err}).", mods_cursor="Cursor", mods_open="Open mods folder", mods_reload="Reload", mods_empty="Your mods folder is empty.",
         mods_count="{stamps} {stamps:stamp|stamps} · {avatars} {avatars:avatar|avatars}", mods_on="On", mods_off="Off", mods_by="by {author}",
         mods_bad_images="{n} {n:image|images} couldn't be read",
-        mods_restart="Changes apply the next time you open the game from the launcher.",
-        mods_installing="Installing mods: {stamps} {stamps:stamp|stamps} and {avatars} {avatars:avatar|avatars}…",
         mods_removed="Mods removed from the game.", mods_failed="Couldn't install the mods ({err}).",
         mods_download_failed="Couldn't download the room's mods ({err}).",
-        mods_downloading="Downloading your stamps and avatars from the server…",
+        mods_downloading="Downloading mods from the server… ({mb} MB)",
         mods_confirm_title="This room uses mods",
         mods_confirm_yes="Download and join", mods_confirm_no="Don't join"),
     "es": dict(
         mods_btn="Mods", mods_title="Mods",
         mods_desc="Añade tus propios stickers y avatares. Los del juego no cambian. Sirven imágenes de cualquier tamaño.",
         mods_how_stamps="Pon las imágenes de tus stickers (PNG, JPG…) en la carpeta “stamps” de la carpeta de mods.", mods_how_avatars="Pon las imágenes de tus avatares (PNG, JPG…) en la carpeta “avatars” de la carpeta de mods.",
-        cursor_none="Sin cursor propio", cursor_desc_on="{size} · aparece al abrir el juego desde el lanzador, o en unos segundos si ya está abierto.", cursor_extra="{extra} cursor(es) extra.", cursor_desc_none="Elige una imagen para usarla como cursor del juego. Lo mejor es un PNG transparente. Solo lo ves tú. Necesita la recarga en caliente (BepInEx).", cursor_hot_tip="Clic: punta (flecha)", cursor_hot_center="Clic: centro (mira)", cursor_hot_custom="Clic: personalizado", cursor_pick="Elegir imagen…", cursor_folder="Abrir carpeta del cursor", cursor_enable="Activar", cursor_disable="Desactivar", cursor_bad_image="No se puede leer esa imagen ({err}).", mods_cursor="Cursor", mods_open="Abrir carpeta de mods", mods_reload="Recargar", mods_empty="Tu carpeta de mods está vacía.",
+        cursor_none="Sin cursor propio", cursor_desc_on="{size} · aparece al abrir el juego desde el lanzador, o en unos segundos si ya está abierto.", cursor_extra="{extra} cursor(es) extra.", cursor_desc_none="Elige una imagen para usarla como cursor del juego. Lo mejor es un PNG transparente. Solo lo ves tú.", cursor_need_bep="Necesita la recarga en caliente (BepInEx).", cursor_hot_tip="Clic: punta (flecha)", cursor_hot_center="Clic: centro (mira)", cursor_hot_custom="Clic: personalizado", cursor_pick="Elegir imagen…", cursor_folder="Abrir carpeta del cursor", cursor_enable="Activar", cursor_disable="Desactivar", cursor_bad_image="No se puede leer esa imagen ({err}).", mods_cursor="Cursor", mods_open="Abrir carpeta de mods", mods_reload="Recargar", mods_empty="Tu carpeta de mods está vacía.",
         mods_count="{stamps} {stamps:sticker|stickers} · {avatars} {avatars:avatar|avatares}", mods_on="Activado", mods_off="Desactivado",
         mods_by="de {author}", mods_bad_images="{n} {n:imagen no se ha|imágenes no se han} podido leer",
-        mods_restart="Los cambios se aplican la próxima vez que abras el juego desde el lanzador.",
-        mods_installing="Instalando mods: {stamps} {stamps:sticker|stickers} y {avatars} {avatars:avatar|avatares}…",
         mods_removed="Mods quitados del juego.", mods_failed="No se pudieron instalar los mods ({err}).",
         mods_download_failed="No se pudieron descargar los mods de la sala ({err}).",
-        mods_downloading="Descargando tus stickers y avatares del servidor…",
+        mods_downloading="Descargando mods del servidor… ({mb} MB)",
         mods_confirm_title="Esta sala usa mods",
         mods_confirm_yes="Descargar y unirme", mods_confirm_no="No unirme"),
     "fr": dict(
         mods_btn="Mods", mods_title="Mods",
         mods_desc="Ajoutez vos propres stickers et avatars. Ceux du jeu ne changent pas. Toutes les tailles d'image conviennent.",
         mods_how_stamps="Mettez les images de vos stickers (PNG, JPG…) dans le dossier « stamps » du dossier des mods.", mods_how_avatars="Mettez les images de vos avatars (PNG, JPG…) dans le dossier « avatars » du dossier des mods.",
-        cursor_none="Pas de curseur perso", cursor_desc_on="{size} · apparaît quand vous ouvrez le jeu depuis le lanceur, ou en quelques secondes s'il est déjà ouvert.", cursor_extra="{extra} curseur(s) en plus.", cursor_desc_none="Choisissez une image comme curseur du jeu. Un PNG transparent est idéal. Vous seul le voyez. Nécessite le rechargement à chaud (BepInEx).", cursor_hot_tip="Clic : pointe (flèche)", cursor_hot_center="Clic : centre (viseur)", cursor_hot_custom="Clic : personnalisé", cursor_pick="Choisir une image…", cursor_folder="Ouvrir le dossier du curseur", cursor_enable="Activer", cursor_disable="Désactiver", cursor_bad_image="Impossible de lire cette image ({err}).", mods_cursor="Curseur", mods_open="Ouvrir le dossier des mods", mods_reload="Actualiser", mods_empty="Votre dossier des mods est vide.",
+        cursor_none="Pas de curseur perso", cursor_desc_on="{size} · apparaît quand vous ouvrez le jeu depuis le lanceur, ou en quelques secondes s'il est déjà ouvert.", cursor_extra="{extra} curseur(s) en plus.", cursor_desc_none="Choisissez une image comme curseur du jeu. Un PNG transparent est idéal. Vous seul le voyez.", cursor_need_bep="Nécessite le rechargement à chaud (BepInEx).", cursor_hot_tip="Clic : pointe (flèche)", cursor_hot_center="Clic : centre (viseur)", cursor_hot_custom="Clic : personnalisé", cursor_pick="Choisir une image…", cursor_folder="Ouvrir le dossier du curseur", cursor_enable="Activer", cursor_disable="Désactiver", cursor_bad_image="Impossible de lire cette image ({err}).", mods_cursor="Curseur", mods_open="Ouvrir le dossier des mods", mods_reload="Actualiser", mods_empty="Votre dossier des mods est vide.",
         mods_count="{stamps} {stamps:sticker|stickers} · {avatars} {avatars:avatar|avatars}", mods_on="Activé", mods_off="Désactivé",
         mods_by="par {author}", mods_bad_images="{n} {n:image n'a pas pu être lue|images n'ont pas pu être lues}",
-        mods_restart="Les changements s'appliquent la prochaine fois que vous ouvrez le jeu depuis le lanceur.",
-        mods_installing="Installation des mods : {stamps} {stamps:sticker|stickers} et {avatars} {avatars:avatar|avatars}…",
         mods_removed="Mods retirés du jeu.", mods_failed="Impossible d'installer les mods ({err}).",
         mods_download_failed="Impossible de télécharger les mods du salon ({err}).",
-        mods_downloading="Téléchargement de vos stickers et avatars depuis le serveur…",
+        mods_downloading="Téléchargement des mods depuis le serveur… ({mb} Mo)",
         mods_confirm_title="Ce salon utilise des mods",
         mods_confirm_yes="Télécharger et rejoindre", mods_confirm_no="Ne pas rejoindre"),
     "it": dict(
         mods_btn="Mod", mods_title="Mod",
         mods_desc="Aggiungi i tuoi sticker e avatar. Quelli del gioco non cambiano. Vanno bene immagini di qualsiasi dimensione.",
         mods_how_stamps="Metti le immagini dei tuoi sticker (PNG, JPG…) nella cartella “stamps” della cartella dei mod.", mods_how_avatars="Metti le immagini dei tuoi avatar (PNG, JPG…) nella cartella “avatars” della cartella dei mod.",
-        cursor_none="Nessun cursore personalizzato", cursor_desc_on="{size} · compare quando apri il gioco dal launcher, o in pochi secondi se è già aperto.", cursor_extra="{extra} cursore/i extra.", cursor_desc_none="Scegli un'immagine da usare come cursore del gioco. L'ideale è un PNG trasparente. Lo vedi solo tu. Serve la ricarica a caldo (BepInEx).", cursor_hot_tip="Clic: punta (freccia)", cursor_hot_center="Clic: centro (mirino)", cursor_hot_custom="Clic: personalizzato", cursor_pick="Scegli immagine…", cursor_folder="Apri cartella del cursore", cursor_enable="Attiva", cursor_disable="Disattiva", cursor_bad_image="Impossibile leggere l'immagine ({err}).", mods_cursor="Cursore", mods_open="Apri cartella dei mod", mods_reload="Ricarica", mods_empty="La tua cartella dei mod è vuota.",
+        cursor_none="Nessun cursore personalizzato", cursor_desc_on="{size} · compare quando apri il gioco dal launcher, o in pochi secondi se è già aperto.", cursor_extra="{extra} cursore/i extra.", cursor_desc_none="Scegli un'immagine da usare come cursore del gioco. L'ideale è un PNG trasparente. Lo vedi solo tu.", cursor_need_bep="Serve la ricarica a caldo (BepInEx).", cursor_hot_tip="Clic: punta (freccia)", cursor_hot_center="Clic: centro (mirino)", cursor_hot_custom="Clic: personalizzato", cursor_pick="Scegli immagine…", cursor_folder="Apri cartella del cursore", cursor_enable="Attiva", cursor_disable="Disattiva", cursor_bad_image="Impossibile leggere l'immagine ({err}).", mods_cursor="Cursore", mods_open="Apri cartella dei mod", mods_reload="Ricarica", mods_empty="La tua cartella dei mod è vuota.",
         mods_count="{stamps} sticker · {avatars} avatar", mods_on="Attivo", mods_off="Disattivato",
         mods_by="di {author}", mods_bad_images="{n} {n:immagine non è leggibile|immagini non sono leggibili}",
-        mods_restart="Le modifiche si applicano la prossima volta che apri il gioco dal launcher.",
-        mods_installing="Installazione dei mod: {stamps} sticker e {avatars} avatar…",
         mods_removed="Mod rimossi dal gioco.", mods_failed="Impossibile installare i mod ({err}).",
         mods_download_failed="Impossibile scaricare i mod della stanza ({err}).",
-        mods_downloading="Download dei tuoi sticker e avatar dal server…",
+        mods_downloading="Download dei mod dal server… ({mb} MB)",
         mods_confirm_title="Questa stanza usa dei mod",
         mods_confirm_yes="Scarica ed entra", mods_confirm_no="Non entrare"),
     "de": dict(
         mods_btn="Mods", mods_title="Mods",
         mods_desc="Füge eigene Sticker und Avatare hinzu. Die des Spiels ändern sich nicht. Bilder jeder Größe funktionieren.",
         mods_how_stamps="Lege deine Sticker-Bilder (PNG, JPG…) in den Ordner „stamps“ im Mod-Ordner.", mods_how_avatars="Lege deine Avatar-Bilder (PNG, JPG…) in den Ordner „avatars“ im Mod-Ordner.",
-        cursor_none="Kein eigener Cursor", cursor_desc_on="{size} · erscheint, wenn du das Spiel über den Launcher öffnest, oder nach wenigen Sekunden, wenn es schon läuft.", cursor_extra="{extra} weitere Cursor.", cursor_desc_none="Wähle ein Bild als Cursor des Spiels. Am besten ein transparentes PNG. Nur du siehst ihn. Braucht Hot Reload (BepInEx).", cursor_hot_tip="Klick: Spitze (Pfeil)", cursor_hot_center="Klick: Mitte (Fadenkreuz)", cursor_hot_custom="Klick: eigener", cursor_pick="Bild wählen…", cursor_folder="Cursor-Ordner öffnen", cursor_enable="Einschalten", cursor_disable="Ausschalten", cursor_bad_image="Das Bild kann nicht gelesen werden ({err}).", mods_cursor="Cursor", mods_open="Mod-Ordner öffnen", mods_reload="Neu laden", mods_empty="Dein Mod-Ordner ist leer.",
+        cursor_none="Kein eigener Cursor", cursor_desc_on="{size} · erscheint, wenn du das Spiel über den Launcher öffnest, oder nach wenigen Sekunden, wenn es schon läuft.", cursor_extra="{extra} weitere Cursor.", cursor_desc_none="Wähle ein Bild als Cursor des Spiels. Am besten ein transparentes PNG. Nur du siehst ihn.", cursor_need_bep="Braucht Hot Reload (BepInEx).", cursor_hot_tip="Klick: Spitze (Pfeil)", cursor_hot_center="Klick: Mitte (Fadenkreuz)", cursor_hot_custom="Klick: eigener", cursor_pick="Bild wählen…", cursor_folder="Cursor-Ordner öffnen", cursor_enable="Einschalten", cursor_disable="Ausschalten", cursor_bad_image="Das Bild kann nicht gelesen werden ({err}).", mods_cursor="Cursor", mods_open="Mod-Ordner öffnen", mods_reload="Neu laden", mods_empty="Dein Mod-Ordner ist leer.",
         mods_count="{stamps} Sticker · {avatars} {avatars:Avatar|Avatare}", mods_on="An", mods_off="Aus",
         mods_by="von {author}", mods_bad_images="{n} {n:Bild konnte|Bilder konnten} nicht gelesen werden",
-        mods_restart="Änderungen gelten ab dem nächsten Spielstart über den Launcher.",
-        mods_installing="Mods werden installiert: {stamps} Sticker und {avatars} {avatars:Avatar|Avatare}…",
         mods_removed="Mods aus dem Spiel entfernt.", mods_failed="Die Mods konnten nicht installiert werden ({err}).",
         mods_download_failed="Die Mods des Raums konnten nicht heruntergeladen werden ({err}).",
-        mods_downloading="Lade deine Sticker und Avatare vom Server herunter…",
+        mods_downloading="Lade Mods vom Server herunter… ({mb} MB)",
         mods_confirm_title="Dieser Raum nutzt Mods",
         mods_confirm_yes="Herunterladen und beitreten", mods_confirm_no="Nicht beitreten"),
     "pt": dict(
         mods_btn="Mods", mods_title="Mods",
         mods_desc="Adicione seus próprios emojis e avatares. Os do jogo não mudam. Servem imagens de qualquer tamanho.",
         mods_how_stamps="Coloque as imagens dos seus emojis (PNG, JPG…) na pasta “stamps” da pasta de mods.", mods_how_avatars="Coloque as imagens dos seus avatares (PNG, JPG…) na pasta “avatars” da pasta de mods.",
-        cursor_none="Sem cursor próprio", cursor_desc_on="{size} · aparece ao abrir o jogo pelo launcher, ou em alguns segundos se ele já estiver aberto.", cursor_extra="{extra} cursor(es) extra.", cursor_desc_none="Escolha uma imagem para usar como cursor do jogo. O ideal é um PNG transparente. Só você vê. Precisa da recarga instantânea (BepInEx).", cursor_hot_tip="Clique: ponta (seta)", cursor_hot_center="Clique: centro (mira)", cursor_hot_custom="Clique: personalizado", cursor_pick="Escolher imagem…", cursor_folder="Abrir pasta do cursor", cursor_enable="Ativar", cursor_disable="Desativar", cursor_bad_image="Não foi possível ler a imagem ({err}).", mods_cursor="Cursor", mods_open="Abrir pasta de mods", mods_reload="Recarregar", mods_empty="Sua pasta de mods está vazia.",
+        cursor_none="Sem cursor próprio", cursor_desc_on="{size} · aparece ao abrir o jogo pelo launcher, ou em alguns segundos se ele já estiver aberto.", cursor_extra="{extra} cursor(es) extra.", cursor_desc_none="Escolha uma imagem para usar como cursor do jogo. O ideal é um PNG transparente. Só você vê.", cursor_need_bep="Precisa da recarga instantânea (BepInEx).", cursor_hot_tip="Clique: ponta (seta)", cursor_hot_center="Clique: centro (mira)", cursor_hot_custom="Clique: personalizado", cursor_pick="Escolher imagem…", cursor_folder="Abrir pasta do cursor", cursor_enable="Ativar", cursor_disable="Desativar", cursor_bad_image="Não foi possível ler a imagem ({err}).", mods_cursor="Cursor", mods_open="Abrir pasta de mods", mods_reload="Recarregar", mods_empty="Sua pasta de mods está vazia.",
         mods_count="{stamps} {stamps:emoji|emojis} · {avatars} {avatars:avatar|avatares}", mods_on="Ativado", mods_off="Desativado",
         mods_by="de {author}", mods_bad_images="{n} {n:imagem não pôde ser lida|imagens não puderam ser lidas}",
-        mods_restart="As mudanças valem a partir da próxima vez que abrir o jogo pelo launcher.",
-        mods_installing="Instalando mods: {stamps} {stamps:emoji|emojis} e {avatars} {avatars:avatar|avatares}…",
         mods_removed="Mods removidos do jogo.", mods_failed="Não foi possível instalar os mods ({err}).",
         mods_download_failed="Não foi possível baixar os mods da sala ({err}).",
-        mods_downloading="Baixando seus emojis e avatares do servidor…",
+        mods_downloading="Baixando mods do servidor… ({mb} MB)",
         mods_confirm_title="Esta sala usa mods",
         mods_confirm_yes="Baixar e entrar", mods_confirm_no="Não entrar"),
     "ru": dict(
         mods_btn="Моды", mods_title="Моды",
         mods_desc="Добавляйте свои шаблоны и аватары. Игровые не меняются. Подойдут картинки любого размера.",
         mods_how_stamps="Положите картинки шаблонов (PNG, JPG…) в папку «stamps» в папке модов.", mods_how_avatars="Положите картинки аватаров (PNG, JPG…) в папку «avatars» в папке модов.",
-        cursor_none="Свой курсор не задан", cursor_desc_on="{size} · появляется при запуске игры из лаунчера или через несколько секунд, если она уже открыта.", cursor_extra="Доп. курсоров: {extra}.", cursor_desc_none="Выберите картинку для курсора игры. Лучше всего прозрачный PNG. Видите его только вы. Нужна горячая перезагрузка (BepInEx).", cursor_hot_tip="Клик: кончик (стрелка)", cursor_hot_center="Клик: центр (прицел)", cursor_hot_custom="Клик: свой", cursor_pick="Выбрать картинку…", cursor_folder="Открыть папку курсора", cursor_enable="Включить", cursor_disable="Выключить", cursor_bad_image="Не удаётся прочитать картинку ({err}).", mods_cursor="Курсор", mods_open="Открыть папку модов", mods_reload="Обновить", mods_empty="Папка модов пуста.",
+        cursor_none="Свой курсор не задан", cursor_desc_on="{size} · появляется при запуске игры из лаунчера или через несколько секунд, если она уже открыта.", cursor_extra="Доп. курсоров: {extra}.", cursor_desc_none="Выберите картинку для курсора игры. Лучше всего прозрачный PNG. Видите его только вы.", cursor_need_bep="Нужна горячая перезагрузка (BepInEx).", cursor_hot_tip="Клик: кончик (стрелка)", cursor_hot_center="Клик: центр (прицел)", cursor_hot_custom="Клик: свой", cursor_pick="Выбрать картинку…", cursor_folder="Открыть папку курсора", cursor_enable="Включить", cursor_disable="Выключить", cursor_bad_image="Не удаётся прочитать картинку ({err}).", mods_cursor="Курсор", mods_open="Открыть папку модов", mods_reload="Обновить", mods_empty="Папка модов пуста.",
         mods_count="Шаблоны: {stamps} · аватары: {avatars}", mods_on="Вкл.", mods_off="Выкл.",
         mods_by="автор: {author}", mods_bad_images="Не удалось прочитать изображений: {n}",
-        mods_restart="Изменения вступят в силу при следующем запуске игры из лаунчера.",
-        mods_installing="Установка модов: шаблоны — {stamps}, аватары — {avatars}…",
         mods_removed="Моды удалены из игры.", mods_failed="Не удалось установить моды ({err}).",
         mods_download_failed="Не удалось скачать моды комнаты ({err}).",
-        mods_downloading="Загрузка ваших шаблонов и аватаров с сервера…",
+        mods_downloading="Загрузка модов с сервера… ({mb} МБ)",
         mods_confirm_title="В этой комнате есть моды",
         mods_confirm_yes="Скачать и войти", mods_confirm_no="Не входить"),
     "ja": dict(
         mods_btn="MOD", mods_title="MOD",
         mods_desc="自分のスタンプやアバターを追加できます。ゲームのものは変わりません。画像のサイズは自由です。",
         mods_how_stamps="スタンプの画像（PNG、JPGなど）をMODフォルダーの中の「stamps」フォルダーに入れてください。", mods_how_avatars="アバターの画像（PNG、JPGなど）をMODフォルダーの中の「avatars」フォルダーに入れてください。",
-        cursor_none="カスタムカーソルなし", cursor_desc_on="{size} · ランチャーからゲームを開くと表示されます（起動中なら数秒で反映）。", cursor_extra="追加カーソル：{extra}", cursor_desc_none="ゲームのカーソルにする画像を選びます。透過PNGがおすすめです。自分にだけ表示されます。ホットリロード（BepInEx）が必要です。", cursor_hot_tip="クリック位置：先端（矢印）", cursor_hot_center="クリック位置：中央（照準）", cursor_hot_custom="クリック位置：カスタム", cursor_pick="画像を選ぶ…", cursor_folder="カーソルフォルダーを開く", cursor_enable="オンにする", cursor_disable="オフにする", cursor_bad_image="画像を読み込めません（{err}）。", mods_cursor="カーソル", mods_open="MODフォルダーを開く", mods_reload="再読み込み", mods_empty="MODフォルダーは空です。",
+        cursor_none="カスタムカーソルなし", cursor_desc_on="{size} · ランチャーからゲームを開くと表示されます（起動中なら数秒で反映）。", cursor_extra="追加カーソル：{extra}", cursor_desc_none="ゲームのカーソルにする画像を選びます。透過PNGがおすすめです。自分にだけ表示されます。", cursor_need_bep="ホットリロード（BepInEx）が必要です。", cursor_hot_tip="クリック位置：先端（矢印）", cursor_hot_center="クリック位置：中央（照準）", cursor_hot_custom="クリック位置：カスタム", cursor_pick="画像を選ぶ…", cursor_folder="カーソルフォルダーを開く", cursor_enable="オンにする", cursor_disable="オフにする", cursor_bad_image="画像を読み込めません（{err}）。", mods_cursor="カーソル", mods_open="MODフォルダーを開く", mods_reload="再読み込み", mods_empty="MODフォルダーは空です。",
         mods_count="スタンプ {stamps} · アバター {avatars}", mods_on="オン", mods_off="オフ",
         mods_by="作者：{author}", mods_bad_images="{n} 枚の画像を読み込めませんでした",
-        mods_restart="変更は次にランチャーからゲームを起動したときに反映されます。",
-        mods_installing="MODをインストール中：スタンプ {stamps}、アバター {avatars}…",
         mods_removed="ゲームからMODを外しました。", mods_failed="MODをインストールできませんでした（{err}）。",
         mods_download_failed="ルームのMODをダウンロードできませんでした（{err}）。",
-        mods_downloading="サーバーからあなたのスタンプとアバターをダウンロード中…",
+        mods_downloading="サーバーからMODをダウンロード中…（{mb} MB）",
         mods_confirm_title="このルームはMODを使用しています",
         mods_confirm_yes="ダウンロードして参加", mods_confirm_no="参加しない"),
     "ko": dict(
         mods_btn="모드", mods_title="모드",
         mods_desc="나만의 스탬프와 아바타를 추가하세요. 게임의 것은 바뀌지 않습니다. 이미지 크기는 상관없습니다.",
         mods_how_stamps="스탬프 이미지(PNG, JPG 등)를 모드 폴더 안의 “stamps” 폴더에 넣으세요.", mods_how_avatars="아바타 이미지(PNG, JPG 등)를 모드 폴더 안의 “avatars” 폴더에 넣으세요.",
-        cursor_none="사용자 커서 없음", cursor_desc_on="{size} · 런처에서 게임을 열면 나타납니다(이미 열려 있으면 몇 초 안에).", cursor_extra="추가 커서 {extra}개.", cursor_desc_none="게임 커서로 쓸 이미지를 고르세요. 투명 PNG가 가장 좋습니다. 나만 보입니다. 실시간 반영(BepInEx) 기능이 필요합니다.", cursor_hot_tip="클릭: 끝(화살표)", cursor_hot_center="클릭: 가운데(조준)", cursor_hot_custom="클릭: 사용자 지정", cursor_pick="이미지 선택…", cursor_folder="커서 폴더 열기", cursor_enable="켜기", cursor_disable="끄기", cursor_bad_image="이미지를 읽을 수 없습니다 ({err}).", mods_cursor="커서", mods_open="모드 폴더 열기", mods_reload="새로고침", mods_empty="모드 폴더가 비어 있습니다.",
+        cursor_none="사용자 커서 없음", cursor_desc_on="{size} · 런처에서 게임을 열면 나타납니다(이미 열려 있으면 몇 초 안에).", cursor_extra="추가 커서 {extra}개.", cursor_desc_none="게임 커서로 쓸 이미지를 고르세요. 투명 PNG가 가장 좋습니다. 나만 보입니다.", cursor_need_bep="실시간 반영(BepInEx) 기능이 필요합니다.", cursor_hot_tip="클릭: 끝(화살표)", cursor_hot_center="클릭: 가운데(조준)", cursor_hot_custom="클릭: 사용자 지정", cursor_pick="이미지 선택…", cursor_folder="커서 폴더 열기", cursor_enable="켜기", cursor_disable="끄기", cursor_bad_image="이미지를 읽을 수 없습니다 ({err}).", mods_cursor="커서", mods_open="모드 폴더 열기", mods_reload="새로고침", mods_empty="모드 폴더가 비어 있습니다.",
         mods_count="스탬프 {stamps} · 아바타 {avatars}", mods_on="켜짐", mods_off="꺼짐",
         mods_by="제작: {author}", mods_bad_images="이미지 {n}개를 읽지 못했습니다",
-        mods_restart="변경 사항은 다음에 런처로 게임을 열 때 적용됩니다.",
-        mods_installing="모드 설치 중: 스탬프 {stamps}개, 아바타 {avatars}개…",
         mods_removed="게임에서 모드를 제거했습니다.", mods_failed="모드를 설치하지 못했습니다 ({err}).",
         mods_download_failed="방의 모드를 내려받지 못했습니다 ({err}).",
-        mods_downloading="서버에서 내 스탬프와 아바타를 내려받는 중…",
+        mods_downloading="서버에서 모드를 내려받는 중… ({mb} MB)",
         mods_confirm_title="이 방은 모드를 사용합니다",
         mods_confirm_yes="내려받고 참가", mods_confirm_no="참가 안 함"),
     "zh-CN": dict(
         mods_btn="模组", mods_title="模组",
         mods_desc="添加你自己的表情和头像。游戏原有的不会改变。任何尺寸的图片都可以。",
         mods_how_stamps="把表情图片（PNG、JPG 等）放进模组文件夹里的“stamps”文件夹。", mods_how_avatars="把头像图片（PNG、JPG 等）放进模组文件夹里的“avatars”文件夹。",
-        cursor_none="未设置自定义光标", cursor_desc_on="{size} · 从启动器打开游戏时出现；如果游戏已打开，几秒内出现。", cursor_extra="额外光标：{extra} 个。", cursor_desc_none="选择一张图片作为游戏光标。最好用透明 PNG。只有你能看到。需要热重载（BepInEx）。", cursor_hot_tip="点击点：尖端（箭头）", cursor_hot_center="点击点：中心（准星）", cursor_hot_custom="点击点：自定义", cursor_pick="选择图片…", cursor_folder="打开光标文件夹", cursor_enable="开启", cursor_disable="关闭", cursor_bad_image="无法读取该图片（{err}）。", mods_cursor="光标", mods_open="打开模组文件夹", mods_reload="重新加载", mods_empty="你的模组文件夹是空的。",
+        cursor_none="未设置自定义光标", cursor_desc_on="{size} · 从启动器打开游戏时出现；如果游戏已打开，几秒内出现。", cursor_extra="额外光标：{extra} 个。", cursor_desc_none="选择一张图片作为游戏光标。最好用透明 PNG。只有你能看到。", cursor_need_bep="需要热重载（BepInEx）。", cursor_hot_tip="点击点：尖端（箭头）", cursor_hot_center="点击点：中心（准星）", cursor_hot_custom="点击点：自定义", cursor_pick="选择图片…", cursor_folder="打开光标文件夹", cursor_enable="开启", cursor_disable="关闭", cursor_bad_image="无法读取该图片（{err}）。", mods_cursor="光标", mods_open="打开模组文件夹", mods_reload="重新加载", mods_empty="你的模组文件夹是空的。",
         mods_count="表情 {stamps} · 头像 {avatars}", mods_on="已启用", mods_off="已停用",
         mods_by="作者：{author}", mods_bad_images="有 {n} 张图片无法读取",
-        mods_restart="更改会在下次从启动器打开游戏时生效。",
-        mods_installing="正在安装模组：表情 {stamps} 个，头像 {avatars} 个…",
         mods_removed="已从游戏中移除模组。", mods_failed="无法安装模组（{err}）。",
         mods_download_failed="无法下载房间的模组（{err}）。",
-        mods_downloading="正在从服务器下载你的表情和头像…",
+        mods_downloading="正在从服务器下载模组…（{mb} MB）",
         mods_confirm_title="这个房间使用了模组",
         mods_confirm_yes="下载并加入", mods_confirm_no="不加入"),
     "zh-TW": dict(
         mods_btn="模組", mods_title="模組",
         mods_desc="加入你自己的貼圖和頭像。遊戲原有的不會改變。任何尺寸的圖片都可以。",
         mods_how_stamps="把貼圖圖片（PNG、JPG 等）放進模組資料夾裡的「stamps」資料夾。", mods_how_avatars="把頭像圖片（PNG、JPG 等）放進模組資料夾裡的「avatars」資料夾。",
-        cursor_none="未設定自訂游標", cursor_desc_on="{size} · 從啟動器開啟遊戲時出現；如果遊戲已開啟，幾秒內出現。", cursor_extra="額外游標：{extra} 個。", cursor_desc_none="選擇一張圖片作為遊戲游標。最好用透明 PNG。只有你看得到。需要熱重載（BepInEx）。", cursor_hot_tip="點擊點：尖端（箭頭）", cursor_hot_center="點擊點：中心（準星）", cursor_hot_custom="點擊點：自訂", cursor_pick="選擇圖片…", cursor_folder="開啟游標資料夾", cursor_enable="開啟", cursor_disable="關閉", cursor_bad_image="無法讀取該圖片（{err}）。", mods_cursor="游標", mods_open="開啟模組資料夾", mods_reload="重新載入", mods_empty="你的模組資料夾是空的。",
+        cursor_none="未設定自訂游標", cursor_desc_on="{size} · 從啟動器開啟遊戲時出現；如果遊戲已開啟，幾秒內出現。", cursor_extra="額外游標：{extra} 個。", cursor_desc_none="選擇一張圖片作為遊戲游標。最好用透明 PNG。只有你看得到。", cursor_need_bep="需要熱重載（BepInEx）。", cursor_hot_tip="點擊點：尖端（箭頭）", cursor_hot_center="點擊點：中心（準星）", cursor_hot_custom="點擊點：自訂", cursor_pick="選擇圖片…", cursor_folder="開啟游標資料夾", cursor_enable="開啟", cursor_disable="關閉", cursor_bad_image="無法讀取該圖片（{err}）。", mods_cursor="游標", mods_open="開啟模組資料夾", mods_reload="重新載入", mods_empty="你的模組資料夾是空的。",
         mods_count="貼圖 {stamps} · 頭像 {avatars}", mods_on="已啟用", mods_off="已停用",
         mods_by="作者：{author}", mods_bad_images="有 {n} 張圖片無法讀取",
-        mods_restart="變更會在下次從啟動器開啟遊戲時生效。",
-        mods_installing="正在安裝模組：貼圖 {stamps} 個，頭像 {avatars} 個…",
         mods_removed="已從遊戲中移除模組。", mods_failed="無法安裝模組（{err}）。",
         mods_download_failed="無法下載房間的模組（{err}）。",
-        mods_downloading="正在從伺服器下載你的貼圖和頭像…",
+        mods_downloading="正在從伺服器下載模組…（{mb} MB）",
         mods_confirm_title="這個房間使用了模組",
         mods_confirm_yes="下載並加入", mods_confirm_no="不加入"),
 }
@@ -774,7 +752,7 @@ for _l, _v in _TEXT_HINT.items():
 # --- hot reload with BepInEx (on by default: the launcher installs it by itself)
 # -----------------------------------------------
 _BEP = {
-    "en": dict(bep_title="Hot reload", bep_desc="Shows mod changes without restarting the game. Also needed for the custom cursor, 3D models and custom scenarios. It uses BepInEx, a mod loader that the launcher downloads for you (34 MB). You can remove it at any time.",
+    "en": dict(bep_title="Hot reload", bep_desc="Needed for all mods, and shows their changes without restarting the game. It uses BepInEx, a mod loader that the launcher downloads for you (34 MB). You can remove it at any time.",
                bep_status_off="Off", bep_status_on="On", bep_status_first="On · the game will take about a minute to start next time (first time only)",
                bep_enable="Turn on", bep_disable="Remove BepInEx", bep_installing="Downloading BepInEx… {pct}%", bep_installed="Hot reload turned on.",
                bep_removed="BepInEx removed: the game is back to normal.", bep_download_failed="Couldn't download BepInEx ({err}).",
@@ -782,8 +760,8 @@ _BEP = {
                mods_live_restart="A match keeps the mods it started with. A room with other players keeps them until you leave it.",
                mods_locked_room="Your mod changes will show once you leave the room.",
                mods_locked_match="Your mod changes will show once the match ends.",
-               mods_host_changed="The host changed their mods: restart the game to see them (or turn on hot reload)."),
-    "es": dict(bep_title="Recarga en caliente", bep_desc="Muestra los cambios de los mods sin reiniciar el juego. También hace falta para el cursor propio, los modelos 3D y los escenarios personalizados. Usa BepInEx, un cargador de mods que el lanzador descarga por ti (34 MB). Puedes quitarlo cuando quieras.",
+               mods_off_bep="The mods won't show in the game: turn on hot reload (BepInEx) in Mods."),
+    "es": dict(bep_title="Recarga en caliente", bep_desc="Hace falta para todos los mods, y muestra sus cambios sin reiniciar el juego. Usa BepInEx, un cargador de mods que el lanzador descarga por ti (34 MB). Puedes quitarlo cuando quieras.",
                bep_status_off="Desactivada", bep_status_on="Activada", bep_status_first="Activada · el próximo arranque del juego tarda un minuto (solo la primera vez)",
                bep_enable="Activar", bep_disable="Quitar BepInEx", bep_installing="Descargando BepInEx… {pct}%", bep_installed="Recarga en caliente activada.",
                bep_removed="BepInEx quitado: el juego vuelve a estar como siempre.", bep_download_failed="No se pudo descargar BepInEx ({err}).",
@@ -791,8 +769,8 @@ _BEP = {
                mods_live_restart="Una partida mantiene los mods con los que empezó. Una sala con otros jugadores los mantiene hasta que salgas de ella.",
                mods_locked_room="Los cambios en tus mods se verán cuando salgas de la sala.",
                mods_locked_match="Los cambios en tus mods se verán cuando termine la partida.",
-               mods_host_changed="El anfitrión ha cambiado sus mods: vuelve a abrir el juego para verlos (o activa la recarga en caliente)."),
-    "fr": dict(bep_title="Rechargement à chaud", bep_desc="Affiche les changements des mods sans redémarrer le jeu. Aussi nécessaire pour le curseur perso, les modèles 3D et les scénarios personnalisés. Il utilise BepInEx, un chargeur de mods que le lanceur télécharge pour vous (34 Mo). Vous pouvez le retirer à tout moment.",
+               mods_off_bep="Los mods no se verán en el juego: activa la recarga en caliente (BepInEx) en Mods."),
+    "fr": dict(bep_title="Rechargement à chaud", bep_desc="Nécessaire pour tous les mods, et affiche leurs changements sans redémarrer le jeu. Il utilise BepInEx, un chargeur de mods que le lanceur télécharge pour vous (34 Mo). Vous pouvez le retirer à tout moment.",
                bep_status_off="Désactivé", bep_status_on="Activé", bep_status_first="Activé · le prochain lancement du jeu prend environ une minute (la première fois seulement)",
                bep_enable="Activer", bep_disable="Retirer BepInEx", bep_installing="Téléchargement de BepInEx… {pct}%", bep_installed="Rechargement à chaud activé.",
                bep_removed="BepInEx retiré : le jeu est revenu à la normale.", bep_download_failed="Impossible de télécharger BepInEx ({err}).",
@@ -800,8 +778,8 @@ _BEP = {
                mods_live_restart="Une partie garde les mods avec lesquels elle a commencé. Un salon avec d'autres joueurs les garde jusqu'à ce que vous le quittiez.",
                mods_locked_room="Les changements de vos mods apparaîtront quand vous quitterez le salon.",
                mods_locked_match="Les changements de vos mods apparaîtront à la fin de la partie.",
-               mods_host_changed="L'hôte a changé ses mods : relancez le jeu pour les voir (ou activez le rechargement à chaud)."),
-    "it": dict(bep_title="Ricarica a caldo", bep_desc="Mostra le modifiche dei mod senza riavviare il gioco. Serve anche per il cursore personalizzato, i modelli 3D e gli scenari personalizzati. Usa BepInEx, un caricatore di mod che il launcher scarica per te (34 MB). Puoi rimuoverlo quando vuoi.",
+               mods_off_bep="Les mods n'apparaîtront pas dans le jeu : activez le rechargement à chaud (BepInEx) dans Mods."),
+    "it": dict(bep_title="Ricarica a caldo", bep_desc="Serve per tutti i mod e mostra le loro modifiche senza riavviare il gioco. Usa BepInEx, un caricatore di mod che il launcher scarica per te (34 MB). Puoi rimuoverlo quando vuoi.",
                bep_status_off="Disattivata", bep_status_on="Attiva", bep_status_first="Attiva · il prossimo avvio del gioco richiede circa un minuto (solo la prima volta)",
                bep_enable="Attiva", bep_disable="Rimuovi BepInEx", bep_installing="Download di BepInEx… {pct}%", bep_installed="Ricarica a caldo attivata.",
                bep_removed="BepInEx rimosso: il gioco è tornato come prima.", bep_download_failed="Impossibile scaricare BepInEx ({err}).",
@@ -809,8 +787,8 @@ _BEP = {
                mods_live_restart="Una partita mantiene i mod con cui è iniziata. Una stanza con altri giocatori li mantiene finché non ne esci.",
                mods_locked_room="Le modifiche ai tuoi mod si vedranno quando uscirai dalla stanza.",
                mods_locked_match="Le modifiche ai tuoi mod si vedranno a fine partita.",
-               mods_host_changed="L'host ha cambiato i suoi mod: riapri il gioco per vederli (o attiva la ricarica a caldo)."),
-    "de": dict(bep_title="Hot Reload", bep_desc="Zeigt Mod-Änderungen ohne Neustart des Spiels. Auch nötig für den eigenen Cursor, 3D-Modelle und eigene Szenarien. Es nutzt BepInEx, einen Mod-Loader, den der Launcher für dich herunterlädt (34 MB). Du kannst ihn jederzeit entfernen.",
+               mods_off_bep="I mod non si vedranno nel gioco: attiva la ricarica a caldo (BepInEx) in Mod."),
+    "de": dict(bep_title="Hot Reload", bep_desc="Nötig für alle Mods und zeigt ihre Änderungen ohne Neustart des Spiels. Es nutzt BepInEx, einen Mod-Loader, den der Launcher für dich herunterlädt (34 MB). Du kannst ihn jederzeit entfernen.",
                bep_status_off="Aus", bep_status_on="An", bep_status_first="An · der nächste Spielstart dauert etwa eine Minute (nur beim ersten Mal)",
                bep_enable="Aktivieren", bep_disable="BepInEx entfernen", bep_installing="BepInEx wird heruntergeladen… {pct}%", bep_installed="Hot Reload aktiviert.",
                bep_removed="BepInEx entfernt: Das Spiel ist wieder wie vorher.", bep_download_failed="BepInEx konnte nicht heruntergeladen werden ({err}).",
@@ -818,8 +796,8 @@ _BEP = {
                mods_live_restart="Ein Spiel behält die Mods, mit denen es begonnen hat. Ein Raum mit anderen Spielern behält sie, bis du ihn verlässt.",
                mods_locked_room="Änderungen an deinen Mods erscheinen, sobald du den Raum verlässt.",
                mods_locked_match="Änderungen an deinen Mods erscheinen, sobald das Spiel endet.",
-               mods_host_changed="Der Host hat seine Mods geändert: Starte das Spiel neu, um sie zu sehen (oder aktiviere Hot Reload)."),
-    "pt": dict(bep_title="Recarga instantânea", bep_desc="Mostra as mudanças dos mods sem reiniciar o jogo. Também é necessária para o cursor próprio, os modelos 3D e os cenários personalizados. Usa o BepInEx, um carregador de mods que o launcher baixa para você (34 MB). Você pode removê-lo quando quiser.",
+               mods_off_bep="Die Mods erscheinen nicht im Spiel: Aktiviere Hot Reload (BepInEx) unter Mods."),
+    "pt": dict(bep_title="Recarga instantânea", bep_desc="Necessária para todos os mods, e mostra as mudanças deles sem reiniciar o jogo. Usa o BepInEx, um carregador de mods que o launcher baixa para você (34 MB). Você pode removê-lo quando quiser.",
                bep_status_off="Desativada", bep_status_on="Ativada", bep_status_first="Ativada · a próxima abertura do jogo leva cerca de um minuto (só na primeira vez)",
                bep_enable="Ativar", bep_disable="Remover BepInEx", bep_installing="Baixando o BepInEx… {pct}%", bep_installed="Recarga instantânea ativada.",
                bep_removed="BepInEx removido: o jogo voltou ao normal.", bep_download_failed="Não foi possível baixar o BepInEx ({err}).",
@@ -827,8 +805,8 @@ _BEP = {
                mods_live_restart="Uma partida mantém os mods com que começou. Uma sala com outros jogadores os mantém até você sair dela.",
                mods_locked_room="As mudanças nos seus mods aparecerão quando você sair da sala.",
                mods_locked_match="As mudanças nos seus mods aparecerão quando a partida terminar.",
-               mods_host_changed="O host mudou os mods: reabra o jogo para vê-los (ou ative a recarga instantânea)."),
-    "ru": dict(bep_title="Горячая перезагрузка", bep_desc="Показывает изменения модов без перезапуска игры. Нужна и для своего курсора, 3D-моделей и своих сценариев. Использует BepInEx — загрузчик модов, который лаунчер скачает сам (34 МБ). Удалить его можно в любой момент.",
+               mods_off_bep="Os mods não aparecerão no jogo: ative a recarga instantânea (BepInEx) em Mods."),
+    "ru": dict(bep_title="Горячая перезагрузка", bep_desc="Нужна для всех модов и показывает их изменения без перезапуска игры. Использует BepInEx — загрузчик модов, который лаунчер скачает сам (34 МБ). Удалить его можно в любой момент.",
                bep_status_off="Выкл.", bep_status_on="Вкл.", bep_status_first="Вкл. · следующий запуск игры займёт около минуты (только в первый раз)",
                bep_enable="Включить", bep_disable="Удалить BepInEx", bep_installing="Скачивание BepInEx… {pct}%", bep_installed="Горячая перезагрузка включена.",
                bep_removed="BepInEx удалён: игра снова как обычно.", bep_download_failed="Не удалось скачать BepInEx ({err}).",
@@ -836,8 +814,8 @@ _BEP = {
                mods_live_restart="Партия сохраняет моды, с которыми началась. Комната с другими игроками сохраняет их, пока вы из неё не выйдете.",
                mods_locked_room="Изменения ваших модов появятся, когда вы выйдете из комнаты.",
                mods_locked_match="Изменения ваших модов появятся, когда партия закончится.",
-               mods_host_changed="Организатор изменил моды: перезапустите игру, чтобы их увидеть (или включите горячую перезагрузку)."),
-    "ja": dict(bep_title="ホットリロード", bep_desc="ゲームを再起動せずにMODの変更を反映します。カスタムカーソル、3Dモデル、カスタムステージにも必要です。BepInExというMODローダーを使います。ランチャーが自動でダウンロードします（34 MB）。いつでも削除できます。",
+               mods_off_bep="Моды не появятся в игре: включите горячую перезагрузку (BepInEx) в разделе «Моды»."),
+    "ja": dict(bep_title="ホットリロード", bep_desc="すべてのMODに必要で、ゲームを再起動せずに変更を反映します。BepInExというMODローダーを使います。ランチャーが自動でダウンロードします（34 MB）。いつでも削除できます。",
                bep_status_off="オフ", bep_status_on="オン", bep_status_first="オン · 次回のゲーム起動は1分ほどかかります（初回のみ）",
                bep_enable="オンにする", bep_disable="BepInExを削除", bep_installing="BepInExをダウンロード中… {pct}%", bep_installed="ホットリロードをオンにしました。",
                bep_removed="BepInExを削除しました。ゲームは元どおりです。", bep_download_failed="BepInExをダウンロードできませんでした（{err}）。",
@@ -845,8 +823,8 @@ _BEP = {
                mods_live_restart="対戦中は、開始時のMODがそのまま使われます。他のプレイヤーがいるルームでは、退出するまで変わりません。",
                mods_locked_room="MODの変更は、ルームを出ると反映されます。",
                mods_locked_match="MODの変更は、対戦が終わると反映されます。",
-               mods_host_changed="オーナーがMODを変更しました。見るにはゲームを再起動してください（またはホットリロードをオンに）。"),
-    "ko": dict(bep_title="실시간 반영", bep_desc="게임을 다시 시작하지 않아도 모드 변경 사항을 보여 줍니다. 사용자 커서, 3D 모델, 커스텀 스테이지에도 필요합니다. BepInEx라는 모드 로더를 사용하며, 런처가 대신 내려받습니다(34 MB). 언제든지 제거할 수 있습니다.",
+               mods_off_bep="MODはゲームに表示されません。「MOD」でホットリロード（BepInEx）をオンにしてください。"),
+    "ko": dict(bep_title="실시간 반영", bep_desc="모든 모드에 필요하며, 게임을 다시 시작하지 않아도 변경 사항을 보여 줍니다. BepInEx라는 모드 로더를 사용하며, 런처가 대신 내려받습니다(34 MB). 언제든지 제거할 수 있습니다.",
                bep_status_off="꺼짐", bep_status_on="켜짐", bep_status_first="켜짐 · 다음 게임 실행은 1분 정도 걸립니다(처음 한 번만)",
                bep_enable="켜기", bep_disable="BepInEx 제거", bep_installing="BepInEx 내려받는 중… {pct}%", bep_installed="실시간 반영을 켰습니다.",
                bep_removed="BepInEx를 제거했습니다. 게임이 원래대로 돌아왔습니다.", bep_download_failed="BepInEx를 내려받지 못했습니다 ({err}).",
@@ -854,8 +832,8 @@ _BEP = {
                mods_live_restart="게임은 시작할 때의 모드를 그대로 유지합니다. 다른 플레이어가 있는 방은 나갈 때까지 유지합니다.",
                mods_locked_room="모드 변경 사항은 방을 나가면 나타납니다.",
                mods_locked_match="모드 변경 사항은 게임이 끝나면 나타납니다.",
-               mods_host_changed="방장이 모드를 바꿨습니다: 보려면 게임을 다시 여세요(또는 실시간 반영을 켜세요)."),
-    "zh-CN": dict(bep_title="热重载", bep_desc="无需重启游戏即可看到模组更改。自定义光标、3D 模型和自定义场景也需要它。它使用模组加载器 BepInEx，启动器会自动下载（34 MB）。可随时移除。",
+               mods_off_bep="모드가 게임에 나타나지 않습니다: '모드'에서 실시간 반영(BepInEx)을 켜세요."),
+    "zh-CN": dict(bep_title="热重载", bep_desc="所有模组都需要它，并且无需重启游戏即可看到更改。它使用模组加载器 BepInEx，启动器会自动下载（34 MB）。可随时移除。",
                bep_status_off="未开启", bep_status_on="已开启", bep_status_first="已开启 · 下次启动游戏大约需要一分钟（仅第一次）",
                bep_enable="开启", bep_disable="移除 BepInEx", bep_installing="正在下载 BepInEx… {pct}%", bep_installed="已开启热重载。",
                bep_removed="已移除 BepInEx：游戏恢复原样。", bep_download_failed="无法下载 BepInEx（{err}）。",
@@ -863,8 +841,8 @@ _BEP = {
                mods_live_restart="对战会一直使用开始时的模组。有其他玩家的房间会保持不变，直到你离开。",
                mods_locked_room="模组的更改会在你离开房间后显示。",
                mods_locked_match="模组的更改会在对战结束后显示。",
-               mods_host_changed="房主更改了模组：重新打开游戏即可看到（或开启热重载）。"),
-    "zh-TW": dict(bep_title="熱重載", bep_desc="無需重啟遊戲即可看到模組變更。自訂游標、3D 模型和自訂場景也需要它。它使用模組載入器 BepInEx，啟動器會自動下載（34 MB）。可隨時移除。",
+               mods_off_bep="模组不会在游戏中显示：请在“模组”中开启热重载（BepInEx）。"),
+    "zh-TW": dict(bep_title="熱重載", bep_desc="所有模組都需要它，並且無需重啟遊戲即可看到變更。它使用模組載入器 BepInEx，啟動器會自動下載（34 MB）。可隨時移除。",
                bep_status_off="未開啟", bep_status_on="已開啟", bep_status_first="已開啟 · 下次啟動遊戲大約需要一分鐘（僅第一次）",
                bep_enable="開啟", bep_disable="移除 BepInEx", bep_installing="正在下載 BepInEx… {pct}%", bep_installed="已開啟熱重載。",
                bep_removed="已移除 BepInEx：遊戲恢復原樣。", bep_download_failed="無法下載 BepInEx（{err}）。",
@@ -872,64 +850,64 @@ _BEP = {
                mods_live_restart="對戰會一直使用開始時的模組。有其他玩家的房間會保持不變，直到你離開。",
                mods_locked_room="模組的變更會在你離開房間後顯示。",
                mods_locked_match="模組的變更會在對戰結束後顯示。",
-               mods_host_changed="房主變更了模組：重新開啟遊戲即可看到（或開啟熱重載）。"),
+               mods_off_bep="模組不會在遊戲中顯示：請在「模組」中開啟熱重載（BepInEx）。"),
 }
 for _l, _d in _BEP.items():
     S[_l].update(_d)
 
 # Automatic BepInEx install when opening the launcher (log)
 _BEP_AUTO = {
-    "en": dict(bep_installing_log="Installing BepInEx, the mod loader (34 MB download, first time only)…",
+    "en": dict(bep_installing_log="Installing BepInEx, the mod loader… (34 MB download, first time only)",
                bep_ready_log="BepInEx installed. The game will take about a minute to start next time (first time only).",
                bep_failed_log="{err} You can still play without it; the launcher will try again next time.",
                bep_wait="Waiting for BepInEx to finish installing…",
                bep_setup="Setting up BepInEx…"),
-    "es": dict(bep_installing_log="Instalando BepInEx, el cargador de mods (descarga de 34 MB, solo la primera vez)…",
+    "es": dict(bep_installing_log="Instalando BepInEx, el cargador de mods… (descarga de 34 MB, solo la primera vez)",
                bep_ready_log="BepInEx instalado. El próximo arranque del juego tarda un minuto (solo la primera vez).",
                bep_failed_log="{err} Puedes jugar igualmente sin él; el lanzador lo volverá a intentar la próxima vez.",
                bep_wait="Esperando a que termine de instalarse BepInEx…",
                bep_setup="Preparando BepInEx…"),
-    "fr": dict(bep_installing_log="Installation de BepInEx, le chargeur de mods (téléchargement de 34 Mo, la première fois seulement)…",
+    "fr": dict(bep_installing_log="Installation de BepInEx, le chargeur de mods… (téléchargement de 34 Mo, la première fois seulement)",
                bep_ready_log="BepInEx installé. Le prochain lancement du jeu prend environ une minute (la première fois seulement).",
                bep_failed_log="{err} Vous pouvez quand même jouer sans lui ; le lanceur réessaiera la prochaine fois.",
                bep_wait="En attente de la fin de l'installation de BepInEx…",
                bep_setup="Configuration de BepInEx…"),
-    "it": dict(bep_installing_log="Installazione di BepInEx, il caricatore di mod (download di 34 MB, solo la prima volta)…",
+    "it": dict(bep_installing_log="Installazione di BepInEx, il caricatore di mod… (download di 34 MB, solo la prima volta)",
                bep_ready_log="BepInEx installato. Il prossimo avvio del gioco richiede circa un minuto (solo la prima volta).",
                bep_failed_log="{err} Puoi giocare comunque senza; il launcher riproverà la prossima volta.",
                bep_wait="In attesa che finisca l'installazione di BepInEx…",
                bep_setup="Preparazione di BepInEx…"),
-    "de": dict(bep_installing_log="BepInEx, der Mod-Loader, wird installiert (34 MB Download, nur beim ersten Mal)…",
+    "de": dict(bep_installing_log="BepInEx, der Mod-Loader, wird installiert… (34 MB Download, nur beim ersten Mal)",
                bep_ready_log="BepInEx installiert. Der nächste Spielstart dauert etwa eine Minute (nur beim ersten Mal).",
                bep_failed_log="{err} Du kannst trotzdem ohne spielen; der Launcher versucht es beim nächsten Mal erneut.",
                bep_wait="Warte, bis BepInEx fertig installiert ist…",
                bep_setup="BepInEx wird eingerichtet…"),
-    "pt": dict(bep_installing_log="Instalando o BepInEx, o carregador de mods (download de 34 MB, só na primeira vez)…",
+    "pt": dict(bep_installing_log="Instalando o BepInEx, o carregador de mods… (download de 34 MB, só na primeira vez)",
                bep_ready_log="BepInEx instalado. A próxima abertura do jogo leva cerca de um minuto (só na primeira vez).",
                bep_failed_log="{err} Você pode jogar sem ele mesmo assim; o launcher vai tentar de novo da próxima vez.",
                bep_wait="Aguardando o BepInEx terminar de instalar…",
                bep_setup="Preparando o BepInEx…"),
-    "ru": dict(bep_installing_log="Установка BepInEx, загрузчика модов (загрузка 34 МБ, только в первый раз)…",
+    "ru": dict(bep_installing_log="Установка BepInEx, загрузчика модов… (загрузка 34 МБ, только в первый раз)",
                bep_ready_log="BepInEx установлен. Следующий запуск игры займёт около минуты (только в первый раз).",
                bep_failed_log="{err} Играть можно и без него; лаунчер попробует снова в следующий раз.",
                bep_wait="Ожидание завершения установки BepInEx…",
                bep_setup="Настройка BepInEx…"),
-    "ja": dict(bep_installing_log="MODローダーのBepInExをインストール中（34 MBのダウンロード、初回のみ）…",
+    "ja": dict(bep_installing_log="MODローダーのBepInExをインストール中…（34 MBのダウンロード、初回のみ）",
                bep_ready_log="BepInExをインストールしました。次のゲーム起動には約1分かかります（初回のみ）。",
                bep_failed_log="{err} BepInExなしでも遊べます。次回またインストールを試します。",
                bep_wait="BepInExのインストール完了を待っています…",
                bep_setup="BepInExを準備中…"),
-    "ko": dict(bep_installing_log="모드 로더 BepInEx 설치 중(34 MB 다운로드, 처음 한 번만)…",
+    "ko": dict(bep_installing_log="모드 로더 BepInEx 설치 중… (34 MB 다운로드, 처음 한 번만)",
                bep_ready_log="BepInEx를 설치했습니다. 다음 게임 시작은 약 1분 걸립니다(처음 한 번만).",
                bep_failed_log="{err} 없어도 플레이할 수 있습니다. 런처가 다음에 다시 시도합니다.",
                bep_wait="BepInEx 설치가 끝나기를 기다리는 중…",
                bep_setup="BepInEx 준비 중…"),
-    "zh-CN": dict(bep_installing_log="正在安装模组加载器 BepInEx（下载 34 MB，仅首次）…",
+    "zh-CN": dict(bep_installing_log="正在安装模组加载器 BepInEx…（下载 34 MB，仅首次）",
                   bep_ready_log="已安装 BepInEx。下次启动游戏大约需要一分钟（仅首次）。",
                   bep_failed_log="{err} 没有它也可以游玩；启动器下次会再试。",
                   bep_wait="正在等待 BepInEx 安装完成…",
                   bep_setup="正在准备 BepInEx…"),
-    "zh-TW": dict(bep_installing_log="正在安裝模組載入器 BepInEx（下載 34 MB，僅首次）…",
+    "zh-TW": dict(bep_installing_log="正在安裝模組載入器 BepInEx…（下載 34 MB，僅首次）",
                   bep_ready_log="已安裝 BepInEx。下次啟動遊戲大約需要一分鐘（僅首次）。",
                   bep_failed_log="{err} 沒有它也可以遊玩；啟動器下次會再試。",
                   bep_wait="正在等待 BepInEx 安裝完成…",
@@ -989,7 +967,7 @@ for _l, _v in _MANUAL.items():
 
 # --- mods of the players who join ---------------------------------------------------------
 _OFFER = {
-    "en": dict(mods_offer_sent="Sending your stamps and avatars to the server…",
+    "en": dict(mods_sending="Sending your mods to the server… ({mb} MB)",
                mods_upload_failed="Couldn't send your stamps and avatars ({err}).",
                mods_shared="✓ Your mods were shared with room {room} ({what}).",
                mods_shared_by="✓ {player}'s mods are in your game ({what}).", mods_live_updated="✓ Mods updated in the game.",
@@ -998,7 +976,7 @@ _OFFER = {
                mods_offer_timeout="✗ Your stamps and avatars didn't reach the server (the host may have hot reload off): the other players won't see them.",
                host_left_win="The host left mid-match: it counts as a win for you (+{points} points).",
                mods_offer_need_live="✗ {player}'s mods couldn't be added to your room: turn on hot reload (in the Mods window)."),
-    "es": dict(mods_offer_sent="Enviando tus stickers y avatares al servidor…",
+    "es": dict(mods_sending="Enviando tus mods al servidor… ({mb} MB)",
                mods_upload_failed="No he podido enviar tus stickers y avatares ({err}).",
                mods_shared="✓ Tus mods se han compartido con la sala {room} ({what}).",
                mods_shared_by="✓ Los mods de {player} están en tu juego ({what}).", mods_live_updated="✓ Mods actualizados en el juego.",
@@ -1007,7 +985,7 @@ _OFFER = {
                mods_offer_timeout="✗ Tus stickers y avatares no han llegado al servidor (puede que el anfitrión tenga la recarga en caliente desactivada): los demás jugadores no los verán.",
                host_left_win="El anfitrión ha desaparecido a mitad de partida: cuenta como victoria para ti (+{points} puntos).",
                mods_offer_need_live="✗ No se han podido añadir los mods de {player} a tu sala: activa la recarga en caliente (ventana de Mods)."),
-    "fr": dict(mods_offer_sent="Envoi de vos stickers et avatars au serveur…",
+    "fr": dict(mods_sending="Envoi de vos mods au serveur… ({mb} Mo)",
                mods_upload_failed="Impossible d'envoyer vos stickers et avatars ({err}).",
                mods_shared="✓ Vos mods ont été partagés avec le salon {room} ({what}).",
                mods_shared_by="✓ Les mods de {player} sont dans votre jeu ({what}).", mods_live_updated="✓ Mods mis à jour dans le jeu.",
@@ -1016,7 +994,7 @@ _OFFER = {
                mods_offer_timeout="✗ Vos stickers et avatars ne sont pas arrivés au serveur (l'hôte a peut-être désactivé le rechargement à chaud) : les autres joueurs ne les verront pas.",
                host_left_win="L'hôte a disparu en pleine partie : cela compte comme une victoire pour vous (+{points} points).",
                mods_offer_need_live="✗ Les mods de {player} n'ont pas pu être ajoutés à votre salon : activez le rechargement à chaud (fenêtre Mods)."),
-    "it": dict(mods_offer_sent="Invio dei tuoi sticker e avatar al server…",
+    "it": dict(mods_sending="Invio dei tuoi mod al server… ({mb} MB)",
                mods_upload_failed="Impossibile inviare i tuoi sticker e avatar ({err}).",
                mods_shared="✓ I tuoi mod sono stati condivisi con la stanza {room} ({what}).",
                mods_shared_by="✓ I mod di {player} sono nel tuo gioco ({what}).", mods_live_updated="✓ Mod aggiornati nel gioco.",
@@ -1025,7 +1003,7 @@ _OFFER = {
                mods_offer_timeout="✗ I tuoi sticker e avatar non sono arrivati al server (forse l'host ha la ricarica a caldo disattivata): gli altri giocatori non li vedranno.",
                host_left_win="L'host è sparito a metà partita: conta come una vittoria per te (+{points} punti).",
                mods_offer_need_live="✗ Non è stato possibile aggiungere i mod di {player} alla tua stanza: attiva la ricarica a caldo (finestra Mod)."),
-    "de": dict(mods_offer_sent="Sende deine Sticker und Avatare an den Server…",
+    "de": dict(mods_sending="Sende deine Mods an den Server… ({mb} MB)",
                mods_upload_failed="Deine Sticker und Avatare konnten nicht gesendet werden ({err}).",
                mods_shared="✓ Deine Mods wurden mit Raum {room} geteilt ({what}).",
                mods_shared_by="✓ Die Mods von {player} sind in deinem Spiel ({what}).", mods_live_updated="✓ Mods im Spiel aktualisiert.",
@@ -1034,7 +1012,7 @@ _OFFER = {
                mods_offer_timeout="✗ Deine Sticker und Avatare sind nicht auf dem Server angekommen (der Host hat Hot Reload vielleicht aus): Die anderen Spieler sehen sie nicht.",
                host_left_win="Der Host ist mitten im Spiel verschwunden: Das zählt als Sieg für dich (+{points} Punkte).",
                mods_offer_need_live="✗ Die Mods von {player} konnten deinem Raum nicht hinzugefügt werden: Aktiviere Hot Reload (Mods-Fenster)."),
-    "pt": dict(mods_offer_sent="Enviando seus emojis e avatares ao servidor…",
+    "pt": dict(mods_sending="Enviando seus mods ao servidor… ({mb} MB)",
                mods_upload_failed="Não foi possível enviar seus emojis e avatares ({err}).",
                mods_shared="✓ Seus mods foram compartilhados com a sala {room} ({what}).",
                mods_shared_by="✓ Os mods de {player} estão no seu jogo ({what}).", mods_live_updated="✓ Mods atualizados no jogo.",
@@ -1043,7 +1021,7 @@ _OFFER = {
                mods_offer_timeout="✗ Seus emojis e avatares não chegaram ao servidor (talvez o host esteja com a recarga instantânea desligada): os outros jogadores não vão vê-los.",
                host_left_win="O host sumiu no meio da partida: conta como vitória para você (+{points} pontos).",
                mods_offer_need_live="✗ Não foi possível adicionar os mods de {player} à sua sala: ative a recarga instantânea (janela Mods)."),
-    "ru": dict(mods_offer_sent="Отправка ваших шаблонов и аватаров на сервер…",
+    "ru": dict(mods_sending="Отправка ваших модов на сервер… ({mb} МБ)",
                mods_upload_failed="Не удалось отправить ваши шаблоны и аватары ({err}).",
                mods_shared="✓ Ваши моды отправлены в комнату {room} ({what}).",
                mods_shared_by="✓ Моды игрока {player} теперь в вашей игре ({what}).", mods_live_updated="✓ Моды в игре обновлены.",
@@ -1052,7 +1030,7 @@ _OFFER = {
                mods_offer_timeout="✗ Ваши шаблоны и аватары не попали на сервер (возможно, у организатора выключена горячая перезагрузка): другие игроки их не увидят.",
                host_left_win="Организатор пропал посреди партии: это засчитывается вам как победа (+{points} очков).",
                mods_offer_need_live="✗ Не удалось добавить моды игрока {player} в вашу комнату: включите горячую перезагрузку (окно модов)."),
-    "ja": dict(mods_offer_sent="あなたのスタンプとアバターをサーバーに送信中…",
+    "ja": dict(mods_sending="あなたのMODをサーバーに送信中…（{mb} MB）",
                mods_upload_failed="あなたのスタンプとアバターを送信できませんでした（{err}）。",
                mods_shared="✓ あなたのMODをルーム {room} に共有しました（{what}）。",
                mods_shared_by="✓ {player} のMODをゲームに追加しました（{what}）。", mods_live_updated="✓ ゲーム内のMODを更新しました。",
@@ -1061,7 +1039,7 @@ _OFFER = {
                mods_offer_timeout="✗ あなたのスタンプとアバターがサーバーに届きませんでした（オーナーのホットリロードがオフかもしれません）。ほかのプレイヤーには表示されません。",
                host_left_win="対戦中にオーナーがいなくなりました。あなたの勝利になります（+{points}ポイント）。",
                mods_offer_need_live="✗ {player} のMODをあなたのルームに追加できませんでした。ホットリロード（MODウィンドウ）をオンにしてください。"),
-    "ko": dict(mods_offer_sent="내 스탬프와 아바타를 서버에 보내는 중…",
+    "ko": dict(mods_sending="내 모드를 서버에 보내는 중… ({mb} MB)",
                mods_upload_failed="내 스탬프와 아바타를 보내지 못했습니다({err}).",
                mods_shared="✓ 내 모드를 방 {room}에 공유했습니다({what}).",
                mods_shared_by="✓ {player} 님의 모드가 게임에 들어왔습니다({what}).", mods_live_updated="✓ 게임의 모드를 업데이트했습니다.",
@@ -1070,7 +1048,7 @@ _OFFER = {
                mods_offer_timeout="✗ 내 스탬프와 아바타가 서버에 들어가지 못했습니다(방장의 실시간 반영이 꺼져 있을 수 있습니다): 다른 플레이어에게는 보이지 않습니다.",
                host_left_win="대전 도중 방장이 사라졌습니다: 당신의 승리로 기록됩니다 (+{points}포인트).",
                mods_offer_need_live="✗ {player} 님의 모드를 내 방에 추가하지 못했습니다: 실시간 반영(모드 창)을 켜세요."),
-    "zh-CN": dict(mods_offer_sent="正在把你的表情和头像发送到服务器…",
+    "zh-CN": dict(mods_sending="正在把你的模组发送到服务器…（{mb} MB）",
                mods_upload_failed="无法发送你的表情和头像（{err}）。",
                mods_shared="✓ 你的模组已分享到房间 {room}（{what}）。",
                mods_shared_by="✓ {player} 的模组已加入你的游戏（{what}）。", mods_live_updated="✓ 游戏中的模组已更新。",
@@ -1079,7 +1057,7 @@ _OFFER = {
                mods_offer_timeout="✗ 你的表情和头像没有到达服务器（房主可能关闭了热重载）：其他玩家看不到它们。",
                host_left_win="房主在对战中途消失了：算作你获胜（+{points} 积分）。",
                mods_offer_need_live="✗ 无法将 {player} 的模组加入你的房间：请开启热重载（模组窗口）。"),
-    "zh-TW": dict(mods_offer_sent="正在把你的貼圖和頭像傳送到伺服器…",
+    "zh-TW": dict(mods_sending="正在把你的模組傳送到伺服器…（{mb} MB）",
                mods_upload_failed="無法傳送你的貼圖和頭像（{err}）。",
                mods_shared="✓ 你的模組已分享到房間 {room}（{what}）。",
                mods_shared_by="✓ {player} 的模組已加入你的遊戲（{what}）。", mods_live_updated="✓ 遊戲中的模組已更新。",
@@ -1206,37 +1184,37 @@ for _l, _d in _MODTABS.items():
 # 3D models (swap one character for another)
 _MODELS = {
     "en": dict(mods_tab_models="Models", models_original="Original",
-               models_need_bep="Needs hot reload (BepInEx). Turn it on in the Settings tab.",
+               mods_need_bep="Needs hot reload (BepInEx). Turn it on in the Settings tab.",
                models_survivor="Survivor", models_traitor="Traitor"),
     "es": dict(mods_tab_models="Modelos", models_original="Original",
-               models_need_bep="Necesita la recarga en caliente (BepInEx). Actívala en la pestaña Ajustes.",
+               mods_need_bep="Necesita la recarga en caliente (BepInEx). Actívala en la pestaña Ajustes.",
                models_survivor="Superviviente", models_traitor="Traidor"),
     "fr": dict(mods_tab_models="Modèles", models_original="Original",
-               models_need_bep="Nécessite le rechargement à chaud (BepInEx). Activez-le dans l'onglet Paramètres.",
+               mods_need_bep="Nécessite le rechargement à chaud (BepInEx). Activez-le dans l'onglet Paramètres.",
                models_survivor="Survivante", models_traitor="Traître"),
     "it": dict(mods_tab_models="Modelli", models_original="Originale",
-               models_need_bep="Serve la ricarica a caldo (BepInEx). Attivala nella scheda Impostazioni.",
+               mods_need_bep="Serve la ricarica a caldo (BepInEx). Attivala nella scheda Impostazioni.",
                models_survivor="Sopravvissuta", models_traitor="Traditore"),
     "de": dict(mods_tab_models="Modelle", models_original="Original",
-               models_need_bep="Braucht Hot Reload (BepInEx). Schalte es im Tab Einstellungen ein.",
+               mods_need_bep="Braucht Hot Reload (BepInEx). Schalte es im Tab Einstellungen ein.",
                models_survivor="Überlebende", models_traitor="Verräter"),
     "pt": dict(mods_tab_models="Modelos", models_original="Original",
-               models_need_bep="Precisa da recarga instantânea (BepInEx). Ative-a na aba Configurações.",
+               mods_need_bep="Precisa da recarga instantânea (BepInEx). Ative-a na aba Configurações.",
                models_survivor="Sobrevivente", models_traitor="Traidor"),
     "ru": dict(mods_tab_models="Модели", models_original="Оригинал",
-               models_need_bep="Нужна горячая перезагрузка (BepInEx). Включите её на вкладке «Настройки».",
+               mods_need_bep="Нужна горячая перезагрузка (BepInEx). Включите её на вкладке «Настройки».",
                models_survivor="Выжившая", models_traitor="Предатель"),
     "ja": dict(mods_tab_models="モデル", models_original="オリジナル",
-               models_need_bep="ホットリロード（BepInEx）が必要です。「設定」タブでオンにしてください。",
+               mods_need_bep="ホットリロード（BepInEx）が必要です。「設定」タブでオンにしてください。",
                models_survivor="遭難者", models_traitor="トレイター"),
     "ko": dict(mods_tab_models="모델", models_original="원래 모델",
-               models_need_bep="실시간 반영(BepInEx) 기능이 필요합니다. “설정” 탭에서 켜세요.",
+               mods_need_bep="실시간 반영(BepInEx) 기능이 필요합니다. “설정” 탭에서 켜세요.",
                models_survivor="조난자", models_traitor="배신자"),
     "zh-CN": dict(mods_tab_models="模型", models_original="原样",
-               models_need_bep="需要热重载（BepInEx）。请在“设置”页中开启。",
+               mods_need_bep="需要热重载（BepInEx）。请在“设置”页中开启。",
                models_survivor="外来受困者", models_traitor="背叛者"),
     "zh-TW": dict(mods_tab_models="模型", models_original="原樣",
-               models_need_bep="需要熱重載（BepInEx）。請在「設定」頁中開啟。",
+               mods_need_bep="需要熱重載（BepInEx）。請在「設定」頁中開啟。",
                models_survivor="遇難者", models_traitor="背叛者"),
 }
 for _l, _d in _MODELS.items():
@@ -1369,67 +1347,56 @@ for _l, _d in _MODELS_ANIMS.items():
 _MODELS_SYNC = {
     "en": dict(models_offer_failed="✗ Your 3D models didn't reach the server (the host may have hot reload off): the other players won't see them.",
                models_room_entry="3D models and animations", models_room_count="{models} {models:model|models} · {anims} {anims:animation|animations} · {mb} MB",
-               models_downloading="Downloading the room's 3D models ({mb} MB)…", models_uploading="Sending your 3D models to the server ({mb} MB)…",
                models_download_failed="Couldn't download the room's 3D models ({err}).", models_upload_failed="Couldn't send your 3D models ({err}).",
                models_desc="Make a character look and move like another one, or use your own model. Everyone in a room sees everyone's changes. If two players change the same character, the one who joined first counts. The 2D portraits don't change.",
                models_chars_title="Characters", models_rulers_desc="Their model shows in the main menu, during matches and on the result screen. Everywhere else they look like the originals. If the model has facial expressions, it copies the original's in 3D scenes."),
     "es": dict(models_offer_failed="✗ Tus modelos 3D no han llegado al servidor (puede que el anfitrión tenga la recarga en caliente desactivada): los demás jugadores no los verán.",
                models_room_entry="Modelos 3D y animaciones", models_room_count="{models} {models:modelo|modelos} · {anims} {anims:animación|animaciones} · {mb} MB",
-               models_downloading="Descargando los modelos 3D de la sala ({mb} MB)…", models_uploading="Enviando tus modelos 3D al servidor ({mb} MB)…",
                models_download_failed="No he podido descargar los modelos 3D de la sala ({err}).", models_upload_failed="No he podido enviar tus modelos 3D ({err}).",
                models_desc="Haz que un personaje se vea y se mueva como otro, o usa tu propio modelo. En una sala, todos ven los cambios de todos. Si dos jugadores cambian el mismo personaje, cuenta el de quien entró antes. Los retratos 2D no cambian.",
                models_chars_title="Personajes", models_rulers_desc="Su modelo se ve en el menú principal, durante las partidas y en la pantalla de resultados. En lo demás se ven como los originales. Si el modelo tiene expresiones faciales, copia las del original en las escenas 3D."),
     "fr": dict(models_offer_failed="✗ Vos modèles 3D ne sont pas arrivés au serveur (l'hôte a peut-être désactivé le rechargement à chaud) : les autres joueurs ne les verront pas.",
                models_room_entry="Modèles 3D et animations", models_room_count="{models} {models:modèle|modèles} · {anims} {anims:animation|animations} · {mb} Mo",
-               models_downloading="Téléchargement des modèles 3D du salon ({mb} Mo)…", models_uploading="Envoi de vos modèles 3D au serveur ({mb} Mo)…",
                models_download_failed="Impossible de télécharger les modèles 3D du salon ({err}).", models_upload_failed="Impossible d'envoyer vos modèles 3D ({err}).",
                models_desc="Donnez à un personnage l'apparence et les mouvements d'un autre, ou utilisez votre propre modèle. Dans un salon, tout le monde voit les changements de tous. Si deux joueurs changent le même personnage, le premier arrivé l'emporte. Les portraits 2D ne changent pas.",
                models_chars_title="Personnages", models_rulers_desc="Leur modèle apparaît dans le menu principal, pendant les parties et sur l'écran des résultats. Partout ailleurs, ils gardent leur apparence d'origine. Si le modèle a des expressions faciales, il reprend celles de l'original dans les scènes 3D."),
     "it": dict(models_offer_failed="✗ I tuoi modelli 3D non sono arrivati al server (forse l'host ha la ricarica a caldo disattivata): gli altri giocatori non li vedranno.",
                models_room_entry="Modelli 3D e animazioni", models_room_count="{models} {models:modello|modelli} · {anims} {anims:animazione|animazioni} · {mb} MB",
-               models_downloading="Download dei modelli 3D della stanza ({mb} MB)…", models_uploading="Invio dei tuoi modelli 3D al server ({mb} MB)…",
                models_download_failed="Impossibile scaricare i modelli 3D della stanza ({err}).", models_upload_failed="Impossibile inviare i tuoi modelli 3D ({err}).",
                models_desc="Dai a un personaggio l'aspetto e i movimenti di un altro, o usa un tuo modello. In una stanza tutti vedono le modifiche di tutti. Se due giocatori cambiano lo stesso personaggio, vale quella di chi è entrato prima. I ritratti 2D non cambiano.",
                models_chars_title="Personaggi", models_rulers_desc="Il loro modello si vede nel menu principale, durante le partite e nella schermata dei risultati. Altrove restano come gli originali. Se il modello ha espressioni facciali, copia quelle dell'originale nelle scene 3D."),
     "de": dict(models_offer_failed="✗ Deine 3D-Modelle sind nicht auf dem Server angekommen (der Host hat Hot Reload vielleicht aus): Die anderen Spieler sehen sie nicht.",
                models_room_entry="3D-Modelle und Animationen", models_room_count="{models} {models:Modell|Modelle} · {anims} {anims:Animation|Animationen} · {mb} MB",
-               models_downloading="Lade die 3D-Modelle des Raums herunter ({mb} MB)…", models_uploading="Sende deine 3D-Modelle an den Server ({mb} MB)…",
                models_download_failed="Die 3D-Modelle des Raums konnten nicht geladen werden ({err}).", models_upload_failed="Deine 3D-Modelle konnten nicht gesendet werden ({err}).",
                models_desc="Lass eine Figur aussehen und sich bewegen wie eine andere, oder nimm dein eigenes Modell. In einem Raum sehen alle die Änderungen von allen. Ändern zwei Spieler dieselbe Figur, zählt, wer zuerst da war. Die 2D-Porträts ändern sich nicht.",
                models_chars_title="Figuren", models_rulers_desc="Ihr Modell ist im Hauptmenü, während der Spiele und auf dem Ergebnisbildschirm zu sehen. Überall sonst sehen sie aus wie die Originale. Hat das Modell Gesichtsausdrücke, übernimmt es in 3D-Szenen die des Originals."),
     "pt": dict(models_offer_failed="✗ Seus modelos 3D não chegaram ao servidor (talvez o host esteja com a recarga instantânea desligada): os outros jogadores não vão vê-los.",
                models_room_entry="Modelos 3D e animações", models_room_count="{models} {models:modelo|modelos} · {anims} {anims:animação|animações} · {mb} MB",
-               models_downloading="Baixando os modelos 3D da sala ({mb} MB)…", models_uploading="Enviando seus modelos 3D ao servidor ({mb} MB)…",
                models_download_failed="Não foi possível baixar os modelos 3D da sala ({err}).", models_upload_failed="Não foi possível enviar seus modelos 3D ({err}).",
                models_desc="Faça um personagem ter a aparência e os movimentos de outro, ou use um modelo seu. Em uma sala, todos veem as mudanças de todos. Se dois jogadores mudam o mesmo personagem, vale a de quem entrou primeiro. Os retratos 2D não mudam.",
                models_chars_title="Personagens", models_rulers_desc="O modelo deles aparece no menu principal, durante as partidas e na tela de resultados. No resto, eles ficam como os originais. Se o modelo tiver expressões faciais, ele copia as do original nas cenas 3D."),
     "ru": dict(models_offer_failed="✗ Ваши 3D-модели не попали на сервер (возможно, у организатора выключена горячая перезагрузка): другие игроки их не увидят.",
                models_room_entry="3D-модели и анимации", models_room_count="моделей: {models} · анимаций: {anims} · {mb} МБ",
-               models_downloading="Загрузка 3D-моделей комнаты ({mb} МБ)…", models_uploading="Отправка ваших 3D-моделей на сервер ({mb} МБ)…",
                models_download_failed="Не удалось загрузить 3D-модели комнаты ({err}).", models_upload_failed="Не удалось отправить ваши 3D-модели ({err}).",
                models_desc="Сделайте так, чтобы персонаж выглядел и двигался как другой, или возьмите свою модель. В комнате все видят изменения всех. Если двое меняют одного персонажа, действует выбор того, кто вошёл раньше. 2D-портреты не меняются.",
                models_chars_title="Персонажи", models_rulers_desc="Их модель видна в главном меню, во время партий и на экране результатов. В остальных местах они выглядят как оригиналы. Если у модели есть выражения лица, в 3D-сценах она повторяет мимику оригинала."),
     "ja": dict(models_offer_failed="✗ あなたの3Dモデルがサーバーに届きませんでした（オーナーのホットリロードがオフかもしれません）。ほかのプレイヤーには表示されません。",
                models_room_entry="3Dモデルとアニメーション", models_room_count="モデル {models} 個 · アニメーション {anims} 個 · {mb} MB",
-               models_downloading="ルームの3Dモデルをダウンロード中（{mb} MB）…", models_uploading="あなたの3Dモデルをサーバーに送信中（{mb} MB）…",
                models_download_failed="ルームの3Dモデルをダウンロードできませんでした（{err}）。", models_upload_failed="あなたの3Dモデルを送信できませんでした（{err}）。",
                models_desc="キャラクターの見た目と動きを別のキャラクターに変えたり、自分のモデルを使ったりできます。ルームでは全員の変更が全員に表示されます。2人が同じキャラクターを変えた場合は、先に入った人のものになります。2Dの顔アイコンは変わりません。",
                models_chars_title="キャラクター", models_rulers_desc="2人のモデルは、メインメニュー、対戦中、結果画面に表示されます。それ以外では元の姿のままです。モデルに表情があれば、3Dシーンで元のキャラクターの表情をまねします。"),
     "ko": dict(models_offer_failed="✗ 내 3D 모델이 서버에 들어가지 못했습니다(방장의 실시간 반영이 꺼져 있을 수 있습니다): 다른 플레이어에게는 보이지 않습니다.",
                models_room_entry="3D 모델과 애니메이션", models_room_count="모델 {models}개 · 애니메이션 {anims}개 · {mb} MB",
-               models_downloading="방의 3D 모델을 내려받는 중({mb} MB)…", models_uploading="내 3D 모델을 서버에 보내는 중({mb} MB)…",
                models_download_failed="방의 3D 모델을 내려받지 못했습니다({err}).", models_upload_failed="내 3D 모델을 보내지 못했습니다({err}).",
                models_desc="캐릭터의 모습과 움직임을 다른 캐릭터처럼 바꾸거나 내 모델을 쓰세요. 방에서는 모두의 변경 사항이 모두에게 보입니다. 두 사람이 같은 캐릭터를 바꾸면 먼저 들어온 사람의 것이 적용됩니다. 2D 초상화는 바뀌지 않습니다.",
                models_chars_title="캐릭터", models_rulers_desc="두 사람의 모델은 메인 메뉴, 대전 중, 결과 화면에 나옵니다. 그 밖의 곳에서는 원래 모습 그대로입니다. 모델에 표정이 있으면 3D 장면에서 원래 캐릭터의 표정을 따라 합니다."),
     "zh-CN": dict(models_offer_failed="✗ 你的 3D 模型没有到达服务器（房主可能关闭了热重载）：其他玩家看不到它们。",
                models_room_entry="3D 模型和动画", models_room_count="{models} 个模型 · {anims} 个动画 · {mb} MB",
-               models_downloading="正在下载房间的 3D 模型（{mb} MB）…", models_uploading="正在把你的 3D 模型发送到服务器（{mb} MB）…",
                models_download_failed="无法下载房间的 3D 模型（{err}）。", models_upload_failed="无法发送你的 3D 模型（{err}）。",
                models_desc="让角色的外观和动作变成另一个角色，或使用你自己的模型。在房间里，所有人都能看到大家的更改。如果两人改了同一个角色，以先进入的人为准。2D 肖像不会改变。",
                models_chars_title="角色", models_rulers_desc="他们的模型会出现在主菜单、对战中和结果画面。其他地方仍是原来的样子。如果模型带有表情，在 3D 场景中会模仿原角色的表情。"),
     "zh-TW": dict(models_offer_failed="✗ 你的 3D 模型沒有到達伺服器（房主可能關閉了熱重載）：其他玩家看不到它們。",
                models_room_entry="3D 模型與動畫", models_room_count="{models} 個模型 · {anims} 個動畫 · {mb} MB",
-               models_downloading="正在下載房間的 3D 模型（{mb} MB）…", models_uploading="正在把你的 3D 模型傳送到伺服器（{mb} MB）…",
                models_download_failed="無法下載房間的 3D 模型（{err}）。", models_upload_failed="無法傳送你的 3D 模型（{err}）。",
                models_desc="讓角色的外觀和動作變成另一個角色，或使用你自己的模型。在房間裡，所有人都看得到大家的變更。如果兩人改了同一個角色，以先進入的人為準。2D 肖像不會改變。",
                models_chars_title="角色", models_rulers_desc="他們的模型會出現在主選單、對戰中和結果畫面。其他地方仍是原來的樣子。如果模型帶有表情，在 3D 場景中會模仿原角色的表情。"),
@@ -2347,8 +2314,8 @@ def from_steam(name):
 
 # --- errors and notices that used to be in Spanish only (game start, scenarios, mods, setup) ---
 _ERR_KEYS = ("err_exe_missing", "err_game_start", "art_missing", "stage_err_not_found", "stage_err_broken",
-             "stage_err_base", "stage_err_layout", "mods_err_version", "mods_err_original", "err_game_file_missing",
-             "err_game_version", "keys_err_read", "err_url_scheme", "close_running", "browser_open")
+             "stage_err_base", "stage_err_layout", "err_game_file_missing", "err_game_version",
+             "keys_err_read", "err_url_scheme", "close_running", "browser_open")
 _ERRORS = {
     "en": ("Can't find CrimeSight.exe. Choose it with “Change game executable”.",
            "Couldn't start the game: {err}",
@@ -2357,8 +2324,6 @@ _ERRORS = {
            "One of the game's scenarios couldn't be read.",
            "Unknown base scenario.",
            "The layout has problems: fix the ones marked in red.",
-           "This version of the game isn't supported.",
-           "The original copy of {file} is missing: verify the game files in Steam.",
            "Can't find {path}. Is that the CRIMESIGHT folder?",
            "The game's files aren't as expected. Is it a different version of the game?",
            "Couldn't read the keys from your copy of the game. Is it a different version of the game?",
@@ -2372,8 +2337,6 @@ _ERRORS = {
            "No se ha podido leer uno de los escenarios del juego.",
            "Escenario base desconocido.",
            "La distribución tiene problemas: corrige los marcados en rojo.",
-           "Esta versión del juego no es compatible.",
-           "Falta la copia original de {file}: verifica los archivos del juego en Steam.",
            "No encuentro {path}. ¿Es la carpeta de CRIMESIGHT?",
            "Los archivos del juego no son como se esperaba. ¿Es otra versión del juego?",
            "No he podido leer las claves de tu copia del juego. ¿Es otra versión del juego?",
@@ -2387,8 +2350,6 @@ _ERRORS = {
            "Un des scénarios du jeu n'a pas pu être lu.",
            "Scénario de base inconnu.",
            "La disposition a des problèmes : corrigez ceux marqués en rouge.",
-           "Cette version du jeu n'est pas prise en charge.",
-           "La copie originale de {file} est introuvable : vérifiez les fichiers du jeu dans Steam.",
            "Impossible de trouver {path}. Est-ce bien le dossier de CRIMESIGHT ?",
            "Les fichiers du jeu ne sont pas comme prévu. S'agit-il d'une autre version du jeu ?",
            "Impossible de lire les clés de votre copie du jeu. S'agit-il d'une autre version du jeu ?",
@@ -2402,8 +2363,6 @@ _ERRORS = {
            "Non è stato possibile leggere uno degli scenari del gioco.",
            "Scenario di base sconosciuto.",
            "La disposizione ha dei problemi: correggi quelli segnati in rosso.",
-           "Questa versione del gioco non è supportata.",
-           "Manca la copia originale di {file}: verifica i file del gioco su Steam.",
            "Non trovo {path}. È la cartella di CRIMESIGHT?",
            "I file del gioco non sono come previsto. È un'altra versione del gioco?",
            "Non è stato possibile leggere le chiavi dalla tua copia del gioco. È un'altra versione del gioco?",
@@ -2417,8 +2376,6 @@ _ERRORS = {
            "Eines der Szenarien des Spiels konnte nicht gelesen werden.",
            "Unbekanntes Basisszenario.",
            "Die Anordnung hat Probleme: Behebe die rot markierten.",
-           "Diese Spielversion wird nicht unterstützt.",
-           "Die Originalkopie von {file} fehlt: Überprüfe die Spieldateien in Steam.",
            "{path} nicht gefunden. Ist das der CRIMESIGHT-Ordner?",
            "Die Spieldateien sind nicht wie erwartet. Ist es eine andere Spielversion?",
            "Die Schlüssel konnten nicht aus deiner Kopie des Spiels gelesen werden. Ist es eine andere Spielversion?",
@@ -2432,8 +2389,6 @@ _ERRORS = {
            "Não foi possível ler um dos cenários do jogo.",
            "Cenário base desconhecido.",
            "O layout tem problemas: corrija os marcados em vermelho.",
-           "Esta versão do jogo não é compatível.",
-           "Falta a cópia original de {file}: verifique os arquivos do jogo na Steam.",
            "Não encontrei {path}. É a pasta do CRIMESIGHT?",
            "Os arquivos do jogo não estão como esperado. É outra versão do jogo?",
            "Não foi possível ler as chaves da sua cópia do jogo. É outra versão do jogo?",
@@ -2447,8 +2402,6 @@ _ERRORS = {
            "Не удалось прочитать один из сценариев игры.",
            "Неизвестный базовый сценарий.",
            "В планировке есть ошибки: исправьте отмеченные красным.",
-           "Эта версия игры не поддерживается.",
-           "Нет оригинальной копии {file}: проверьте файлы игры в Steam.",
            "Не найден {path}. Это папка CRIMESIGHT?",
            "Файлы игры не такие, как ожидалось. Может, это другая версия игры?",
            "Не удалось прочитать ключи из вашей копии игры. Может, это другая версия игры?",
@@ -2462,8 +2415,6 @@ _ERRORS = {
            "ゲームのステージの1つを読み込めませんでした。",
            "不明なベースステージです。",
            "レイアウトに問題があります。赤く表示された箇所を直してください。",
-           "このバージョンのゲームには対応していません。",
-           "{file} の元のコピーがありません。Steamでゲームファイルの整合性を確認してください。",
            "{path} が見つかりません。CRIMESIGHT のフォルダーですか？",
            "ゲームファイルが想定と違います。別のバージョンのゲームではありませんか？",
            "ゲームのコピーからキーを読み込めませんでした。別のバージョンのゲームではありませんか？",
@@ -2477,8 +2428,6 @@ _ERRORS = {
            "게임 스테이지 중 하나를 읽을 수 없습니다.",
            "알 수 없는 기본 스테이지입니다.",
            "배치에 문제가 있습니다. 빨간색으로 표시된 부분을 고치세요.",
-           "이 버전의 게임은 지원되지 않습니다.",
-           "{file}의 원본 사본이 없습니다. Steam에서 게임 파일 무결성을 확인하세요.",
            "{path}을(를) 찾을 수 없습니다. CRIMESIGHT 폴더가 맞나요?",
            "게임 파일이 예상과 다릅니다. 다른 버전의 게임인가요?",
            "게임 사본에서 키를 읽을 수 없습니다. 다른 버전의 게임인가요?",
@@ -2492,8 +2441,6 @@ _ERRORS = {
               "无法读取游戏的某个场景。",
               "未知的基础场景。",
               "布局有问题：请修正标为红色的部分。",
-              "不支持此版本的游戏。",
-              "缺少 {file} 的原始副本：请在 Steam 中验证游戏文件。",
               "找不到 {path}。这是 CRIMESIGHT 的文件夹吗？",
               "游戏文件与预期不符。是其他版本的游戏吗？",
               "无法从你的游戏副本中读取密钥。是其他版本的游戏吗？",
@@ -2507,8 +2454,6 @@ _ERRORS = {
               "無法讀取遊戲的某個場景。",
               "未知的基礎場景。",
               "版面配置有問題：請修正標為紅色的部分。",
-              "不支援此版本的遊戲。",
-              "缺少 {file} 的原始副本：請在 Steam 中驗證遊戲檔案。",
               "找不到 {path}。這是 CRIMESIGHT 的資料夾嗎？",
               "遊戲檔案與預期不符。是其他版本的遊戲嗎？",
               "無法從你的遊戲副本讀取金鑰。是其他版本的遊戲嗎？",
@@ -2559,6 +2504,7 @@ This is your mods folder. You manage everything in it from the launcher's Mods w
   mod.json     optional: the name and author shown for your mods
   models\\      your 3D models and animations (see the README.txt inside)
   cursor\\      your custom cursor (see the README.txt inside)
+  music\\       your songs
   stages\\      the scenarios you save in the Scenario Creator
 
 Stamps and avatars
@@ -2567,8 +2513,7 @@ Stamps and avatars
  - In a room, everyone sees the stamps and avatars of everyone in it.
  - A stamp shows no message in the match unless you give it one with the "Messages" button
    (Mods > Stamps & avatars). A number at the start of the file name (01_) only sets the order.
- - Changes appear the next time you open the game from the launcher, or right away with
-   Hot reload (BepInEx) on, in Mods > Settings.""",
+ - Changes appear right away. Stamps and avatars need Hot reload (BepInEx) on, in Mods > Settings.""",
            """CRIMESIGHT Revival - 3D models
 ==============================
 
@@ -2660,6 +2605,7 @@ Esta es tu carpeta de mods. Todo lo que hay en ella se gestiona desde la ventana
   mod.json     opcional: el nombre y el autor que se muestran para tus mods
   models\\      tus modelos 3D y animaciones (mira el README.txt de dentro)
   cursor\\      tu cursor propio (mira el README.txt de dentro)
+  music\\       tus canciones
   stages\\      los escenarios que guardas en el Creador de escenarios
 
 Stickers y avatares
@@ -2669,8 +2615,8 @@ Stickers y avatares
  - Un sticker no muestra ningún mensaje en la partida salvo que le pongas uno con el botón
    "Mensajes" (Mods > Stickers y avatares). Un número al principio del nombre del archivo (01_) solo sirve
    para ordenar.
- - Los cambios se ven la próxima vez que abras el juego desde el lanzador, o al momento con la
-   Recarga en caliente (BepInEx) activada, en Mods > Ajustes.""",
+ - Los cambios se ven al momento. Los stickers y avatares necesitan la Recarga en caliente
+   (BepInEx) activada, en Mods > Ajustes.""",
            """CRIMESIGHT Revival - modelos 3D
 ===============================
 
@@ -2763,6 +2709,7 @@ Ceci est votre dossier de mods. Tout ce qu'il contient se gère depuis la fenêt
   mod.json     facultatif : le nom et l'auteur affichés pour vos mods
   models\\      vos modèles 3D et animations (voir le README.txt à l'intérieur)
   cursor\\      votre curseur personnalisé (voir le README.txt à l'intérieur)
+  music\\       vos chansons
   stages\\      les scénarios que vous enregistrez dans le Créateur de scénarios
 
 Stickers et avatars
@@ -2772,8 +2719,8 @@ Stickers et avatars
  - Un sticker n'affiche aucun message en partie, sauf si vous lui en donnez un avec le bouton
    « Messages » (Mods > Stickers et avatars). Un numéro au début du nom du fichier (01_) sert
    seulement à l'ordre.
- - Les changements apparaissent la prochaine fois que vous ouvrez le jeu depuis le lanceur, ou tout
-   de suite avec le Rechargement à chaud (BepInEx) activé, dans Mods > Paramètres.""",
+ - Les changements apparaissent tout de suite. Stickers et avatars nécessitent le
+   Rechargement à chaud (BepInEx) activé, dans Mods > Paramètres.""",
            """CRIMESIGHT Revival - modèles 3D
 ===============================
 
@@ -2869,6 +2816,7 @@ Questa è la tua cartella dei mod. Tutto quello che contiene si gestisce dalla f
   mod.json     facoltativo: il nome e l'autore mostrati per i tuoi mod
   models\\      i tuoi modelli 3D e animazioni (vedi il README.txt all'interno)
   cursor\\      il tuo cursore personalizzato (vedi il README.txt all'interno)
+  music\\       le tue canzoni
   stages\\      gli scenari che salvi nel Creatore di scenari
 
 Sticker e avatar
@@ -2878,8 +2826,8 @@ Sticker e avatar
  - Uno sticker non mostra nessun messaggio in partita, a meno che tu non gliene assegni uno con il
    pulsante "Messaggi" (Mod > Sticker e avatar). Un numero all'inizio del nome del file (01_) serve solo
    per l'ordine.
- - Le modifiche compaiono la prossima volta che apri il gioco dal launcher, o subito con la
-   Ricarica a caldo (BepInEx) attiva, in Mod > Impostazioni.""",
+ - Le modifiche compaiono subito. Sticker e avatar richiedono la Ricarica a caldo (BepInEx)
+   attiva, in Mod > Impostazioni.""",
            """CRIMESIGHT Revival - modelli 3D
 ===============================
 
@@ -2973,6 +2921,7 @@ Das ist dein Mods-Ordner. Alles darin verwaltest du im Mods-Fenster des Launcher
   mod.json     optional: der Name und Autor, die für deine Mods angezeigt werden
   models\\      deine 3D-Modelle und Animationen (siehe die README.txt darin)
   cursor\\      dein eigener Cursor (siehe die README.txt darin)
+  music\\       deine Lieder
   stages\\      die Szenarien, die du im Szenario-Editor speicherst
 
 Sticker und Avatare
@@ -2982,8 +2931,8 @@ Sticker und Avatare
  - Ein Sticker zeigt im Spiel keine Nachricht, es sei denn, du gibst ihm eine über die Schaltfläche
    "Nachrichten" (Mods > Sticker & Avatare). Eine Zahl am Anfang des Dateinamens (01_) legt nur die
    Reihenfolge fest.
- - Änderungen erscheinen, wenn du das Spiel das nächste Mal über den Launcher startest, oder sofort
-   mit eingeschaltetem Hot Reload (BepInEx), unter Mods > Einstellungen.""",
+ - Änderungen erscheinen sofort. Sticker und Avatare brauchen eingeschaltetes Hot Reload (BepInEx),
+   unter Mods > Einstellungen.""",
            """CRIMESIGHT Revival - 3D-Modelle
 ===============================
 
@@ -3078,6 +3027,7 @@ Esta é a sua pasta de mods. Tudo o que há nela é gerenciado pela janela Mods 
   mod.json     opcional: o nome e o autor mostrados para os seus mods
   models\\      seus modelos 3D e animações (veja o README.txt lá dentro)
   cursor\\      seu cursor próprio (veja o README.txt lá dentro)
+  music\\       suas músicas
   stages\\      os cenários que você salva no Criador de cenários
 
 Emojis e avatares
@@ -3086,8 +3036,8 @@ Emojis e avatares
  - Em uma sala, todos veem os emojis e avatares de todos que estão nela.
  - Um emoji não mostra nenhuma mensagem na partida, a menos que você defina uma com o botão
    "Mensagens" (Mods > Emojis e avatares). Um número no início do nome do arquivo (01_) só define a ordem.
- - As mudanças aparecem na próxima vez que você abrir o jogo pelo launcher, ou na hora com a
-   Recarga instantânea (BepInEx) ativada, em Mods > Configurações.""",
+ - As mudanças aparecem na hora. Emojis e avatares precisam da Recarga instantânea (BepInEx)
+   ativada, em Mods > Configurações.""",
            """CRIMESIGHT Revival - modelos 3D
 ===============================
 
@@ -3181,6 +3131,7 @@ aqui manualmente:
   mod.json     необязательно: имя и автор, которые показываются для ваших модов
   models\\      ваши 3D-модели и анимации (см. README.txt внутри)
   cursor\\      ваш курсор (см. README.txt внутри)
+  music\\       ваши песни
   stages\\      сценарии, которые вы сохраняете в «Редакторе сценариев»
 
 Шаблоны и аватары
@@ -3189,8 +3140,8 @@ aqui manualmente:
  - В комнате все видят шаблоны и аватары всех её игроков.
  - Шаблон не показывает сообщение в партии, если вы не зададите его кнопкой «Сообщения»
    (Моды > Шаблоны и аватары). Число в начале имени файла (01_) задаёт только порядок.
- - Изменения появятся, когда вы в следующий раз откроете игру из лаунчера, или сразу, если включена
-   «Горячая перезагрузка» (BepInEx) в разделе Моды > Настройки.""",
+ - Изменения появляются сразу. Шаблонам и аватарам нужна включённая «Горячая перезагрузка» (BepInEx)
+   в разделе Моды > Настройки.""",
            """CRIMESIGHT Revival — 3D-модели
 ==============================
 
@@ -3282,6 +3233,7 @@ aqui manualmente:
   mod.json     任意：あなたのMODに表示される名前と作者
   models\\      3Dモデルとアニメーション（中の README.txt を参照）
   cursor\\      カーソル変更（中の README.txt を参照）
+  music\\       自分の曲
   stages\\      ステージクリエイターで保存したステージ
 
 スタンプとアバター
@@ -3290,8 +3242,7 @@ aqui manualmente:
  - ルームでは、全員がルームにいる全員のスタンプとアバターを見ます。
  - スタンプは「メッセージ」ボタン（MOD > スタンプとアバター）で設定しない限り、対戦中にメッセージを
    表示しません。ファイル名の先頭の番号（01_）は並び順にだけ使われます。
- - 変更は次にランチャーからゲームを開いたときに反映されます。MOD > 設定 の
-   「ホットリロード」（BepInEx）がオンなら、すぐに反映されます。""",
+ - 変更はすぐに反映されます。MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要があります。""",
            """CRIMESIGHT Revival - 3Dモデル
 =============================
 
@@ -3381,6 +3332,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
   mod.json     선택: 내 모드에 표시되는 이름과 제작자
   models\\      3D 모델과 애니메이션(안의 README.txt 참고)
   cursor\\      커서 변경(안의 README.txt 참고)
+  music\\       내 노래
   stages\\      스테이지 제작기에서 저장한 스테이지
 
 스탬프와 아바타
@@ -3389,8 +3341,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
  - 방에서는 모두가 방에 있는 모두의 스탬프와 아바타를 봅니다.
  - 스탬프는 "메시지" 버튼(모드 > 스탬프와 아바타)으로 설정하지 않으면 게임 중에 메시지를 보여 주지
    않습니다. 파일 이름 앞의 번호(01_)는 순서를 정할 때만 쓰입니다.
- - 변경 사항은 다음에 런처에서 게임을 열 때 반영됩니다. 모드 > 설정의 "실시간 반영"(BepInEx)을
-   켜 두면 바로 반영됩니다.""",
+ - 변경 사항은 바로 반영됩니다. 모드 > 설정의 "실시간 반영"(BepInEx)을 켜야 합니다.""",
            """CRIMESIGHT Revival - 3D 모델
 ============================
 
@@ -3475,6 +3426,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
   mod.json     可选：为你的模组显示的名称和作者
   models\\      你的 3D 模型和动画（见里面的 README.txt）
   cursor\\      你的自定义光标（见里面的 README.txt）
+  music\\       你的歌曲
   stages\\      你在场景编辑器中保存的场景
 
 表情和头像
@@ -3483,8 +3435,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
  - 在房间里，所有人都能看到房间里所有人的表情和头像。
  - 表情在对战中不会显示消息，除非你用"消息"按钮（模组 > 表情与头像）给它设置一条。
    文件名开头的数字（01_）只用来排序。
- - 更改会在下次从启动器打开游戏时生效；如果在 模组 > 设置 中开启了"热重载"（BepInEx），
-   会立即生效。""",
+ - 更改会立即生效。需要在 模组 > 设置 中开启"热重载"（BepInEx）。""",
               """CRIMESIGHT Revival - 3D 模型
 ============================
 
@@ -3564,6 +3515,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
   mod.json     選用：為你的模組顯示的名稱和作者
   models\\      你的 3D 模型和動畫（見裡面的 README.txt）
   cursor\\      你的自訂游標（見裡面的 README.txt）
+  music\\       你的歌曲
   stages\\      你在場景編輯器中儲存的場景
 
 貼圖和頭像
@@ -3572,8 +3524,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
  - 在房間裡，所有人都看得到房間內所有人的貼圖和頭像。
  - 貼圖在對戰中不會顯示訊息，除非你用「訊息」按鈕（模組 > 貼圖與頭像）幫它設定一則。
    檔名開頭的數字（01_）只用來排序。
- - 變更會在下次從啟動器開啟遊戲時生效；如果在 模組 > 設定 中開啟了「熱重載」（BepInEx），
-   會立即生效。""",
+ - 變更會立即生效。需要在 模組 > 設定 中開啟「熱重載」（BepInEx）。""",
               """CRIMESIGHT Revival - 3D 模型
 ============================
 
@@ -4280,3 +4231,88 @@ for _l, _n in {"en": "The 3D preview can't run on this PC (its graphics driver d
                "zh-CN": "此电脑无法显示 3D 预览（显卡驱动不支持 WebGL）。",
                "zh-TW": "此電腦無法顯示 3D 預覽（顯示卡驅動程式不支援 WebGL）。"}.items():
     S[_l].update(stage_3d_none=_n)
+
+# --- your own music (Mods > Music); the phases have the game's own names ---
+_MUSIC = {
+    "en": dict(music_original="Original", mods_tab_music="Music",
+               music_desc="Play your own songs instead of the game's music, or move the game's music around. Each piece repeats until the music changes, and only you hear it. You can change them with the game open.",
+               music_yours="Your songs", music_game="Game music",
+               music_pick="Choose a file…", music_open="Open music folder",
+               music_bad="This song can't be read. Use an mp3, ogg, flac or wav file.",
+               music_long="This song is too long: {min} minutes at most.", music_title="Title and menus",
+               music_command="Command Phase: {name}", music_action="Action Phase", music_final="Final Turn",
+               music_deduction="Final Deduction", music_results="Result", music_credits="Staff Credits"),
+    "es": dict(music_original="Original", mods_tab_music="Música",
+               music_desc="Pon tus propias canciones en lugar de la música del juego, o cambia de sitio la del juego. Cada una se repite hasta que cambia la música, y solo la oyes tú. Puedes cambiarlas con el juego abierto.",
+               music_yours="Tus canciones", music_game="Música del juego",
+               music_pick="Elegir un archivo…", music_open="Abrir carpeta de música",
+               music_bad="No se puede leer esta canción. Usa un archivo mp3, ogg, flac o wav.",
+               music_long="Esta canción es demasiado larga: {min} minutos como máximo.", music_title="Título y menús",
+               music_command="Fase de mando: {name}", music_action="Fase de acción", music_final="Último turno",
+               music_deduction="Deducción final", music_results="Resultado", music_credits="Títulos de crédito"),
+    "fr": dict(music_original="Originale", mods_tab_music="Musique",
+               music_desc="Mettez vos propres chansons à la place de la musique du jeu, ou changez de place celle du jeu. Chacune se répète jusqu'à ce que la musique change, et vous seul l'entendez. Vous pouvez les changer pendant que le jeu est ouvert.",
+               music_yours="Vos chansons", music_game="Musique du jeu",
+               music_pick="Choisir un fichier…", music_open="Ouvrir le dossier de musique",
+               music_bad="Impossible de lire cette chanson. Utilisez un fichier mp3, ogg, flac ou wav.",
+               music_long="Cette chanson est trop longue : {min} minutes maximum.", music_title="Titre et menus",
+               music_command="Phase d'ordre : {name}", music_action="Phase d'action", music_final="Tour final",
+               music_deduction="Déduction finale", music_results="Résultat", music_credits="Crédits"),
+    "it": dict(music_original="Originale", mods_tab_music="Musica",
+               music_desc="Metti le tue canzoni al posto della musica del gioco, o cambia di posto quella del gioco. Ognuna si ripete finché la musica non cambia, e la senti solo tu. Puoi cambiarle con il gioco aperto.",
+               music_yours="Le tue canzoni", music_game="Musica del gioco",
+               music_pick="Scegli un file…", music_open="Apri cartella della musica",
+               music_bad="Impossibile leggere questa canzone. Usa un file mp3, ogg, flac o wav.",
+               music_long="Questa canzone è troppo lunga: {min} minuti al massimo.", music_title="Titolo e menu",
+               music_command="Fase di comando: {name}", music_action="Fase di azione", music_final="Turno finale",
+               music_deduction="Deduzione finale", music_results="Risultato", music_credits="Ringraziamenti"),
+    "de": dict(music_original="Original", mods_tab_music="Musik",
+               music_desc="Spiele deine eigenen Lieder statt der Musik des Spiels oder verteile die Musik des Spiels neu. Jedes Stück wiederholt sich, bis die Musik wechselt, und nur du hörst es. Du kannst sie bei geöffnetem Spiel ändern.",
+               music_yours="Deine Lieder", music_game="Musik des Spiels",
+               music_pick="Datei auswählen…", music_open="Musikordner öffnen",
+               music_bad="Dieses Lied kann nicht gelesen werden. Verwende eine mp3-, ogg-, flac- oder wav-Datei.",
+               music_long="Dieses Lied ist zu lang: höchstens {min} Minuten.", music_title="Titel und Menüs",
+               music_command="Befehlsphase: {name}", music_action="Aktionsphase", music_final="Letzte Runde",
+               music_deduction="Letzte Schlussfolgerung", music_results="Ergebnis", music_credits="Mitwirkende"),
+    "pt": dict(music_original="Original", mods_tab_music="Música",
+               music_desc="Coloque suas próprias músicas no lugar das músicas do jogo ou troque as do jogo de lugar. Cada uma se repete até a música mudar, e só você ouve. Você pode trocá-las com o jogo aberto.",
+               music_yours="Suas músicas", music_game="Músicas do jogo",
+               music_pick="Escolher um arquivo…", music_open="Abrir pasta de música",
+               music_bad="Não foi possível ler esta música. Use um arquivo mp3, ogg, flac ou wav.",
+               music_long="Esta música é longa demais: no máximo {min} minutos.", music_title="Título e menus",
+               music_command="Fase de comando: {name}", music_action="Fase de ação", music_final="Rodada final",
+               music_deduction="Dedução final", music_results="Resultado", music_credits="Créditos da equipe"),
+    "ru": dict(music_original="Оригинал", mods_tab_music="Музыка",
+               music_desc="Ставьте свои песни вместо музыки игры или меняйте местами музыку самой игры. Каждая композиция повторяется, пока музыка не сменится, и слышите её только вы. Их можно менять, не закрывая игру.",
+               music_yours="Ваши песни", music_game="Музыка игры",
+               music_pick="Выбрать файл…", music_open="Открыть папку с музыкой",
+               music_bad="Не удалось прочитать эту песню. Используйте файл mp3, ogg, flac или wav.",
+               music_long="Эта песня слишком длинная: не более {min} мин.", music_title="Заставка и меню",
+               music_command="Фаза команд: {name}", music_action="Фаза действий", music_final="Последний ход",
+               music_deduction="Финальное умозаключение", music_results="Результат", music_credits="Разработчики"),
+    "ja": dict(music_original="オリジナル", mods_tab_music="BGM", music_desc="ゲームのBGMを自分の曲や、ゲーム内の別のBGMに変えられます。曲は次のBGMに切り替わるまで繰り返され、自分にだけ聞こえます。ゲームを開いたままでも変更できます。",
+               music_yours="自分の曲", music_game="ゲームのBGM",
+               music_pick="ファイルを選ぶ…", music_open="BGMフォルダーを開く", music_bad="この曲は読み込めません。mp3、ogg、flac、wavのファイルを使ってください。",
+               music_long="この曲は長すぎます（最長{min}分）。", music_title="タイトルとメニュー", music_command="コマンドフェイズ：{name}",
+               music_action="アクションフェイズ", music_final="最終ターン", music_deduction="最後の推理", music_results="リザルト",
+               music_credits="スタッフクレジット"),
+    "ko": dict(music_original="원래 BGM", mods_tab_music="BGM",
+               music_desc="게임의 BGM을 내 노래나 게임의 다른 BGM으로 바꿉니다. 곡은 BGM이 바뀔 때까지 반복되며 나에게만 들립니다. 게임을 연 채로 바꿀 수 있습니다.",
+               music_yours="내 노래", music_game="게임 BGM", music_pick="파일 선택…",
+               music_open="BGM 폴더 열기", music_bad="이 노래를 읽을 수 없습니다. mp3, ogg, flac 또는 wav 파일을 사용하세요.",
+               music_long="이 노래는 너무 깁니다(최대 {min}분).", music_title="타이틀과 메뉴", music_command="지시 단계: {name}",
+               music_action="행동 단계", music_final="최종 턴", music_deduction="마지막 추리", music_results="결과",
+               music_credits="스태프 크레딧"),
+    "zh-CN": dict(music_original="原版", mods_tab_music="音乐", music_desc="用你自己的歌曲或游戏里的其他音乐替换游戏的背景音乐。每首会循环播放，直到音乐切换，并且只有你能听到。游戏打开时也可以更换。",
+               music_yours="你的歌曲", music_game="游戏音乐",
+               music_pick="选择文件…", music_open="打开音乐文件夹", music_bad="无法读取这首歌。请使用 mp3、ogg、flac 或 wav 文件。",
+               music_long="这首歌太长了：最多 {min} 分钟。", music_title="标题与菜单", music_command="指令阶段：{name}", music_action="行动阶段",
+               music_final="最终回合", music_deduction="最终推理", music_results="结果", music_credits="工作人员&鸣谢"),
+    "zh-TW": dict(music_original="原版", mods_tab_music="音樂", music_desc="用你自己的歌曲或遊戲裡的其他音樂取代遊戲的背景音樂。每首會循環播放，直到音樂切換，而且只有你聽得到。遊戲開啟時也可以更換。",
+               music_yours="你的歌曲", music_game="遊戲音樂",
+               music_pick="選擇檔案…", music_open="開啟音樂資料夾", music_bad="無法讀取這首歌。請使用 mp3、ogg、flac 或 wav 檔案。",
+               music_long="這首歌太長了：最多 {min} 分鐘。", music_title="標題與選單", music_command="指令階段：{name}", music_action="動作階段",
+               music_final="最終回合", music_deduction="最終推理", music_results="結果", music_credits="工作人員列表"),
+}
+for _l, _d in _MUSIC.items():
+    S[_l].update(_d)

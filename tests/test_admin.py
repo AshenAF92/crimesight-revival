@@ -1,5 +1,5 @@
 """The server's admin page (server/admin.py): password, the shared mods it can remove (and keep out), the log, the
-recent matches, disconnecting a player."""
+recent matches and each one's details, disconnecting a player."""
 import asyncio
 import json
 import os
@@ -14,8 +14,11 @@ import _paths  # noqa: F401
 from aiohttp.test_utils import TestClient, TestServer
 
 import admin
+import match
+import matchlog
 import modelpack
 import server
+import stagemap
 from test_player_mods import pack_of
 
 PW = {"X-CSR-Admin": "secret"}
@@ -238,6 +241,121 @@ class AdminPage(unittest.TestCase):
                                     "players": [{"name": "Ann", "role": "detective", "bot": False}]}) + "\n")
         got = self.get("/revival/admin/matches")[1]["matches"]
         self.assertEqual([m["id"] for m in got], ["m2", "m1", "m0"])     # newest first
+
+    @staticmethod
+    def quiet():
+        return mock.patch.object(match.log, "exception")
+
+    def log_of(self, mid, stage, turns=1, **ref):
+        """A match log with those turns, everyone on the squares of ref."""
+        ref = dict({"pawns": [{"pawnId": 0, "gridId": 10, "roomId": 3, "gridList": [{"gridId": 11, "roomId": 3}]},
+                              {"pawnId": 1, "gridId": -10, "roomId": 4}]}, **ref)
+        ml = matchlog.MatchLog(self.tmp, mid, stage, {"max_turn": 10},
+                               {"p1": {"name": "Ann", "role": 2}, "b1": {"name": "AI", "role": 1, "bot": True}}, 1, 0,
+                               match.ROLE_KEY)
+        for n in range(1, turns + 1):
+            ml.turn_state(n, ref)
+            ml.turn_orders(n, [{"pawnId": 0, "type": 2, "grid": 11}], {0: "M"}, False, {0: ("criminal", "p1")})
+            ml.turn_end(n, dict(ref, pawns=[{"pawnId": 0, "gridId": 11, "roomId": 3}]))
+        return ml
+
+    def test_a_past_match(self):
+        ml = self.log_of("m1", match.STAGES[0], turns=2, roomList=[{"roomId": 7, "gridList": [{"gridId": 12}]}],
+                         threatList=[{"uniqId": 50, "gridId": 12, "roomId": 7, "isWitness": 1}])
+        ml.tried(1, "p1", "x", "no", {})
+        ml.finish("moriarty", "kill")
+        self.assertEqual(self.get("/revival/admin/match?id=m1", {})[0], 403)
+        got = self.get("/revival/admin/match?id=m1")[1]
+        m = got["match"]
+        self.assertEqual((m["killer"], m["target"], m["winner"], got["live"]), (1, 0, "moriarty", False))
+        self.assertEqual(got["how"], "Ann killed the target")
+        self.assertEqual([t["end"][0][8] for t in m["turns"]], [11, 11])        # the square where they end the turn
+        self.assertEqual((m["turns"][0]["threat_squares"], m["traitor"]), ([[50, 12, 0]], 1))
+        self.assertNotIn("tries", m)
+        self.assertEqual(got["squares"], stagemap.SQUARES[match.STAGES[0]])
+        self.assertEqual(self.get("/revival/admin/match?id=nope")[0], 404)
+        self.assertEqual(self.get("/revival/admin/match")[0], 404)
+
+    LAYOUT = {"base": "Stage_Yokn", "rooms": [{"src": 0, "i": -1, "j": 0, "rot": 0},                     # 3x2
+                                               {"src": 2, "i": 2, "j": 0, "rot": 1},                      # 2x2, a corner apart
+                                               {"src": 14, "from": "Stage_Yokn_v1030", "i": -2, "j": 1}]}  # 1x1
+
+    def test_custom_scenario_map(self):
+        """The whole scenario from the first turn, with the game's room ids where they are known."""
+        rooms = stagemap.rooms_of(self.LAYOUT)
+        self.assertEqual([sorted(r) for r in rooms], [[-11, -10, 0, 1, 10, 11], [21, 30, 31], [20], [-21]])
+        ml = self.log_of("new", "Stage_CSR_x", turns=0)
+        ml.rooms(rooms)
+        ref = {"pawns": [{"pawnId": 0, "gridId": 10, "roomId": 3, "gridList": [{"gridId": 30, "roomId": 5}]}],
+               "gaspipeList": [{"uniqId": 60, "roomId": 8}], "csrObjects": {"gas": [[60, -21, 1, 1]]}}
+        ml.turn_state(1, ref)
+        ml.finish("draw")
+        got = self.get("/revival/admin/match?id=new")[1]
+        self.assertEqual(got["squares"], {"-11": 3, "-10": 3, "0": 3, "1": 3, "10": 3, "11": 3, "21": 5, "30": 5, "31": 5,
+                                          "20": "r2", "-21": 8})
+        self.assertFalse({"rooms", "room_ids"} & set(got["match"]))
+        # from before the log had the rooms: no map
+        self.log_of("old", "Stage_CSR_x").finish("draw")
+        self.assertEqual(self.get("/revival/admin/match?id=old")[1]["squares"], {})
+
+    def test_custom_scenario_rooms_at_the_start(self):
+        """A match on a custom scenario gets its rooms from the layout its players share."""
+        self.app["stages"].offer([{"id": "Stage_CSR_x", "name": "X", "layout": self.LAYOUT}], "Ann", "p1")
+        room = match.Room(self.app["hub"], "ABCDEF", mock.Mock(player_id="p1"))
+        room.members["p1"] = {"name": "Ann", "role": 2}
+        room.control = mock.AsyncMock()
+        for stage, rooms in (("Stage_CSR_x", stagemap.rooms_of(self.LAYOUT)), ("Stage_CSR_gone", None)):
+            room.current_stage = stage
+            with mock.patch.object(match, "COUNTDOWN_SECONDS", 0):
+                self.loop.run_until_complete(room._countdown())
+            self.assertEqual(room.mlog.rec["rooms"], rooms)
+
+    def test_layouts_it_cannot_read(self):
+        for lay in (None, {}, {"rooms": []}, {"base": "Stage_New", "rooms": [{"src": 0, "i": 0, "j": 0}]},
+                    {"base": "Stage_Yokn", "rooms": [{"src": 99, "i": 0, "j": 0}]},
+                    {"base": "Stage_Yokn", "rooms": [{"src": 0, "i": 0, "j": 9}]},                 # off the grid
+                    {"base": "Stage_Yokn", "rooms": [{"src": 0, "i": float("inf"), "j": 0}]},
+                    {"base": "Stage_Yokn", "rooms": [{"src": 1, "i": 0, "j": 0}, {"src": 5, "i": 0, "j": 1}]}):   # overlap
+            self.assertIsNone(stagemap.rooms_of(lay))
+
+    def test_every_scenario_has_its_map(self):
+        self.assertEqual(set(stagemap.ROOMS), set(match.STAGES))
+        for stage, rooms in stagemap.ROOMS.items():
+            self.assertEqual(sorted(rooms), list(range(len(rooms))), stage)
+            self.assertEqual(sum(map(len, rooms.values())), len(stagemap.SQUARES[stage]), stage)   # no square in two rooms
+
+    def test_a_live_match(self):
+        room = match.Room(self.app["hub"], "ABCDEF", mock.Mock(player_id="p1"))
+        self.app["hub"].rooms["ABCDEF"] = room
+        row = lambda: self.get("/revival/admin/state")[1]["rooms"][0]["match"]      # noqa: E731
+        room.match_id, room.mlog = "live", self.log_of("live", match.STAGES[0])
+        self.assertIsNone(row())                    # in the lobby: that log is the last match's
+        self.assertEqual(self.get("/revival/admin/match?id=live")[0], 404)
+        room.phase, room.taking_orders = "playing", True
+        self.assertEqual(row(), "live")
+        got = self.get("/revival/admin/match?id=live")[1]
+        self.assertEqual((got["live"], got["ordering"], len(got["match"]["turns"])), (True, True, 1))
+        room.recorded = True                        # over, its result on screen
+        self.assertFalse(self.get("/revival/admin/match?id=live")[1]["live"])
+
+    def test_names_of_the_new_characters(self):
+        room = match.Room(self.app["hub"], "ABCDEF", mock.Mock(player_id="p1"))
+        self.assertEqual(room.cast_names(), {})
+        room.roster = {"positions": {"PawnTypeData_A": None, "PawnTypeData_C": "c1"}, "traitor": None}
+        self.app["hub"].model_room = mock.Mock(view=lambda *a, **k: {"chars": {"c1": {"name": "Zoe"}}})
+        self.assertEqual(room.cast_names(), {2: "Zoe"})
+        # through the start of a match, and a failure there never stops it
+        for view, names in ((self.app["hub"].model_room.view, {"2": "Zoe"}), (mock.Mock(side_effect=KeyError), None)):
+            self.app["hub"].model_room.view = view
+            room.control = mock.AsyncMock()
+            with mock.patch.object(match, "COUNTDOWN_SECONDS", 0), self.quiet():
+                self.loop.run_until_complete(room._countdown())
+            room.control.assert_awaited_with("StartMatch", None)
+            self.assertEqual(room.mlog and room.mlog.rec["cast"], names)
+        ml = self.log_of("m", match.STAGES[0])
+        ml.cast({2: "Zoe"})
+        ml.finish("draw")
+        self.assertEqual(self.get("/revival/admin/match?id=m")[1]["match"]["cast"], {"2": "Zoe"})
 
     def test_ai_player_switch(self):
         state = lambda: self.get("/revival/admin/state")[1]["ai_player"]      # noqa: E731

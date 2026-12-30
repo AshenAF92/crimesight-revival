@@ -22,6 +22,7 @@ Only with --admin-password (or CSR_ADMIN_PASSWORD); without it every /revival/ad
 - POST /revival/admin/restart  restarts the server (systemd starts it again).
 - POST /revival/admin/announce {"text", "minutes"}: a message that scrolls along the top of every player's game until
   it expires (the launcher gets it with /revival/match and hands it to the plugin); an empty text takes it down.
+- GET  /revival/admin/match?id=  one match, going on or finished: its log (matchlog) and the squares of its map.
 - POST /revival/admin/update   {"release": "1.5.9"}: sent by the release workflow once the release is out. Once
   nobody has a room or a match going (Hub.busy_rooms), the server pulls its checkout (git pull --ff-only, tags
   too) and exits so systemd (Restart=always) starts it again on the new release. New rooms can still open while
@@ -32,7 +33,7 @@ import asyncio, hmac, json, logging, os, signal, subprocess, time
 
 from aiohttp import web
 
-import aiplayer, modelpack
+import aiplayer, matchlog, modelpack, stagemap
 
 log = logging.getLogger("crimesight.admin")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -72,6 +73,7 @@ def setup(app, password):
     app.router.add_post("/revival/admin/update", handle_update)
     app.router.add_get("/revival/admin/log", handle_log)
     app.router.add_get("/revival/admin/matches", handle_matches)
+    app.router.add_get("/revival/admin/match", handle_match)
     app.router.add_get("/revival/admin/mods", handle_mods)
     app.router.add_get("/revival/admin/mods/img", handle_mod_img)
     app.router.add_post("/revival/admin/mods/remove", handle_mod_remove)
@@ -95,6 +97,11 @@ async def handle_page(request):
     return web.FileResponse(PAGE, headers={"Cache-Control": "no-store"})
 
 
+def _going(room):
+    """Whether the room has a match to look at (in the lobby, the log is the last match's)."""
+    return room.mlog is not None and room.phase != "lobby"
+
+
 def _room(room, now, hub=None):
     members = []
     for pid, m in room.members.items():
@@ -103,7 +110,8 @@ def _room(room, now, hub=None):
         members.append({"name": m.get("name") or pid, "role": ROLE_NAMES.get(m.get("role"), "?") if room.phase != "lobby" else "",
                         "bot": bot, "here": bot or (s is not None and not s.ws.closed)})
     st = room.settings
-    return {"id": room.id, "phase": room.phase, "private": bool(st.get("private")), "async": room.is_async,
+    return {"id": room.id, "match": room.match_id if _going(room) else None, "phase": room.phase,
+            "private": bool(st.get("private")), "async": room.is_async,
             "turn": room.turn, "max_turn": st.get("max_turn"), "stage": room.current_stage or st.get("stage") or "Random",
             "age": int(now - room.created), "idle": int(now - room.async_since) if room.is_async else None,
             "watchers": len(room.watchers), "members": members, "recorded": room.recorded,
@@ -240,6 +248,39 @@ async def handle_matches(request):
     _allowed(request)
     got = await asyncio.get_running_loop().run_in_executor(None, _recent_matches, _data_dir(request.app))
     return web.json_response({"matches": got})
+
+
+def _squares(rec):
+    """The squares of a match's map, {square: room}. Empty for matches on a custom scenario from before the log had its
+    rooms: they have no map."""
+    if rec.get("stage") in stagemap.SQUARES:
+        return stagemap.SQUARES[rec["stage"]]
+    ids = {str(p[1]): p[2] for t in rec.get("turns") or [] for p in t.get("pawns") or []}
+    ids.update(rec.get("room_ids") or {})
+    out = {}
+    for n, squares in enumerate(rec.get("rooms") or []):
+        room = next((ids[str(q)] for q in squares if str(q) in ids), f"r{n}")      # one the game hasn't named yet
+        out.update((str(q), room) for q in squares)
+    return out
+
+
+def _saved_match(data_dir, match_id):
+    return next((r for r in reversed(matchlog.read_all(data_dir)) if r.get("match_id") == match_id), None)
+
+
+async def handle_match(request):
+    _allowed(request)
+    mid = request.query.get("id", "")
+    room = next((r for r in request.app["hub"].rooms.values() if mid and _going(r) and r.match_id == mid), None)
+    rec = room.mlog.rec if room is not None else await asyncio.get_running_loop().run_in_executor(
+        None, _saved_match, _data_dir(request.app), mid)
+    if rec is None:
+        return web.json_response({"error": "gone"}, status=404)
+    live = room is not None and not room.recorded and room.phase != "ended"
+    return web.json_response({"match": {k: v for k, v in rec.items() if k not in ("tries", "rooms", "room_ids")},
+                              "squares": _squares(rec),
+                              "how": _how(rec), "live": live, "phase": room.phase if live else None,
+                              "ordering": live and room.taking_orders})
 
 
 def _mod_offers(app):
