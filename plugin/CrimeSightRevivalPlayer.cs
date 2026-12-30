@@ -19,20 +19,10 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
+            var on = new Hook(h, "Player", typeof(Player));
             // where the game reads Steam's; and before signing in, in case Steam started before the plugin
-            Patch(h, AccessTools.Method(typeof(SteamSystem), nameof(SteamSystem.Initialize)), postfix: nameof(Apply));
-            Patch(h, AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.HasAccount)), prefix: nameof(Apply));
-        }
-
-        static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix = null, string postfix = null)
-        {
-            try
-            {
-                if (m == null) { Plugin.L.LogWarning("[Player] method not found for " + (prefix ?? postfix)); return; }
-                HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(AccessTools.Method(typeof(Player), n));
-                h.Patch(m, prefix: Hm(prefix), postfix: Hm(postfix));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Player] " + m?.Name + ": " + e.Message); }
+            on.On(typeof(SteamSystem), nameof(SteamSystem.Initialize), postfix: nameof(Apply));
+            on.On(typeof(NetworkManager), nameof(NetworkManager.HasAccount), prefix: nameof(Apply));
         }
 
         static void Apply()

@@ -97,7 +97,6 @@
 .cmap canvas{position:absolute;inset:0;width:100%;height:100%}
 .cpill{position:absolute;top:8px;font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:999px;
   background:rgba(7,8,26,.78);border:1px solid var(--line);color:var(--dim);backdrop-filter:blur(6px)}
-.cpill.base{left:8px}
 .cpill.dl{right:8px;display:flex;align-items:center;gap:4px}
 .cpill.dl svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .cpill.mine{left:auto;right:8px;top:auto;bottom:8px;color:#fff;border-color:transparent;background:linear-gradient(135deg,var(--accent),#4b3fb8)}
@@ -125,7 +124,6 @@
   background:radial-gradient(110% 90% at 50% 45%,rgba(54,60,128,.3),rgba(3,4,14,.92) 72%)}
 .cdmap canvas{position:absolute;inset:0;width:100%;height:100%}
 .cdside{width:300px;flex-shrink:0;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
-.cdside .cpill{position:static;align-self:flex-start}
 .cdside h2{margin:2px 0 0;font-size:22px;color:#fff;line-height:1.25;word-break:break-word}
 .cdside .cby{font-size:13.5px;white-space:normal}
 .cdside .cfrom{font-size:12.5px;white-space:normal}

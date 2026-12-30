@@ -109,7 +109,7 @@ namespace CrimeSightRevival.Mods
             if (_btnRoot == null || !_btnRoot.activeSelf || !_ownCanvas) return;
             // on our canvas (without the game's): mouse by hand
             bool over = !_btnFaded && RectTransformUtility.RectangleContainsScreenPoint(_btnRect, Input.mousePosition, null);
-            if (over && !_btnOver) Sfx(AudioManager.PlayOutGameMouseOverButton);
+            if (over && !_btnOver) UiParts.Sfx(AudioManager.PlayOutGameMouseOverButton);
             _btnOver = over;
             if (_btnImg != null) _btnImg.color = over ? Skin.Hover(_btnBase) : _btnBase;
             if (over && Input.GetMouseButtonDown(0) && !Covered()) Open();
@@ -389,8 +389,7 @@ namespace CrimeSightRevival.Mods
         static readonly Dictionary<string, GameObject> _models = new();
         static readonly Dictionary<string, Models.Preview> _pvs = new();
         /// <summary>The game character a new one is built on: the traitor for a traitor, else its "Animations of".</summary>
-        static string BaseOf(Item it) => it.role == "traitor" ? Roster.Traitor
-            : Array.IndexOf(Roster.Pawns, it.animFrom) >= 0 ? it.animFrom : "PawnTypeData_A";
+        static string BaseOf(Item it) => it.role == "traitor" ? Roster.Traitor : Roster.PhotoBase(it.animFrom);
         static readonly List<UnityEngine.Object> _made = new();
         static readonly HashSet<string> _noModel = new();
         static float _angle;
@@ -459,6 +458,9 @@ namespace CrimeSightRevival.Mods
 
         static readonly Dictionary<string, Texture2D> _pics = new();
 
+        /// <summary>A new character with no image of its own: its card has a photo of its model.</summary>
+        static bool FromModel(Item it) => !it.orig && string.IsNullOrEmpty(it.image);
+
         /// <summary>Card image: the character's, the saved original portrait or the silhouette.</summary>
         static Texture2D PicOf(Item it)
         {
@@ -479,7 +481,7 @@ namespace CrimeSightRevival.Mods
             {
                 // its image, or the one taken from its model (Roster.ImagePath; redrawn when it's ready: PicsReady)
                 string path = Roster.ImagePath(it.image, it.model, BaseOf(it), out _);
-                if (path != null) t = Roster.LoadImage(path);
+                if (path != null) t = FromModel(it) ? Roster.Bust(path) : Roster.LoadImage(path);
             }
             if (t != null) _pics[it.id] = t;
             return t;                                   // a new character with neither: the silhouette
@@ -536,10 +538,7 @@ namespace CrimeSightRevival.Mods
                         px[y * W + x] = c;
                     }
                 }
-                var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontUnloadUnusedAsset, wrapMode = TextureWrapMode.Clamp };
-                Px.Set(t, px);
-                _colorCards[key] = t;
-                return t;
+                return _colorCards[key] = Px.Make(W, H, px, "csr_colour_face");
             }
             catch (Exception e) { Plugin.L.LogWarning("[Selector] colour face of " + key + ": " + e.Message); return null; }
         }
@@ -583,8 +582,7 @@ namespace CrimeSightRevival.Mods
                     byte v = (byte)Math.Min(255, (int)(c.r * 0.3f + c.g * 0.59f + c.b * 0.11f));
                     px[i] = Px.C(v, v, v, c.a);
                 }
-                g = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontUnloadUnusedAsset, wrapMode = TextureWrapMode.Clamp };
-                Px.Set(g, px);
+                g = Px.Make(t.width, t.height, px, "csr_gray");
             }
             catch { g = t; }
             _grays[t.Pointer] = g;
@@ -640,7 +638,7 @@ namespace CrimeSightRevival.Mods
                 if (!BuildNative()) BuildOwn();
                 SetStatus(null);
                 Fill();
-                if (!_reopening) { PopupAnim.Open(_root, _gw, PopupAnim.Kind.Large); Sfx(AudioManager.PlayOutGameWindowOpen); }   // comes in as Game Settings
+                if (!_reopening) { PopupAnim.Open(_root, _gw, PopupAnim.Kind.Large); UiParts.Sfx(AudioManager.PlayOutGameWindowOpen); }   // comes in as Game Settings
                 Plugin.L.LogInfo($"[Selector] open ({_items.Count} characters, {(_host ? "host" : "view only")})");
             }
             catch (Exception e)
@@ -851,7 +849,7 @@ namespace CrimeSightRevival.Mods
         {
             if (_status == null) return;
             string t = warn ?? (_host ? THost[_lang] : TGuest[_lang]);
-            if (_gw != null) _gw.SetText(_status, t); else _status.text = t;
+            SetText(_status, t);
             bool darkInk = _ink.r * 0.3f + _ink.g * 0.59f + _ink.b * 0.11f < 0.5f;     // light paper: a darker red reads better
             _status.color = warn == null ? _ink : darkInk ? new Color(0.75f, 0.12f, 0.1f, 1f) : new Color(1f, 0.45f, 0.4f, 1f);
         }
@@ -869,7 +867,7 @@ namespace CrimeSightRevival.Mods
                 var tex = PicOf(it);
                 cd.pic.texture = tex == null ? Silhouette() : it.enabled ? tex : OffPic(it, tex);
                 cd.pic.color = tex != null ? Color.white : it.enabled ? new Color(0.55f, 0.58f, 0.7f, 1f) : new Color(0.5f, 0.5f, 0.5f, 1f);
-                BasePic(cd.pic, tex != null ? (Texture)tex : Silhouette());
+                BasePic(cd.pic, tex != null ? (Texture)tex : Silhouette(), tex != null && FromModel(it) ? BustMaxHeight : PicMaxHeight);
                 cd.name.text = NameOf(it);
                 cd.name.color = new Color(0.07f, 0.07f, 0.09f, 1f);
                 cd.tag.text = it.role == "traitor" ? (it.orig ? "" : TTraitor[_lang]) : (it.orig ? "" : TNew[_lang]);
@@ -889,11 +887,11 @@ namespace CrimeSightRevival.Mods
         }
 
         // the base of the card's hexagon (measured on screen: the button drawing leaves a margin above and below)
-        const float HexBottom = -82f, PicWidth = 200f, PicMaxHeight = 250f;
+        const float HexBottom = -82f, PicWidth = 200f, PicMaxHeight = 250f, BustMaxHeight = 228f;
 
         /// <summary>The whole image, uncropped, with its base on the hexagon's base (the head can stick out at
         /// the top, like in the game's cards).</summary>
-        static void BasePic(RawImage ri, Texture tex)
+        static void BasePic(RawImage ri, Texture tex, float maxHeight)
         {
             var rt = ri.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -903,7 +901,7 @@ namespace CrimeSightRevival.Mods
             if (tex != null && tex.width > 0 && tex.height > 0)
             {
                 h = w * tex.height / tex.width;
-                if (h > PicMaxHeight) { w *= PicMaxHeight / h; h = PicMaxHeight; }
+                if (h > maxHeight) { w *= maxHeight / h; h = maxHeight; }
             }
             rt.sizeDelta = new Vector2(w, h);
             ri.uvRect = new Rect(0, 0, 1, 1);
@@ -924,13 +922,13 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>The gamepad (CrimeSightRevivalPadUi.cs): Start saves (the host), B closes, LB / RB change page.</summary>
         internal static void PadSave() { if (_root != null && _host && _saveRect != null) Save(); }
-        internal static void PadClose() { if (_root != null) { Sfx(AudioManager.PlayOutGameCancel); Close(true); } }
-        internal static void PadPage(int dir)
+        internal static void PadClose() { if (_root != null) { UiParts.Sfx(AudioManager.PlayOutGameCancel); Close(true); } }
+        internal static void TurnPage(int dir)
         {
             if (_root == null || Pages < 2) return;
             _page = (_page + dir + Pages) % Pages;
             Fill();
-            Sfx(AudioManager.PlayOutGameNormalClick);
+            UiParts.Sfx(AudioManager.PlayOutGameNormalClick);
         }
 
         static void WindowFrame()
@@ -978,43 +976,40 @@ namespace CrimeSightRevival.Mods
             _gw?.KeepTexts();
             // the game's hover sound when the mouse reaches a card or a button
             int hot = over >= 0 ? over : Over(_prevRect, mouse) ? -2 : Over(_nextRect, mouse) ? -3 : Over(_saveRect, mouse) ? -4 : Over(_cancelRect, mouse) ? -5 : -1;
-            if (hot != _hot) { _hot = hot; if (hot != -1) Sfx(AudioManager.PlayOutGameMouseOverButton); }
+            if (hot != _hot) { _hot = hot; if (hot != -1) UiParts.Sfx(AudioManager.PlayOutGameMouseOverButton); }
             // mouse wheel: next / previous page (stops at the first and last page)
             float wheel = Input.mouseScrollDelta.y;
             if (Pages > 1 && Math.Abs(wheel) > 0.01f)
             {
                 int to = Math.Max(0, Math.Min(Pages - 1, _page + (wheel < 0f ? 1 : -1)));
-                if (to != _page) { _page = to; Fill(); Sfx(AudioManager.PlayOutGameNormalClick); }
+                if (to != _page) { _page = to; Fill(); UiParts.Sfx(AudioManager.PlayOutGameNormalClick); }
             }
             if (!Input.GetMouseButtonDown(0)) return;
             if (over >= 0) Toggle(over);
-            else if (Over(_prevRect, mouse)) { _page = (_page + Pages - 1) % Pages; Fill(); Sfx(AudioManager.PlayOutGameNormalClick); }
-            else if (Over(_nextRect, mouse)) { _page = (_page + 1) % Pages; Fill(); Sfx(AudioManager.PlayOutGameNormalClick); }
+            else if (Over(_prevRect, mouse)) TurnPage(-1);
+            else if (Over(_nextRect, mouse)) TurnPage(1);
             else if (Over(_saveRect, mouse)) Save();
-            else if (Over(_cancelRect, mouse)) { Sfx(AudioManager.PlayOutGameCancel); Close(true); }
+            else if (Over(_cancelRect, mouse)) { UiParts.Sfx(AudioManager.PlayOutGameCancel); Close(true); }
         }
 
         static int _hot = -1;
-
-        /// <summary>One of the game's sounds (never breaks the window if the sound system isn't there).</summary>
-        static void Sfx(Action play) { try { play(); } catch { } }
 
         static void Hover(Image img, Color c, RectTransform r, Vector2 m) { if (img != null && _gw == null) img.color = Over(r, m) ? Skin.Hover(c) : c; }
 
         static void Toggle(int i)
         {
-            if (!_host) { SetStatus(TGuest[_lang]); Sfx(AudioManager.PlaySystemNG); return; }
+            if (!_host) { SetStatus(TGuest[_lang]); UiParts.Sfx(AudioManager.PlaySystemNG); return; }
             var it = _items[i];
             if (it.enabled)
             {
                 int pawns = 0, traitors = 0;
                 foreach (var x in _items) if (x.enabled) { if (x.role == "traitor") traitors++; else pawns++; }
-                if (it.role == "traitor" && traitors <= 1) { SetStatus(TNeedTraitor[_lang]); Sfx(AudioManager.PlaySystemNG); return; }
-                if (it.role != "traitor" && pawns <= _min) { SetStatus(string.Format(TNeedPawns[_lang], _min)); Sfx(AudioManager.PlaySystemNG); return; }
+                if (it.role == "traitor" && traitors <= 1) { SetStatus(TNeedTraitor[_lang]); UiParts.Sfx(AudioManager.PlaySystemNG); return; }
+                if (it.role != "traitor" && pawns <= _min) { SetStatus(string.Format(TNeedPawns[_lang], _min)); UiParts.Sfx(AudioManager.PlaySystemNG); return; }
             }
             it.enabled = !it.enabled;
             bool on = it.enabled;
-            Sfx(() => AudioManager.PlayToggleCheck(on));
+            UiParts.Sfx(() => AudioManager.PlayToggleCheck(on));
             SetStatus(null);
             Fill();
         }
@@ -1127,7 +1122,7 @@ namespace CrimeSightRevival.Mods
                 Plugin.L.LogInfo("[Selector] saved: " + (off.Count == 0 ? "all" : off.Count + " unticked"));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Selector] could not save: " + e.Message); SetStatus(e.Message); return; }
-            Sfx(AudioManager.PlayOutGameDecideClick);
+            UiParts.Sfx(AudioManager.PlayOutGameDecideClick);
             Close(true);
         }
 
@@ -1170,7 +1165,6 @@ namespace CrimeSightRevival.Mods
 
         static Texture2D Draw(int n, Func<float, float, float> cover)
         {
-            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { hideFlags = HideFlags.DontUnloadUnusedAsset, wrapMode = TextureWrapMode.Clamp };
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++)
                 for (int x = 0; x < n; x++)
@@ -1178,9 +1172,7 @@ namespace CrimeSightRevival.Mods
                     float a = cover(x + 0.5f, y + 0.5f); a = a < 0 ? 0 : a > 1 ? 1 : a;
                     px[y * n + x] = Px.C(255, 255, 255, (byte)(a * 255));
                 }
-            t.SetPixels32(px);
-            t.Apply();
-            return t;
+            return Px.Make(n, n, px, "csr_drawn");
         }
 
         /// <summary>A person's silhouette (head and shoulders), white on transparent.</summary>
@@ -1216,17 +1208,8 @@ namespace CrimeSightRevival.Mods
         {
             if (_tick != null) return _tick;
             const int n = 48;
-            _tick = Draw(n, (x, y) => 4.2f - Math.Min(Seg(x, y, 11, 25, 20, 14), Seg(x, y, 20, 14, 38, 35)));
+            _tick = Draw(n, (x, y) => 4.2f - Math.Min(Roster.Seg(x, y, 11, 25, 20, 14), Roster.Seg(x, y, 20, 14, 38, 35)));
             return _tick;
-        }
-
-        static float Seg(float px, float py, float ax, float ay, float bx, float by)
-        {
-            float abx = bx - ax, aby = by - ay;
-            float t = ((px - ax) * abx + (py - ay) * aby) / (abx * abx + aby * aby);
-            t = t < 0 ? 0 : t > 1 ? 1 : t;
-            float dx = px - (ax + abx * t), dy = py - (ay + aby * t);
-            return (float)Math.Sqrt(dx * dx + dy * dy);
         }
     }
 }

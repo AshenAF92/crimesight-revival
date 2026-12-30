@@ -37,20 +37,10 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var post = new HarmonyMethod(typeof(PartnerIcon).GetMethod(nameof(AfterRoleAll),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                // SetPlayersInfoRoleOwn: the game calls it when the match starts and in each orders phase;
-                // SetPlayersInfoRoleAll: when dealing the roles
-                foreach (var name in new[] { nameof(Hud.SetPlayersInfoRoleAll), nameof(Hud.SetPlayersInfoRoleOwn) })
-                {
-                    var m = AccessTools.DeclaredMethod(typeof(Hud), name);
-                    if (m == null) { Plugin.L.LogWarning("[Watson] Hud." + name + " does not exist"); continue; }
-                    h.Patch(m, postfix: post);
-                }
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Watson] " + e.Message); }
+            var on = new Hook(h, "Watson", typeof(PartnerIcon));
+            // Own: the game calls it when the match starts and in each orders phase; All: when dealing the roles
+            on.On(typeof(Hud), nameof(Hud.SetPlayersInfoRoleAll), postfix: nameof(AfterRoleAll));
+            on.On(typeof(Hud), nameof(Hud.SetPlayersInfoRoleOwn), postfix: nameof(AfterRoleAll));
             PartnerSetting.Init(h);
             SearchMap.Init(h);
             WatsonFoodPing.Init(h);
@@ -122,26 +112,18 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var t = typeof(OutGameRoomPopupRoomSetting);
-                h.Patch(AccessTools.Method(t, "Start"), postfix: Hm(nameof(AfterStart)));
-                var upd = AccessTools.Method(t, "Update");
-                if (upd != null) h.Patch(upd, postfix: Hm(nameof(AfterUpdate)));
-                h.Patch(AccessTools.Method(typeof(RoomSettings), nameof(RoomSettings.GetParam)), postfix: Hm(nameof(AfterGetParam)));
-                // "Reset to default" applies the defaults to the room at once, so Off must be chosen before the game's
-                // click handler sends the settings (a patch on ClickDefault is never reached)
-                h.Patch(AccessTools.Method(typeof(Button), nameof(Button.OnPointerClick)), prefix: Hm(nameof(BeforeButton)));
-                h.Patch(AccessTools.Method(typeof(Button), nameof(Button.OnSubmit)), prefix: Hm(nameof(BeforeButton)));
-                h.Patch(AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.CreateRoom),
-                    new[] { typeof(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>), typeof(Il2CppSystem.Action),
-                            typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) }), prefix: Hm(nameof(BeforeCreateRoom)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Watson] setting: " + e.Message); }
+            var on = new Hook(h, "Watson", typeof(PartnerSetting));
+            on.On(typeof(OutGameRoomPopupRoomSetting), "Start", postfix: nameof(AfterStart));
+            on.On(typeof(OutGameRoomPopupRoomSetting), "Update", postfix: nameof(AfterUpdate));
+            on.On(typeof(RoomSettings), nameof(RoomSettings.GetParam), postfix: nameof(AfterGetParam));
+            // "Reset to default" applies the defaults to the room at once, so Off must be chosen before the game's
+            // click handler sends the settings (a patch on ClickDefault is never reached)
+            on.On(typeof(Button), nameof(Button.OnPointerClick), prefix: nameof(BeforeButton));
+            on.On(typeof(Button), nameof(Button.OnSubmit), prefix: nameof(BeforeButton));
+            on.On(typeof(NetworkManager), nameof(NetworkManager.CreateRoom), prefix: nameof(BeforeCreateRoom),
+                args: new[] { typeof(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>), typeof(Il2CppSystem.Action),
+                              typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) });
         }
-
-        static HarmonyMethod Hm(string n) => new HarmonyMethod(typeof(PartnerSetting).GetMethod(n,
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
 
         static bool Alive() => _win != null && _row != null && _off != null && _on != null;
 
@@ -251,28 +233,11 @@ namespace CrimeSightRevival.Mods
                     if (!m.StartsWith("Play", StringComparison.Ordinal)) ev.SetPersistentListenerState(i, UnityEngine.Events.UnityEventCallState.Off);
                 }
             }
-            foreach (var tg in new[] { _off, _on }) HoverSound(tg);
+            foreach (var tg in new[] { _off, _on }) UiParts.HoverSound(tg.gameObject, () => tg != null && tg.interactable);
             _off.onValueChanged.AddListener(DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<bool>>(
                 new Action<bool>(v => { if (v && !_setting) Choose(false, true); })));
             _on.onValueChanged.AddListener(DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<bool>>(
                 new Action<bool>(v => { if (v && !_setting) Choose(true, true); })));
-        }
-
-        /// <summary>The game's buttons get their hover sound from code (PointerUI actions set at runtime), which the
-        /// copy doesn't have: the same sound is set here.</summary>
-        static void HoverSound(Toggle tg)
-        {
-            try
-            {
-                var pu = tg.GetComponent<PointerUI>() ?? tg.gameObject.AddComponent<PointerUI>();
-                pu.PointerEnterAction = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<UnityEngine.EventSystems.PointerEventData>>(
-                    new Action<UnityEngine.EventSystems.PointerEventData>(_ =>
-                    {
-                        if (tg != null && tg.interactable)
-                            try { AudioManager.PlayOutGameMouseOverButton(); } catch { }
-                    }));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Watson] setting: sound: " + e.Message); }
         }
 
         /// <summary>Reveal Partner's icon (a magnifying glass showing a person, drawn for Revival; in the DLL): in this
@@ -379,14 +344,8 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.DeclaredMethod(typeof(TextManager), nameof(TextManager.SetMacroText));
-                if (m == null) { Plugin.L.LogWarning("[Watson] TextManager.SetMacroText does not exist"); return; }
-                h.Patch(m, postfix: new HarmonyMethod(typeof(WatsonFoodPing).GetMethod(nameof(AfterMacro),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Watson] " + e.Message); }
+            var on = new Hook(h, "Watson", typeof(WatsonFoodPing));
+            on.On(typeof(TextManager), nameof(TextManager.SetMacroText), postfix: nameof(AfterMacro));
         }
 
         /// <summary>Name of the room's AI Watson (AIs have an id starting with "bot", or a player an AI took over),
@@ -448,14 +407,8 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.DeclaredMethod(typeof(GameManager), nameof(GameManager.CreateServerReferenceData));
-                if (m == null) { Plugin.L.LogWarning("[Map] GameManager.CreateServerReferenceData does not exist"); return; }
-                h.Patch(m, postfix: new HarmonyMethod(typeof(SearchMap).GetMethod(nameof(After),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Map] " + e.Message); }
+            var on = new Hook(h, "Map", typeof(SearchMap));
+            on.On(typeof(GameManager), nameof(GameManager.CreateServerReferenceData), postfix: nameof(After));
         }
 
         /// <summary>"name":[[id, square, ...more], ...] for every object of that type in the house.</summary>

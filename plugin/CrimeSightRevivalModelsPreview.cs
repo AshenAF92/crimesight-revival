@@ -67,12 +67,8 @@ namespace CrimeSightRevival.Mods
         /// in them: a replay's own copy is the same model, not to be read again.</summary>
         static string FileSigOf(string path)
         {
-            try
-            {
-                var fi = new FileInfo(path);
-                return !fi.Exists ? null : fi.Name.StartsWith("rm_") ? fi.Length.ToString() : fi.Length + ":" + fi.LastWriteTimeUtc.Ticks;
-            }
-            catch { return null; }
+            string sig = LiveMods.FileSig(path);
+            return sig != null && Path.GetFileName(path).StartsWith("rm_") ? sig.Substring(0, sig.IndexOf(':')) : sig;
         }
 
         /// <summary>A short mark of a custom model's file as it is now.</summary>
@@ -137,10 +133,7 @@ namespace CrimeSightRevival.Mods
             foreach (var t in root.GetComponentsInChildren<Transform>(true)) live.Add(t.name);
             var rest = RestPose(key, root, out var parents);
             if (!NeedsFit(c.model, rest, live.Contains)) return true;            // built on this character's skeleton: nothing to adapt
-            var game = new Dictionary<string, Humanoid.GameBone>();
-            foreach (var kv in rest)
-                if (live.Contains(kv.Key))
-                    game[kv.Key] = new Humanoid.GameBone { name = kv.Key, parent = parents.GetValueOrDefault(kv.Key), pos = new double[] { kv.Value.m03, kv.Value.m13, kv.Value.m23 } };
+            var game = GameBones(rest, parents, live.Contains);
             var model = c.model;
             var floor = Floor(root);
             _fitting[fk] = true;

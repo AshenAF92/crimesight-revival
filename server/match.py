@@ -570,7 +570,7 @@ class Hub:
         eligible = set(opts["eligible_authid"]) if opts.get("eligible_authid") else None
         if room and opts.get("eligible_authrole"):
             roles = set(opts["eligible_authrole"])
-            ids = {p for p, mbr in room.members.items() if room.authrole(p) in roles}
+            ids = {p for p in room.members if room.authrole(p) in roles}
             eligible = ids if eligible is None else eligible & ids
         if opts.get("exclude_authid"):
             base = eligible if eligible is not None else {s.player_id for s in self.sessions}

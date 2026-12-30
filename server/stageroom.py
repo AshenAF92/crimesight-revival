@@ -163,8 +163,9 @@ class StageRoom:
             return off and {"player": off["player"], "stages": dict(off["stages"])}
 
     def owners(self):
+        """The players it keeps something of: the stages they brought, or which ones their game has."""
         with self.lock:
-            return set(self.offers)
+            return set(self.offers) | set(self.have)
 
     def remove_stage(self, pid, sid):
         """Takes one stage out of a player's (admin page). Returns it, or None."""

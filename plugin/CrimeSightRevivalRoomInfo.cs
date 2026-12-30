@@ -28,15 +28,9 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                h.Patch(AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.UpdateCurrentRoomVariables)),
-                    postfix: new HarmonyMethod(typeof(RoomInfo), nameof(AfterRoomVars)));
-                h.Patch(AccessTools.Method(typeof(OutGameRoomWaitingMenuVer2), "RefreshRoomInfoUI"),
-                    prefix: new HarmonyMethod(typeof(RoomInfo), nameof(BeforeRoomInfo)),
-                    postfix: new HarmonyMethod(typeof(RoomInfo), nameof(AfterRoomInfo)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[RoomInfo] " + e.Message); }
+            var on = new Hook(h, "RoomInfo", typeof(RoomInfo));
+            on.On(typeof(NetworkManager), nameof(NetworkManager.UpdateCurrentRoomVariables), postfix: nameof(AfterRoomVars));
+            on.On(typeof(OutGameRoomWaitingMenuVer2), "RefreshRoomInfoUI", prefix: nameof(BeforeRoomInfo), postfix: nameof(AfterRoomInfo));
         }
 
         static void AfterRoomVars(Dict __0)
@@ -181,7 +175,7 @@ namespace CrimeSightRevival.Mods
 
         /// <summary>Lays Match Settings out in two rows: Stage, Time Limit and Max. Turns on top; fuse boxes, gas leaks,
         /// wild dogs, action speed and Reveal Partner below. Max. Turns and Reveal Partner are copies of Time Limit.</summary>
-        static bool MakeTiles()
+        static void MakeTiles()
         {
             _built = _menu;
             _turnsValue = _partnerValue = null;
@@ -193,7 +187,7 @@ namespace CrimeSightRevival.Mods
             if (time == null || stageRow == null || icons == null || icons.childCount < 5 || time.GetSiblingIndex() != 0)
             {
                 Plugin.L.LogWarning("[RoomInfo] the Match Settings tiles weren't found: no turns or Reveal Partner shown");
-                return false;
+                return;
             }
             // the top row lines up with the bottom one: Stage ends where its 3rd tile ends, Time Limit and Max. Turns
             // sit over the 4th and 5th (measured before anything moves)
@@ -216,13 +210,12 @@ namespace CrimeSightRevival.Mods
                 UnityEngine.Object.Destroy(turns);
                 _turnsValue = _partnerValue = null;
                 Plugin.L.LogWarning("[RoomInfo] the Time Limit tile has changed: no turns or Reveal Partner shown");
-                return false;
+                return;
             }
             stage.sizeDelta += new Vector2(stageEnd - Edge(stage, stageRow, 2), 0f);
             time.SetParent(stageRow, false);                                                    // the bottom row closes up
             Place(time, stageRow, slot4, h);
             LayoutRebuilder.ForceRebuildLayoutImmediate(icons);
-            return true;
         }
 
         /// <summary>A tile's left edge and width, in the stage row's space.</summary>

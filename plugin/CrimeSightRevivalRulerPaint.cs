@@ -146,8 +146,8 @@ namespace CrimeSightRevival.Mods
                 float off = Math.Abs(px - Middle), from = Middle + off - 0.5f;
                 if (from > Right - 2 || off < 50f && y < Top + 50) return mark[(h - 1 - y) * w + (int)px];
                 int i = (h - 1 - Math.Clamp(y, Top + 2, Bottom - 3)) * w + (int)from;
-                float part = from - (int)from, lum = Lum(own[i]) * (1f - part) + Lum(own[i + 1]) * part;
-                return FM.Clamp01(((lum - Lum(plain)) / (Lum(white) - Lum(plain)) - 0.1f) / 0.8f);
+                float part = from - (int)from, lum = Roster.Lum(own[i]) * (1f - part) + Roster.Lum(own[i + 1]) * part;
+                return FM.Clamp01(((lum - Roster.Lum(plain)) / (Roster.Lum(white) - Roster.Lum(plain)) - 0.1f) / 0.8f);
             }
             for (int y = Top; y < Bottom; y++)
             {
@@ -170,7 +170,7 @@ namespace CrimeSightRevival.Mods
                         {
                             // his hair over the paper, faint: clean paper, but for the letters of the name
                             var clean = Paper(own, w, h - 1 - y, x);
-                            float ink = (Lum(clean) - Lum(own[i])) / Math.Max(1f, Lum(clean) - Lum(plain));
+                            float ink = (Roster.Lum(clean) - Roster.Lum(own[i])) / Math.Max(1f, Roster.Lum(clean) - Roster.Lum(plain));
                             float letter = px > w * 0.466f || y < 150 && px > w * 0.4f ? 0f : FM.SmoothStep(0, 1, (ink - 0.4f) / 0.35f);
                             back = Mix(clean, own[i], Math.Max(letter, 1f - FM.Clamp01((px - w * 0.38f) / 60f)));
                         }
@@ -295,7 +295,6 @@ namespace CrimeSightRevival.Mods
         }
 
         static byte B(float v) => v <= 0f ? (byte)0 : v >= 255f ? (byte)255 : (byte)(v + 0.5f);
-        static float Lum(Color32 c) => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
         static Color32 Tint(Vector3 c, float a) => Px.C(B(c.X), B(c.Y), B(c.Z), B(a * 255f));
         static Color32 Mix(Color32 a, Color32 b, float k) =>
             Px.C(B(a.r + (b.r - a.r) * k), B(a.g + (b.g - a.g) * k), B(a.b + (b.b - a.b) * k), B(a.a + (b.a - a.a) * k));

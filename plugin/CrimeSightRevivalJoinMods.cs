@@ -13,7 +13,6 @@ using System;
 using System.IO;
 using System.Text.Json;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace CrimeSightRevival.Mods
 {
@@ -42,11 +41,9 @@ namespace CrimeSightRevival.Mods
         static Action _cancel;                   // tells the game the join failed (it was already "joining")
         static float _quietUntil;                // the game's error window for that failure isn't shown
         static float _since, _next;
-        static GameObject _win;
-        static GameWindow _gw;
-        static RectTransform _yes, _no;
+        static AskWindow _win;
 
-        internal static bool IsOpen => _win != null;
+        internal static bool IsOpen => AskWindow.IsOpen(_win);
 
         /// <summary>From the game's NetworkManager.EnterRoom (Hooks.BeforeEnterRoom): true to join it now, false while
         /// the launcher checks its mods (join: joins it once they're here; cancel: the game's failure answer, so it
@@ -94,7 +91,7 @@ namespace CrimeSightRevival.Mods
 
         public static void Frame()
         {
-            if (_win != null) Clicks();
+            if (IsOpen && _win.Clicked() is bool yes) Answer(yes);
             if (_id == null || Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 0.2f;
             Reply r = null;
@@ -121,12 +118,10 @@ namespace CrimeSightRevival.Mods
             if (r.state == _state)
             {
                 // still waiting, for something else now (the download, then the room's players): the same window
-                if (r.state == "wait" && r.body != _body && _gw != null)
+                if (r.state == "wait" && r.body != _body && IsOpen)
                 {
                     _body = r.body;
-                    _gw.SetText(_gw.Title, r.title);
-                    _gw.SetText(_gw.Body, r.body);
-                    UiParts.FitText(_gw, r.body);
+                    _win.SetText(r.title, r.body);
                 }
                 return;
             }
@@ -178,7 +173,7 @@ namespace CrimeSightRevival.Mods
             try { File.WriteAllText(AnswerFile, JsonSerializer.Serialize(new { id = _id, accept = yes })); }
             catch (Exception e) { Plugin.L.LogWarning("[JoinMods] could not save the answer: " + e.Message); }
             Plugin.L.LogInfo("[JoinMods] room's mods " + (yes ? "accepted" : "declined"));
-            try { if (yes) AudioManager.PlayOutGameDecideClick(); else AudioManager.PlayOutGameCancel(); } catch { }
+            UiParts.Sfx(yes ? AudioManager.PlayOutGameDecideClick : AudioManager.PlayOutGameCancel);
             if (!yes || _state != "ask") { Finish(true); return; }
             _state = "answered";                                 // the launcher's "wait", then "go"
             _since = Time.unscaledTime;                          // NoDownload counts from here
@@ -188,64 +183,24 @@ namespace CrimeSightRevival.Mods
         /// <summary>The gamepad (CrimeSightRevivalPadUi.cs) and Back (BackInput.cs): Start yes, B no.</summary>
         internal static void PadAnswer(bool yes)
         {
-            if (_win == null || (yes ? _yes : _no) == null) return;
-            Answer(yes);
-        }
-
-        static void Clicks()
-        {
-            if (Pad.Active && _yes != null) Pad.Beside(_yes, "start");
-            Vector2 mouse = Input.mousePosition;
-            bool overYes = _yes != null && RectTransformUtility.RectangleContainsScreenPoint(_yes, mouse, null);
-            bool overNo = _no != null && RectTransformUtility.RectangleContainsScreenPoint(_no, mouse, null);
-            _gw.KeepTexts();
-            if (!Input.GetMouseButtonDown(0)) return;
-            if (overYes) Answer(true);
-            else if (overNo) Answer(false);
+            if (IsOpen && (yes ? _win.HasYes : _win.HasNo)) Answer(yes);
         }
 
         static void Show(Reply r, bool yes, bool no)
         {
-            Hide();
-            try { AudioManager.PlayOutGameWindowOpen(); } catch { }
-            try
-            {
-                _win = new GameObject("CSR_JoinMods");
-                UnityEngine.Object.DontDestroyOnLoad(_win);
-                UiParts.Layer(_win, 32000, true);      // blocks clicks to the list while it is open
-                UiParts.Dim(_win.transform);
-                _gw = GameWindow.Create(_win.transform);
-                if (_gw == null) throw new Exception("no game window to copy");
-                _gw.SetText(_gw.Title, r.title);
-                _gw.SetText(_gw.Body, r.body);
-                UiParts.FitText(_gw, r.body);
-                int n = (yes ? 1 : 0) + (no ? 1 : 0);
-                if (yes) _gw.AddBottomButton(r.yes, false, 0, n, GameWindow.Amber, out _yes, out _);
-                if (no) _gw.AddBottomButton(r.no, false, n - 1, n, null, out _no, out _);
-                if (_yes != null) AsyncMatch.HoverSound(_yes.gameObject, () => true);
-                if (_no != null) AsyncMatch.HoverSound(_no.gameObject, () => true);
-                PopupAnim.Open(_win, _gw, PopupAnim.Kind.Small);     // comes in as Leave Room
-                Plugin.L.LogInfo("[JoinMods] " + r.state + ": " + r.title);
-            }
-            catch (Exception e)
-            {
-                // without the window the room is joined as before this check: its mods then come by themselves
-                Plugin.L.LogWarning("[JoinMods] could not show the question (" + e.Message + "): joining");
-                Hide();
-                if (r.state == "ask") Go();
-                else if (r.state != "wait") Finish();
-            }
+            Hide(false);
+            _win = AskWindow.Open("CSR_JoinMods", r.title, r.body, yes ? r.yes : null, no ? r.no : null, fit: true);
+            if (_win != null) { Plugin.L.LogInfo("[JoinMods] " + r.state + ": " + r.title); return; }
+            // without the window the room is joined as before this check: its mods then come by themselves
+            if (r.state == "ask") Go();
+            else if (r.state != "wait") Finish();
         }
 
         /// <summary>animate: it goes as Leave Room (when answered).</summary>
-        static void Hide(bool animate = false)
+        static void Hide(bool animate)
         {
-            if (_win != null)
-            {
-                if (animate) PopupAnim.Close(_win, _gw, PopupAnim.Kind.Small);
-                else UnityEngine.Object.Destroy(_win);
-            }
-            _win = null; _gw = null; _yes = _no = null;
+            _win?.Close(animate);
+            _win = null;
         }
     }
 }

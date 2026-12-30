@@ -5,7 +5,7 @@ On Windows it runs in its own window; on Linux / Steam Deck the same interface o
 browser (browserui.py). If none of that works, the simple interface opens (app.py).
 This project only offers the tool; it doesn't run or host servers.
 """
-import collections, json, logging, os, re, sys, threading, time, traceback, webbrowser
+import base64, collections, json, logging, os, re, sys, threading, time, traceback, webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -13,7 +13,9 @@ import core  # noqa: E402
 import art  # noqa: E402
 import discordrpc  # noqa: E402
 import i18n  # noqa: E402
+import modelpack, modpack, stageroom  # noqa: E402  (server/)
 import sessions  # noqa: E402
+import stagedata, stagelayout  # noqa: E402
 import updater  # noqa: E402
 from i18n import t  # noqa: E402
 from version import VERSION  # noqa: E402
@@ -29,6 +31,11 @@ DIALOGS = {"OPEN_DIALOG": 10, "FOLDER_DIALOG": 20, "SAVE_DIALOG": 30}
 UI_DIR = os.path.join(getattr(sys, "_MEIPASS", HERE), "ui")
 _window = None
 _browser = False          # Linux / Steam Deck: the interface goes in the browser
+
+
+def _picture(png):
+    """A PNG's bytes as the page shows them."""
+    return "data:image/png;base64," + base64.b64encode(png).decode()
 
 
 def js(fn, *args):
@@ -57,6 +64,10 @@ class Api:
         self._bep_thread = None
         self._discord_busy = False
         self._session_url = None        # the server of the session going on (Join a friend / a server)
+        self._mode = None               # the session going on: "solo", "host", "join" or "server"
+        self._watching = False          # looking for updates now and then
+        self._stage_ready = self._stage_loading = False      # the game's stages, read for the editor
+        self._catalog_srv = None
         self._mods_wait = ""            # why your mod changes wait now (mods_locked), and whether you've been told
         self._mods_told = False
         self._session_log = collections.deque(maxlen=2000)   # this window's log lines, for a bug report
@@ -132,7 +143,7 @@ class Api:
     def _watch_updates(self, every=30 * 60):
         """With the launcher open it checks again every half hour: if a new version comes out, the
         bell appears (without opening any window, since a match may be under way)."""
-        if getattr(self, "_watching", False) or not updater.frozen():
+        if self._watching or not updater.frozen():
             return
         self._watching = True
 
@@ -338,7 +349,7 @@ class Api:
         """Report a bug: a zip with the logs on the Desktop, shown in its folder, and the Discord bug reports channel."""
         try:
             path = core.bug_report(self._cfg.get("game_dir"), list(self._session_log),
-                                   {"Session": getattr(self, "_mode", None) or "-",
+                                   {"Session": self._mode or "-",
                                     "Server": self._session_url or "-"})
         except OSError as e:
             return {"msg": t("bug_failed", err=e)}
@@ -471,11 +482,10 @@ class Api:
 
     # ---------------------------------------------------------------- appearance mods
     def mods_list(self):
-        import base64
         out = []
         for m in core.my_mods(self._cfg):
             def thumbs(items, n):
-                return ["data:image/png;base64," + base64.b64encode(it["png"]).decode() for it in items[:n]]
+                return [_picture(it["png"]) for it in items[:n]]
             out.append({"folder": os.path.basename(m["folder"]), "name": m["name"], "author": m["author"],
                         "stamps": len(m["stamps"]), "avatars": len(m["avatars"]),
                         "stamps_on": m["stamps_on"], "avatars_on": m["avatars_on"],
@@ -487,7 +497,6 @@ class Api:
 
     def mods_stamps(self, folder):
         """A mod's stamps with their message, to edit them from the launcher."""
-        import base64, modpack
         m = modpack.load_mod(core.mod_folder(folder))
         out = []
         for it in m["stamps"]:
@@ -495,11 +504,10 @@ class Api:
             if isinstance(cur, dict):            # per-language texts set by hand in mod.json
                 cur = cur.get(i18n.get_lang()) or next(iter(cur.values()), "")
             out.append({"key": it["key"], "text": cur, "means": it.get("means") or "",
-                        "thumb": "data:image/png;base64," + base64.b64encode(it["png"]).decode()})
+                        "thumb": _picture(it["png"])})
         return {"name": m["name"], "stamps": out}
 
     def mods_set_text(self, folder, key, text):
-        import modpack
         try:
             return {"ok": True, "text": modpack.set_text(core.mod_folder(folder), key, text)}
         except (OSError, ValueError) as e:
@@ -507,7 +515,6 @@ class Api:
 
     def mods_set_means(self, folder, key, value):
         """Which game stamp a stamp is equivalent to (so the AIs reply to it)."""
-        import modpack
         try:
             return {"ok": True, "means": modpack.set_means(core.mod_folder(folder), key, value) or ""}
         except (OSError, ValueError) as e:
@@ -543,8 +550,6 @@ class Api:
         path = self._dialog("OPEN_DIALOG", file_types=(IMAGE_FILTER, ALL_FILTER))
         if not path:
             return None
-        if isinstance(path, (list, tuple)):
-            path = path[0] if path else ""
         try:
             core.cursor_set_image(path)
         except ValueError as e:
@@ -666,13 +671,13 @@ class Api:
         return {"slots": slots, "targets": targets, "swaps": core.model_swaps(), "issues": issues,
                 "others": core.others_models(self._cfg),
                 "live": bool(gd) and core.live_mode(gd), "skeletons": core.sync_skeletons(gd),
-                "anims": core.custom_anims(), "anim_swaps": core.anim_swaps(), "anim_kinds": list(core.ANIM_KINDS),
+                "anims": core.custom_anims(), "anim_swaps": core.anim_swaps(), "anim_kinds": list(modelpack.ANIM_KINDS),
                 "anim_issues": {k: v for k, v in core.anim_issues.items() if v}}
 
     # ---- new characters (Character Selection slots)
     def chars_state(self):
         return {"chars": core.characters(), "models": core.custom_models(), "anims": core.custom_anims(),
-                "images": list(core.custom_images()), "talk_keys": list(core.TALK_KEYS), "kinds": list(core.ANIM_KINDS),
+                "images": list(core.custom_images()), "talk_keys": list(core.TALK_KEYS), "kinds": list(modelpack.ANIM_KINDS),
                 "reactions": dict(core.TALK_REACTION)}
 
     # ---- developer mode: choose killer and target (only in rooms you create), let an outside AI play
@@ -690,9 +695,8 @@ class Api:
     def dev_set(self, on):
         if not core.dev_launcher():
             return self.dev_roles_state()
-        cfg = core.load_config()
-        cfg["dev"] = self._cfg["dev"] = bool(on)
-        core.save_config(cfg)
+        self._cfg["dev"] = bool(on)
+        core.save_config(self._cfg)
         return self.dev_roles_state()
 
     def dev_roles_set(self, killer, target):
@@ -701,20 +705,16 @@ class Api:
         killer, target = str(killer or ""), str(target or "")
         if killer and killer == target:
             target = ""
-        cfg = core.load_config()
-        cfg["dev_killer"], cfg["dev_target"] = killer, target
-        core.save_config(cfg)
         self._cfg["dev_killer"], self._cfg["dev_target"] = killer, target
+        core.save_config(self._cfg)
         return self.dev_roles_state()
 
     def dev_ai_set(self, on, name):
         if not core.dev_mode():
             return self.dev_roles_state()
         name = str(name or "").strip()[:16].strip() or "Claude"
-        cfg = core.load_config()
-        cfg["dev_ai"], cfg["dev_ai_name"] = bool(on), name
-        core.save_config(cfg)
         self._cfg["dev_ai"], self._cfg["dev_ai_name"] = bool(on), name
+        core.save_config(self._cfg)
         return self.dev_roles_state()
 
     def chars_save(self, c):
@@ -776,8 +776,8 @@ class Api:
     def stage_open(self):
         """Data to open the editor. The first time the game has to be read (slow): it is done separately."""
         gd = self._cfg.get("game_dir")
-        if not getattr(self, "_stage_ready", False):
-            if not getattr(self, "_stage_loading", False):
+        if not self._stage_ready:
+            if not self._stage_loading:
                 self._stage_loading = True
 
                 def work():
@@ -794,8 +794,6 @@ class Api:
                         self._stage_loading = False
                 threading.Thread(target=work, daemon=True).start()
             return {"loading": True}
-        import stagedata
-        import stagelayout
         cat = self._stage_cat()
         self._stage_publish()
         types = {k: {x: v[x] for x in ("w", "d", "floor", "block", "outline")} for k, v in cat["types"].items()}
@@ -807,7 +805,6 @@ class Api:
                 "limits": {"rooms": stagelayout.MAX_ROOMS, "gas": stagelayout.MAX_GAS, "spawns": stagelayout.MAX_SPAWNS}}
 
     def _stage_view(self, layout):
-        import stagelayout
         d = stagelayout.derive(self._stage_cat(), layout)
         probs = []
         for p in d["problems"]:
@@ -823,7 +820,6 @@ class Api:
                 "stats": t("stage_stats", **d["stats"]) + " · " + t("stage_spawns_n", n=len(d["layout"]["spawns"]))}
 
     def stage_default(self, scene):
-        import stagelayout
         try:
             return self._stage_view(stagelayout.default_layout(self._stage_cat(), scene))
         except (ValueError, KeyError, TypeError) as e:
@@ -837,7 +833,6 @@ class Api:
 
     def stage_transform(self, layout, ks):
         """Turns the rooms ks (all if none) of the layout on screen a quarter."""
-        import stagelayout
         try:
             return self._stage_view(stagelayout.transform(self._stage_cat(), layout, ks))
         except (ValueError, KeyError, TypeError, IndexError) as e:
@@ -909,7 +904,7 @@ class Api:
         gd = self._cfg.get("game_dir")
         if not gd or not core.live_mode(gd):
             return False
-        if getattr(self, "_mode", None):
+        if self._mode:
             return True
         try:
             core.stage_publish(gd, core.stage_own(self._cfg.get("stages_disabled", [])), self._stage_cat())
@@ -920,7 +915,6 @@ class Api:
     def _stage_layouts(self):
         """Your saved stages; ok: False if it has problems now (then it doesn't show in the game); catalog: "own" if
         you published it, "got" if it came from the catalog."""
-        import stagelayout
         out = core.stage_list(self._cfg.get("stages_disabled", []))
         links = core.catalog_links()["links"]
         for it in out:
@@ -997,13 +991,10 @@ class Api:
     # ---------------------------------------------------------------- scenario catalog (Browse tab)
     def _catalog(self):
         """The catalog server, found once per launcher run (the first community server that keeps it)."""
-        srv = getattr(self, "_catalog_srv", None)
-        if srv is None:
-            srv = core.catalog_server(self._cfg)
-            if srv is None:
-                raise core.CatalogError("unreachable", {"err": t("cat_no_server")})
-            self._catalog_srv = srv
-        return srv
+        self._catalog_srv = self._catalog_srv or core.catalog_server(self._cfg)
+        if not self._catalog_srv:
+            raise core.CatalogError("unreachable", {"err": t("cat_no_server")})
+        return self._catalog_srv
 
     @staticmethod
     def _catalog_error(e):
@@ -1033,8 +1024,7 @@ class Api:
     def _catalog_entry(self, e, local, keys):
         """A catalog scenario as the Browse tab shows it: its map, what you can do with it (state: get, have, update,
         edited) and whether it is yours."""
-        import stagelayout
-        out = {k: e.get(k) for k in ("id", "name", "author", "base", "published", "updated", "downloads", "based_on")}
+        out = {k: e.get(k) for k in ("id", "name", "author", "published", "updated", "downloads", "based_on")}
         out["mine"] = e["id"] in keys
         out["desc"] = (e.get("layout") or {}).get("desc", "")
         try:
@@ -1060,9 +1050,9 @@ class Api:
                             else "edited")
         return out
 
-    def catalog_browse(self, sort="new", q="", base="", page=0):
+    def catalog_browse(self, sort="new", q="", page=0):
         try:
-            got = core.catalog_page(self._catalog(), sort, q, base, page)
+            got = core.catalog_page(self._catalog(), sort, q, page)
         except core.CatalogError as e:
             return {"error": self._catalog_error(e)}
         local, keys = self._catalog_local(), core.catalog_links()["keys"]
@@ -1071,7 +1061,6 @@ class Api:
 
     def catalog_get(self, cid):
         """Gets a catalog scenario into your scenarios (or updates the copy you got before)."""
-        import stagelayout
         try:
             e = core.catalog_get(self._catalog(), cid, self._steam[0])
             lay = stagelayout.derive(self._stage_cat(), e["layout"])["layout"]
@@ -1107,16 +1096,12 @@ class Api:
                 "entry": self._catalog_entry(e, local, keys)}
 
     def _is_original(self, layout):
-        """The layout is one of the game's own scenarios as it is (name and description aside): the fields the
-        catalog's fingerprint uses (stageroom.FIELDS) match its base's original."""
-        import stagelayout
+        """The layout is one of the game's own scenarios as it is (name and description aside)."""
         cat = self._stage_cat()
         if layout.get("base") not in cat["stages"]:
             return False
         orig = stagelayout.derive(cat, stagelayout.default_layout(cat, layout["base"]))["layout"]
-        keys = ("base", "rooms", "blocked", "byways", "wolves", "gas", "spawns")
-        canon = lambda lay: json.dumps({k: lay.get(k) for k in keys}, sort_keys=True)  # noqa: E731
-        return canon(stagelayout.derive(cat, layout)["layout"]) == canon(orig)
+        return stageroom.layout_hash(stagelayout.derive(cat, layout)["layout"]) == stageroom.layout_hash(orig)
 
     def catalog_publish(self, sid):
         """Publishes one of your scenarios (or, if you published it before, its new version)."""

@@ -18,7 +18,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
-using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace CrimeSightRevival.Mods
@@ -139,6 +138,15 @@ namespace CrimeSightRevival.Mods
                     parents[t.name] = t == src.transform || t.parent == null ? null : t.parent.name;
                 }
             return rest;
+        }
+
+        /// <summary>A rest pose's bones (RestPose) for Humanoid: only the ones the character has.</summary>
+        static Dictionary<string, Humanoid.GameBone> GameBones(Dictionary<string, Matrix4x4> rest, Dictionary<string, string> parents, Func<string, bool> has)
+        {
+            var game = new Dictionary<string, Humanoid.GameBone>();
+            foreach (var (name, m) in rest)
+                if (has(name)) game[name] = new Humanoid.GameBone { name = name, parent = parents.GetValueOrDefault(name), pos = new double[] { m.m03, m.m13, m.m23 } };
+            return game;
         }
 
         /// <summary>What a model's meshes need for one character: each bone's game bone (by name; null: the model's top),
@@ -268,19 +276,14 @@ namespace CrimeSightRevival.Mods
             if (c == null) return null;
             var model = c.model;
 
-            var live = new Dictionary<string, Transform>();
-            foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (!live.ContainsKey(t.name)) live[t.name] = t;
+            var live = ByName(root);
             var rest = RestPose(key, root, out var parents);
 
             if (NeedsFit(model, rest, live.ContainsKey, out bool byName))
             {
                 if (!c.fitted.TryGetValue(key, out var fit))
                 {
-                    var game = new Dictionary<string, Humanoid.GameBone>();
-                    foreach (var kv in rest)
-                        if (live.ContainsKey(kv.Key))
-                            game[kv.Key] = new Humanoid.GameBone { name = kv.Key, parent = parents.GetValueOrDefault(kv.Key), pos = new double[] { kv.Value.m03, kv.Value.m13, kv.Value.m23 } };
-                    try { fit = Humanoid.Retarget(model, game, out var report, Floor(root)); Plugin.L.LogInfo($"[Models] {id} on {key}: {report}"); }
+                    try { fit = Humanoid.Retarget(model, GameBones(rest, parents, live.ContainsKey), out var report, Floor(root)); Plugin.L.LogInfo($"[Models] {id} on {key}: {report}"); }
                     catch (Exception e) { fit = null; Plugin.L.LogWarning($"[Models] {id} on {key}: could not fit it: {e}"); }
                     if (fit == null && !byName) Warn("fitc" + key + id, $"[Models] {id} does not use the game skeleton and is not recognised as a humanoid " +
                                           "(see the line above); build it on one of the skeletons in the models folder");
@@ -425,7 +428,7 @@ namespace CrimeSightRevival.Mods
             foreach (var jt in order)
             {
                 if (jt.name == "<root>" || outp.ContainsKey(jt.name)) continue;
-                var go = new GameObject("CSR_" + jt.name);
+                var go = new GameObject(CopyName(jt.name));
                 string par = jt.ancestors.Count > 0 && outp.ContainsKey(jt.ancestors[0]) ? jt.ancestors[0] : null;
                 go.transform.SetParent(par != null ? outp[par].Item1 : root.transform, false);
                 if (par == null) tops.Add(go);
@@ -488,10 +491,10 @@ namespace CrimeSightRevival.Mods
                     // right), and there; it only turns with the game's. Where the character has it is for its body:
                     // Berkeley's sits on his belly (42 cm out, and up and forward in his pose), off any other model
                     if (i == 0 && nm.EndsWith("_Item_W") && HipSide(model, wo, ref np)) kk = 0f;
-                    var t = at.Find("CSR_" + nm);
+                    var t = at.Find(CopyName(nm));
                     if (t == null)
                     {
-                        t = new GameObject("CSR_" + nm).transform;
+                        t = new GameObject(CopyName(nm)).transform;
                         t.SetParent(at, false);
                         var inv = Quaternion.Inverse(pq);
                         t.localPosition = inv * (np - pp);
@@ -605,7 +608,7 @@ namespace CrimeSightRevival.Mods
                 {
                     var c = game.GetChild(i);
                     if (a.ownOf.ContainsKey(c.Pointer)) continue;
-                    var oc = own.Find("CSR_" + c.name);
+                    var oc = own.Find(CopyName(c.name));
                     if (oc == null || oc.GetComponentInChildren<Renderer>(true) != null) continue;
                     a.ownOf[c.Pointer] = oc;
                     a.pairs.Add((c, oc));
@@ -1524,7 +1527,8 @@ namespace CrimeSightRevival.Mods
             }
             m.name = "csr_" + id;
             m.hideFlags = HideFlags.DontUnloadUnusedAsset;
-            Paint(m, tex != null ? tex : Solid(Glb.Shown(color)));
+            var rgb = Glb.Shown(color);
+            Paint(m, tex != null ? tex : Solid(new Color(rgb[0], rgb[1], rgb[2], rgb[3]), "csr_color"));
             _customMats[key] = m;
             return m;
         }
@@ -1534,30 +1538,18 @@ namespace CrimeSightRevival.Mods
         {
             foreach (var prop in new[] { "_Tex2D_Color", "_BaseMap", "_MainTex" })
                 if (m.HasProperty(prop)) m.SetTexture(prop, t);
-            if (m.HasProperty("_Tex2D_Normal")) m.SetTexture("_Tex2D_Normal", FlatNormal());
+            if (_flatNormal == null) _flatNormal = Solid(new Color32(128, 128, 255, 255), "csr_normal", true);
+            if (m.HasProperty("_Tex2D_Normal")) m.SetTexture("_Tex2D_Normal", _flatNormal);
             foreach (var prop in new[] { "_Tex2D_SpeRoughRim", "_Specluar_Color_Map" })
                 if (m.HasProperty(prop)) m.SetTexture(prop, Texture2D.blackTexture);
         }
 
-        static Texture2D Solid(float[] c)
+        static Texture2D Solid(Color32 c, string name, bool linear = false)
         {
-            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false) { name = "csr_color", hideFlags = HideFlags.DontUnloadUnusedAsset };
-            var px = new Color32[4];
-            for (int i = 0; i < 4; i++) px[i] = new Color(c[0], c[1], c[2], c[3]);
-            t.SetPixels32(px);
+            var t = new Texture2D(2, 2, TextureFormat.RGBA32, false, linear) { name = name, hideFlags = HideFlags.DontUnloadUnusedAsset };
+            t.SetPixels32(new[] { c, c, c, c });
             t.Apply();
             return t;
-        }
-
-        static Texture2D FlatNormal()
-        {
-            if (_flatNormal != null) return _flatNormal;
-            _flatNormal = new Texture2D(2, 2, TextureFormat.RGBA32, false, true) { name = "csr_normal", hideFlags = HideFlags.DontUnloadUnusedAsset };
-            var px = new Color32[4];
-            for (int i = 0; i < 4; i++) px[i] = new Color32(128, 128, 255, 255);
-            _flatNormal.SetPixels32(px);
-            _flatNormal.Apply();
-            return _flatNormal;
         }
 
         // ------------------------------------------------------------ skeletons for Blender
@@ -1586,12 +1578,7 @@ namespace CrimeSightRevival.Mods
                 {
                     string path = Path.Combine(dir, name + ".glb");
                     if (fresh && File.Exists(path)) continue;
-                    GameObject prefab = null;
-                    foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<PawnTypeData>()))
-                    { var d = o.TryCast<PawnTypeData>(); if (d != null && d.name == key && d.modelPrefab != null) { prefab = d.modelPrefab; break; } }
-                    if (prefab == null)
-                        foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<ThreatTypeData>()))
-                        { var d = o.TryCast<ThreatTypeData>(); if (d != null && d.name == key && d.modelPrefab != null) { prefab = d.modelPrefab; break; } }
+                    var prefab = TypePrefab(key);
                     if (prefab == null) { missing++; continue; }
                     var model = ModelRoot(prefab) ?? prefab;
                     var bones = SkeletonBones(model);

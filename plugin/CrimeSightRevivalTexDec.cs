@@ -62,6 +62,14 @@ namespace CrimeSightRevival.Mods
             return px;
         }
 
+        /// <summary>Saves a picture (rows from the bottom), all of it or nothing.</summary>
+        internal static void Save(string path, UnityEngine.Color32[] px, int w, int h)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllBytes(path + ".part", ToPng(px, w, h));
+            File.Move(path + ".part", path, true);
+        }
+
         /// <summary>A PNG of these pixels (rows bottom to top), on any thread.</summary>
         internal static byte[] ToPng(UnityEngine.Color32[] px, int w, int h)
         {

@@ -27,14 +27,9 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(Cursor), nameof(Cursor.SetCursor),
-                    new[] { typeof(Texture2D), typeof(Vector2), typeof(CursorMode) });
-                h.Patch(m, prefix: new HarmonyMethod(typeof(CustomCursor).GetMethod(nameof(BeforeSet),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Cursor] " + e.Message); }
+            var on = new Hook(h, "Cursor", typeof(CustomCursor));
+            on.On(typeof(Cursor), nameof(Cursor.SetCursor), prefix: nameof(BeforeSet),
+                args: new[] { typeof(Texture2D), typeof(Vector2), typeof(CursorMode) });
         }
 
         // every few seconds: if the images change, they are reloaded and the cursor is set

@@ -48,45 +48,29 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                Patch(h, typeof(OutGameSelectGameMenu), "Start", post: nameof(AfterMenuStart));
-                Patch(h, typeof(OutGameSelectGameMenu), "SetText", post: nameof(AfterMenuText));
-                Patch(h, typeof(OutGameSelectGameMenu), "ClickTipsButton", pre: nameof(BeforeOpenGuide));
-                Patch(h, typeof(OutGameSelectGameMenu), "ClickTutorialButton", pre: nameof(NotGuide));
-                Patch(h, typeof(OutGameSelectGameMenu), "ClickAIMatchButton", pre: nameof(NotGuide));
-                Patch(h, typeof(OutGameManager), "SetRootPhase", post: nameof(AfterRootPhase));
-                Patch(h, typeof(TipsDataManager), "GetRegistTipsData", post: nameof(AfterGetTips));
-                Patch(h, typeof(OutGameTips), "SetTipsDisplay", post: nameof(AfterTipsDisplay));
-                foreach (var m in new[] { "PrevTipsPageButton", "PrevTipsPage" }) Patch(h, typeof(OutGameTips), m, pre: nameof(BeforePrevPage));
-                foreach (var m in new[] { "NextTipsPageButton", "NextTipsPage" }) Patch(h, typeof(OutGameTips), m, pre: nameof(BeforeNextPage));
-                Patch(h, typeof(OutGameTips), "CallTipsTalk", pre: nameof(BeforeTipsTalk));
-                Patch(h, typeof(OutGameTips), "RefreshTutorialList", pre: nameof(OnlyGuide));   // with the guide, only the guide
-                Patch(h, typeof(OutGameTips), "RefreshSoloRoomList", pre: nameof(OnlyGuide));
-                Patch(h, typeof(OutGameTips), "GetTipsDoneFromSaveData", pre: nameof(BeforeTipsDone));
-                Patch(h, typeof(OutGameTips), "SetTutorialDisplay", pre: nameof(BeforeTutorialDisplay));    // without "Start the tutorial"
-                Patch(h, typeof(OutGameTips), "RefreshTipsList", post: nameof(AfterRefreshTips));
-                Patch(h, typeof(OutGameTips), "Open", pre: nameof(BeforeTipsOpen), fin: nameof(TipsOpenError));   // the guide's lists or the game's
-                Patch(h, typeof(OutGameTips), "PlayAnim", pre: nameof(BeforeTipsAnim));       // the way in as in the tutorial
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Guide] " + e.Message); }
+            var on = new Hook(h, "Guide", typeof(Guide));
+            on.On(typeof(OutGameSelectGameMenu), "Start", postfix: nameof(AfterMenuStart));
+            on.On(typeof(OutGameSelectGameMenu), "SetText", postfix: nameof(AfterMenuText));
+            on.On(typeof(OutGameSelectGameMenu), "ClickTipsButton", prefix: nameof(BeforeOpenGuide));
+            on.On(typeof(OutGameSelectGameMenu), "ClickTutorialButton", prefix: nameof(NotGuide));
+            on.On(typeof(OutGameSelectGameMenu), "ClickAIMatchButton", prefix: nameof(NotGuide));
+            on.On(typeof(OutGameManager), "SetRootPhase", postfix: nameof(AfterRootPhase));
+            on.On(typeof(TipsDataManager), "GetRegistTipsData", postfix: nameof(AfterGetTips));
+            on.On(typeof(OutGameTips), "SetTipsDisplay", postfix: nameof(AfterTipsDisplay));
+            foreach (var m in new[] { "PrevTipsPageButton", "PrevTipsPage" }) on.On(typeof(OutGameTips), m, prefix: nameof(BeforePrevPage));
+            foreach (var m in new[] { "NextTipsPageButton", "NextTipsPage" }) on.On(typeof(OutGameTips), m, prefix: nameof(BeforeNextPage));
+            on.On(typeof(OutGameTips), "CallTipsTalk", prefix: nameof(BeforeTipsTalk));
+            on.On(typeof(OutGameTips), "RefreshTutorialList", prefix: nameof(OnlyGuide));   // with the guide, only the guide
+            on.On(typeof(OutGameTips), "RefreshSoloRoomList", prefix: nameof(OnlyGuide));
+            on.On(typeof(OutGameTips), "GetTipsDoneFromSaveData", prefix: nameof(BeforeTipsDone));
+            on.On(typeof(OutGameTips), "SetTutorialDisplay", prefix: nameof(BeforeTutorialDisplay));    // without "Start the tutorial"
+            on.On(typeof(OutGameTips), "RefreshTipsList", postfix: nameof(AfterRefreshTips));
+            on.On(typeof(OutGameTips), "Open", prefix: nameof(BeforeTipsOpen), finalizer: nameof(TipsOpenError));   // the guide's lists or the game's
+            on.On(typeof(OutGameTips), "PlayAnim", prefix: nameof(BeforeTipsAnim));       // the way in as in the tutorial
             // which button was pressed last (mouse, gamepad and keyboard all go through these)
-            try
-            {
-                Patch(h, typeof(Button), nameof(Button.OnPointerClick), pre: nameof(BeforeButtonPress));
-                Patch(h, typeof(Button), nameof(Button.OnSubmit), pre: nameof(BeforeButtonPress));
-                _pressSeen = AccessTools.Method(typeof(Button), nameof(Button.OnPointerClick)) != null;
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Guide] buttons: " + e.Message); }
-        }
-
-        static void Patch(Harmony h, Type t, string method, string pre = null, string post = null, string fin = null)
-        {
-            var m = AccessTools.Method(t, method);
-            if (m == null) { Plugin.L.LogWarning("[Guide] cannot find " + t.Name + "." + method); return; }
-            HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(Guide).GetMethod(n,
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-            h.Patch(m, prefix: Hm(pre), postfix: Hm(post), finalizer: Hm(fin));
+            on.On(typeof(Button), nameof(Button.OnPointerClick), prefix: nameof(BeforeButtonPress));
+            on.On(typeof(Button), nameof(Button.OnSubmit), prefix: nameof(BeforeButtonPress));
+            _pressSeen = AccessTools.Method(typeof(Button), nameof(Button.OnPointerClick)) != null;
         }
 
         // ------------------------------------------------------------ the "Play" menu button
@@ -152,7 +136,7 @@ namespace CrimeSightRevival.Mods
             copy.transform.SetSiblingIndex(src.GetSiblingIndex() + 1);
             _btn = copy;
 
-            var b = Find(copy.transform, src, button.transform)?.GetComponent<Button>() ?? copy.GetComponentInChildren<Button>(true);
+            var b = UiParts.Same(copy.transform, src, button.transform)?.GetComponent<Button>() ?? copy.GetComponentInChildren<Button>(true);
             if (b != null)
             {
                 try
@@ -178,9 +162,9 @@ namespace CrimeSightRevival.Mods
             }
             _copyButton = b != null ? b.transform : null;
             _copyBtn = b;
-            var lt = tmp != null ? Find(copy.transform, src, tmp.transform) : null;
+            var lt = tmp != null ? UiParts.Same(copy.transform, src, tmp.transform) : null;
             _label = lt != null ? lt.GetComponent<TextMeshProUGUI>() : copy.GetComponentInChildren<TextMeshProUGUI>(true);
-            var bt = badge != null ? Find(copy.transform, src, badge.transform) : null;
+            var bt = badge != null ? UiParts.Same(copy.transform, src, badge.transform) : null;
             _badge = bt != null ? bt.gameObject : null;
             if (_badge != null) _badge.SetActive(!File.Exists(SeenFile));
 
@@ -224,10 +208,7 @@ namespace CrimeSightRevival.Mods
                 if (es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject.transform.IsChildOf(t)) return true;
                 var rt = t.TryCast<RectTransform>();
                 if (rt == null) return false;
-                var canvas = rt.GetComponentInParent<Canvas>();
-                Camera cam = canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
-                Vector2 mp = Input.mousePosition;
-                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, mp, cam, out var lp)) return false;
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, Input.mousePosition, UiParts.CameraOf(rt), out var lp)) return false;
                 var r = rt.rect;
                 // diamond: |x|/(w/2) + |y|/(h/2) <= 1
                 return Math.Abs(lp.x - r.center.x) / (r.width / 2f) + Math.Abs(lp.y - r.center.y) / (r.height / 2f) <= 1f;
@@ -236,16 +217,6 @@ namespace CrimeSightRevival.Mods
         }
 
         static T[] ToArr<T>(IEnumerable<T> a) => new List<T>(a).ToArray();
-
-        /// <summary>The same object inside the copy (by its path from the original).</summary>
-        static Transform Find(Transform copy, Transform root, Transform child)
-        {
-            if (child == root) return copy;
-            if (!child.IsChildOf(root)) return null;
-            var path = new List<string>();
-            for (var t = child; t != null && t != root; t = t.parent) path.Insert(0, t.name);
-            return copy.Find(string.Join("/", path));
-        }
 
         // The game also uses ClickTipsButton (its own tips button, shown as "Tutorial", opens the same screen): the
         // guide only turns on if the last button pressed is ours. Before, it went by time and by whether ours was
@@ -384,7 +355,7 @@ namespace CrimeSightRevival.Mods
         const float Smaller = 0.8f;
         const float DiamondShare = 0.29f;     // the drawn diamond's half width, as a share of the button's width
 
-        static void AfterMenuText(OutGameSelectGameMenu __instance)
+        static void AfterMenuText()
         {
             try { if (_label != null) _label.text = ButtonLabel[GameLang.Index()]; } catch { }
         }

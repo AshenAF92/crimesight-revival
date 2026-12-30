@@ -12,7 +12,8 @@ from unittest import mock
 import _paths  # noqa: F401
 import aiplayer
 import match as M
-from test_match_flow import D, I, S, STAGE, W, FakeStore, ref, run, session
+from _fakes import FakeStore, run, session
+from test_match_flow import D, I, S, STAGE, W, ref
 
 
 def grid(gid, room, dist, objects=()):

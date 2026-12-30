@@ -47,14 +47,8 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(OutGameOptionMainPopup), "Start");
-                if (m == null) { Plugin.L.LogWarning("[Credits] cannot find the Options window"); return; }
-                h.Patch(m, postfix: new HarmonyMethod(typeof(RevivalCredits).GetMethod(nameof(AfterStart),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Credits] " + e.Message); }
+            var on = new Hook(h, "Credits", typeof(RevivalCredits));
+            on.On(typeof(OutGameOptionMainPopup), "Start", postfix: nameof(AfterStart));
         }
 
         // ------------------------------------------------------------ the button
@@ -79,7 +73,7 @@ namespace CrimeSightRevival.Mods
                 if (list.GetComponent<LayoutGroup>() == null) MakeRoom(list, item, copy.transform, quit);
                 else Grow(list, item);
 
-                var b = Same(copy.transform, item, credit.transform)?.GetComponent<Button>() ?? copy.GetComponentInChildren<Button>(true);
+                var b = UiParts.Same(copy.transform, item, credit.transform)?.GetComponent<Button>() ?? copy.GetComponentInChildren<Button>(true);
                 if (b != null)
                 {
                     b.onClick = new Button.ButtonClickedEvent();
@@ -88,7 +82,7 @@ namespace CrimeSightRevival.Mods
                     try { UiBaseManager.SetBackButtonColor(b); UIScriptingHelper.SetMouseOverSoundEvent(b); } catch { }
                 }
                 var tmp = __instance.CreditButtonTMP;
-                var lt = tmp != null ? Same(copy.transform, item, tmp.transform)?.GetComponent<TextMeshProUGUI>() : null;
+                var lt = tmp != null ? UiParts.Same(copy.transform, item, tmp.transform)?.GetComponent<TextMeshProUGUI>() : null;
                 (lt ?? copy.GetComponentInChildren<TextMeshProUGUI>(true)).text = ButtonLabel[GameLang.Index()];
             }
             catch (Exception e) { Plugin.L.LogWarning("[Credits] button: " + e); }
@@ -208,7 +202,7 @@ namespace CrimeSightRevival.Mods
             {
                 if (_window == null) return;
                 try { AudioManager.PlayOutGameCancelReturn(); } catch { }
-                PopupAnim.Stop(_window);
+                PopupAnim.Finish(_window);
                 _window.SetActive(false);
                 HideOptions(false);
                 // as when System Settings closes: the page goes at once and Options comes back in
@@ -272,16 +266,16 @@ namespace CrimeSightRevival.Mods
             foreach (var sa in win.GetComponentsInChildren<SimpleAnimation>(true)) sa.enabled = false;
             foreach (var (gr, _) in _grown)                                       // as tall as Options
             {
-                var w = gr != null ? Same(win.transform, src, gr)?.TryCast<RectTransform>() : null;
+                var w = gr != null ? UiParts.Same(win.transform, src, gr)?.TryCast<RectTransform>() : null;
                 if (w != null) w.sizeDelta = new Vector2(w.sizeDelta.x, Height(gr));
             }
             var canvas = win.GetComponent<Canvas>();
             var ocanvas = p.GetComponent<Canvas>();
             if (canvas != null && ocanvas != null) canvas.sortingOrder = ocanvas.sortingOrder + 1;     // above Options
 
-            var title = Same(win.transform, src, p.TitleTMP != null ? p.TitleTMP.transform : null)?.GetComponent<TextMeshProUGUI>();
+            var title = UiParts.Same(win.transform, src, p.TitleTMP != null ? p.TitleTMP.transform : null)?.GetComponent<TextMeshProUGUI>();
             if (title != null) title.text = ButtonLabel[GameLang.Index()];
-            var back = Same(win.transform, src, p.BackButton != null ? p.BackButton.transform : null)?.GetComponent<Button>();
+            var back = UiParts.Same(win.transform, src, p.BackButton != null ? p.BackButton.transform : null)?.GetComponent<Button>();
             CloseButton = back;
             if (back != null)
             {
@@ -294,7 +288,7 @@ namespace CrimeSightRevival.Mods
             // the Options buttons (and ours) are hidden; the text takes their place
             var credit = p.CreditButton.transform;
             var list = Common(credit, p.QuitButton != null ? p.QuitButton.transform : credit.parent);
-            var wlist = Same(win.transform, src, list);
+            var wlist = UiParts.Same(win.transform, src, list);
             var backItem = back != null && wlist != null && back.transform.IsChildOf(wlist) ? ItemOf(back.transform, wlist) : null;
             Vector3 min = new(float.MaxValue, float.MaxValue), max = new(float.MinValue, float.MinValue);
             var corners = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);
@@ -313,8 +307,8 @@ namespace CrimeSightRevival.Mods
                 }
 
             // the Discord server button: the copy of ours, where Quit was
-            var quitItem = p.QuitButton != null && wlist != null ? Same(win.transform, src, ItemOf(p.QuitButton.transform, list)) : null;
-            var joinItem = _button != null && quitItem != null ? Same(win.transform, src, _button.transform) : null;
+            var quitItem = p.QuitButton != null && wlist != null ? UiParts.Same(win.transform, src, ItemOf(p.QuitButton.transform, list)) : null;
+            var joinItem = _button != null && quitItem != null ? UiParts.Same(win.transform, src, _button.transform) : null;
             if (joinItem != null)
             {
                 joinItem.name = "CSR_JoinDiscordButton";
@@ -351,7 +345,7 @@ namespace CrimeSightRevival.Mods
                 var jp = joinItem.position;
                 foreach (var (gr, _) in _grown)
                 {
-                    var w = gr != null ? Same(win.transform, src, gr)?.TryCast<RectTransform>() : null;
+                    var w = gr != null ? UiParts.Same(win.transform, src, gr)?.TryCast<RectTransform>() : null;
                     if (w != null) w.sizeDelta -= new Vector2(0f, cut);
                 }
                 joinItem.position = new Vector3(jp.x, Edge(lr, 0) + (jp.y - oldBottom), jp.z);
@@ -399,11 +393,9 @@ namespace CrimeSightRevival.Mods
         public static void Frame()
         {
             if (!IsOpen) return;
-            if (_popup == null || !_popup.gameObject.activeInHierarchy) { PopupAnim.Stop(_window); _window.SetActive(false); HideOptions(false); return; }
+            if (_popup == null || !_popup.gameObject.activeInHierarchy) { PopupAnim.Finish(_window); _window.SetActive(false); HideOptions(false); return; }
             if (_body == null) return;
-            var canvas = _body.canvas;
-            var cam = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            int i = TMP_TextUtilities.FindIntersectingLink(_body, Input.mousePosition, cam);
+            int i = TMP_TextUtilities.FindIntersectingLink(_body, Input.mousePosition, UiParts.CameraOf(_body));
             var id = i >= 0 ? _body.textInfo.linkInfo[i].GetLinkID() : null;
             if (id != _hover) { _hover = id; _body.text = Body(GameLang.Index()); }
             if (id == null || !Input.GetMouseButtonDown(0)) return;
@@ -436,17 +428,6 @@ namespace CrimeSightRevival.Mods
         {
             while (t != null && t.parent != list) t = t.parent;
             return t;
-        }
-
-        /// <summary>In a copy of root, the object matching child.</summary>
-        static Transform Same(Transform copy, Transform root, Transform child)
-        {
-            if (child == null) return null;
-            if (child == root) return copy;
-            if (!child.IsChildOf(root)) return null;
-            var path = new List<string>();
-            for (var t = child; t != null && t != root; t = t.parent) path.Insert(0, t.name);
-            return copy.Find(string.Join("/", path));
         }
     }
 }

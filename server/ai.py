@@ -575,23 +575,15 @@ def accuse(view, difficulty, rng, n_pawns, memory=None):
     cands = [q for q, p in view.pawns.items() if p.get("isKillerCandidate")] or everyone
     if difficulty == "easy":
         return rng.choice(everyone)
-    if difficulty in ("expert", "nightmare"):
-        mem = memory or new_memory()
-        fn = suspicion_nightmare if difficulty == "nightmare" else suspicion_expert
-        best = max(fn(view, mem, q) for q in cands)
-        top = [q for q in cands if fn(view, mem, q) == best]
-        return rng.choice(top)
-    if difficulty == "hard":
-        # Only with what it has seen: the most suspicious of those who can still be the killer
-        mem = memory or new_memory()
-        best = max(suspicion_hard(view, mem, q) for q in cands)
-        return rng.choice([q for q in cands if suspicion_hard(view, mem, q) == best])
-    # normal: it usually accuses the most suspicious one from what it has seen, but not always
+    # only with what it has seen: the most suspicious of those who can still be the killer (normal: usually, not always)
+    fn = {"hard": suspicion_hard, "expert": suspicion_expert, "nightmare": suspicion_nightmare}.get(difficulty)
+    if fn is None:
+        if rng.random() >= 0.6:
+            return rng.choice(cands)
+        fn = suspicion
     mem = memory or new_memory()
-    if rng.random() < 0.6:
-        best = max(suspicion(view, mem, q) for q in cands)
-        return rng.choice([q for q in cands if suspicion(view, mem, q) == best])
-    return rng.choice(cands)
+    score = {q: fn(view, mem, q) for q in cands}
+    return rng.choice([q for q in cands if score[q] == max(score.values())])
 
 
 # ------------------------------------------------------------------ hard: helpers
@@ -1143,7 +1135,7 @@ def lure(view, idx, w, target, rng):
 
 
 def has_food(view, pid):
-    return any(int(i.get("itemType", -1)) == 1 for i in view.pawns.get(pid, {}).get("itemList") or [])
+    return any(int(i.get("itemType", -1)) == ITEM_FOOD for i in view.pawns.get(pid, {}).get("itemList") or [])
 
 
 def search_no_food(view, idx, pid, grids, rng, prefer=None):

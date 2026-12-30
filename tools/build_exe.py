@@ -13,14 +13,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
 version = sys.argv[1] if len(sys.argv) > 1 else "dev"
 vfile = os.path.join("launcher", "version.py")
-src = open(vfile, encoding="utf-8").read()
+with open(vfile, encoding="utf-8") as f:
+    src = f.read()
 lines = [f'VERSION = "{version}"' if ln.startswith("VERSION =") else ln for ln in src.splitlines()]
-open(vfile, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+with open(vfile, "w", encoding="utf-8") as f:
+    f.write("\n".join(lines) + "\n")
 
 sep = ";" if os.name == "nt" else ":"
-hidden = ["server", "match", "ai", "stats", "cscrypto", "extract_keys", "patch_client", "credits_patch",
-          "upnp", "art", "modpack", "modimage", "modroom", "modlock", "matchlog", "profiles", "modinject", "netssl", "certifi", "browserui", "sessions", "app", "core", "i18n", "updater", "version",
-          "stagedata", "stagelayout", "stageroom", "fbx2glb", "modelpack", "modelroom"]
 args = ["--noconfirm", "--clean", "--onefile", "--windowed", "--name", "CrimeSightRevival",
         "--paths", "server", "--paths", "tools", "--paths", "launcher",
         "--add-data", f"launcher{os.sep}ui{sep}ui", "--add-data", f"launcher{os.sep}icon.ico{sep}.",
@@ -35,8 +34,6 @@ if os.name == "nt":
     args += ["--icon", os.path.join("launcher", "icon.ico"), "--collect-all", "webview"]
 else:
     args += ["--exclude-module", "webview"]
-for h in hidden:
-    args += ["--hidden-import", h]
 
 
 def crypto_binaries():
@@ -79,7 +76,8 @@ try:
     PyInstaller.__main__.run(args)
 finally:
     if version != "dev":
-        open(vfile, "w", encoding="utf-8").write(src)   # don't leave the version written in the code
+        with open(vfile, "w", encoding="utf-8") as f:
+            f.write(src)                # don't leave the version written in the code
 exe = os.path.join("dist", "CrimeSightRevival.exe" if os.name == "nt" else "CrimeSightRevival")
 check_exe(exe)
 print(f"\nDone: {exe} (version {version})")

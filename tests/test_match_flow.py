@@ -7,41 +7,12 @@ import unittest
 from unittest import mock
 
 import _paths  # noqa: F401
+from _fakes import FakeStore, run, session
 import match
 
 M = match
 S, D, W, I = M.ROLE_CRIMINAL, M.ROLE_DETECTIVE, M.ROLE_WATSON, M.ROLE_IRENE
 STAGE = {"matchItemCount": 42, "foodCount": 17, "weaponCount": 15}
-
-
-class FakeStore:
-    def __init__(self):
-        self.users = {}
-        self.path = "db.json"
-
-    def user(self, pid):
-        return self.users.setdefault(pid, {"name": pid, "match_count": 0})
-
-    def save(self):
-        pass
-
-
-def session(pid):
-    s = types.SimpleNamespace(player_id=pid, name=pid, subs={}, room=None, replay=None, watching=None, remote="",
-                              ws=types.SimpleNamespace(closed=False))
-    s.sub_for = lambda topic: None
-
-    async def send(msg):
-        pass
-    s.send = send
-    return s
-
-
-LOOP = asyncio.new_event_loop()
-
-
-def run(coro):
-    return LOOP.run_until_complete(coro)
 
 
 def pawn(pid, grid, room, weapon=False, blind=False):

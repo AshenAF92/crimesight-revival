@@ -1,15 +1,75 @@
-// CRIMESIGHT Revival - small pieces for building Revival's windows over the game: the game's font, boxes, labels,
-// and fitting a long text in a cloned game window.
+// CRIMESIGHT Revival - small pieces for building Revival's windows over the game: the game's font and sounds, boxes,
+// labels, working with copies of the game's objects, and fitting a long text in a cloned game window.
 using System;
 using Il2CppInterop.Runtime;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace CrimeSightRevival.Mods
 {
     static class UiParts
     {
+        /// <summary>One of the game's sounds; without it nothing else stops.</summary>
+        internal static void Sfx(Action play) { try { play(); } catch { } }
+
+        /// <summary>The game's hover sound (its own buttons get it from code: PointerUI actions set at runtime, which a
+        /// copy of one doesn't have). active: whether it sounds now.</summary>
+        internal static void HoverSound(GameObject go, Func<bool> active)
+        {
+            try
+            {
+                var pu = go.GetComponent<PointerUI>() ?? go.AddComponent<PointerUI>();
+                pu.PointerEnterAction = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<PointerEventData>>(
+                    new Action<PointerEventData>(_ => { if (active()) Sfx(AudioManager.PlayOutGameMouseOverButton); }));
+            }
+            catch (Exception e) { Plugin.L.LogWarning("[Windows] hover sound: " + e.Message); }
+        }
+
+        /// <summary>The camera that draws an interface object (null: none, it is drawn straight on the screen).</summary>
+        internal static Camera CameraOf(Component c)
+        {
+            var canvas = c.GetComponentInParent<Canvas>()?.rootCanvas;
+            return canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        }
+
+        /// <summary>That screen point (the mouse) is over it. cam: CameraOf, for the game's; ours need none.</summary>
+        internal static bool Over(RectTransform rt, Vector2 at, Camera cam = null) =>
+            rt != null && RectTransformUtility.RectangleContainsScreenPoint(rt, at, cam);
+
+        /// <summary>The path from root to one of its descendants, for Transform.Find.</summary>
+        internal static string PathFrom(Transform root, Transform t)
+        {
+            var parts = new System.Collections.Generic.List<string>();
+            for (var x = t; x != null && x != root; x = x.parent) parts.Insert(0, x.name);
+            return string.Join("/", parts);
+        }
+
+        /// <summary>In a copy of root, the object that matches child (null if child isn't in root).</summary>
+        internal static Transform Same(Transform copy, Transform root, Transform child)
+        {
+            if (child == null || !child.IsChildOf(root)) return null;
+            return child == root ? copy : copy.Find(PathFrom(root, child));
+        }
+
+        /// <summary>A copy of one of the game's windows stays still, all of it shown and taking clicks: without the original's
+        /// way in and out.</summary>
+        internal static void Still(GameObject copy)
+        {
+            foreach (var c in copy.GetComponentsInChildren(Il2CppType.Of<Behaviour>(), true))
+            {
+                var bh = c.TryCast<Behaviour>();
+                string tn = bh != null ? bh.GetIl2CppType().Name : "";
+                if (tn == "SimpleAnimation" || tn == "Animator" || tn == "Animation") bh.enabled = false;
+            }
+            foreach (var c in copy.GetComponentsInChildren(Il2CppType.Of<CanvasGroup>(), true))
+            {
+                var cg = c.TryCast<CanvasGroup>();
+                cg.alpha = 1f; cg.interactable = true; cg.blocksRaycasts = true;
+            }
+        }
+
         /// <summary>Makes go a full-screen layer over the game, scaled like the game's screens (1920x1080). order: its
         /// place among the layers (32000 for windows); clicks: it takes the clicks, so the game behind gets none.</summary>
         internal static void Layer(GameObject go, int order, bool clicks)

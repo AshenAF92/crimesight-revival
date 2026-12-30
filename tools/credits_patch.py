@@ -39,7 +39,7 @@ def _find_blob(d, at):
     return None
 
 
-def _apply(data, text):
+def _apply(data):
     changed = 0
 
     def walk(o):
@@ -49,7 +49,7 @@ def _apply(data, text):
                 for k, v in list(o.items()):
                     if k != "msg_id" and isinstance(v, str):
                         base = v.split("   ·   " + MARK)[0]
-                        o[k] = base + (text if text is not None else CREDITS)
+                        o[k] = base + CREDITS
                         changed += 1
             for v in o.values():
                 walk(v)
@@ -60,7 +60,7 @@ def _apply(data, text):
     return changed
 
 
-def patch(game_dir, text=None):
+def patch(game_dir):
     path = os.path.join(game_dir, ASSETS_REL)
     if not os.path.isfile(path):
         raise ValueError(f"Cannot find {path}")
@@ -86,7 +86,7 @@ def patch(game_dir, text=None):
             continue
         start, length, data = found
         bom = d[start:start + 3] == b"\xef\xbb\xbf"
-        if _apply(data, text):
+        if _apply(data):
             new = (b"\xef\xbb\xbf" if bom else b"") + json.dumps(data, ensure_ascii=False,
                                                               separators=(",", ":")).encode("utf-8")
             if len(new) > length:
@@ -111,13 +111,11 @@ def patch(game_dir, text=None):
     return done
 
 
-def is_patched(game_dir, text=None):
+def is_patched(game_dir):
     path = os.path.join(game_dir, ASSETS_REL)
-    wanted = [text if text is not None else CREDITS]
     try:
         with open(path, "rb") as f:
-            d = f.read()
-        return all(w.encode("utf-8") in d for w in wanted)
+            return CREDITS.encode("utf-8") in f.read()
     except OSError:
         return False
 

@@ -14,6 +14,7 @@ import _paths  # noqa: F401
 from aiohttp.test_utils import TestClient, TestServer
 
 import admin
+import modelpack
 import server
 from test_player_mods import pack_of
 
@@ -154,6 +155,10 @@ class AdminPage(unittest.TestCase):
         with mock.patch("server.derived_ids", lambda n, sid: ["pa"]):
             got = self.loop.run_until_complete(go())
         self.assertEqual(got["refused"], [bad["uid"]])
+
+    def test_replaced_characters_by_their_names(self):
+        self.assertEqual(admin._names({s: "x" for s in modelpack.SLOTS + modelpack.RULERS}),
+                         ["Agatha", "Berkeley", "Catherine", "Dorothy", "Ellery", "Freeman", "Moriarty", "Sherlock", "Traitor"])
 
     def test_remove_a_scenario(self):
         stages = self.app["stages"]

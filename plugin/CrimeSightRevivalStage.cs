@@ -25,7 +25,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -82,8 +81,7 @@ namespace CrimeSightRevival.Mods
 
     public static class StageLab
     {
-        const string CUSTOM_PREFIX = "Stage_CSR_";          // saved stages: Stage_CSR_<id>
-        internal static string CustomPrefix => CUSTOM_PREFIX;
+        internal const string CustomPrefix = "Stage_CSR_";          // saved stages: Stage_CSR_<id>
         const string TITLE_KEY = "csr_stage_title";         // text of the title shown when the match starts
         static string _title = "";
         static StageEntry[] _index = Array.Empty<StageEntry>();
@@ -112,29 +110,16 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            var me = typeof(StageLab);
-            HarmonyMethod M(string n) => new HarmonyMethod(me.GetMethod(n, BindingFlags.Static | BindingFlags.NonPublic));
-            void Patch(Type t, string method, string prefix)
-            {
-                try
-                {
-                    var m = AccessTools.DeclaredMethod(t, method);
-                    if (m == null) { Log($"{t.Name}.{method}: does not exist"); return; }
-                    h.Patch(m, prefix: M(prefix));
-                }
-                catch (Exception e) { Warn($"{t.Name}.{method}: {e.Message}"); }
-            }
-            Patch(typeof(OutGameRoomPopupRoomSetting), "CreateStageList", nameof(BeforeStageList));
-            Patch(typeof(OutGameRoomPopupRoomSetting), "SystemSettingOpen", nameof(BeforeSettingOpen));
-            Patch(typeof(MatchSettings), "LoadStageData", nameof(MapStage));
-            Patch(typeof(OutGameManager), "StartInGame", nameof(MapStage));
-            Patch(typeof(GameManager), "LoadStage", nameof(BeforeLoadStage));
+            var on = new Hook(h, "Stage", typeof(StageLab));
+            on.On(typeof(OutGameRoomPopupRoomSetting), "CreateStageList", prefix: nameof(BeforeStageList));
+            on.On(typeof(OutGameRoomPopupRoomSetting), "SystemSettingOpen", prefix: nameof(BeforeSettingOpen));
+            on.On(typeof(MatchSettings), "LoadStageData", prefix: nameof(MapStage));
+            on.On(typeof(OutGameManager), "StartInGame", prefix: nameof(MapStage));
+            on.On(typeof(GameManager), "LoadStage", prefix: nameof(BeforeLoadStage));
             foreach (var t in new[] { typeof(Stage), typeof(Area), typeof(Room), typeof(Door), typeof(OutDoor), typeof(Shelf), typeof(WindowShelf) })
-                Patch(t, "Awake", nameof(BeforeAwake));
-            Patch(typeof(Stage), "Start", nameof(BeforeStageStart));
-            try { h.Patch(AccessTools.DeclaredMethod(typeof(Stage), "Start"), postfix: M(nameof(AfterStageStart))); }
-            catch (Exception e) { Warn("Stage.Start (after): " + e.Message); }
-            Patch(typeof(NonPlayerCharacterTraitor), "PostProgress", nameof(BeforeWalkEnd));
+                on.On(t, "Awake", prefix: nameof(BeforeAwake));
+            on.On(typeof(Stage), "Start", prefix: nameof(BeforeStageStart), postfix: nameof(AfterStageStart));
+            on.On(typeof(NonPlayerCharacterTraitor), "PostProgress", prefix: nameof(BeforeWalkEnd));
         }
 
         static StageEntry[] Index()
@@ -147,7 +132,7 @@ namespace CrimeSightRevival.Mods
                 var list = new List<StageEntry>();
                 if (t != DateTime.MinValue)
                     foreach (var e in JsonSerializer.Deserialize<StageIndex>(File.ReadAllText(IndexFile))?.stages ?? Array.Empty<StageEntry>())
-                        if (e?.id != null && e.id.StartsWith(CUSTOM_PREFIX) && !string.IsNullOrEmpty(e.file)) list.Add(e);
+                        if (e?.id != null && e.id.StartsWith(CustomPrefix) && !string.IsNullOrEmpty(e.file)) list.Add(e);
                 _index = list.ToArray();
                 Log($"saved stages: {_index.Length}");
             }
@@ -184,7 +169,7 @@ namespace CrimeSightRevival.Mods
                 for (int i = list.Count - 1; i >= 0; i--)
                 {
                     var n = list[i]?.StageName;
-                    if (n != null && n.StartsWith(CUSTOM_PREFIX)) list.RemoveAt(i);
+                    if (n != null && n.StartsWith(CustomPrefix)) list.RemoveAt(i);
                 }
                 int random = list.Count;
                 for (int i = 0; i < list.Count; i++)
@@ -230,7 +215,7 @@ namespace CrimeSightRevival.Mods
         static bool Ours(string stageName, out string file, out string title)
         {
             file = null; title = null;
-            if (stageName == null || !stageName.StartsWith(CUSTOM_PREFIX)) return false;
+            if (stageName == null || !stageName.StartsWith(CustomPrefix)) return false;
             title = stageName;
             // a replay plays on the layout its match had (it carries a copy: someone else's stage, or yours as it was)
             var held = Replays.HeldStage(stageName);

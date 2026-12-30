@@ -196,14 +196,14 @@ async function load(all){
   $('#rooms').innerHTML = !st.rooms.length ? '<div class="empty">No rooms.</div>' : `<table>
     <tr><th>Room</th><th>State</th><th>Scenario</th><th>Players</th><th>Open for</th><th></th></tr>
     ${st.rooms.map(r => `<tr>
-      <td><b>${esc(r.id)}</b><br>${r.private ? '<span class="tag">private</span>' : '<span class="tag">public</span>'}${r.async ? '<span class="tag async">async</span>' : ''}</td>
+      <td><b>${esc(r.id)}</b><br>${r.private ? '<span class="tag">Private</span>' : '<span class="tag">Public</span>'}${r.async ? '<span class="tag async">Async</span>' : ''}</td>
       <td data-l="State">${r.phase === 'lobby' ? 'Lobby' : r.recorded || r.phase === 'ended' ? 'Ended'
-          : `<span class="tag live">${esc(r.phase)}</span> turn ${r.turn}/${esc(r.max_turn)}`}
-          ${r.async && r.idle != null && r.phase !== 'lobby' ? `<br><span class="empty">last move ${dur(r.idle)} ago</span>` : ''}
-          ${r.waiting_for && r.waiting_for.length ? `<br>waiting for ${r.waiting_for.map(esc).join(', ')}` : ''}
-          ${r.deadline != null ? `<br><span class="${r.deadline < 86400 ? 'old' : 'empty'}">ends in ${dur(r.deadline)} if nobody moves</span>` : ''}
+          : `<span class="tag live">${esc(cap(r.phase))}</span> Turn ${r.turn}/${esc(r.max_turn)}`}
+          ${r.async && r.idle != null && r.phase !== 'lobby' ? `<br><span class="empty">Last move ${dur(r.idle)} ago</span>` : ''}
+          ${r.waiting_for && r.waiting_for.length ? `<br>Waiting for ${r.waiting_for.map(esc).join(', ')}` : ''}
+          ${r.deadline != null ? `<br><span class="${r.deadline < 86400 ? 'old' : 'empty'}">Ends in ${dur(r.deadline)} if nobody moves</span>` : ''}
           ${r.watchers ? `<br><span class="empty">${r.watchers} watching</span>` : ''}</td>
-      <td data-l="Scenario">${esc(r.stage)}</td>
+      <td data-l="Scenario">${esc(scene(r.stage))}</td>
       <td data-l="Players">${r.members.map(m => `<span class="${m.bot ? 'bot' : m.here ? 'here' : 'away'}" title="${m.bot ? 'AI' : m.here ? 'Connected' : 'Away (seat kept)'}">${esc(m.name)}</span>${m.role || m.bot ? `<span class="role">${esc([m.role, m.bot ? 'AI' : ''].filter(Boolean).join(' · '))}</span>` : ''}`).join('<br>')}</td>
       <td data-l="Open for">${dur(r.age)}</td>
       <td class="act"><button class="danger" onclick="${on(() => closeRoom(r.id))}">Close</button></td></tr>`).join('')}</table>`;
@@ -231,7 +231,7 @@ async function aiPlayer(body, ask){
 async function thumb(img){
   try {
     const r = await fetch(img.dataset.src, {headers:{'X-CSR-Admin':PW}});
-    if(r.ok) img.src = URL.createObjectURL(await r.blob());
+    if(r.ok){ img.onload = () => URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(await r.blob()); }
   } catch(e){}
 }
 
@@ -277,6 +277,9 @@ async function allowMod(key){
 
 const SCENE = {Stage_Yokn:'01 · Lauriston Gardens', Stage_Yokn_v1030:'02 · Briony Lodge', Stage_Yokn_v1040:'03 · Josiah Amberley',
   Stage_Yokn_v1050:'04 · The Abbey Grange', Stage_Yokn_v1060:'05 · Lysander Stark'};
+const cap = t => String(t || '').replace(/^./, c => c.toUpperCase());
+/* a scenario's name from its id: the game's, or a player's (Stage_CSR_some-name) */
+const scene = id => SCENE[id] || String(id || '').replace(/^Stage_CSR_/, '').split('-').map(cap).join(' ');
 /* the catalog has its own tab (it can get long): the Server tab stays as it was */
 let VIEW = sessionStorage.getItem('csr_admin_view') || 'server', CATALOG = [];
 function view(v){
@@ -297,13 +300,13 @@ async function loadCatalog(){
 }
 function drawCatalog(){
   const q = $('#cat-q').value.trim().toLowerCase();
-  const c = {entries: CATALOG.filter(e => !q || e.name.toLowerCase().includes(q) || e.author.toLowerCase().includes(q))};
+  const list = CATALOG.filter(e => !q || e.name.toLowerCase().includes(q) || e.author.toLowerCase().includes(q));
   const on = buttons('catalog');
   const when = t => new Date(t*1000).toLocaleDateString([], {month:'short', day:'numeric', year:'numeric'});
   $('#catalog').innerHTML = !CATALOG.length ? '<div class="empty">Nobody has published a scenario yet.</div>'
-    : !c.entries.length ? '<div class="empty">Nothing matches.</div>'
-    : `<div class="empty" style="margin-bottom:8px">${c.entries.length}${q ? ` of ${CATALOG.length}` : ''} scenario${CATALOG.length === 1 ? '' : 's'}</div>` + c.entries.map(e => `<div class="item"><div class="line">
-      <b>${esc(e.name)}</b><span class="empty">by ${esc(e.author)} · ${esc(SCENE[e.base] || e.base)} · ${e.downloads} download${e.downloads === 1 ? '' : 's'}
+    : !list.length ? '<div class="empty">Nothing matches.</div>'
+    : `<div class="empty" style="margin-bottom:8px">${list.length}${q ? ` of ${CATALOG.length}` : ''} scenario${CATALOG.length === 1 ? '' : 's'}</div>` + list.map(e => `<div class="item"><div class="line">
+      <b>${esc(e.name)}</b><span class="empty">by ${esc(e.author)} · ${e.downloads} download${e.downloads === 1 ? '' : 's'}
       · published ${when(e.published)}${e.updated !== e.published ? `, updated ${when(e.updated)}` : ''}
       ${e.based_on ? ` · based on ${esc(e.based_on.name)}${e.based_on.author ? ` by ${esc(e.based_on.author)}` : ''}` : ''}</span>
       <button class="danger" onclick="${on(() => removeScenario(e.id, e.name))}">Remove</button></div></div>`).join('');
@@ -334,7 +337,7 @@ async function loadMatches(){
   const when = t => t ? new Date(t*1000).toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
   $('#matches').innerHTML = !m.matches.length ? '<div class="empty">No matches yet.</div>' : `<table>
     <tr><th>Started</th><th>Players</th><th>Result</th><th>Turns</th><th>Took</th></tr>
-    ${m.matches.map(x => `<tr><td>${when(x.date)}<br><span class="empty">${esc(x.stage)}</span></td>
+    ${m.matches.map(x => `<tr><td>${when(x.date)}<br><span class="empty">${esc(scene(x.stage))}</span></td>
       <td data-l="Players">${x.players.map(p => `${esc(p.name)}<span class="role">${esc(ROLE[p.role] || p.role)}${p.bot ? ' · AI ' + esc(p.difficulty || '') : ''}</span>`).join('<br>')}</td>
       <td data-l="Result"><span class="win">${esc(SIDE[x.winner] || x.winner || 'No result')}</span><br><span class="empty">${esc(x.how || '')}</span></td>
       <td data-l="Turns">${x.turns ?? ''}/${x.max_turn ?? ''}</td><td data-l="Took">${x.ended && x.date ? dur(x.ended - x.date) : ''}</td></tr>`).join('')}</table>`;

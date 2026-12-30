@@ -18,32 +18,15 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-                HarmonyMethod M(string n) => new HarmonyMethod(typeof(RoleLock).GetMethod(n, flags));
-                var cd = typeof(OutGameRoomPopupCountdown);
-                var start = AccessTools.Method(cd, nameof(OutGameRoomPopupCountdown.OnCountDownStart));
-                var cancel = AccessTools.Method(cd, nameof(OutGameRoomPopupCountdown.OnCountDownCancel));
-                if (start != null) h.Patch(start, postfix: M(nameof(AfterStart)));
-                if (cancel != null) h.Patch(cancel, postfix: M(nameof(Unlock)));
-                // the button itself (sound, selected look) and the action it runs
-                var rb = typeof(RoomRoleSelectButton);
-                foreach (var n in new[] { nameof(RoomRoleSelectButton.OnClick), nameof(RoomRoleSelectButton.OnPointerEnter) })
-                {
-                    var m = AccessTools.Method(rb, n);
-                    if (m == null) Plugin.L.LogWarning("[Roles] RoomRoleSelectButton." + n + " not found");
-                    else h.Patch(m, prefix: M(n == nameof(RoomRoleSelectButton.OnClick) ? nameof(BeforeClick) : nameof(BeforeHover)));
-                }
-                var inner = AccessTools.Inner(typeof(OutGameRoomWaitingMenuVer2), "__c__DisplayClass94_0");
-                System.Reflection.MethodInfo click = null;
-                if (inner != null)
-                    foreach (var m in inner.GetMethods())
-                        if (m.Name.Contains("InitializeRoleButtonAction")) { click = m; break; }
-                if (click == null) Plugin.L.LogWarning("[Roles] role button action not found");
-                else h.Patch(click, prefix: M(nameof(BeforeAction)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Roles] " + e.Message); }
+            var on = new Hook(h, "Roles", typeof(RoleLock));
+            on.On(typeof(OutGameRoomPopupCountdown), nameof(OutGameRoomPopupCountdown.OnCountDownStart), postfix: nameof(AfterStart));
+            on.On(typeof(OutGameRoomPopupCountdown), nameof(OutGameRoomPopupCountdown.OnCountDownCancel), postfix: nameof(Unlock));
+            // the button itself (sound, selected look) and the action it runs
+            on.On(typeof(RoomRoleSelectButton), nameof(RoomRoleSelectButton.OnClick), prefix: nameof(BeforeClick));
+            on.On(typeof(RoomRoleSelectButton), nameof(RoomRoleSelectButton.OnPointerEnter), prefix: nameof(BeforeHover));
+            var inner = AccessTools.Inner(typeof(OutGameRoomWaitingMenuVer2), "__c__DisplayClass94_0");
+            on.On(inner == null ? null : Array.Find(inner.GetMethods(), m => m.Name.Contains("InitializeRoleButtonAction")), "role button action",
+                prefix: nameof(BeforeAction));
         }
 
         static void AfterStart(int __0)

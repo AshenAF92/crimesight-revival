@@ -90,23 +90,11 @@ namespace CrimeSightRevival.Mods
         static int _hover = -2;
         static int _hot = -1;                  // button under the mouse, for the hover sound (-1: none)
 
-        /// <summary>One of the game's sounds, like its own buttons (never breaks the window if the sound system isn't there).</summary>
-        static void Sfx(Action play) { try { play(); } catch { } }
-
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(OutGameRoomPopupKickConfirm), "Open");
-                if (m == null) { Plugin.L.LogWarning("[AI] cannot find the kick window"); return; }
-                h.Patch(m, prefix: new HarmonyMethod(typeof(AiPicker).GetMethod(nameof(BeforeOpen),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-                var rows = AccessTools.Method(typeof(OutGameRoomWaitingMenuVer2), "RefreshPlayerInfosUI");
-                if (rows == null) Plugin.L.LogWarning("[AI] cannot find the room's player list");
-                else h.Patch(rows, postfix: new HarmonyMethod(typeof(AiPicker).GetMethod(nameof(AfterPlayerRows),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[AI] " + e.Message); }
+            var on = new Hook(h, "AI", typeof(AiPicker));
+            on.On(typeof(OutGameRoomPopupKickConfirm), "Open", prefix: nameof(BeforeOpen));
+            on.On(typeof(OutGameRoomWaitingMenuVer2), "RefreshPlayerInfosUI", postfix: nameof(AfterPlayerRows));
         }
 
         static Sprite _boot, _wrench;
@@ -210,7 +198,7 @@ namespace CrimeSightRevival.Mods
                 {
                     UpdateDesc(_current >= 0 ? _current : 1);
                     PopupAnim.Open(_root, _gw, PopupAnim.Kind.Small);     // comes in as Leave Room
-                    Sfx(AudioManager.PlayOutGameWindowOpen);
+                    UiParts.Sfx(AudioManager.PlayOutGameWindowOpen);
                     Plugin.L.LogInfo("[AI] choose difficulty for " + botId + " (now " + (_current >= 0 ? Keys[_current] : "?") + ")");
                     return;
                 }
@@ -233,7 +221,7 @@ namespace CrimeSightRevival.Mods
                 _cancelImg = _sk.MakeButton(panel, GameLang.Game("ctg_name_button_text_cancel"), false, new Vector2(330, -165), bs, 26, out _cancelRect, out _);
                 _allBase = _allImg.color; _freeBase = _freeImg.color; _cancelBase = _cancelImg.color;
                 UpdateDesc(_current >= 0 ? _current : 1);
-                Sfx(AudioManager.PlayOutGameWindowOpen);
+                UiParts.Sfx(AudioManager.PlayOutGameWindowOpen);
                 Plugin.L.LogInfo("[AI] choose difficulty for " + botId + " (now " + (_current >= 0 ? Keys[_current] : "?") + ")");
             }
             catch (Exception e)
@@ -242,7 +230,6 @@ namespace CrimeSightRevival.Mods
                 Close();
             }
         }
-
 
         static void UpdateDesc(int k)
         {
@@ -285,8 +272,6 @@ namespace CrimeSightRevival.Mods
             return true;
         }
 
-        static bool Over(RectTransform r, Vector2 m) => r != null && RectTransformUtility.RectangleContainsScreenPoint(r, m, null);
-
         public static void Frame()
         {
             if (_root == null) return;
@@ -299,12 +284,12 @@ namespace CrimeSightRevival.Mods
             int over = -1;
             for (int k = 0; k < 5; k++)
             {
-                bool o = Over(_diffRects[k], mouse);
+                bool o = UiParts.Over(_diffRects[k], mouse);
                 if (o) over = k;
                 if (_diffImgs[k] != null && _gw == null) _diffImgs[k].color = o ? Skin.Hover(_diffBase[k]) : _diffBase[k];
             }
             if (over != _hover) { _hover = over; UpdateDesc(over >= 0 ? over : (_current >= 0 ? _current : 1)); }
-            bool oAll = Over(_allRect, mouse), oFree = Over(_freeRect, mouse), oCancel = Over(_cancelRect, mouse);
+            bool oAll = UiParts.Over(_allRect, mouse), oFree = UiParts.Over(_freeRect, mouse), oCancel = UiParts.Over(_cancelRect, mouse);
             if (_gw != null) _gw.KeepTexts();
             else
             {
@@ -314,7 +299,7 @@ namespace CrimeSightRevival.Mods
             }
             // the game's hover sound when the mouse reaches a button
             int hot = over >= 0 ? over : oAll ? 5 : oFree ? 6 : oCancel ? 7 : -1;
-            if (hot != _hot) { _hot = hot; if (hot != -1) Sfx(AudioManager.PlayOutGameMouseOverButton); }
+            if (hot != _hot) { _hot = hot; if (hot != -1) UiParts.Sfx(AudioManager.PlayOutGameMouseOverButton); }
             if (!Input.GetMouseButtonDown(0)) return;
             if (over >= 0) Send(Keys[over] + (_all ? "#all" : ""));
             else if (oAll) ToggleAll();
@@ -324,7 +309,7 @@ namespace CrimeSightRevival.Mods
 
         static void CancelClose()
         {
-            Sfx(AudioManager.PlayOutGameCancel);
+            UiParts.Sfx(AudioManager.PlayOutGameCancel);
             Close();
         }
 
@@ -332,7 +317,7 @@ namespace CrimeSightRevival.Mods
         {
             _all = !_all;
             bool on = _all;
-            Sfx(() => AudioManager.PlayToggleCheck(on));
+            UiParts.Sfx(() => AudioManager.PlayToggleCheck(on));
             string lbl = _all ? AllAis[_lang] : OnlyThis[_lang];
             if (_gw != null)
             {
@@ -356,7 +341,7 @@ namespace CrimeSightRevival.Mods
         static void Send(string choice)
         {
             string id = _botId;
-            Sfx(AudioManager.PlayOutGameDecideClick);
+            UiParts.Sfx(AudioManager.PlayOutGameDecideClick);
             Close();
             try
             {

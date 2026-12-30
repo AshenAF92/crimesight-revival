@@ -20,26 +20,16 @@ namespace CrimeSightRevival.Mods
     {
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(OutGameRoomPopupRoomSetting), "Start");
-                if (m == null) { Plugin.L.LogWarning("[Turns] cannot find the settings window"); return; }
-                h.Patch(m, postfix: Hm(nameof(AfterStart)));
-                h.Patch(AccessTools.Method(typeof(OutGameRoomPopupRoomSetting), "OnTurnSliderValueChanged"), postfix: Hm(nameof(AfterSlider)));
-                h.Patch(AccessTools.Method(typeof(OutGameRoomPopupRoomSetting), "SetText"), postfix: Hm(nameof(AfterText)));
-                h.Patch(AccessTools.Method(typeof(RoomSettings), nameof(RoomSettings.GetParam)), postfix: Hm(nameof(AfterGetParam)));
-                h.Patch(AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.CreateRoom),
-                    new[] { typeof(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>), typeof(Il2CppSystem.Action),
-                            typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) }), prefix: Hm(nameof(BeforeCreateRoom)));
-                var init = AccessTools.Method(typeof(OutGameRoomPopupRoomSetting), "InitializeSettingValue");
-                if (init != null) h.Patch(init, prefix: Hm(nameof(BeforeInit)), postfix: Hm(nameof(AfterInit)));
-                else Plugin.L.LogWarning("[Turns] cannot find the time setting");
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Turns] " + e.Message); }
+            var on = new Hook(h, "Turns", typeof(Turns));
+            on.On(typeof(OutGameRoomPopupRoomSetting), "Start", postfix: nameof(AfterStart));
+            on.On(typeof(OutGameRoomPopupRoomSetting), "OnTurnSliderValueChanged", postfix: nameof(AfterSlider));
+            on.On(typeof(OutGameRoomPopupRoomSetting), "SetText", postfix: nameof(AfterText));
+            on.On(typeof(OutGameRoomPopupRoomSetting), "InitializeSettingValue", prefix: nameof(BeforeInit), postfix: nameof(AfterInit));
+            on.On(typeof(RoomSettings), nameof(RoomSettings.GetParam), postfix: nameof(AfterGetParam));
+            on.On(typeof(NetworkManager), nameof(NetworkManager.CreateRoom), prefix: nameof(BeforeCreateRoom),
+                args: new[] { typeof(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>), typeof(Il2CppSystem.Action),
+                              typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) });
         }
-
-        static HarmonyMethod Hm(string n) => new HarmonyMethod(typeof(Turns).GetMethod(n,
-            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
 
         const int MIN = 1, MAX = 99;
         const int MIN_SEC = 10, MAX_SEC = 999;
@@ -127,7 +117,7 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Plugin.L.LogWarning("[Turns] apply: " + e.Message); }
         }
 
-        static void AfterGetParam(RoomSettings __instance, Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object> __result)
+        static void AfterGetParam(Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object> __result)
         {
             try
             {

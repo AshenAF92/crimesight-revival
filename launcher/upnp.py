@@ -36,7 +36,8 @@ def _discover(timeout=3.0):
 
 
 def _control(location):
-    xml = urllib.request.urlopen(location, timeout=4).read().decode("utf-8", "replace")
+    with urllib.request.urlopen(location, timeout=4) as r:
+        xml = r.read().decode("utf-8", "replace")
     base = re.search(r"<URLBase>\s*(\S+?)\s*</URLBase>", xml)
     base = base.group(1) if base else location
     for svc in SERVICES:
@@ -56,7 +57,8 @@ def _soap(url, svc, action, args):
            f'<u:{action} xmlns:u="{svc}">{body}</u:{action}></s:Body></s:Envelope>').encode()
     req = urllib.request.Request(url, env, {"Content-Type": 'text/xml; charset="utf-8"',
                                             "SOAPAction": f'"{svc}#{action}"'})
-    return urllib.request.urlopen(req, timeout=5).read().decode("utf-8", "replace")
+    with urllib.request.urlopen(req, timeout=5) as r:
+        return r.read().decode("utf-8", "replace")
 
 
 def local_ip():
