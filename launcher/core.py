@@ -1883,7 +1883,7 @@ def _install_roster(d, rm, roster):
 
 
 def _http(url, password, data=None, method=None, headers=None, timeout=60):
-    h = {"X-CSR-Password": password or ""}
+    h = {"X-CSR-Password": urllib.parse.quote(password or "")}      # (a header can't carry every letter)
     h.update(headers or {})
     return urllib.request.urlopen(urllib.request.Request(url, data=data, method=method, headers=h), timeout=timeout)
 

@@ -9,7 +9,7 @@ Two parts on one port:
 
 Usage: python server.py [--host 0.0.0.0] [--port 18080]   (python server.py --help lists every option)
 """
-import argparse, asyncio, hashlib, hmac, json, logging, os, secrets, sys, threading, time
+import argparse, asyncio, hashlib, json, logging, os, secrets, sys, threading, time
 
 from logging.handlers import RotatingFileHandler
 from urllib.parse import unquote
@@ -580,7 +580,7 @@ async def handle_discord(request):
 def _check_password(request):
     """Turns the request away (403) unless it brings the server's password, if it has one."""
     pw = request.app.get("password") or ""
-    if pw and not hmac.compare_digest(request.headers.get("X-CSR-Password", ""), pw):
+    if pw and not admin.same_password(request.headers.get("X-CSR-Password", ""), pw):
         raise web.HTTPForbidden(text=json.dumps({"error": "password"}), content_type="application/json")
 
 

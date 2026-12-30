@@ -27,9 +27,10 @@ Only with --admin-password (or CSR_ADMIN_PASSWORD); without it every /revival/ad
   nobody has a room or a match going (Hub.busy_rooms), the server pulls its checkout (git pull --ff-only, tags
   too) and exits so systemd (Restart=always) starts it again on the new release. New rooms can still open while
   it waits. {"now": true} does it without waiting (the page's "Update now").
-Every call but the page needs the X-CSR-Admin header with the admin password.
+Every call but the page needs the X-CSR-Admin header with the admin password (URL-encoded).
 """
 import asyncio, hmac, json, logging, os, signal, subprocess, time
+from urllib.parse import unquote
 
 from aiohttp import web
 
@@ -83,11 +84,16 @@ def setup(app, password):
     app.router.add_post("/revival/admin/restart", handle_restart)
 
 
+def same_password(header, pw):
+    """Whether the password in a header (URL-encoded: a header can't carry every letter) is that one."""
+    return hmac.compare_digest(unquote(header).encode("utf-8", "replace"), pw.encode("utf-8", "replace"))
+
+
 def _allowed(request):
     pw = request.app.get("admin_password") or ""
     if not pw:
         raise web.HTTPNotFound()
-    if not hmac.compare_digest(request.headers.get("X-CSR-Admin", ""), pw):
+    if not same_password(request.headers.get("X-CSR-Admin", ""), pw):
         raise web.HTTPForbidden(text=json.dumps({"error": "password"}), content_type="application/json")
 
 
