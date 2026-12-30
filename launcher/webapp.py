@@ -24,6 +24,7 @@ SAVE_FILTER = "CRIMESIGHT Revival (*.csrsave)"
 STAGE_FILTER = "CRIMESIGHT Revival (*.csrstage)"
 ALL_FILTER = "All files (*.*)"
 IMAGE_FILTER = "Images (*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp)"
+SONG_FILTER = "Songs (*.mp3;*.ogg;*.flac;*.wav)"
 EXE_FILTER = "Executable (*.exe)"
 # pywebview dialog types (the same in 5.x and 6.x; the old names are deprecated)
 DIALOGS = {"OPEN_DIALOG": 10, "FOLDER_DIALOG": 20, "SAVE_DIALOG": 30}
@@ -566,6 +567,39 @@ class Api:
         self._cfg["cursor_enabled"] = bool(on)
         core.save_config(self._cfg)
         return self._cursor_apply()
+
+    # ---------------------------------------------------------------- music
+    def music_state(self):
+        try:                                   # if the game is already open, it changes live
+            core.install_music(self._cfg.get("game_dir") or "")
+        except Exception:  # noqa: BLE001 - the game's own music plays
+            logging.getLogger("crimesight").exception("Could not prepare the music")
+        names = dict(core.MODEL_RULERS, irene="Irene", watson="Watson")
+        moments = {m: t("music_command", name=names[m]) if m in names else t("music_" + m) for m in core.music.MOMENTS}
+        game = [{"id": p, "name": "%s (%s)" % (moments[m], which.title()) if which else moments[m]}
+                for p, (m, which) in core.music.PIECES.items()]
+        return {"moments": [{"id": m, "name": moments[m],      # a moment with one piece already has it as its original
+                             "game": [p for p in game if core.music.MOMENTS[m] != (p["id"],)]} for m in moments],
+                "songs": core.songs(), "picks": core.music_picks(),
+                "issues": {k: v for k, v in core.music_issues.items() if v}}
+
+    def music_set(self, moment, song):
+        core.set_music(moment, song)
+        self._cfg = core.load_config()
+        return self.music_state()
+
+    def music_pick(self, moment):
+        """Chooses a file for that moment: it's copied to the music folder. None if the window was closed."""
+        path = self._dialog("OPEN_DIALOG", file_types=(SONG_FILTER, ALL_FILTER))
+        if not path:
+            return None
+        try:
+            return self.music_set(moment, core.add_song(path))
+        except (OSError, ValueError) as e:
+            return {"error": str(e)}
+
+    def music_open(self):
+        core.open_folder(core.music_dir())
 
     # hot reload (BepInEx): on by default. The launcher installs it by itself at startup, unless
     # the player removed it (bep_removed in the config, until they turn it on again).

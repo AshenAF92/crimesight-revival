@@ -2504,6 +2504,7 @@ This is your mods folder. You manage everything in it from the launcher's Mods w
   mod.json     optional: the name and author shown for your mods
   models\\      your 3D models and animations (see the README.txt inside)
   cursor\\      your custom cursor (see the README.txt inside)
+  music\\       your songs
   stages\\      the scenarios you save in the Scenario Creator
 
 Stamps and avatars
@@ -2604,6 +2605,7 @@ Esta es tu carpeta de mods. Todo lo que hay en ella se gestiona desde la ventana
   mod.json     opcional: el nombre y el autor que se muestran para tus mods
   models\\      tus modelos 3D y animaciones (mira el README.txt de dentro)
   cursor\\      tu cursor propio (mira el README.txt de dentro)
+  music\\       tus canciones
   stages\\      los escenarios que guardas en el Creador de escenarios
 
 Stickers y avatares
@@ -2707,6 +2709,7 @@ Ceci est votre dossier de mods. Tout ce qu'il contient se gère depuis la fenêt
   mod.json     facultatif : le nom et l'auteur affichés pour vos mods
   models\\      vos modèles 3D et animations (voir le README.txt à l'intérieur)
   cursor\\      votre curseur personnalisé (voir le README.txt à l'intérieur)
+  music\\       vos chansons
   stages\\      les scénarios que vous enregistrez dans le Créateur de scénarios
 
 Stickers et avatars
@@ -2813,6 +2816,7 @@ Questa è la tua cartella dei mod. Tutto quello che contiene si gestisce dalla f
   mod.json     facoltativo: il nome e l'autore mostrati per i tuoi mod
   models\\      i tuoi modelli 3D e animazioni (vedi il README.txt all'interno)
   cursor\\      il tuo cursore personalizzato (vedi il README.txt all'interno)
+  music\\       le tue canzoni
   stages\\      gli scenari che salvi nel Creatore di scenari
 
 Sticker e avatar
@@ -2917,6 +2921,7 @@ Das ist dein Mods-Ordner. Alles darin verwaltest du im Mods-Fenster des Launcher
   mod.json     optional: der Name und Autor, die für deine Mods angezeigt werden
   models\\      deine 3D-Modelle und Animationen (siehe die README.txt darin)
   cursor\\      dein eigener Cursor (siehe die README.txt darin)
+  music\\       deine Lieder
   stages\\      die Szenarien, die du im Szenario-Editor speicherst
 
 Sticker und Avatare
@@ -3022,6 +3027,7 @@ Esta é a sua pasta de mods. Tudo o que há nela é gerenciado pela janela Mods 
   mod.json     opcional: o nome e o autor mostrados para os seus mods
   models\\      seus modelos 3D e animações (veja o README.txt lá dentro)
   cursor\\      seu cursor próprio (veja o README.txt lá dentro)
+  music\\       suas músicas
   stages\\      os cenários que você salva no Criador de cenários
 
 Emojis e avatares
@@ -3125,6 +3131,7 @@ aqui manualmente:
   mod.json     необязательно: имя и автор, которые показываются для ваших модов
   models\\      ваши 3D-модели и анимации (см. README.txt внутри)
   cursor\\      ваш курсор (см. README.txt внутри)
+  music\\       ваши песни
   stages\\      сценарии, которые вы сохраняете в «Редакторе сценариев»
 
 Шаблоны и аватары
@@ -3226,6 +3233,7 @@ aqui manualmente:
   mod.json     任意：あなたのMODに表示される名前と作者
   models\\      3Dモデルとアニメーション（中の README.txt を参照）
   cursor\\      カーソル変更（中の README.txt を参照）
+  music\\       自分の曲
   stages\\      ステージクリエイターで保存したステージ
 
 スタンプとアバター
@@ -3324,6 +3332,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
   mod.json     선택: 내 모드에 표시되는 이름과 제작자
   models\\      3D 모델과 애니메이션(안의 README.txt 참고)
   cursor\\      커서 변경(안의 README.txt 참고)
+  music\\       내 노래
   stages\\      스테이지 제작기에서 저장한 스테이지
 
 스탬프와 아바타
@@ -3417,6 +3426,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
   mod.json     可选：为你的模组显示的名称和作者
   models\\      你的 3D 模型和动画（见里面的 README.txt）
   cursor\\      你的自定义光标（见里面的 README.txt）
+  music\\       你的歌曲
   stages\\      你在场景编辑器中保存的场景
 
 表情和头像
@@ -3505,6 +3515,7 @@ MOD > 設定 の「ホットリロード」（BepInEx）をオンにする必要
   mod.json     選用：為你的模組顯示的名稱和作者
   models\\      你的 3D 模型和動畫（見裡面的 README.txt）
   cursor\\      你的自訂游標（見裡面的 README.txt）
+  music\\       你的歌曲
   stages\\      你在場景編輯器中儲存的場景
 
 貼圖和頭像
@@ -4220,3 +4231,88 @@ for _l, _n in {"en": "The 3D preview can't run on this PC (its graphics driver d
                "zh-CN": "此电脑无法显示 3D 预览（显卡驱动不支持 WebGL）。",
                "zh-TW": "此電腦無法顯示 3D 預覽（顯示卡驅動程式不支援 WebGL）。"}.items():
     S[_l].update(stage_3d_none=_n)
+
+# --- your own music (Mods > Music); the phases have the game's own names ---
+_MUSIC = {
+    "en": dict(music_original="Original", mods_tab_music="Music",
+               music_desc="Play your own songs instead of the game's music, or move the game's music around. Each piece repeats until the music changes, and only you hear it. You can change them with the game open.",
+               music_yours="Your songs", music_game="Game music",
+               music_pick="Choose a file…", music_open="Open music folder",
+               music_bad="This song can't be read. Use an mp3, ogg, flac or wav file.",
+               music_long="This song is too long: {min} minutes at most.", music_title="Title and menus",
+               music_command="Command Phase: {name}", music_action="Action Phase", music_final="Final Turn",
+               music_deduction="Final Deduction", music_results="Result", music_credits="Staff Credits"),
+    "es": dict(music_original="Original", mods_tab_music="Música",
+               music_desc="Pon tus propias canciones en lugar de la música del juego, o cambia de sitio la del juego. Cada una se repite hasta que cambia la música, y solo la oyes tú. Puedes cambiarlas con el juego abierto.",
+               music_yours="Tus canciones", music_game="Música del juego",
+               music_pick="Elegir un archivo…", music_open="Abrir carpeta de música",
+               music_bad="No se puede leer esta canción. Usa un archivo mp3, ogg, flac o wav.",
+               music_long="Esta canción es demasiado larga: {min} minutos como máximo.", music_title="Título y menús",
+               music_command="Fase de mando: {name}", music_action="Fase de acción", music_final="Último turno",
+               music_deduction="Deducción final", music_results="Resultado", music_credits="Títulos de crédito"),
+    "fr": dict(music_original="Originale", mods_tab_music="Musique",
+               music_desc="Mettez vos propres chansons à la place de la musique du jeu, ou changez de place celle du jeu. Chacune se répète jusqu'à ce que la musique change, et vous seul l'entendez. Vous pouvez les changer pendant que le jeu est ouvert.",
+               music_yours="Vos chansons", music_game="Musique du jeu",
+               music_pick="Choisir un fichier…", music_open="Ouvrir le dossier de musique",
+               music_bad="Impossible de lire cette chanson. Utilisez un fichier mp3, ogg, flac ou wav.",
+               music_long="Cette chanson est trop longue : {min} minutes maximum.", music_title="Titre et menus",
+               music_command="Phase d'ordre : {name}", music_action="Phase d'action", music_final="Tour final",
+               music_deduction="Déduction finale", music_results="Résultat", music_credits="Crédits"),
+    "it": dict(music_original="Originale", mods_tab_music="Musica",
+               music_desc="Metti le tue canzoni al posto della musica del gioco, o cambia di posto quella del gioco. Ognuna si ripete finché la musica non cambia, e la senti solo tu. Puoi cambiarle con il gioco aperto.",
+               music_yours="Le tue canzoni", music_game="Musica del gioco",
+               music_pick="Scegli un file…", music_open="Apri cartella della musica",
+               music_bad="Impossibile leggere questa canzone. Usa un file mp3, ogg, flac o wav.",
+               music_long="Questa canzone è troppo lunga: {min} minuti al massimo.", music_title="Titolo e menu",
+               music_command="Fase di comando: {name}", music_action="Fase di azione", music_final="Turno finale",
+               music_deduction="Deduzione finale", music_results="Risultato", music_credits="Ringraziamenti"),
+    "de": dict(music_original="Original", mods_tab_music="Musik",
+               music_desc="Spiele deine eigenen Lieder statt der Musik des Spiels oder verteile die Musik des Spiels neu. Jedes Stück wiederholt sich, bis die Musik wechselt, und nur du hörst es. Du kannst sie bei geöffnetem Spiel ändern.",
+               music_yours="Deine Lieder", music_game="Musik des Spiels",
+               music_pick="Datei auswählen…", music_open="Musikordner öffnen",
+               music_bad="Dieses Lied kann nicht gelesen werden. Verwende eine mp3-, ogg-, flac- oder wav-Datei.",
+               music_long="Dieses Lied ist zu lang: höchstens {min} Minuten.", music_title="Titel und Menüs",
+               music_command="Befehlsphase: {name}", music_action="Aktionsphase", music_final="Letzte Runde",
+               music_deduction="Letzte Schlussfolgerung", music_results="Ergebnis", music_credits="Mitwirkende"),
+    "pt": dict(music_original="Original", mods_tab_music="Música",
+               music_desc="Coloque suas próprias músicas no lugar das músicas do jogo ou troque as do jogo de lugar. Cada uma se repete até a música mudar, e só você ouve. Você pode trocá-las com o jogo aberto.",
+               music_yours="Suas músicas", music_game="Músicas do jogo",
+               music_pick="Escolher um arquivo…", music_open="Abrir pasta de música",
+               music_bad="Não foi possível ler esta música. Use um arquivo mp3, ogg, flac ou wav.",
+               music_long="Esta música é longa demais: no máximo {min} minutos.", music_title="Título e menus",
+               music_command="Fase de comando: {name}", music_action="Fase de ação", music_final="Rodada final",
+               music_deduction="Dedução final", music_results="Resultado", music_credits="Créditos da equipe"),
+    "ru": dict(music_original="Оригинал", mods_tab_music="Музыка",
+               music_desc="Ставьте свои песни вместо музыки игры или меняйте местами музыку самой игры. Каждая композиция повторяется, пока музыка не сменится, и слышите её только вы. Их можно менять, не закрывая игру.",
+               music_yours="Ваши песни", music_game="Музыка игры",
+               music_pick="Выбрать файл…", music_open="Открыть папку с музыкой",
+               music_bad="Не удалось прочитать эту песню. Используйте файл mp3, ogg, flac или wav.",
+               music_long="Эта песня слишком длинная: не более {min} мин.", music_title="Заставка и меню",
+               music_command="Фаза команд: {name}", music_action="Фаза действий", music_final="Последний ход",
+               music_deduction="Финальное умозаключение", music_results="Результат", music_credits="Разработчики"),
+    "ja": dict(music_original="オリジナル", mods_tab_music="BGM", music_desc="ゲームのBGMを自分の曲や、ゲーム内の別のBGMに変えられます。曲は次のBGMに切り替わるまで繰り返され、自分にだけ聞こえます。ゲームを開いたままでも変更できます。",
+               music_yours="自分の曲", music_game="ゲームのBGM",
+               music_pick="ファイルを選ぶ…", music_open="BGMフォルダーを開く", music_bad="この曲は読み込めません。mp3、ogg、flac、wavのファイルを使ってください。",
+               music_long="この曲は長すぎます（最長{min}分）。", music_title="タイトルとメニュー", music_command="コマンドフェイズ：{name}",
+               music_action="アクションフェイズ", music_final="最終ターン", music_deduction="最後の推理", music_results="リザルト",
+               music_credits="スタッフクレジット"),
+    "ko": dict(music_original="원래 BGM", mods_tab_music="BGM",
+               music_desc="게임의 BGM을 내 노래나 게임의 다른 BGM으로 바꿉니다. 곡은 BGM이 바뀔 때까지 반복되며 나에게만 들립니다. 게임을 연 채로 바꿀 수 있습니다.",
+               music_yours="내 노래", music_game="게임 BGM", music_pick="파일 선택…",
+               music_open="BGM 폴더 열기", music_bad="이 노래를 읽을 수 없습니다. mp3, ogg, flac 또는 wav 파일을 사용하세요.",
+               music_long="이 노래는 너무 깁니다(최대 {min}분).", music_title="타이틀과 메뉴", music_command="지시 단계: {name}",
+               music_action="행동 단계", music_final="최종 턴", music_deduction="마지막 추리", music_results="결과",
+               music_credits="스태프 크레딧"),
+    "zh-CN": dict(music_original="原版", mods_tab_music="音乐", music_desc="用你自己的歌曲或游戏里的其他音乐替换游戏的背景音乐。每首会循环播放，直到音乐切换，并且只有你能听到。游戏打开时也可以更换。",
+               music_yours="你的歌曲", music_game="游戏音乐",
+               music_pick="选择文件…", music_open="打开音乐文件夹", music_bad="无法读取这首歌。请使用 mp3、ogg、flac 或 wav 文件。",
+               music_long="这首歌太长了：最多 {min} 分钟。", music_title="标题与菜单", music_command="指令阶段：{name}", music_action="行动阶段",
+               music_final="最终回合", music_deduction="最终推理", music_results="结果", music_credits="工作人员&鸣谢"),
+    "zh-TW": dict(music_original="原版", mods_tab_music="音樂", music_desc="用你自己的歌曲或遊戲裡的其他音樂取代遊戲的背景音樂。每首會循環播放，直到音樂切換，而且只有你聽得到。遊戲開啟時也可以更換。",
+               music_yours="你的歌曲", music_game="遊戲音樂",
+               music_pick="選擇檔案…", music_open="開啟音樂資料夾", music_bad="無法讀取這首歌。請使用 mp3、ogg、flac 或 wav 檔案。",
+               music_long="這首歌太長了：最多 {min} 分鐘。", music_title="標題與選單", music_command="指令階段：{name}", music_action="動作階段",
+               music_final="最終回合", music_deduction="最終推理", music_results="結果", music_credits="工作人員列表"),
+}
+for _l, _d in _MUSIC.items():
+    S[_l].update(_d)

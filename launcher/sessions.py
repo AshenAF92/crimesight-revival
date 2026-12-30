@@ -50,6 +50,10 @@ def _play(ctx, game_dir, url, steam_id, rs=None, watch=None, server=None):
     except OSError as e:
         log.warning("Could not copy the cursor: %s", e)
     try:
+        core.install_music(game_dir)
+    except Exception:  # noqa: BLE001 - the match matters more than the music
+        log.exception("Could not prepare the music")
+    try:
         core.install_models(game_dir)
     except OSError as e:
         log.warning("Could not save the models: %s", e)

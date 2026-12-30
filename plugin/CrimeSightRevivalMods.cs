@@ -27,7 +27,7 @@ using UnityEngine;
 
 namespace CrimeSightRevival.Mods
 {
-    [BepInPlugin("com.amras95.crimesightrevival.mods", "CRIMESIGHT Revival - Mods", "1.6.0")]
+    [BepInPlugin("com.amras95.crimesightrevival.mods", "CRIMESIGHT Revival - Mods", "1.7.0")]
     public class Plugin : BasePlugin
     {
         internal static ManualLogSource L;
@@ -44,6 +44,7 @@ namespace CrimeSightRevival.Mods
             Quit.Init(h);
             Turns.Init(h);
             CustomCursor.Init(h);
+            Music.Init(h);
             AiPicker.Init(h);
             Guide.Init(h);
             RevivalCredits.Init(h);
@@ -283,6 +284,7 @@ namespace CrimeSightRevival.Mods
             StageLab.Frame();
             Run("Pad", Pad.Frame);
             Run("Cursor", CustomCursor.Frame);
+            Run("Music", Music.Frame);
             Run("Windows", PopupAnim.Frame);
             Run("Back", BackInput.Frame);
             Run("AI", AiPicker.Frame);

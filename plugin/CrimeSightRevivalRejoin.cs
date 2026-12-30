@@ -430,10 +430,10 @@ namespace CrimeSightRevival.Mods
             try
             {
                 var wanted = new HashSet<uint>();
-                if (!string.IsNullOrEmpty(_music)) wanted.Add(WwiseId(_music));
+                if (!string.IsNullOrEmpty(_music)) wanted.Add(WwiseId(Music.Named(_music)));
                 foreach (var a in _ambience) wanted.Add(WwiseId(a));
                 var names = new Dictionary<uint, string>();
-                foreach (var s in _started) names[WwiseId(s)] = s;
+                foreach (var s in _started) names[WwiseId(Music.Named(s))] = s;
                 var go = AudioManagerObject();
                 if (go == null)
                 {

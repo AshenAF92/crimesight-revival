@@ -145,6 +145,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}Tus {H}avatares{/H} están en el mismo sitio, tras los iconos del juego." +
             "{PAGE}En {H}Mods → «Ajustes»{/H} del lanzador, elige tu propio {H}cursor{/H}.\n" +
                 "Solo lo ves tú." +
+            "{PAGE}En {H}Mods → «Música»{/H} del lanzador, elige tus propias canciones\n" +
+                "u otra música del juego para cada momento.\n" +
+                "Solo la oyes tú." +
             "{PAGE}En una sala, todos ven {H}los mods de todos{/H}.\n" +
                 "Si te falta alguno, el juego te pregunta antes:\n" +
                 "elige {H}«Descargar y unirme»{/H}.\n" +
@@ -152,7 +155,7 @@ namespace CrimeSightRevival.Mods
             "En {H}Mods → «Modelos»{/H} del lanzador, dale a un personaje\n" +
                 "otro modelo 3D, del juego o tuyo ({H}.fbx{/H} o {H}.glb{/H}).\n" +
                 "Solo cambia su aspecto.\n" +
-                "Vale también para {H}Sherlock{/H} y {H}Moriarty{/H}: sus imágenes se hacen con él." +
+                "Vale también para {H}Sherlock{/H} y {H}Moriarty{/H}." +
             "{PAGE}{H}«Animaciones»{/H}: cambia el reposo, el andar o el correr\n" +
                 "de un personaje por los tuyos." +
             "{PAGE}{H}«Personajes nuevos»{/H}: añade un modelo como personaje nuevo,\n" +
@@ -271,6 +274,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}Your {H}avatars{/H} are in the same place, after the game's icons." +
             "{PAGE}In the launcher's {H}Mods → \"Settings\"{/H}, choose your own {H}cursor{/H}.\n" +
                 "Only you see it." +
+            "{PAGE}In the launcher's {H}Mods → \"Music\"{/H}, choose your own songs\n" +
+                "or other music from the game for each moment.\n" +
+                "Only you hear it." +
             "{PAGE}In a room, everyone sees {H}everyone's mods{/H}.\n" +
                 "If you're missing any, the game asks first:\n" +
                 "choose {H}\"Download and join\"{/H}.\n" +
@@ -278,7 +284,7 @@ namespace CrimeSightRevival.Mods
             "In the launcher's {H}Mods → \"Models\"{/H}, give a character\n" +
                 "another 3D model, from the game or your own\n" +
                 "({H}.fbx{/H} or {H}.glb{/H}). Only its look changes.\n" +
-                "{H}Sherlock{/H} and {H}Moriarty{/H} can have one too, and their pictures are made from it." +
+                "{H}Sherlock{/H} and {H}Moriarty{/H} can have one too." +
             "{PAGE}{H}\"Animations\"{/H}: replace a character's idle, walk or run\n" +
                 "with your own." +
             "{PAGE}{H}\"New characters\"{/H}: add a model as a new character,\n" +
@@ -307,17 +313,17 @@ namespace CrimeSightRevival.Mods
 
         static readonly string[] Helps =
         {
-            "Revivalで追加された機能の使い方：ランチャー、コントローラー、AI、スタンプなど。",
-            "How everything Revival adds works: launcher, controller, AI, stamps and more.",
-            "Comment marche tout ce qu'ajoute Revival : lanceur, manette, IA, stickers et plus.",
-            "Come funziona tutto ciò che aggiunge Revival: launcher, controller, IA, sticker e altro.",
-            "So funktioniert alles, was Revival hinzufügt: Launcher, Controller, KI, Sticker und mehr.",
-            "Cómo funciona lo que añade Revival: lanzador, mando, IA, stickers y más.",
-            "Como funciona tudo o que o Revival adiciona: launcher, controle, IA, emojis e mais.",
-            "Как работает все, что добавляет Revival: лаунчер, геймпад, ИИ, шаблоны и не только.",
-            "Revival이 더한 기능의 사용법: 런처, 컨트롤러, AI, 스탬프 등.",
-            "Revival新增功能的用法：启动器、手柄、AI、表情等。",
-            "Revival新增功能的用法：啟動器、控制器、AI、貼圖等。",
+            "Revivalで追加された機能の使い方：コントローラー、AI、非同期対戦、MODなど。",
+            "How everything Revival adds works: controller, AI, async matches, mods and more.",
+            "Comment marche tout ce qu'ajoute Revival : manette, IA, parties asynchrones, mods et plus.",
+            "Come funziona tutto ciò che aggiunge Revival: controller, IA, partite asincrone, mod e altro.",
+            "So funktioniert alles, was Revival hinzufügt: Controller, KI, asynchrone Spiele, Mods und mehr.",
+            "Cómo funciona lo que añade Revival: mando, IA, partidas asíncronas, mods y más.",
+            "Como funciona tudo o que o Revival adiciona: controle, IA, partidas assíncronas, mods e mais.",
+            "Как работает все, что добавляет Revival: геймпад, ИИ, асинхронные партии, моды и не только.",
+            "Revival이 더한 기능의 사용법: 컨트롤러, AI, 비동기 대전, 모드 등.",
+            "Revival新增功能的用法：手柄、AI、异步对战、模组等。",
+            "Revival新增功能的用法：控制器、AI、非同步對戰、模組等。",
         };
         public static string Help(int lang) => Helps[L(lang)];
 
@@ -437,8 +443,10 @@ namespace CrimeSightRevival.Mods
                 "4つのページのどこにでも入れられます。" +
             "{PAGE}{H}アバター{/H}も同じ場所の、ゲームのアイコンの後にあります。" +
             "{PAGE}ランチャーの{H}MOD→「設定」{/H}で、\n" +
-                "自分の{H}カーソル{/H}を選べます。\n" +
-                "見えるのはあなただけです。" +
+                "自分の{H}カーソル{/H}を選べます。見えるのはあなただけです。" +
+            "{PAGE}ランチャーの{H}MOD→「BGM」{/H}で、\n" +
+                "自分の曲やゲームの別のBGMを場面ごとに選べます。\n" +
+                "聞こえるのはあなただけです。" +
             "{PAGE}ルームでは、{H}全員のMOD{/H}が全員に表示されます。\n" +
                 "持っていないMODがあると、先にゲームが確認します。\n" +
                 "{H}「ダウンロードして参加」{/H}を選んでください。\n" +
@@ -446,7 +454,7 @@ namespace CrimeSightRevival.Mods
             "ランチャーの{H}MOD→「モデル」{/H}で、キャラに別の3Dモデルを付けます。\n" +
                 "ゲームのものでも自作（{H}.fbx{/H}か{H}.glb{/H}）でも使えます。\n" +
                 "見た目だけが変わります。\n" +
-                "{H}Sherlock{/H}と{H}Moriarty{/H}も変えられ、その画像は新しいモデルから作られます。" +
+                "{H}Sherlock{/H}と{H}Moriarty{/H}も変えられます。" +
             "{PAGE}{H}「アニメーション」{/H}：キャラの待機・歩き・走りを\n" +
                 "自分のものに変えます。" +
             "{PAGE}{H}「新キャラクター」{/H}：名前・画像・セリフを持つ\n" +
@@ -591,6 +599,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}Vos {H}avatars{/H} sont au même endroit, après les icônes du jeu." +
             "{PAGE}Dans {H}Mods → \"Paramètres\"{/H} du lanceur, choisissez votre {H}curseur{/H}.\n" +
                 "Vous seul le voyez." +
+            "{PAGE}Dans {H}Mods → \"Musique\"{/H} du lanceur, choisissez vos chansons\n" +
+                "ou d'autres musiques du jeu pour chaque moment.\n" +
+                "Vous seul les entendez." +
             "{PAGE}Dans un salon, tout le monde voit {H}les mods de tous{/H}.\n" +
                 "S'il vous en manque, le jeu vous le demande d'abord :\n" +
                 "choisissez {H}\"Télécharger et rejoindre\"{/H}.\n" +
@@ -598,7 +609,7 @@ namespace CrimeSightRevival.Mods
             "Dans {H}Mods → \"Modèles\"{/H} du lanceur, donnez à un personnage\n" +
                 "un autre modèle 3D, du jeu ou le vôtre ({H}.fbx{/H} ou {H}.glb{/H}).\n" +
                 "Seule son apparence change.\n" +
-                "Cela vaut aussi pour {H}Sherlock{/H} et {H}Moriarty{/H} : leurs images en sont tirées." +
+                "Cela vaut aussi pour {H}Sherlock{/H} et {H}Moriarty{/H}." +
             "{PAGE}{H}\"Animations\"{/H} : remplacez l'attente, la marche ou la course\n" +
                 "d'un personnage par les vôtres." +
             "{PAGE}{H}\"Nouveaux personnages\"{/H} : ajoutez un modèle comme nouveau\n" +
@@ -739,6 +750,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}I tuoi {H}avatar{/H} sono nello stesso posto, dopo le icone del gioco." +
             "{PAGE}In {H}Mod → \"Impostazioni\"{/H} del launcher, scegli il tuo {H}cursore{/H}.\n" +
                 "Lo vedi solo tu." +
+            "{PAGE}In {H}Mod → \"Musica\"{/H} del launcher, scegli le tue canzoni\n" +
+                "o altra musica del gioco per ogni momento.\n" +
+                "La senti solo tu." +
             "{PAGE}In una stanza, tutti vedono {H}i mod di tutti{/H}.\n" +
                 "Se te ne manca qualcuno, il gioco te lo chiede prima:\n" +
                 "scegli {H}\"Scarica ed entra\"{/H}.\n" +
@@ -746,7 +760,7 @@ namespace CrimeSightRevival.Mods
             "In {H}Mod → \"Modelli\"{/H} del launcher, dai a un personaggio\n" +
                 "un altro modello 3D, del gioco o tuo ({H}.fbx{/H} o {H}.glb{/H}).\n" +
                 "Cambia solo l'aspetto.\n" +
-                "Vale anche per {H}Sherlock{/H} e {H}Moriarty{/H}: le loro immagini nascono dal modello." +
+                "Vale anche per {H}Sherlock{/H} e {H}Moriarty{/H}." +
             "{PAGE}{H}\"Animazioni\"{/H}: sostituisci la posa da fermo, la camminata\n" +
                 "o la corsa di un personaggio con le tue." +
             "{PAGE}{H}\"Nuovi personaggi\"{/H}: aggiungi un modello come nuovo personaggio,\n" +
@@ -890,6 +904,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}Deine {H}Avatare{/H} sind am selben Ort, nach den Symbolen des Spiels." +
             "{PAGE}Wähle im Launcher unter {H}Mods → „Einstellungen“{/H}\n" +
                 "deinen eigenen {H}Cursor{/H}. Nur du siehst ihn." +
+            "{PAGE}Wähle im Launcher unter {H}Mods → „Musik“{/H} eigene Lieder\n" +
+                "oder andere Musik des Spiels für jeden Moment.\n" +
+                "Nur du hörst sie." +
             "{PAGE}In einem Raum sehen alle {H}die Mods von allen{/H}.\n" +
                 "Fehlen dir welche, fragt das Spiel zuerst:\n" +
                 "Wähle {H}„Herunterladen und beitreten“{/H}.\n" +
@@ -897,7 +914,7 @@ namespace CrimeSightRevival.Mods
             "Gib im Launcher unter {H}Mods → „Modelle“{/H} einer Figur\n" +
                 "ein anderes 3D-Modell, aus dem Spiel oder dein eigenes\n" +
                 "({H}.fbx{/H} oder {H}.glb{/H}). Nur das Aussehen ändert sich.\n" +
-                "Das geht auch bei {H}Sherlock{/H} und {H}Moriarty{/H}: Ihre Bilder entstehen daraus." +
+                "Das geht auch bei {H}Sherlock{/H} und {H}Moriarty{/H}." +
             "{PAGE}{H}„Animationen“{/H}: Ersetze Stehen, Gehen oder Laufen einer Figur\n" +
                 "durch deine eigenen." +
             "{PAGE}{H}„Neue Figuren“{/H}: Füge ein Modell als neue Figur hinzu,\n" +
@@ -1038,6 +1055,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}Seus {H}avatares{/H} ficam no mesmo lugar, depois dos ícones do jogo." +
             "{PAGE}Em {H}Mods → \"Configurações\"{/H} do launcher, escolha seu {H}cursor{/H}.\n" +
                 "Só você o vê." +
+            "{PAGE}Em {H}Mods → \"Música\"{/H} do launcher, escolha suas próprias músicas\n" +
+                "ou outras do jogo para cada momento.\n" +
+                "Só você as ouve." +
             "{PAGE}Em uma sala, todos veem {H}os mods de todos{/H}.\n" +
                 "Se faltar algum para você, o jogo pergunta antes:\n" +
                 "escolha {H}\"Baixar e entrar\"{/H}.\n" +
@@ -1045,7 +1065,7 @@ namespace CrimeSightRevival.Mods
             "Em {H}Mods → \"Modelos\"{/H} do launcher, dê a um personagem\n" +
                 "outro modelo 3D, do jogo ou seu ({H}.fbx{/H} ou {H}.glb{/H}).\n" +
                 "Só a aparência muda.\n" +
-                "Vale também para {H}Sherlock{/H} e {H}Moriarty{/H}: suas imagens são feitas com ele." +
+                "Vale também para {H}Sherlock{/H} e {H}Moriarty{/H}." +
             "{PAGE}{H}\"Animações\"{/H}: troque a pose parada, o andar ou a corrida\n" +
                 "de um personagem pelos seus." +
             "{PAGE}{H}\"Novos personagens\"{/H}: adicione um modelo como personagem novo,\n" +
@@ -1187,6 +1207,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}Ваши {H}аватары{/H} — там же, после иконок игры." +
             "{PAGE}В лаунчере, в {H}Моды → «Настройки»{/H}, выберите свой {H}курсор{/H}.\n" +
                 "Его видите только вы." +
+            "{PAGE}В лаунчере, в {H}Моды → «Музыка»{/H}, выберите свои песни\n" +
+                "или другую музыку игры для каждого момента.\n" +
+                "Её слышите только вы." +
             "{PAGE}В комнате все видят {H}моды всех игроков{/H}.\n" +
                 "Если каких-то у вас нет, игра сначала спросит:\n" +
                 "выберите {H}«Скачать и войти»{/H}.\n" +
@@ -1194,7 +1217,7 @@ namespace CrimeSightRevival.Mods
             "В лаунчере, в {H}Моды → «Модели»{/H}, дайте персонажу\n" +
                 "другую 3D-модель, из игры или свою ({H}.fbx{/H} или {H}.glb{/H}).\n" +
                 "Меняется только внешний вид.\n" +
-                "Можно и {H}Sherlock{/H}, и {H}Moriarty{/H}: их изображения создаются из модели." +
+                "Это работает и для {H}Sherlock{/H} и {H}Moriarty{/H}." +
             "{PAGE}{H}«Анимации»{/H}: замените стойку, ходьбу или бег персонажа\n" +
                 "своими." +
             "{PAGE}{H}«Новые персонажи»{/H}: добавьте модель как нового персонажа\n" +
@@ -1334,6 +1357,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}{H}아바타{/H}도 같은 곳, 게임의 아이콘 뒤에 있습니다." +
             "{PAGE}런처의 {H}모드 → '설정'{/H}에서 나만의 {H}커서{/H}를 고르세요.\n" +
                 "나에게만 보입니다." +
+            "{PAGE}런처의 {H}모드 → 'BGM'{/H}에서 내 노래나\n" +
+                "게임의 다른 BGM을 장면마다 고를 수 있습니다.\n" +
+                "나에게만 들립니다." +
             "{PAGE}방에서는 {H}모두의 모드{/H}가 모두에게 보입니다.\n" +
                 "없는 모드가 있으면 게임이 먼저 묻습니다.\n" +
                 "{H}'내려받고 참가'{/H}를 고르세요.\n" +
@@ -1341,7 +1367,7 @@ namespace CrimeSightRevival.Mods
             "런처의 {H}모드 → '모델'{/H}에서 캐릭터에 다른 3D 모델을 입힙니다.\n" +
                 "게임의 모델이나 내 모델({H}.fbx{/H} 또는 {H}.glb{/H})을 쓸 수 있습니다.\n" +
                 "모습만 바뀝니다.\n" +
-                "{H}Sherlock{/H}과 {H}Moriarty{/H}도 바꿀 수 있으며, 그림은 새 모델로 만들어집니다." +
+                "{H}Sherlock{/H}과 {H}Moriarty{/H}도 바꿀 수 있습니다." +
             "{PAGE}{H}'애니메이션'{/H}: 캐릭터의 대기, 걷기, 달리기를\n" +
                 "내 것으로 바꿉니다." +
             "{PAGE}{H}'새 캐릭터'{/H}: 이름·이미지·대사를 가진\n" +
@@ -1479,6 +1505,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}你的{H}头像{/H}也在同一处，排在游戏的图标之后。" +
             "{PAGE}在启动器的{H}模组 → “设置”{/H}中，选择你自己的{H}光标{/H}。\n" +
                 "只有你能看到。" +
+            "{PAGE}在启动器的{H}模组 → “音乐”{/H}中，为每个时刻选择\n" +
+                "你自己的歌曲或游戏里的其他音乐。\n" +
+                "只有你能听到。" +
             "{PAGE}在房间里，大家都能看到{H}所有人的模组{/H}。\n" +
                 "如果你缺少其中的模组，游戏会先询问：\n" +
                 "选择{H}“下载并加入”{/H}。\n" +
@@ -1486,7 +1515,7 @@ namespace CrimeSightRevival.Mods
             "在启动器的{H}模组 → “模型”{/H}中，给角色换上另一个3D模型，\n" +
                 "游戏中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）均可。\n" +
                 "只改变外观。\n" +
-                "{H}Sherlock{/H}和{H}Moriarty{/H}也可以更换，他们的图片会用新模型生成。" +
+                "{H}Sherlock{/H}和{H}Moriarty{/H}也可以更换。" +
             "{PAGE}{H}“动画”{/H}：把角色的待机、行走或奔跑\n" +
                 "换成你自己的。" +
             "{PAGE}{H}“新角色”{/H}：把模型作为新角色加入，\n" +
@@ -1624,6 +1653,9 @@ namespace CrimeSightRevival.Mods
             "{PAGE}你的{H}頭像{/H}也在同一處，排在遊戲的圖示之後。" +
             "{PAGE}在啟動器的{H}模組 → 「設定」{/H}中，選擇你自己的{H}游標{/H}。\n" +
                 "只有你看得到。" +
+            "{PAGE}在啟動器的{H}模組 → 「音樂」{/H}中，為每個時刻選擇\n" +
+                "你自己的歌曲或遊戲裡的其他音樂。\n" +
+                "只有你聽得到。" +
             "{PAGE}在房間裡，大家都看得到{H}所有人的模組{/H}。\n" +
                 "如果你缺少其中的模組，遊戲會先詢問：\n" +
                 "選擇{H}「下載並加入」{/H}。\n" +
@@ -1631,7 +1663,7 @@ namespace CrimeSightRevival.Mods
             "在啟動器的{H}模組 → 「模型」{/H}中，替角色換上另一個3D模型，\n" +
                 "遊戲中的或你自己的（{H}.fbx{/H}或{H}.glb{/H}）皆可。\n" +
                 "只改變外觀。\n" +
-                "{H}Sherlock{/H}和{H}Moriarty{/H}也可以更換，他們的圖片會用新模型產生。" +
+                "{H}Sherlock{/H}和{H}Moriarty{/H}也可以更換。" +
             "{PAGE}{H}「動畫」{/H}：把角色的待機、走路或跑步\n" +
                 "換成你自己的。" +
             "{PAGE}{H}「新角色」{/H}：把模型作為新角色加入，\n" +
@@ -1673,7 +1705,7 @@ namespace CrimeSightRevival.Mods
             new[] { "replays1", "replays2", "replays3", "replays4", "replays5" },   // Replays
             new[] { "watching1", "watching2", "watching3" },   // Watching matches
             new[] { "room1", "room2", "room3" },   // Room settings
-            new[] { "mods1", "mods2", "mods3", "mods4", "mods5", "mods6" },   // Mods
+            new[] { "mods1", "mods2", "mods3", "mods4", "mods5", "mods6", "mods7" },   // Mods
             new[] { "models1", "models2", "models3", "models4", "models5" },   // 3D models and characters
             new[] { "scenarios1", "scenarios2", "scenarios3", "scenarios4", "scenarios5" },   // Custom scenarios
         };

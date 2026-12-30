@@ -11,11 +11,12 @@ Each player's progress lives on THEIR PC (the launcher's data folder). Other peo
 only borrow it: it is uploaded on joining, the new matches are brought back on leaving, and the
 two copies are merged by adding up matches (each one has a unique id, they are never duplicated).
 """
-import base64, hashlib, io, json, logging, os, platform, re, secrets, shutil, socket, stat, struct, subprocess, sys, threading, time
+import base64, filecmp, hashlib, io, json, logging, os, platform, re, secrets, shutil, socket, stat, struct, subprocess, sys, threading, time
 import urllib.error, urllib.parse, urllib.request, zipfile
 
 import i18n
 from i18n import t
+import music
 import netssl
 from version import ASSET, REPO, VERSION
 netssl.install()
@@ -936,6 +937,111 @@ def install_cursor(game_dir):
         with open(path, "wb") as b:
             b.write(data)
         changed = True
+    return changed
+
+
+# ---------------------------------------------------------------- music (your songs, or other music of the game's, in each moment)
+# Only you hear it. The songs are in mods/music; the picked ones are turned into what the game can play and go straight to
+# the plugin's folder (csr_live/music), with the bank that uses them (music.py) and music.json, which the plugin watches.
+# The game's own pieces are played from its own files.
+music_issues = {}           # {song: why it can't be used, or None}
+_music_lock = threading.Lock()
+
+
+def music_dir():
+    return _in_mods("music")
+
+
+def songs():
+    return sorted((f for f in os.listdir(music_dir()) if f.lower().endswith(music.EXTS)), key=str.lower)
+
+
+def music_picks():
+    """{moment: song, or one of the game's pieces} picked in the launcher (only the songs that are still there)."""
+    there = set(songs()) | set(music.PIECES)
+    picks = load_config().get("music") or {}
+    return {m: picks[m] for m in music.MOMENTS if picks.get(m) in there}
+
+
+def set_music(moment, song):
+    if moment not in music.MOMENTS:
+        return
+    cfg = load_config()
+    picks = dict(cfg.get("music") or {})
+    if song:
+        picks[moment] = song
+    else:
+        picks.pop(moment, None)
+    cfg["music"] = picks
+    write_config(cfg)
+
+
+def add_song(path):
+    """Copies a song of the player's to the music folder. Gives its name there."""
+    name, ext = os.path.splitext(os.path.basename(path))
+    if ext.lower() not in music.EXTS:
+        raise ValueError(t("music_bad"))
+    dst, n = os.path.join(music_dir(), name + ext), 2
+    while os.path.exists(dst) and not filecmp.cmp(path, dst, shallow=False):
+        dst, n = os.path.join(music_dir(), "%s (%d)%s" % (name, n, ext)), n + 1
+    if not os.path.exists(dst):
+        shutil.copyfile(path, dst + ".part")
+        os.replace(dst + ".part", dst)
+    return os.path.basename(dst)
+
+
+def install_music(game_dir):
+    """Prepares the picked songs and leaves them where the plugin looks. True if something changed."""
+    if not game_dir or not live_mode(game_dir):
+        return False
+    with _music_lock:                  # called by the window and on opening the game
+        return _install_music(game_dir)
+
+
+def _install_music(game_dir):
+    d = os.path.join(live_dir(game_dir), "music")
+    index = os.path.join(d, "music.json")
+    picks = music_picks()
+    if not picks and not os.path.isdir(d):
+        return False
+    os.makedirs(d, exist_ok=True)
+    try:
+        with open(index, encoding="utf-8") as f:
+            made = json.load(f)["songs"]
+    except (OSError, ValueError, KeyError, TypeError):
+        made = {}
+    ready, use = {}, {m: {"piece": p} for m, p in picks.items() if p in music.PIECES}
+    for name in sorted(set(picks.values()) - set(music.PIECES)):
+        src = os.path.join(music_dir(), name)
+        key = str(music.number("%s|%d" % (_file_sig(src), music.VERSION)))
+        dst = os.path.join(d, key + ".wem")
+        try:
+            song = made.get(key)
+            if not song or not os.path.isfile(dst) or os.path.getsize(dst) != song["size"]:
+                song = dict(music.convert(src, dst), id=int(key))
+            ready[key], music_issues[name] = song, None
+            use.update({m: song for m, s in picks.items() if s == name})
+        except ValueError as e:
+            music_issues[name] = t("music_long", min=music.MAX_MINUTES) if str(e) == "long" else t("music_bad")
+    out = {"bank": "", "events": [], "songs": ready}
+    if use:
+        sig = json.dumps([music.VERSION, use], sort_keys=True)
+        out["bank"] = "csr_" + hashlib.sha1(sig.encode()).hexdigest()[:10]
+        out["events"] = music.events(use)
+        bank = os.path.join(d, out["bank"] + ".bnk")
+        if not os.path.isfile(bank):
+            data = music.build(game_dir, out["bank"], use)
+            with open(bank + ".part", "wb") as f:
+                f.write(data)
+            os.replace(bank + ".part", bank)
+    changed = _write_json_if_changed(index, out)       # the last one: the plugin reads the rest when it changes
+    keep = {"music.json", out["bank"] + ".bnk"} | {k + ".wem" for k in ready}
+    for f in os.listdir(d):
+        if f not in keep:
+            try:
+                os.remove(os.path.join(d, f))
+            except OSError:                            # the game is still playing it: next time
+                pass
     return changed
 
 
