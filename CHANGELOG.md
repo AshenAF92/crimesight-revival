@@ -4,6 +4,20 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Custom model fixes and a tidier scenario catalog / Arreglos en los modelos personalizados y un catálogo más limpio
+
+### English
+
+- **Character Selection**: new characters now have a close-up picture, like the originals.
+- **Custom models**: the game now waits for their animations to finish.
+- **Scenario catalog**: it no longer shows or filters by the template a scenario was made from.
+
+### Español
+
+- **Selección de personajes**: los personajes nuevos ahora tienen un primer plano, como los originales.
+- **Modelos personalizados**: el juego ahora espera a que terminen sus animaciones.
+- **Catálogo de escenarios**: ya no muestra la plantilla con la que se hizo cada escenario, ni filtra por ella.
+
 ## 1.6 (update / actualización) · Hide other players' models / Ocultar los modelos de los demás
 
 ### English
