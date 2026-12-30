@@ -53,7 +53,7 @@ namespace CrimeSightRevival.Mods
             public List<Link> links;                                     // own skeleton (adapted model) or null
             public Dictionary<IntPtr, Transform> ownOf;                  // with links: the game bone -> its copy
             public List<(Transform game, Transform own)> pairs;          // with links: each point with its copy
-            public readonly Dictionary<IntPtr, (Ctg.Animation.TransformConstraint tc, GameObject src)> held = new();   // items pointed at the copy
+            public readonly Dictionary<IntPtr, (Ctg.Animation.TransformConstraint tc, GameObject src, GameObject own)> held = new();   // items pointed at the copy
             public readonly List<(Transform t, Transform back)> moved = new();   // held things moved onto the copy
             public (Transform game, Transform own) gripR, gripL;                   // the right item point; the left hand
             public bool gripNone;                                                  // its skeleton has no such points
@@ -609,7 +609,7 @@ namespace CrimeSightRevival.Mods
                 foreach (var g in a.glow) if (g.fx != null) g.fx.localPosition = g.rest;
                 foreach (var (t, back) in a.moved) if (t != null && back != null) t.SetParent(back, false);   // before the copy goes
                 a.moved.Clear();
-                foreach (var h in a.held.Values) if (h.tc != null && h.src != null) h.tc.pairParts = h.src;   // back on the character
+                HeldBack(a);                                                                            // back on the character
                 a.held.Clear();
                 Forget(a);
                 for (int i = a.created.Count - 1; i >= 0; i--) if (a.created[i] != null) UnityEngine.Object.Destroy(a.created[i]);
