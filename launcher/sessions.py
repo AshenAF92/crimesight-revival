@@ -890,7 +890,8 @@ def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
             if not a or a[0] == state["answer"]:
                 return
             state["answer"] = a[0]
-            core.room_disabled = srv.models.set_disabled(a[1])
+            seen = (core.room_models or {}).get("chars", {})
+            core.room_disabled = srv.models.set_disabled(set(a[1]) | srv.models.unseen_off(srv.models.disabled, seen))
             c2 = core.load_config()
             c2["roster_disabled"] = list(core.room_disabled)
             core.write_config(c2)

@@ -730,6 +730,33 @@ class SendingModels(unittest.TestCase):
         self.assertEqual((len(self.sent), cur["offer"]), (1, None))
 
 
+class OthersModels(unittest.TestCase):
+    """The launcher tells the server whether you have the other players' models off (Mods > Models)."""
+    def test_the_choice_goes_with_every_question(self):
+        asked = []
+
+        def urlopen(url, timeout=0):
+            asked.append(url)
+            return io.BytesIO(b'{"server": "crimesight-revival"}')
+        for cfg, said in (({}, "own_models=0"), ({"others_models": False}, "own_models=1")):
+            with mock.patch.object(core, "load_config", return_value=cfg), \
+                    mock.patch.object(core.urllib.request, "urlopen", side_effect=urlopen):
+                core.server_info("http://x", steam_id="765", room="ABCDEF")
+                self.assertIn("&" + said, asked[-1])
+                core.server_info("http://x")                            # not saying who asks: nothing to say
+                self.assertNotIn("own_models", asked[-1])
+
+    def test_a_hidden_new_character_is_the_original_of_its_seat(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        roster = {"id": "r-1", "positions": {"PawnTypeData_A": "aaaaaaaaaa"}, "traitor": "tttttttttt"}
+        self.assertEqual(core._room_install_set(modelpack.empty(), roster)[0], {})
+        core._install_roster(tmp, modelpack.empty(), roster)
+        with open(os.path.join(tmp, "roster.json"), encoding="utf-8") as f:
+            got = json.load(f)
+        self.assertEqual((got["positions"], got["traitor"]), ({"PawnTypeData_A": None}, None))
+
+
 class PerRoomSets(unittest.TestCase):
     """Each room only uses its own players' mods and models, the first one in the room first; outside a room a player
     sees only theirs (ModRoom.view, ModelRoom.view, server._seen_by)."""
@@ -737,8 +764,7 @@ class PerRoomSets(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self.mods = modroom.ModRoom(offers_dir=os.path.join(self.tmp, "offers"), auto_accept=True, per_player=True)
-        self.models = modelroom.ModelRoom(offers_dir=os.path.join(self.tmp, "models"), auto_accept=True,
-                                          per_player=True)
+        self.models = modelroom.ModelRoom(offers_dir=os.path.join(self.tmp, "models"), auto_accept=True)
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)

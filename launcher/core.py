@@ -785,6 +785,11 @@ def set_mod_kind(cfg, kind, on):
     save_config(cfg)
 
 
+def others_models(cfg=None):
+    """Whether you see the other players' models and new characters (Mods > Models). Yours are shared either way."""
+    return bool((cfg if cfg is not None else load_config()).get("others_models", True))
+
+
 def mod_folder(name):
     """Path of your mod by its folder name ("mods")."""
     base = mods_dir()
@@ -2510,8 +2515,11 @@ def release_error(theirs):
 def server_info(url, timeout=6, steam_id="", room="", loaded=None, join=False):
     """steam_id, room: the room's mods and models are the ones that player sees (_asking). loaded: (mods hash, models
     hash, live) your game has, for the server to know (a room waits for its players to load a newcomer's); join: your
-    game waits to join that room ("ready" in the answer once its players have yours)."""
+    game waits to join that room ("ready" in the answer once its players have yours). It also says whether you have the
+    other players' models off (others_models)."""
     q = _asking(steam_id, room)
+    if q:
+        q += "&own_models=%d" % (not others_models())
     if q and loaded is not None:
         q += "&loaded=%s,%s&live=%d" % (loaded[0] or "", loaded[1] or "", 1 if loaded[2] else 0)
     if q and join:

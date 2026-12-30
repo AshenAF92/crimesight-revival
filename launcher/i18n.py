@@ -1437,6 +1437,34 @@ _MODELS_SYNC = {
 for _l, _d in _MODELS_SYNC.items():
     S[_l].update(_d)
 
+# The switch for the other players' models (Mods > Models)
+_MODELS_OTHERS = {
+    "en": dict(models_others_title="Other players' models",
+               models_others_desc="Turn this off to see the original characters instead of other players' models. Your own models still show, for you and for them."),
+    "es": dict(models_others_title="Modelos de los demás jugadores",
+               models_others_desc="Desactívalo para ver a los personajes originales en lugar de los modelos de los demás. Los tuyos se siguen viendo, tanto para ti como para ellos."),
+    "fr": dict(models_others_title="Modèles des autres joueurs",
+               models_others_desc="Désactivez ceci pour voir les personnages d'origine au lieu des modèles des autres joueurs. Les vôtres restent visibles, pour vous comme pour eux."),
+    "it": dict(models_others_title="Modelli degli altri giocatori",
+               models_others_desc="Disattivalo per vedere i personaggi originali al posto dei modelli degli altri giocatori. I tuoi si vedono comunque, sia per te che per loro."),
+    "de": dict(models_others_title="Modelle der anderen Spieler",
+               models_others_desc="Schalte das aus, um statt der Modelle anderer Spieler die Originalfiguren zu sehen. Deine eigenen sind weiterhin zu sehen, für dich und für sie."),
+    "pt": dict(models_others_title="Modelos dos outros jogadores",
+               models_others_desc="Desative para ver os personagens originais em vez dos modelos dos outros jogadores. Os seus continuam aparecendo, para você e para eles."),
+    "ru": dict(models_others_title="Модели других игроков",
+               models_others_desc="Выключите, чтобы вместо моделей других игроков видеть исходных персонажей. Ваши модели по-прежнему видны и вам, и им."),
+    "ja": dict(models_others_title="他のプレイヤーのモデル",
+               models_others_desc="オフにすると、他のプレイヤーのモデルの代わりに元のキャラクターが表示されます。自分のモデルは、自分にも相手にも表示されます。"),
+    "ko": dict(models_others_title="다른 플레이어의 모델",
+               models_others_desc="끄면 다른 플레이어의 모델 대신 원래 캐릭터가 보입니다. 내 모델은 나와 다른 플레이어 모두에게 계속 보입니다."),
+    "zh-CN": dict(models_others_title="其他玩家的模型",
+               models_others_desc="关闭后，会显示原来的角色，而不是其他玩家的模型。你自己的模型仍然显示，你和他们都能看到。"),
+    "zh-TW": dict(models_others_title="其他玩家的模型",
+               models_others_desc="關閉後，會顯示原來的角色，而不是其他玩家的模型。你自己的模型仍會顯示，你和他們都看得到。"),
+}
+for _l, _d in _MODELS_OTHERS.items():
+    S[_l].update(_d)
+
 # new characters (slots) and Character Selection
 _CHARS = {
     "en": dict(chars_title="New characters", chars_desc="Add characters without replacing anyone. They can appear in any match, with the same chance as the originals. Choose who can appear with “Character Selection” in the game's waiting room. To replace a character instead, use the “Characters” list.",
@@ -2557,6 +2585,7 @@ Models
  - Give a model to a character in Mods > Models and it replaces that character's look.
  - In a room, everyone sees the models of everyone in it (if two players change the same
    character, the one who came in first counts).
+   To see the originals instead of other players' models, turn off "Other players' models".
  - The game's animations play on your model.
  - Humanoid models (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...) are fitted
    automatically: their bones are recognised by name, and the model is turned upright, scaled to the
@@ -2658,6 +2687,8 @@ Modelos
  - Asigna un modelo a un personaje en Mods > Modelos y este sustituirá su aspecto.
  - En una sala, todos ven los modelos de todos los que están en ella (si dos cambian el mismo
    personaje, cuenta el de quien entró antes).
+   Para ver a los originales en lugar de los modelos de los demás, desactiva
+   "Modelos de los demás jugadores".
  - En tu modelo se ven las animaciones del juego.
  - Los modelos humanoides (Mixamo, VRChat/Unity, VRoid, Blender, 3ds Max Biped, DAZ, MMD...) se
    ajustan solos: sus huesos se reconocen por el nombre, y el modelo se pone de pie, se escala al

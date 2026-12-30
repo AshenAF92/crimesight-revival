@@ -478,6 +478,10 @@ async def handle_roster_select(request):
     room = request.app["hub"].room_of(pid, request.remote or "")
     if room is None or room.owner != pid:
         return web.json_response({"error": "not_owner"}, status=403)
+    models, people, lock = request.app["models"], room.people(), request.app["hub"].mod_locks.get(room)
+    seen = models.view(people, True, lock, pid, pid == _host(request.app))["chars"]
+    ids |= models.unseen_off(models.disabled if room.disabled is None else room.disabled, seen,
+                             models.view(people, True, lock))
     room.disabled = ids
     log.info("Room %s: Character Selection changed (%d off)", room.id, len(ids))
     return web.json_response({"disabled": sorted(ids)})
@@ -486,13 +490,16 @@ async def handle_roster_select(request):
 async def handle_info(request):
     """The server's features and the mods, models and stages the player asking sees (_seen_by). Their launcher also
     says what their game has loaded (?loaded=<mods hash>,<models hash>&live=1) and, while their game waits to join a
-    room (?room=...&join=1), it is told when the players there have their mods (ready)."""
+    room (?room=...&join=1), it is told when the players there have their mods (ready). ?own_models=1: they have the
+    other players' models off."""
     hub, pid = request.app["hub"], _asker(request)
     info = {"server": "crimesight-revival", "version": 1, "release": request.app["release"],
             "password": bool(request.app.get("password")),
             "async": hub.async_enabled}     # async matches (the launcher tells the plugin)
     if pid is not None:
         now = time.time()
+        if "own_models" in request.query:
+            request.app["models"].set_only_own(pid, request.query["own_models"] == "1")
         if "loaded" in request.query:
             mods, _, models = str(request.query["loaded"]).partition(",")
             for p in [p for p, got in hub.loaded.items() if now - got["at"] > LOADED_KEEP]:
@@ -625,12 +632,17 @@ def _seen_by(request):
     return people + [pid], (people + [pid] if joining else people), True, hub.mod_locks.get(room)
 
 
+def _host(app):
+    """The player id of whoever hosts this server from their launcher (its own mods are theirs), or None."""
+    return derived_ids(3, app["room"].owner)[0] if app["room"].owner else None
+
+
 def _shared(app, pid, room):
     """What each player brought to that room, for the launcher's log of the one asking: {"room", "players": [{"name",
     "own", "hash", and how many "stamps", "avatars", "models", "anims", "chars" and "stages"}]}. Those with nothing,
     or with files still arriving, aren't there."""
     lock, players = app["hub"].mod_locks.get(room), []
-    host = derived_ids(3, app["room"].owner)[0] if app["room"].owner else None
+    host = _host(app)
     for p in room.people():
         held = lock.players.get(p) if lock is not None else None
         if held is None and (app["room"].arriving(p) or app["models"].arriving(p)):
@@ -659,13 +671,12 @@ def _join_ready(app, pid, room):
     hub = app["hub"]
     pids = room.people() + [p for p in _joiners(hub, room) if p not in room.people()]
     lock = hub.mod_locks.get(room)
-    target = app["room"].view(pids, True, lock)["rs"]["hash"], app["models"].view(pids, True, lock)["hash"]
-    now = time.time()
+    mods, host, now = app["room"].view(pids, True, lock)["rs"]["hash"], _host(app), time.time()
     for p in room.people():
         got = hub.loaded.get(p)
         if p not in room.sessions or got is None or not got["live"] or now - got["at"] > LOADED_KEEP:
             continue
-        if (got["mods"], got["models"]) != target:
+        if (got["mods"], got["models"]) != (mods, app["models"].view(pids, True, lock, p, p == host)["hash"]):
             return False
     return True
 
@@ -684,8 +695,8 @@ def _room_stages(request):
 
 def _room_models(request):
     """The models the player asking sees."""
-    seen = _seen_by(request)
-    return request.app["models"].view(seen[1], *seen[2:])
+    seen, pid = _seen_by(request), _asker(request)
+    return request.app["models"].view(seen[1], *seen[2:], pid, pid is not None and pid == _host(request.app))
 
 
 async def handle_mods(request):
@@ -919,6 +930,7 @@ async def _mods_cleanup(app):
             try:
                 owners = app["room"].owners() | app["models"].owners() | app["stages"].owners()
                 gone = {p for p in owners if not _mods_kept(app, p)}
+                app["models"].only_own = {p for p in app["models"].only_own if _mods_kept(app, p)}
                 if gone:
                     names = set(app["room"].drop_players(gone)) | set(app["models"].drop_players(gone)) | \
                         set(app["stages"].drop_players(gone))
@@ -1009,7 +1021,7 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
     api.hub.mod_room = app["room"]      # the AIs check which game stamp each mod stamp is equivalent to
     app["models"] = modelroom.ModelRoom(
         offers_dir=None if player_mods == "ignore" else os.path.join(data_dir, "models_offers"),
-        auto_accept=player_mods == "accept", per_player=idle_reset)
+        auto_accept=player_mods == "accept")
     api.hub.model_room = app["models"]  # each match draws which characters appear
     api.hub.mod_locks = modlock.ModLocks(api.hub, app["room"], app["models"], app["stages"],
                                          lambda room: _joiners(api.hub, room))

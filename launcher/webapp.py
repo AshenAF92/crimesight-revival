@@ -664,6 +664,7 @@ class Api:
             s["fits"] = [x["id"] for x in targets if x["id"] != s["id"] and core.model_fits(s["id"], x["id"])]
         issues = {core.CUSTOM_PREFIX + k: v for k, v in core.model_issues.items() if v}
         return {"slots": slots, "targets": targets, "swaps": core.model_swaps(), "issues": issues,
+                "others": core.others_models(self._cfg),
                 "live": bool(gd) and core.live_mode(gd), "skeletons": core.sync_skeletons(gd),
                 "anims": core.custom_anims(), "anim_swaps": core.anim_swaps(), "anim_kinds": list(core.ANIM_KINDS),
                 "anim_issues": {k: v for k, v in core.anim_issues.items() if v}}
@@ -739,6 +740,14 @@ class Api:
             core.install_models(self._cfg.get("game_dir") or "")
         except OSError as e:
             return {"error": t("err_unexpected", err=e)}
+        return self.models_state()
+
+    def models_others(self, on):
+        """The other players' models on or off: a session's server is told with the launcher's next check, and while
+        your mods are locked it waits like any other change."""
+        self._cfg["others_models"] = bool(on)
+        core.save_config(self._cfg)
+        self.mods_waiting()
         return self.models_state()
 
     def models_anims_open(self):

@@ -7,7 +7,8 @@ A match keeps what it started with, and a room with other people in it keeps wha
   - from the countdown until the room is back to waiting for players, everything is locked, alone too;
   - with other people there (or about to join), it is locked all the time. Someone who comes in brings theirs as they
     are at that moment; those of someone who leaves go with them.
-Whoever comes back to a match or watches it gets the locked ones too.
+Whoever comes back to a match or watches it gets the locked ones too. Having the other players' models off
+(modelroom.only_own) is locked the same way, for those who watch too.
 
 The players' offers (modroom, modelroom, stageroom) always have their latest version. A lock keeps its own copy of what
 a room uses, so a player can change theirs, or be in another room with a newer version, in the meantime.
@@ -18,7 +19,8 @@ import types
 class RoomLock:
     def __init__(self, base_mods, base_models):
         self.base_mods, self.base_models = base_mods, base_models       # the server's own (the host's)
-        self.players = {}        # player id -> what they brought: .mods, .models (offers) and .stages
+        self.players = {}        # player id -> what they brought: .mods, .models (offers) and .stages; .only_own: the others' models off
+        self.watchers = {}       # spectator's id -> whether they have the players' models off
 
 
 class ModLocks:
@@ -54,7 +56,9 @@ class ModLocks:
             # what they bring may still be on its way (it is locked once it is here, but a match doesn't wait for it)
             if p not in lock.players and (playing or not (self.mods.arriving(p) or self.models.arriving(p))):
                 lock.players[p] = types.SimpleNamespace(mods=self.mods.offers_of(p), models=self.models.offers_of(p),
-                                                        stages=self.stages.offer_of(p))
+                                                        stages=self.stages.offer_of(p),
+                                                        only_own=p in self.models.only_own)
+        lock.watchers = {p: lock.watchers.get(p, p in self.models.only_own) for p in room.watchers}
 
     def update_all(self):
         """Every room (the server checks each second), and forgets the closed ones."""
