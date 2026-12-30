@@ -390,9 +390,9 @@ def point_game_to(game_dir, url):
 
 
 def restore_game(game_dir):
-    import patch_client, credits_patch, modinject
+    import patch_client, credits_patch, modrestore
     unlock_game_files(game_dir)
-    m = modinject.restore(game_dir)
+    m = modrestore.restore(game_dir)
     if live_mode(game_dir):                 # the original game has no BepInEx
         uninstall_bepinex(game_dir)
         m = True
@@ -803,20 +803,22 @@ def mod_folder(name):
 
 
 def my_room_set(cfg):
-    """Your stamps and avatars as installed in the game and shared with your room: only the kinds switched on."""
+    """Your stamps and avatars as installed in the game and shared with your room: only the kinds switched on, and none
+    without BepInEx (they need it, like every mod)."""
+    if not live_mode(cfg.get("game_dir")):
+        return modpack.room_set([])
     return modpack.room_set([dict(m, **{k: [] for k in MOD_KINDS if not m[k + "_on"]}) for m in my_mods(cfg)])
 
 
-def install_mods(game_dir, rs, log=None):
-    """Leaves exactly those mods in the game (empty = none). True if something had to change.
-    With the BepInEx plugin (hot reload) the game files stay original and
-    the mods go to the folder the plugin watches; without it, they go into the game files."""
-    import modinject
+def install_mods(game_dir, rs):
+    """Leaves exactly those mods in the game (empty = none), in the folder the plugin watches; without the plugin
+    there are none. The game files stay original. True if something had to change."""
+    import modrestore
+    changed = modrestore.restore(game_dir)
     if live_mode(game_dir):
-        changed = modinject.restore(game_dir, fix=False)
         return write_live(rs, game_dir) or changed
     clear_live(game_dir)
-    return modinject.apply(game_dir, rs, log=log)
+    return changed
 
 
 # ------------------------------------------------------------------ hot reload (BepInEx, on by default)
@@ -1840,12 +1842,12 @@ def session_models(ms):
 
 def download_models(url, password, expected_hash, progress=None, ms=None, steam_id="", room=""):
     """Downloads the room's models (only the files you don't have yet) and returns the local model set.
-    ms: the room's list if room_model_list already gave it."""
+    ms: the room's list if room_model_list already gave it. progress: told how many bytes, before starting."""
     if ms is None:
         ms = room_model_list(url, password, expected_hash, steam_id, room)
     d = temp_models_dir()
     missing = models_missing(ms)
-    if missing and progress:
+    if progress:
         progress(sum(ms["files"][s]["size"] for s in missing))
     for sha in missing:
         f, path = ms["files"][sha], os.path.join(d, sha + ".glb")
@@ -2048,8 +2050,6 @@ def install_bepinex(game_dir, progress=None):
     for name in PLUGIN_FILES:
         shutil.copy2(_plugin_source(name), os.path.join(plugins, name))
     _quiet_bepinex(game_dir)
-    import modinject
-    modinject.restore(game_dir, fix=False)   # with the plugin, the game files go back to being the original ones
     return True
 
 
@@ -2153,6 +2153,9 @@ def write_live(rs, game_dir):
         with open(state_path, encoding="utf-8") as f:
             if json.load(f).get("hash") == rs["hash"]:
                 return False
+    except FileNotFoundError:
+        if not rs["hash"]:                  # no list yet is the same as an empty one: nothing to remove
+            return False
     except (OSError, ValueError):
         pass
     order = list(modpack.LANGS)

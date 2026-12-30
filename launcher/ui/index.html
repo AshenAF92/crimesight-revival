@@ -202,7 +202,7 @@ footer .updpill.on{display:inline-block}
 .modal .empty{color:var(--dim);font-style:italic;font-size:13px;padding:4px 0}
 .modal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
 .bep{display:flex;align-items:center;gap:12px;background:rgba(5,6,20,.6);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}
-.bep.off img{opacity:.35}.bep .info{flex:1;min-width:0}.bep .warn{display:block;color:#ffb37a;margin-top:6px;user-select:text}.bep .info b{display:block;margin-bottom:2px}.bep .info small{display:block;color:var(--dim);font-size:12px;line-height:1.45}
+.bep.off img{opacity:.35}.bep .info{flex:1;min-width:0}.bep .info .warn{display:block;color:#ffb37a;margin-top:6px;user-select:text}.bep .info b{display:block;margin-bottom:2px}.bep .info small{display:block;color:var(--dim);font-size:12px;line-height:1.45}
 .bep.cur{flex-direction:column;align-items:stretch;gap:10px}.bep.cur .currow{display:flex;align-items:center;gap:12px;min-width:0}
 .bep.cur .curctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.bep.cur .curctl select{min-width:0;padding:8px 10px;font-size:13px}
 .stxt{display:flex;align-items:center;gap:12px;background:rgba(5,6,20,.6);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
@@ -342,7 +342,7 @@ footer .updpill.on{display:inline-block}
       <div class="pane" data-pane="general">
         <div class="sub" data-t="bep_title"></div>
         <div class="bep">
-          <div class="info"><b id="bepstatus"></b><small><span data-t="bep_desc"></span> <span id="modsrestart" data-t="mods_restart"></span></small>
+          <div class="info"><b id="bepstatus"></b><small><span data-t="bep_desc"></span> <span id="modsrestart" data-t="mods_live_restart"></span></small>
             <small id="beplinux" class="warn" style="display:none"></small></div>
           <button class="btn ghost small" id="bepbtn" onclick="toggleBep()"></button>
         </div>
@@ -355,7 +355,8 @@ footer .updpill.on{display:inline-block}
         <div class="bep cur" id="cursorbox">
           <div class="currow">
             <img id="curimg" alt="" style="width:32px;height:32px;flex:none;display:none">
-            <div class="info"><b id="curstatus"></b><small id="curdesc"></small></div>
+            <div class="info"><b id="curstatus"></b><small id="curdesc"></small>
+              <small class="warn needbep" data-t="cursor_need_bep" style="display:none"></small></div>
             <button class="btn ghost small" id="curtoggle" onclick="cursorToggle()" style="display:none"></button>
           </div>
           <div class="curctl">
@@ -377,6 +378,7 @@ footer .updpill.on{display:inline-block}
       </div>
       <div class="pane" data-pane="stamps">
         <p data-t="mods_desc"></p>
+        <p class="warn needbep" data-t="mods_need_bep" style="display:none"></p>
         <div class="sub" data-t="mods_tab_stamps"></div>
         <p><span data-t="mods_how_stamps"></span> <span data-t="mods_text_hint"></span></p>
         <div class="mods" id="modlist_stamps"></div>
@@ -386,7 +388,7 @@ footer .updpill.on{display:inline-block}
       </div>
       <div class="pane" data-pane="models">
         <p data-t="models_desc"></p>
-        <p class="warn" id="modelsbep" data-t="models_need_bep" style="display:none"></p>
+        <p class="warn needbep" data-t="mods_need_bep" style="display:none"></p>
         <div class="sub" data-t="models_others_title"></div>
         <div class="bep">
           <div class="info"><b id="othersstatus"></b><small data-t="models_others_desc"></small></div>
@@ -691,7 +693,6 @@ async function loadMods(){
 let MODELS=null;
 async function loadModels(){
   const r=await api('models_state');if(!r)return;MODELS=r;
-  $('#modelsbep').style.display=r.live?'none':'block';
   $('#othersstatus').textContent=T(r.others?'mods_on':'mods_off');$('#othersbtn').textContent=T(r.others?'cursor_disable':'cursor_enable');
   $('#modelsskel').textContent=r.skeletons?T('models_skel_ok',{n:r.skeletons}):T('models_skel_wait');
   const kinds=r.anim_kinds||[],names=r.anims||[];
@@ -822,7 +823,8 @@ async function loadBep(){
   BEP=await api('bep_state');if(!BEP)return;
   $('#bepstatus').textContent=T(BEP.plugin?(BEP.ready?'bep_status_on':'bep_status_first'):'bep_status_off');
   $('#bepbtn').textContent=T(BEP.plugin?'bep_disable':'bep_enable');$('#bepbtn').disabled=false;
-  $('#modsrestart').textContent=T(BEP.plugin?'mods_live_restart':'mods_restart');
+  $('#modsrestart').style.display=BEP.plugin?'':'none';
+  document.querySelectorAll('.needbep').forEach(e=>e.style.display=BEP.plugin?'none':'block');
   const L=$('#beplinux');
   if(BEP.linux&&BEP.plugin&&BEP.launch_ok!==true){L.style.display='block';L.textContent=T('bep_linux_note',{opt:BEP.launch_option})}
   else L.style.display='none';

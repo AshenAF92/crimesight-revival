@@ -670,7 +670,7 @@ class Api:
         issues = {core.CUSTOM_PREFIX + k: v for k, v in core.model_issues.items() if v}
         return {"slots": slots, "targets": targets, "swaps": core.model_swaps(), "issues": issues,
                 "others": core.others_models(self._cfg),
-                "live": bool(gd) and core.live_mode(gd), "skeletons": core.sync_skeletons(gd),
+                "skeletons": core.sync_skeletons(gd),
                 "anims": core.custom_anims(), "anim_swaps": core.anim_swaps(), "anim_kinds": list(modelpack.ANIM_KINDS),
                 "anim_issues": {k: v for k, v in core.anim_issues.items() if v}}
 
@@ -800,7 +800,7 @@ class Api:
         stages = [{"scene": sc, "label": self.STAGE_LABELS.get(sc, sc),
                    "rooms": [{"type": r["type"], "entrance": r["entrance"]} for r in cat["stages"][sc]["rooms"]]}
                   for sc in core.STAGE_BASES if sc in cat["stages"]]
-        return {"types": types, "stages": stages, "layouts": self._stage_layouts(), "bep": core.live_mode(gd),
+        return {"types": types, "stages": stages, "layouts": self._stage_layouts(),
                 "grid": [stagedata.MIN_X, stagedata.MAX_X, stagedata.MIN_Z, stagedata.MAX_Z],
                 "limits": {"rooms": stagelayout.MAX_ROOMS, "gas": stagelayout.MAX_GAS, "spawns": stagelayout.MAX_SPAWNS}}
 
