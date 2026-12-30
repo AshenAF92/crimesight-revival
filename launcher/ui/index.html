@@ -530,7 +530,7 @@ function api(name,...args){
   if(window.CSR_HTTP) return fetch('api/'+name,{method:'POST',body:JSON.stringify(args)})
     .then(r=>r.json()).then(j=>j.result===undefined?null:j.result).catch(()=>null);
   if(window.pywebview&&window.pywebview.api) return window.pywebview.api[name](...args);
-  return (window.MOCK&&window.MOCK[name])?Promise.resolve(window.MOCK[name](...args)):Promise.resolve(null);
+  return Promise.resolve(null);
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),Math.max(2200,t.length*55))}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -589,7 +589,7 @@ async function start(mode){
   if(mode==='join') args.address=$('#friend').value;
   if(mode==='server'){args.address=$('#saddr').value;args.password=$('#spw').value}
   const r=await api('start',mode,args);
-  if(r&&r.error){toast(r.error);return}
+  if(r&&r.error)toast(r.error);
 }
 function stopSession(){api('stop');$('#stopbtn').disabled=true}
 function reopenGame(){api('reopen');$('#reopenbtn').disabled=true}
@@ -978,7 +978,6 @@ async function pollEvents(){
   }
 }
 if(window.CSR_HTTP) window.addEventListener('DOMContentLoaded',()=>{ boot(); pollEvents() });
-if(window.MOCK) setTimeout(()=>{ if(!STATE) boot() },50);
 </script>
 <script src="stage3d.js"></script>
 <script src="stage.js"></script>

@@ -16,6 +16,7 @@ import core
 import discordrpc
 import upnp
 from i18n import t
+import modelpack, modpack  # (server/)
 
 log = logging.getLogger("crimesight")
 
@@ -33,7 +34,7 @@ def _mods(ctx, game_dir, rs):
         ctx.log(t("mods_failed", err=e))
 
 
-def _play(ctx, game_dir, url, steam_id, rs=None, watch=None, every=3, server=None):
+def _play(ctx, game_dir, url, steam_id, rs=None, watch=None, server=None):
     if core.game_running():
         # with the game open its files can't be prepared (and it wouldn't connect to this session)
         raise ValueError(t("err_game_open"))
@@ -63,7 +64,7 @@ def _play(ctx, game_dir, url, steam_id, rs=None, watch=None, every=3, server=Non
     watcher = None
     if watch:
         def loop():
-            while not stop.wait(every):
+            while not stop.wait(3):
                 try:
                     watch()
                 except Exception:  # noqa: BLE001
@@ -203,7 +204,6 @@ def _room_watcher(ctx, cfg, url, password, cur, steam_id):
         if h:
             new = core.download_mods(url, password, h, steam_id=steam_id)
         else:
-            import modpack
             new = modpack.room_set([])
         cur["mods"] = new
         core.write_live(new, gd)
@@ -221,7 +221,6 @@ def _join_check(ctx, gd, url, password, steam_id, cur, stages_apply):
     downloaded and put on live. Then, the room's players get yours (wait_room) and the game joins: with nothing to
     wait for, at once. Runs on its own thread (the game waits for it) until stop is set; returns the stop event.
     stages_apply: _stages' check.apply."""
-    import modpack
     stop = threading.Event()
 
     def wait_room(rid, room):
@@ -292,7 +291,7 @@ def _join_check(ctx, gd, url, password, steam_id, cur, stages_apply):
             if models.get("hash", "") != cur["models"].get("hash", ""):
                 new = core.download_models(url, password, models["hash"], ms=ms,
                                            progress=lambda n: ctx.log(t("models_downloading", mb=_mb(n)))) \
-                    if models.get("hash") else {"hash": "", "swaps": {}, "anims": {}, "files": {}}
+                    if models.get("hash") else modelpack.empty()
                 cur["models"] = new
                 core.room_models = new
                 core.install_models(gd)
@@ -559,7 +558,7 @@ def solo(ctx, cfg):
     ctx.log(t("srv_local_on"))
     roster = None
     try:
-        _models_room_start(cfg, srv)                    # your models and new characters, as in your room
+        _models_room_start(srv)                         # your models and new characters, as in your room
         url = f"http://127.0.0.1:{port}"
         steam_id = core.steam_account()[0]
         # as when you host: your game gets the mods and models your room has (a match keeps the ones it started with)
@@ -594,7 +593,7 @@ def host(ctx, cfg, port):
     mapping = upnp.PortMapping(port)
     roster = joining = None
     try:
-        _models_room_start(cfg, srv)                       # your models and characters are the room's
+        _models_room_start(srv)                         # your models and characters are the room's
         ctx.log(t("host_upnp"))
         if mapping.open():
             ctx.log(t("port_opened", port=port))
@@ -655,9 +654,9 @@ def join(ctx, cfg, steam_id, address, password=""):
     # outside a room the server only gives you your own: a room's mods come when the game joins it (_join_check)
     info = _offer_changed_first(cfg, url, password, info)
     rs = _room_mods(ctx, cfg, url, password, info.get("mods"), steam_id)
-    rm = _room_models(ctx, url, password, _room_model_list(url, password, info.get("models"), steam_id))
+    rm = _room_models(ctx, url, password, info.get("models"), steam_id)
     rs = _offer_own(ctx, cfg, url, password, rs)
-    rm, offer = _offer_own_models(ctx, url, password, rm)
+    offer = _offer_own_models(ctx, url, password)
     cur = {"mods": rs, "models": rm, "hold": 0.0, "busy": False, "offer": offer}
     ctx.log(t("record", **core.sync_profile(url, steam_id, password)))
     stages = _stages(ctx, cfg, url, password, steam_id, cur)
@@ -673,7 +672,7 @@ def join(ctx, cfg, steam_id, address, password=""):
                       roster, stages, _host_gone_watcher(ctx, url, steam_id, password),
                       _rejoin_watcher(gd, url, steam_id), _announce_watcher(gd, url, steam_id),
                       _presence_watcher(cfg, url, steam_id, "join", reach, password))
-        _play(ctx, gd, url, steam_id, rs, watch=watch, every=3, server=info)
+        _play(ctx, gd, url, steam_id, rs, watch=watch, server=info)
     finally:
         roster.stop()
         joining.set()
@@ -706,7 +705,6 @@ def _session_mods_end(ctx, cfg):
 def _room_mods(ctx, cfg, url, password, info, steam_id):
     """Your mods as the server has them when you join it (outside a room it only gives you yours, if you brought them
     before; the game opens with them, a room's come when joining it)."""
-    import modpack
     mine = core.my_room_set(cfg)
     if not info or not info.get("hash"):
         return modpack.room_set([])
@@ -720,40 +718,33 @@ def _mb(n):
     return "%.1f" % (max(int(n or 0), 0) / 1e6)
 
 
-def _room_model_list(url, password, info, steam_id):
-    """The 3D models the server gives you: {"info": its summary, "ms": their file list}. None if there are none."""
+def _room_models(ctx, url, password, info, steam_id):
+    """3D models and animations the server gives you when you join it (info: the server's summary of them; only the
+    files you don't have are downloaded)."""
     if not info or not info.get("hash"):
-        return None
-    return {"info": info, "ms": core.room_model_list(url, password, info["hash"], steam_id)}
-
-
-def _room_models(ctx, url, password, models):
-    """3D models and animations the server gives you when you join it (models: _room_model_list; only the files
-    you don't have are downloaded)."""
-    if not models:
-        return {"hash": "", "swaps": {}, "anims": {}, "files": {}}
-    return core.download_models(url, password, models["info"]["hash"], ms=models["ms"],
+        return modelpack.empty()
+    return core.download_models(url, password, info["hash"], steam_id=steam_id,
                                 progress=lambda n: ctx.log(t("models_downloading", mb=_mb(n))))
 
 
-def _offer_own_models(ctx, url, password, room):
+def _offer_own_models(ctx, url, password):
     """Offers your models to the server (only the list) without waiting for the answer: the game opens and, once the
     server takes them, _room_models_watcher uploads the files it is missing; they go with you into the rooms you
-    join. Returns (the room's models, the offer or None)."""
+    join. Returns the offer, or None."""
     own = core.my_model_set()
     if not own["hash"]:
-        return room, None
+        return None
     steam_id, name = core.steam_account()
     try:
-        status, oid, need = core.offer_models(url, password, own, name, steam_id)
+        status, oid, _ = core.offer_models(url, password, own, name, steam_id)
     except ValueError as e:
         ctx.log(f"✗ {e}")
-        return room, None
+        return None
     if status not in ("pending", "accepted"):
         if status == "ignored":
             ctx.log(t("models_offer_failed"))
-        return room, None
-    return room, (oid, own)
+        return None
+    return oid, own
 
 
 def _own_changes_watcher(ctx, cfg, url, password, cur, steam_id, sent):
@@ -839,9 +830,7 @@ def _room_models_watcher(ctx, cfg, url, password, cur, steam_id):
                 ctx.log(t("mods_host_changed"))
                 state["warned"] = True
             return
-        new = core.download_models(url, password, h, progress=lambda n: ctx.log(t("models_downloading", mb=_mb(n))),
-                                   steam_id=steam_id) \
-            if h else {"hash": "", "swaps": {}, "anims": {}, "files": {}}
+        new = _room_models(ctx, url, password, cur["info"].get("models"), steam_id)
         cur["models"] = new
         core.room_models = new
         core.install_models(gd)
@@ -851,7 +840,7 @@ def _room_models_watcher(ctx, cfg, url, password, cur, steam_id):
     return check
 
 
-def _models_room_start(cfg, srv):
+def _models_room_start(srv):
     """Host or solo: your models and new characters are the room's, and you decide the Selector."""
     srv.models.set_base(core.session_models(core.my_model_set()))
     core.room_disabled = srv.models.set_disabled(core.load_config().get("roster_disabled") or [])
@@ -890,6 +879,12 @@ def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
     stop = threading.Event()
     added = _new_characters()
 
+    def keep(disabled):
+        """Your Character Selection, kept for the next room you create."""
+        c2 = core.load_config()
+        cfg["roster_disabled"] = c2["roster_disabled"] = _own_choice(disabled)
+        core.write_config(c2)
+
     def pick_up():
         """What the host ticked in the Character Selection, for the server."""
         with lock:
@@ -899,10 +894,7 @@ def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
             state["answer"] = a[0]
             seen = (core.room_models or {}).get("chars", {})
             core.room_disabled = srv.models.set_disabled(set(a[1]) | srv.models.unseen_off(srv.models.disabled, seen))
-            c2 = core.load_config()
-            c2["roster_disabled"] = _own_choice(core.room_disabled)
-            core.write_config(c2)
-            cfg["roster_disabled"] = c2["roster_disabled"]
+            keep(core.room_disabled)
         core.install_models(gd)
         ctx.log(t("roster_saved"))
 
@@ -920,11 +912,8 @@ def _roster_watcher(ctx, cfg, url, steam_id, srv, password=""):
         with lock:
             core.room_disabled = done
             state["disabled"] = done
-            if save:                                    # your choice is kept for the next room you create
-                c2 = core.load_config()
-                c2["roster_disabled"] = _own_choice(done)
-                core.write_config(c2)
-                cfg["roster_disabled"] = c2["roster_disabled"]
+            if save:
+                keep(done)
         if core.room_models is not None and core.live_mode(gd):
             core.install_models(gd)
         if save:
@@ -1011,7 +1000,6 @@ def _own_changed(own, room_digests):
     """Your mods the room doesn't have as you have them now: missing, or changed since you brought them (an edited
     message or image keeps the mod's id). room_digests: {uid: digest} (modpack.mod_digests, or the room's summary,
     where a mod the room has none of the images of, all cut at the room's limit, has "": it counts as unchanged)."""
-    import modpack
     mine = modpack.mod_digests(own)
     return [uid for uid, d in mine.items() if uid not in room_digests or room_digests[uid] not in ("", d)]
 
@@ -1040,7 +1028,6 @@ def _offer_own(ctx, cfg, url, password, room, wait=15):
     It waits for them to be in the room BEFORE opening the game: if the game started with the room's mods
     without yours, not finding your stamps it would remove them from your wheel (and save that), and
     when they arrived later they would no longer be set: you would only see the host's."""
-    import modpack
     own = core.my_room_set(cfg)
     if not own["hash"] or not _own_changed(own, modpack.mod_digests(room)):
         return room

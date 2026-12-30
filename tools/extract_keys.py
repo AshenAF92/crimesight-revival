@@ -10,7 +10,7 @@ the client. The project distributes no keys or Konami files.
 Requirements: pip install UnityPy pycryptodome
 Usage:        python extract_keys.py "<game folder>"
 """
-import json, os, sys
+import json, os, struct, sys
 
 try:
     import UnityPy
@@ -46,10 +46,10 @@ def _candidate_masks(game_dir):
     """The game's keys are protected with a mask the game itself carries as text
     (Crypto.LoadKeys). It isn't copied into this project: it is searched for among the 32-character texts of the
     player's install, trying which one decrypts the keys."""
-    import struct
     meta = os.path.join(game_dir, META_REL)
     src = meta + ".original" if os.path.isfile(meta + ".original") else meta
-    buf = open(src, "rb").read()
+    with open(src, "rb") as f:
+        buf = f.read()
     lit_off, lit_size, data_off, _ = struct.unpack_from("<iiii", buf, 8)
     for i in range(lit_size // 8):
         length, idx = struct.unpack_from("<Ii", buf, lit_off + i * 8)

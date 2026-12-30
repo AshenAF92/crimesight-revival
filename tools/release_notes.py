@@ -90,7 +90,8 @@ def build(sha, before, message):
     message = (message or "").strip()
     changed = changelog_changed(before)
     if block and changed:
-        title, _ = split_block(open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read())
+        with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
+            title, _ = split_block(f.read())
         old_title, old_block = split_block(old_changelog(before))
         changes = only_new(block, old_block) if old_title == title else block
         changes = changes or message or block

@@ -9,7 +9,7 @@ Four ways to play:
 
 This project only offers the tool; it doesn't run or host servers.
 """
-import os, queue, sys, threading, traceback
+import logging, os, queue, sys, threading, traceback
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -302,7 +302,7 @@ class App:
         def work():
             try:
                 core.ensure_keys(gd)
-                fn(gd, *args)
+                fn(*args)
             except ValueError as e:
                 self.log(f"✗ {e}")
                 self.q.put(("error", str(e)))
@@ -321,17 +321,17 @@ class App:
     def cancelled(self):
         return self.cancel
 
-    def do_solo(self, gd):
+    def do_solo(self):
         sessions.solo(self, self.cfg)
 
-    def do_host(self, gd):
+    def do_host(self):
         sessions.host(self, self.cfg, self.port_var.get())
 
-    def do_join(self, gd, address, password):
+    def do_join(self, address, password):
         sessions.join(self, self.cfg, self.steam_id, address, password)
 
 
-class GuiLogHandler(__import__("logging").Handler):
+class GuiLogHandler(logging.Handler):
     """Brings to the launcher, translated, the server lines the player cares about (matches, results, sync)."""
 
     def __init__(self, app):
@@ -351,7 +351,6 @@ def main():
     except tk.TclError:
         pass
     app = App(root)
-    import logging
     logging.getLogger("crimesight").addHandler(GuiLogHandler(app))
     try:
         core.setup_launcher_log()

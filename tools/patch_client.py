@@ -55,7 +55,8 @@ def patch(game_dir, url="http://127.0.0.1:18080"):
     if not os.path.isfile(backup):
         shutil.copy2(meta, backup)
     # We always start from the original: the server can be changed as many times as wanted.
-    buf = bytearray(open(backup, "rb").read())
+    with open(backup, "rb") as f:
+        buf = bytearray(f.read())
     hit = find_server_literal(buf, {ORIGINAL.encode()})
     if not hit:
         raise ValueError(t("err_game_version"))   # the official server address isn't in the file
@@ -73,7 +74,8 @@ def patch(game_dir, url="http://127.0.0.1:18080"):
         idx = len(buf) - data_off
         buf += new + b"\x00"
         struct.pack_into("<Ii", buf, entry_pos, len(new), idx)
-    open(meta, "wb").write(buf)
+    with open(meta, "wb") as f:
+        f.write(buf)
     return f"{old}  ->  {url}"
 
 

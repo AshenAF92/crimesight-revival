@@ -11,11 +11,13 @@ Each player's progress lives on THEIR PC (the launcher's data folder). Other peo
 only borrow it: it is uploaded on joining, the new matches are brought back on leaving, and the
 two copies are merged by adding up matches (each one has a unique id, they are never duplicated).
 """
-import hashlib, json, logging, os, re, shutil, socket, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import base64, hashlib, io, json, logging, os, platform, re, secrets, shutil, socket, stat, struct, subprocess, sys, threading, time
+import urllib.error, urllib.parse, urllib.request, zipfile
 
+import i18n
 from i18n import t
 import netssl
-from version import VERSION
+from version import ASSET, REPO, VERSION
 netssl.install()
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -24,7 +26,7 @@ for sub in ("server", "tools"):
     p = os.path.join(ROOT, sub)
     if p not in sys.path:
         sys.path.insert(0, p)
-import savefile  # noqa: E402  (server/)
+import modelpack, modpack, savefile, stats  # noqa: E402  (server/)
 
 APP_ID = 1491710
 DEFAULT_PORT = 18080
@@ -175,13 +177,19 @@ def _linux_registry(key):
     paths += [os.path.join(r, "..", "registry.vdf") for r in _linux_steam_roots()]
     for p in paths:
         try:
-            text = open(os.path.expanduser(p), encoding="utf-8", errors="ignore").read()
+            text = _read_text(os.path.expanduser(p))
         except OSError:
             continue
         m = re.search(r'"%s"\s+"([^"]*)"' % re.escape(key), text)
         if m and m.group(1) not in ("", "0"):
             return m.group(1)
     return None
+
+
+def _read_text(path):
+    """A small file's text, odd bytes left out (OSError if it isn't there)."""
+    with open(path, encoding="utf-8", errors="ignore") as f:
+        return f.read()
 
 
 def _vdf_pairs(text):
@@ -196,7 +204,7 @@ def _login_users():
         if not sp:
             continue
         try:
-            text = open(os.path.join(sp, "config", "loginusers.vdf"), encoding="utf-8", errors="ignore").read()
+            text = _read_text(os.path.join(sp, "config", "loginusers.vdf"))
         except OSError:
             continue
         for block in re.finditer(r'"(\d{17})"\s*\{([^}]*)\}', text):
@@ -270,7 +278,7 @@ def find_game():
     if sp:
         libs.append(sp)
         try:
-            text = open(os.path.join(sp, "steamapps", "libraryfolders.vdf"), encoding="utf-8", errors="ignore").read()
+            text = _read_text(os.path.join(sp, "steamapps", "libraryfolders.vdf"))
             libs += [v.replace("\\\\", "\\") for k, v in _vdf_pairs(text) if k == "path"]
         except OSError:
             pass
@@ -278,7 +286,7 @@ def find_game():
         manifest = os.path.join(lib, "steamapps", f"appmanifest_{APP_ID}.acf")
         folder = "CrimeSight"
         if os.path.isfile(manifest):
-            m = re.search(r'"installdir"\s+"([^"]+)"', open(manifest, encoding="utf-8", errors="ignore").read())
+            m = re.search(r'"installdir"\s+"([^"]+)"', _read_text(manifest))
             folder = m.group(1) if m else folder
         game = os.path.join(lib, "steamapps", "common", folder)
         if is_game_dir(game):
@@ -290,7 +298,6 @@ def game_language(game_dir, steam_id=None):
     """Launcher language = the game's. Order: the one the game used the last time it logged
     into a Revival server; the language Steam has the game installed in; Steam's
     language. If the game is not found: English."""
-    import i18n
     if not is_game_dir(game_dir):
         return "en"
     if steam_id:
@@ -304,7 +311,7 @@ def game_language(game_dir, steam_id=None):
             pass
     lib = os.path.dirname(os.path.dirname(os.path.normpath(game_dir)))      # .../steamapps
     try:
-        text = open(os.path.join(lib, f"appmanifest_{APP_ID}.acf"), encoding="utf-8", errors="ignore").read()
+        text = _read_text(os.path.join(lib, f"appmanifest_{APP_ID}.acf"))
         m = re.search(r'"language"\s+"([^"]+)"', text)
         if m and i18n.from_steam(m.group(1)):
             return i18n.from_steam(m.group(1))
@@ -340,7 +347,6 @@ def unlock_game_files(game_dir):
     and "Access denied" comes up even though nobody has them open. Returns how many were unlocked."""
     if not IS_WINDOWS or not game_dir:
         return 0
-    import stat
     n = 0
     for sub in ("CrimeSight_Data", os.path.join("CrimeSight_Data", "il2cpp_data", "Metadata"),
                 os.path.join("BepInEx", "plugins")):
@@ -519,7 +525,6 @@ def other_launchers():
     """PIDs of other open launchers (only Windows' compiled .exe; from Python, none)."""
     if not (IS_WINDOWS and getattr(sys, "frozen", False)):
         return []
-    from version import ASSET
     mine = {os.getpid(), os.getppid()}           # a one-file .exe is two processes: this one and its parent
     names = {os.path.basename(sys.executable).lower(), ASSET.lower()}
     out = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True,
@@ -575,7 +580,7 @@ def linux_launch_option_ok():
         return None
     path = os.path.join(sp, "userdata", str(int(sid) - 76561197960265728), "config", "localconfig.vdf")
     try:
-        text = open(path, encoding="utf-8", errors="ignore").read()
+        text = _read_text(path)
     except OSError:
         return None
     for m in re.finditer(r'"%d"\s*\{' % APP_ID, text):
@@ -746,7 +751,6 @@ def mod_owner():
 
 def my_mods(cfg):
     """Your mod (the mods folder), in a list like a room's. "stamps_on" / "avatars_on": each kind's switch."""
-    import modpack
     d = mods_dir()
     m = modpack.load_mod(d, mod_owner())
     m["name"] = t("mods_root")
@@ -800,7 +804,6 @@ def mod_folder(name):
 
 def my_room_set(cfg):
     """Your stamps and avatars as installed in the game and shared with your room: only the kinds switched on."""
-    import modpack
     return modpack.room_set([dict(m, **{k: [] for k in MOD_KINDS if not m[k + "_on"]}) for m in my_mods(cfg)])
 
 
@@ -843,7 +846,6 @@ def cursor_enabled():
 
 def cursor_state():
     """For the launcher: whether you have your own cursor, whether it is on, its thumbnail and its click point."""
-    import base64
     d = cursor_dir()
     path = os.path.join(d, "cursor.png")
     st = {"exists": os.path.isfile(path), "enabled": cursor_enabled(), "thumb": "", "hotspot": "tip",
@@ -855,7 +857,7 @@ def cursor_state():
             from PIL import Image
             w, h = Image.open(path).size
             st["size"] = f"{w}x{h}"
-            x, y = [int(float(v)) for v in open(os.path.join(d, "hotspot.txt")).read().replace(";", ",").split(",")[:2]]
+            x, y = [int(float(v)) for v in _read_text(os.path.join(d, "hotspot.txt")).replace(";", ",").split(",")[:2]]
             st["hotspot"] = "center" if (x, y) == (w // 2, h // 2) else ("tip" if x <= 2 and y <= 2 else "custom")
         except (OSError, ValueError, ImportError):
             pass
@@ -1089,6 +1091,27 @@ def _file_sig(path):
     return "%s|%d|%d" % (os.path.basename(path), st.st_size, int(st.st_mtime))
 
 
+def _cached(key, ext):
+    """Where the launcher keeps what it made of that file."""
+    d = os.path.join(app_dir(), "models_cache")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, hashlib.sha1(key.encode("utf-8")).hexdigest()[:10] + ext)
+
+
+def _made_from(path, sig):
+    """Whether that file was made from the same one (sig, kept next to it: _keep_sig)."""
+    try:
+        with open(path + ".src", encoding="utf-8") as f:
+            return f.read() == sig
+    except OSError:
+        return False
+
+
+def _keep_sig(path, sig):
+    with open(path + ".src", "w", encoding="utf-8") as f:
+        f.write(sig)
+
+
 def built_glb(name, src, issues):
     """The .glb of a model or animation of yours: the same file if it already is a .glb, or the converted .fbx (kept
     in models_cache and only converted again if it changes). None if it couldn't be done."""
@@ -1098,24 +1121,17 @@ def built_glb(name, src, issues):
         issues[name] = None
         return src
     import fbx2glb
-    d = os.path.join(app_dir(), "models_cache")
-    os.makedirs(d, exist_ok=True)
-    b = os.path.join(d, hashlib.sha1(os.path.abspath(src).encode("utf-8")).hexdigest()[:10] + ".glb")
+    b = _cached(os.path.abspath(src), ".glb")
     sig = "%s|fbx2glb %d" % (_file_sig(src), fbx2glb.VERSION)     # a newer converter converts it again
-    try:
-        with open(b + ".src", encoding="utf-8") as f:
-            if f.read() == sig and os.path.isfile(b):
-                return b
-    except OSError:
-        pass
+    if _made_from(b, sig) and os.path.isfile(b):
+        return b
     try:
         notes = []
         data = fbx2glb.convert(src, notes)
         with open(b + ".part", "wb") as f:
             f.write(data)
         os.replace(b + ".part", b)
-        with open(b + ".src", "w", encoding="utf-8") as f:
-            f.write(sig)
+        _keep_sig(b, sig)
         issues[name] = "; ".join(t("models_" + k, **kw) for k, kw in notes) or None
         return b
     except Exception as e:                                           # noqa: BLE001 (an odd file doesn't bring anything down)
@@ -1135,8 +1151,6 @@ SHARE_MAX_TEXTURE = 2048      # the plugin never uses more (TexDec scales bigger
 def slim_glb_bytes(data, max_side=SHARE_MAX_TEXTURE):
     """The same .glb with its embedded textures scaled down to max_side (PNG, so the plugin still decodes them off
     the game thread). Returns the original bytes if nothing needs it or the file can't be read."""
-    import io
-    import struct
     try:
         from PIL import Image
         if data[:4] != b"glTF" or len(data) < 28:
@@ -1199,31 +1213,23 @@ def slim_glb_bytes(data, max_side=SHARE_MAX_TEXTURE):
 def shared_glb(path):
     """The file of one of your models that goes to the rooms: with its textures at most SHARE_MAX_TEXTURE (a 4096
     texture is 4 times the bytes and the game shows it at 2048 anyway). Kept in models_cache."""
-    d = os.path.join(app_dir(), "models_cache")
     try:
-        os.makedirs(d, exist_ok=True)
-        b = os.path.join(d, hashlib.sha1(("share|" + os.path.abspath(path)).encode("utf-8")).hexdigest()[:10] + ".glb")
+        b = _cached("share|" + os.path.abspath(path), ".glb")
         sig = "%d|%s" % (SHARE_MAX_TEXTURE, _file_sig(path))
-        try:
-            with open(b + ".src", encoding="utf-8") as f:
-                if f.read() == sig:
-                    return b if os.path.isfile(b) else path     # no file: the original was already fine
-        except OSError:
-            pass
+        if _made_from(b, sig):
+            return b if os.path.isfile(b) else path             # no file: the original was already fine
         with open(path, "rb") as f:
             data = f.read()
         slim = slim_glb_bytes(data)
         if slim is data:
             if os.path.isfile(b):
                 os.remove(b)
-            with open(b + ".src", "w", encoding="utf-8") as f:
-                f.write(sig)
+            _keep_sig(b, sig)
             return path
         with open(b + ".part", "wb") as f:
             f.write(slim)
         os.replace(b + ".part", b)
-        with open(b + ".src", "w", encoding="utf-8") as f:
-            f.write(sig)
+        _keep_sig(b, sig)
         return b
     except OSError:
         return path
@@ -1240,18 +1246,12 @@ def _sync_files(d, want, sources, issues):
         if not a:
             continue
         sig = _file_sig(a)
-        try:
-            with open(b + ".src", encoding="utf-8") as f:
-                same = f.read() == sig and os.path.isfile(b)
-        except OSError:
-            same = False
-        if same:
+        if _made_from(b, sig) and os.path.isfile(b):
             continue
         try:
             shutil.copy2(a, b + ".part")
             os.replace(b + ".part", b)
-            with open(b + ".src", "w", encoding="utf-8") as f:
-                f.write(sig)
+            _keep_sig(b, sig)
             changed = True
         except OSError as e:
             logging.getLogger("crimesight").warning("Could not copy model %s: %s", name, e)
@@ -1274,7 +1274,6 @@ def _sync_files(d, want, sources, issues):
 # Each .fbx/.glb in models/animations is an animation (the first one it has) that can replace a character's idle,
 # walk or run. The plugin adapts it to its skeleton (CrimeSightRevivalAnims.cs).
 ANIM_DIR = "animations"
-ANIM_KINDS = ("idle", "walk", "run")
 anim_issues = {}
 
 
@@ -1309,7 +1308,7 @@ def anim_swaps():
     for slot, kinds in (load_config().get("anim_swaps") or {}).items():
         if slot not in slots or not isinstance(kinds, dict):
             continue
-        k = {kind: name for kind, name in kinds.items() if kind in ANIM_KINDS and name in have}
+        k = {kind: name for kind, name in kinds.items() if kind in modelpack.ANIM_KINDS and name in have}
         if k:
             out[slot] = k
     return out
@@ -1385,12 +1384,9 @@ def custom_images():
     return out
 
 
-CHAR_PAWNS = ("PawnTypeData_A", "PawnTypeData_B", "PawnTypeData_C", "PawnTypeData_D", "PawnTypeData_E", "PawnTypeData_F")
-
-
 def _anim_from(v):
     """Which game character a new character takes its animations from (Agatha if not said)."""
-    return v if v in CHAR_PAWNS else CHAR_PAWNS[0]
+    return v if v in modelpack.PAWNS else modelpack.PAWNS[0]
 
 
 def _char_active(c):
@@ -1400,7 +1396,7 @@ def _char_active(c):
 
 
 def _role(v):
-    return v if v in ("pawn", "traitor") else "pawn"
+    return v if v in modelpack.ROLES else "pawn"
 
 
 def characters():
@@ -1414,14 +1410,13 @@ def characters():
                     "anim_from": _anim_from(c.get("anim_from")),
                     "model": str(c.get("model") or ""), "image": str(c.get("image") or ""),
                     "talk_img": _talk_img(c.get("talk_img")),
-                    "anims": {k: v for k, v in (c.get("anims") or {}).items() if k in ANIM_KINDS and v},
+                    "anims": {k: v for k, v in (c.get("anims") or {}).items() if k in modelpack.ANIM_KINDS and v},
                     "talk": {k: str(v)[:240] for k, v in (c.get("talk") or {}).items() if k in TALK_KEYS and str(v).strip()}})
     return out
 
 
 def save_character(c):
     """Creates or changes a new character. Returns its id."""
-    import secrets
     cfg = load_config()
     lst = [x for x in (cfg.get("characters") or []) if isinstance(x, dict)]
     cid = str(c.get("id") or "")
@@ -1429,10 +1424,10 @@ def save_character(c):
         cid = secrets.token_hex(5)
     entry = {"id": cid, "name": str(c.get("name") or "").strip()[:24], "role": _role(c.get("role")), "anim_from": _anim_from(c.get("anim_from")),
              "model": str(c.get("model") or ""), "image": str(c.get("image") or ""), "talk_img": _talk_img(c.get("talk_img")),
-             "anims": {k: v for k, v in (c.get("anims") or {}).items() if k in ANIM_KINDS and v},
+             "anims": {k: v for k, v in (c.get("anims") or {}).items() if k in modelpack.ANIM_KINDS and v},
              "talk": {k: str(v).strip()[:240] for k, v in (c.get("talk") or {}).items() if k in TALK_KEYS and str(v).strip()}}
     if entry["role"] == "traitor":                       # the traitor doesn't speak and moves like the Traitor
-        entry.update(anim_from=CHAR_PAWNS[0], talk={}, talk_img={})
+        entry.update(anim_from=modelpack.PAWNS[0], talk={}, talk_img={})
     old = next((x for x in lst if x.get("id") == cid), None)
     # a new character of yours: switched on in the launcher (shared with the rooms) but unticked in the game's
     # Character Selection, like the ones other players bring (server ModelRoom._build): you tick it when you want it.
@@ -1469,9 +1464,7 @@ def _image_file(name, src):
         return None
     if src.lower().endswith((".png", ".jpg", ".jpeg")):
         return src
-    d = os.path.join(app_dir(), "models_cache")
-    os.makedirs(d, exist_ok=True)
-    b = os.path.join(d, hashlib.sha1(os.path.abspath(src).encode("utf-8")).hexdigest()[:10] + ".png")
+    b = _cached(os.path.abspath(src), ".png")
     if not (os.path.isfile(b) and os.path.getmtime(b) >= os.path.getmtime(src)):
         try:
             from PIL import Image
@@ -1520,19 +1513,7 @@ def _install_models(game_dir):
         want = {n for kinds in anims.values() for n in kinds.values()}
         copied = _sync_files(os.path.join(d, "anims"), want, anim_sources(), anim_issues) or copied
         copied = _clear_roster(d) or copied
-    path = os.path.join(d, "models.json")
-    data = json.dumps({"swaps": swaps, "anims": anims}, ensure_ascii=False, indent=1)
-    try:
-        with open(path, encoding="utf-8") as f:
-            if f.read() == data:
-                return copied
-    except OSError:
-        pass
-    tmp = path + ".part"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(data)
-    savefile.swap_in(tmp, path)
-    return True
+    return _write_json_if_changed(os.path.join(d, "models.json"), {"swaps": swaps, "anims": anims}) or copied
 
 
 # ---------------------------------------------------------------- room models (like the stamps)
@@ -1573,7 +1554,6 @@ def _sha256_file(path):
 
 def my_model_set():
     """Your models and animations in the room format: the files by their sha256 (with their path on this PC)."""
-    import modelpack
     ms = modelpack.empty()
     slots = {k for k, _ in MODEL_SLOTS}
     msrc, asrc = custom_sources(), anim_sources()
@@ -1633,7 +1613,6 @@ def my_model_set():
 def _room_install_set(rm, roster=None):
     """What is written to the game for a room's model set: rm_<sha> names for its files. With the
     match's draw, each place with a new character gets its model and its animations (or the game's)."""
-    import modelpack
     msrc, asrc = {}, {}
 
     def ref(v, kind):
@@ -1709,7 +1688,6 @@ def _clear_roster(d):
 def _install_roster(d, rm, roster):
     """For the plugin: roster.json (which name, lines and image each place has in this match) and
     roster_pool.json (every character, for the Character Selection). Copies the images."""
-    import modelpack
     chars = (rm or {}).get("chars", {})
     files = (rm or {}).get("files", {})
     idir = os.path.join(d, "images")
@@ -1812,7 +1790,6 @@ def _asking(steam_id, room=""):
 
 def room_model_list(url, password, expected_hash, steam_id="", room=""):
     """The room's models: the list of their files (by sha256), before downloading any."""
-    import modelpack
     try:
         with _http(url + "/revival/models" + _asking(steam_id, room), password, timeout=20) as r:
             man = json.loads(r.read(4 * 1024 * 1024))
@@ -1864,7 +1841,6 @@ def session_models(ms):
 def download_models(url, password, expected_hash, progress=None, ms=None, steam_id="", room=""):
     """Downloads the room's models (only the files you don't have yet) and returns the local model set.
     ms: the room's list if room_model_list already gave it."""
-    import modelpack
     if ms is None:
         ms = room_model_list(url, password, expected_hash, steam_id, room)
     d = temp_models_dir()
@@ -1912,7 +1888,6 @@ MAX_PUBLIC_SERVERS = 20
 def fetch_public_servers(timeout=8):
     """The community servers listed in servers.json on GitHub (edited there, no new launcher needed).
     Returns the list, or None if it couldn't be read (the launcher keeps the last one it got)."""
-    from version import REPO
     req = urllib.request.Request(SERVERS_URL.format(repo=REPO), headers={"User-Agent": "CrimeSightRevival-Launcher"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -1968,12 +1943,10 @@ def roster_answer(game_dir):
 def offer_models(url, password, ms, player, steam_id=""):
     """Offers your models to the host (only the list; an empty set takes back the ones you offered before). Returns
     (state, id, files it asks for)."""
-    import modelpack
-    from urllib.parse import quote
     body = json.dumps(modelpack.manifest(ms)).encode("utf-8")
     try:
         with _http(url + "/revival/models/offer", password, data=body, method="POST", timeout=30,
-                   headers={"Content-Type": "application/json", "X-CSR-Player": quote(player or "?"),
+                   headers={"Content-Type": "application/json", "X-CSR-Player": urllib.parse.quote(player or "?"),
                             "X-CSR-Platform-Id": str(steam_id or ""), "X-CSR-Version": VERSION}) as r:
             a = json.loads(r.read())
     except urllib.error.HTTPError as e:
@@ -2053,7 +2026,6 @@ def install_bepinex(game_dir, progress=None):
     """Downloads BepInEx (the official mod loader, from its GitHub) and puts it in the game
     folder next to our plugin. It doesn't ship inside the launcher: the launcher installs it on its own at startup (unless
     the player removed it)."""
-    import zipfile
     if not is_game_dir(game_dir):
         raise ValueError(t("err_no_game"))
     cache = os.path.join(app_dir(), "bepinex")
@@ -2085,12 +2057,7 @@ def _sha_ok(path):
     """The zip is exactly the official one (same SHA-256 fingerprint)."""
     if not os.path.isfile(path) or os.path.getsize(path) != BEPINEX_SIZE:
         return False
-    import hashlib
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest() == BEPINEX_SHA256
+    return _sha256_file(path) == BEPINEX_SHA256
 
 
 def _download_bepinex(zpath, progress, cache):
@@ -2179,7 +2146,6 @@ def uninstall_bepinex(game_dir):
 
 def write_live(rs, game_dir):
     """Writes the mod set for the plugin: images already fitted + live.json."""
-    import modpack, io
     d = live_dir(game_dir)
     os.makedirs(d, exist_ok=True)
     state_path = os.path.join(d, "live.json")
@@ -2285,7 +2251,6 @@ def clear_live(game_dir):
 
 def download_mods(url, password, expected_hash, timeout=60, steam_id="", room=""):
     """Downloads a server's mod pack and saves it as temporary mods."""
-    import modpack
     try:
         with _http(url + "/revival/mods" + _asking(steam_id, room), password, timeout=timeout) as r:
             got = r.headers.get("X-CSR-Mods", "")
@@ -2308,11 +2273,9 @@ def offer_mods(url, password, rs, player, steam_id="", timeout=60, refused=None)
     """Offers your mods to the room's host (an empty set takes back the ones you offered before). Returns 'pending',
     'accepted', 'known' or 'ignored'. refused (a list): gets the ids of your mods the server won't take (removed from
     its admin page)."""
-    import modpack
-    from urllib.parse import quote
     try:
         with _http(url + "/revival/mods/offer", password, data=modpack.pack(rs), method="POST", timeout=timeout,
-                   headers={"X-CSR-Player": quote(player or "?"), "X-CSR-Platform-Id": str(steam_id or ""),
+                   headers={"X-CSR-Player": urllib.parse.quote(player or "?"), "X-CSR-Platform-Id": str(steam_id or ""),
                             "Content-Type": "application/zip", "X-CSR-Version": VERSION}) as r:
             got = json.loads(r.read())
         if refused is not None:
@@ -2325,7 +2288,6 @@ def offer_mods(url, password, rs, player, steam_id="", timeout=60, refused=None)
 
 
 def clear_temp_mods():
-    import modpack
     return modpack.clear_temp(temp_mods_dir())
 
 
@@ -2377,7 +2339,6 @@ def bug_report(game_dir, session_log, extra=None):
     """Saves a zip on the Desktop with what a bug report needs and returns its path: the launcher's log and this
     window's session log, the game's logs (BepInEx and Unity), the end of the local server's log (Play solo, Host a
     game) and the newest replay. No settings file: it holds server passwords."""
-    import platform, zipfile
     path = os.path.join(desktop_dir(), time.strftime("CrimeSightRevival-bug-%Y%m%d-%H%M%S.zip"))
     info = [f"Revival {VERSION}", f"{platform.platform()} / Python {platform.python_version()}",
             time.strftime("%Y-%m-%d %H:%M:%S %z"), f"Game folder: {game_dir or '-'}"]
@@ -2423,7 +2384,7 @@ def _store():
 
 def local_record(steam_id):
     """{w, d, l, p}: wins, draws, losses and points from the local record."""
-    import server, stats
+    import server
     if not steam_id:
         return {"w": 0, "d": 0, "l": 0, "p": 0}
     pid, _ = server.derived_ids(3, steam_id)
@@ -2574,77 +2535,52 @@ def announcement(url, steam_id, timeout=5):
     return _match_info(url, steam_id, timeout).get("announce") or None
 
 
-def set_announce(game_dir, a):
-    """Hands the server's announcement to the plugin (csr_live/announce.json: {"id", "text", "until": this PC's time}),
-    which scrolls it along the top of the screen until then. None removes it."""
-    path = os.path.join(live_dir(game_dir), "announce.json")
+def _tell_plugin(game_dir, name, data):
+    """Leaves the plugin a file in csr_live (None: removes it)."""
+    path = os.path.join(live_dir(game_dir), name)
     try:
-        if a:
+        if data is not None:
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump({"id": str(a.get("id", "")), "text": str(a.get("text", "")),
-                           "until": int(time.time() + int(a.get("left", 0)))}, f, ensure_ascii=False)
+            _write_json(path, data)
         elif os.path.exists(path):
             os.remove(path)
-    except (OSError, TypeError, ValueError) as e:
-        logging.getLogger("crimesight").warning("Could not update announce.json: %s", e)
+    except OSError as e:
+        logging.getLogger("crimesight").warning("Could not update %s: %s", name, e)
+
+
+def set_announce(game_dir, a):
+    """Hands the server's announcement to the plugin ("until": this PC's time), which scrolls it along the top of the
+    screen until then. None removes it."""
+    try:
+        data = {"id": str(a.get("id", "")), "text": str(a.get("text", "")), "until": int(time.time() + int(a.get("left", 0)))} if a else None
+    except (TypeError, ValueError) as e:
+        logging.getLogger("crimesight").warning("Odd announcement: %s", e)
+        return
+    _tell_plugin(game_dir, "announce.json", data)
 
 
 def set_player(game_dir, steam_id):
-    """Tells the plugin who you are (csr_live/player.json): with Steam closed the game has no ID or name of its own,
-    and uses these to be the same player as the launcher."""
-    path = os.path.join(live_dir(game_dir), "player.json")
-    try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump({"platform_id": str(steam_id or ""), "name": steam_account()[1]}, f, ensure_ascii=False)
-    except OSError as e:
-        logging.getLogger("crimesight").warning("Could not update player.json: %s", e)
+    """Tells the plugin who you are: with Steam closed the game has no ID or name of its own, and uses these to be the
+    same player as the launcher."""
+    _tell_plugin(game_dir, "player.json", {"platform_id": str(steam_id or ""), "name": steam_account()[1]})
 
 
 def set_rejoin(game_dir, room):
-    """Tells the plugin about a kept match (csr_live/rejoin.json): it asks you whether to go back when you press Play.
-    None removes it."""
-    path = os.path.join(live_dir(game_dir), "rejoin.json")
-    try:
-        if room:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump({"room": str(room)}, f)
-        elif os.path.exists(path):
-            os.remove(path)
-    except OSError as e:
-        logging.getLogger("crimesight").warning("Could not update rejoin.json: %s", e)
+    """Tells the plugin about a kept match: it asks you whether to go back when you press Play. None removes it."""
+    _tell_plugin(game_dir, "rejoin.json", {"room": str(room)} if room else None)
 
 
 def set_invite(game_dir, invite):
-    """A Discord invite you accepted (csr_live/invite.json: {"room", "inviter", "at"}): the plugin hands it to the
-    game's own invitations, which show the room and ask whether to go in. None removes it."""
-    path = os.path.join(live_dir(game_dir), "invite.json")
-    try:
-        if invite:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump({"room": str(invite["room"]), "inviter": invite.get("inviter") or "", "at": int(time.time())}, f)
-        elif os.path.exists(path):
-            os.remove(path)
-    except OSError as e:
-        logging.getLogger("crimesight").warning("Could not update invite.json: %s", e)
+    """A Discord invite you accepted: the plugin hands it to the game's own invitations, which show the room and ask
+    whether to go in. None removes it."""
+    _tell_plugin(game_dir, "invite.json", {"room": str(invite["room"]), "inviter": invite.get("inviter") or "",
+                                           "at": int(time.time())} if invite else None)
 
 
 def set_server_features(game_dir, info):
-    """Tells the plugin what the server you play on allows (csr_live/server.json): {"async": async matches}.
-    None removes it (Host / Play solo, or the session is over)."""
-    path = os.path.join(live_dir(game_dir), "server.json")
-    try:
-        if info:
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump({"async": bool(info.get("async"))}, f)
-        elif os.path.exists(path):
-            os.remove(path)
-    except OSError as e:
-        logging.getLogger("crimesight").warning("Could not update server.json: %s", e)
+    """Tells the plugin what the server you play on allows ("async": async matches). None removes it (Host / Play
+    solo, or the session is over)."""
+    _tell_plugin(game_dir, "server.json", {"async": bool(info.get("async"))} if info else None)
 
 
 def rejoin_pending(game_dir):
@@ -2668,7 +2604,6 @@ def internet_ok(timeout=5):
 def record_host_left(steam_id, state):
     """The host disappeared mid-match: it counts as a win for you. Returns the points.
     It has the same match id as on the server, so it is never written twice."""
-    import stats
     st = _store()
     user = _local_user(st, steam_id)
     pts = stats.record_match(user, int(state.get("role", 0)), "win", (), state.get("stage", ""),
@@ -2701,7 +2636,6 @@ def ensure_account(steam_id):
 
 def sync_profile(url, steam_id, password=""):
     """Uploads the local profile, gets the server's already merged and merges it here. Returns the record."""
-    import stats
     st = _store()
     user = _local_user(st, steam_id)
     body = json.dumps({"platform": 3, "platform_id": steam_id, "profile": stats.export_profile(user)}).encode()
@@ -2786,8 +2720,7 @@ def discord_link(address, steam_id, password, client_id, wait=300):
     """Opens Discord's sign-in page in the browser and waits (up to wait seconds) for it to come back to
     DISCORD_REDIRECT; the server then links that Discord account. Returns its name, or None if the player said no
     or didn't finish."""
-    import http.server, secrets, socket, threading, webbrowser
-    from urllib.parse import urlencode, urlparse, parse_qs
+    import http.server, webbrowser
     url = normalize_address(address)
     state = secrets.token_urlsafe(16)
     got = {}
@@ -2795,8 +2728,8 @@ def discord_link(address, steam_id, password, client_id, wait=300):
 
     class Back(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            u = urlparse(self.path)
-            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            u = urllib.parse.urlparse(self.path)
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
             if u.path != "/discord" or q.get("state") != state:
                 self.send_error(404)
                 return
@@ -2825,7 +2758,7 @@ def discord_link(address, steam_id, password, client_id, wait=300):
     for s in servers:
         threading.Thread(target=s.serve_forever, daemon=True).start()
     try:
-        webbrowser.open("https://discord.com/oauth2/authorize?" + urlencode({
+        webbrowser.open("https://discord.com/oauth2/authorize?" + urllib.parse.urlencode({
             "client_id": client_id, "response_type": "code", "redirect_uri": DISCORD_REDIRECT,
             "scope": "identify", "state": state}))
         if not done.wait(wait):
@@ -2978,14 +2911,13 @@ def stage_import(path, cat):
 def stage_offer(url, password, steam_id, player, stages, timeout=20):
     """Sends your active stages to the server ([] takes them away). Returns 'accepted' or 'ignored', None if it
     couldn't be sent (repeated later)."""
-    from urllib.parse import quote
     if not str(steam_id or "").isdigit():
         return "ignored"
     body = json.dumps({"platform_id": str(steam_id),
                        "stages": [{"id": s["id"], "name": s["name"], "layout": s["layout"]} for s in stages]}).encode()
     try:
         with _http(url + "/revival/stages/offer", password, data=body, method="POST", timeout=timeout,
-                   headers={"Content-Type": "application/json", "X-CSR-Player": quote(player or "?"),
+                   headers={"Content-Type": "application/json", "X-CSR-Player": urllib.parse.quote(player or "?"),
                             "X-CSR-Version": VERSION}) as r:
             return json.loads(r.read()).get("status", "ignored")
     except urllib.error.HTTPError as e:
@@ -3192,7 +3124,6 @@ def _write_json(path, data):
 
 def export_save(steam_id, path):
     """Saves all of that account's progress in a file the player can take along."""
-    import stats
     if not steam_id:
         raise ValueError(t("err_no_steam"))
     st = _store()
@@ -3216,7 +3147,6 @@ def _read_save(path):
 def import_save(steam_id, path):
     """Merges a progress file with the local one. It only adds: it never duplicates or deletes matches.
     Returns how many new matches it brought."""
-    import stats
     if not steam_id:
         raise ValueError(t("err_no_steam"))
     data = _read_save(path)
@@ -3237,7 +3167,6 @@ def reset_profile(cfg, steam_id):
     community servers get the reset straight away; any other copy (friends' PCs, a server that can't be reached now)
     drops the old profile the next time it syncs with this one (the reset date travels with the profile).
     Returns {"synced": n servers, "failed": [server names]}."""
-    import stats
     if not steam_id:
         raise ValueError(t("err_no_steam"))
     st = _store()
@@ -3255,7 +3184,7 @@ def reset_profile(cfg, steam_id):
                 os.remove(path)
             except OSError:              # still open (a server ran in this launcher): emptied instead
                 try:
-                    open(path, "w").close()
+                    os.truncate(path, 0)
                 except OSError:
                     logging.getLogger("crimesight").warning("Could not delete %s", path)
     try:

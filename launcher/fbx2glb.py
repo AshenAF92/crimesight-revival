@@ -530,7 +530,7 @@ def convert(path, notes=None):
             continue
         mats = [s for s in o.src if s.cls == "Material"]
         for geo in geoms:
-            m = _mesh(geo, o, mats, clusters, bidx, bind_global, g, geometric, axis, notes)
+            m = _mesh(geo, o, mats, clusters, bidx, g, geometric, axis, notes)
             if m is None:
                 continue
             for prim in m["prims"]:
@@ -566,16 +566,16 @@ def convert(path, notes=None):
     # bone nodes (bind pose, already in glTF axes and metres)
     ax_inv = mat_inv(axis)
     node_glob = {o.id: _unscaled(mat_mul(mat_mul(axis, bind_global(o)), ax_inv)) for o in order}
-    anims = _bake_anims(objs, order, local, g, axis, ax_inv, node_glob)
+    anims = _bake_anims(objs, order, local, g, axis, ax_inv)
     if not meshes and not anims:
         raise FbxError("fbx_empty")
-    return _write_glb(order, names, node_glob, meshes, images, notes, anims)
+    return _write_glb(order, names, node_glob, meshes, images, anims)
 
 
 FBX_TICKS = 46186158000.0
 
 
-def _bake_anims(objs, order, local, g, axis, ax_inv, node_glob, fps=30.0):
+def _bake_anims(objs, order, local, g, axis, ax_inv, fps=30.0):
     """Each AnimationStack, at 30 frames per second: local position and rotation of each bone (in the same unscaled
     scene as the rest pose)."""
     out = []
@@ -845,7 +845,7 @@ def _layer_index(layer, corner, cp, poly):
     return i
 
 
-def _mesh(geo_obj, model, mats, clusters, bidx, bind_global, g, geometric, axis, notes):
+def _mesh(geo_obj, model, mats, clusters, bidx, g, geometric, axis, notes):
     geo = geo_obj.node
     verts = _arr(geo, "Vertices")
     pvi = _arr(geo, "PolygonVertexIndex")
@@ -980,7 +980,7 @@ def _shapes(geo_obj, m):
 
 
 # ------------------------------------------------------------------------------------------ writing the .glb
-def _write_glb(order, names, node_glob, meshes, images, notes, anims=()):
+def _write_glb(order, names, node_glob, meshes, images, anims=()):
     buf = bytearray()
     views, accessors = [], []
 

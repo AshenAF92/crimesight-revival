@@ -762,7 +762,5 @@ const SE = (() => {
     stageProgress(t) { $('#stloadmsg').textContent = t; },
     stageReady(err) { if (err) { $('#stload').classList.remove('on'); close(); toast(err); } else if ($('#stage').classList.contains('on')) open(); },
   });
-  return {open, close, setBase, load, save, saveCopy, view3d, help, rotate, remove, clear, toggle, imp, exp, undo, redo, publish, tab, browse, more, search, sort,
-    _state: () => ({LAY, VIEW, SEL}),
-    _page: (x, z) => { const r = cv.getBoundingClientRect(); return [r.left + sx(x) / tr.dpr, r.top + sz(z) / tr.dpr]; }};
+  return {open, close, setBase, load, save, saveCopy, view3d, help, rotate, remove, clear, toggle, imp, exp, undo, redo, publish, tab, browse, more, search, sort};
 })();
