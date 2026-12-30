@@ -62,6 +62,7 @@ namespace CrimeSightRevival.Mods
             public readonly List<Saved> saved = new();
             public readonly List<(Renderer r, bool enabled)> hidden = new();
             public readonly List<GameObject> created = new();
+            public readonly Dictionary<IntPtr, Material> mats = new();             // the other model's material -> its copy (OwnMats)
             public readonly List<(SkinnedMeshRenderer r, Eye part, Red red)> eyes = new(); // a .glb's eyes: they follow the game's (LateEyes)
             public (Color white, Color iris, Color shine, Vector3 look) eyesRest; // the game's eyes, as they start
             // how the game lights the character: the values and what they are of, changed now, its colours fading
@@ -417,19 +418,16 @@ namespace CrimeSightRevival.Mods
             return m.Success ? m.Groups[1].Value : name;
         }
 
-        static readonly Dictionary<(string, IntPtr), Material> _sceneMats = new();
-
-        /// <summary>Copies of the materials for Sherlock or Moriarty: the scenes light them in the materials themselves,
-        /// and the character whose model it is would stay lit like that.</summary>
-        static Il2CppReferenceArray<Material> SceneMats(SkinnedMeshRenderer ts, string key)
+        /// <summary>Copies of the other model's materials: the game lights a character (the room, the scenes) in the materials
+        /// it has on, and the character whose model it is would stay lit like that.</summary>
+        static Il2CppReferenceArray<Material> OwnMats(SkinnedMeshRenderer ts, Applied a)
         {
             var mats = ToArr(ts.sharedMaterials);
             for (int i = 0; i < mats.Length; i++)
             {
                 if (mats[i] == null) continue;
-                var k = (key, mats[i].Pointer);
-                if (!_sceneMats.TryGetValue(k, out var own) || own == null)
-                    _sceneMats[k] = own = new Material(mats[i]) { name = mats[i].name, hideFlags = HideFlags.DontUnloadUnusedAsset };
+                if (!a.mats.TryGetValue(mats[i].Pointer, out var own))           // the same one for all its meshes: they are lit together
+                    a.mats[mats[i].Pointer] = own = new Material(mats[i]) { name = mats[i].name, hideFlags = HideFlags.DontUnloadUnusedAsset };
                 mats[i] = own;
             }
             return new Il2CppReferenceArray<Material>(mats);
@@ -492,7 +490,7 @@ namespace CrimeSightRevival.Mods
                 for (int i = 0; i < tb.Length; i++)
                     nb[i] = tb[i] == null ? null : mine != null && mine.TryGetValue(tb[i].name, out var m) ? m : Bone(tb[i], bones, tplBones, root.transform, a);
                 dst.sharedMesh = ts.sharedMesh;
-                dst.sharedMaterials = IsRuler(key) ? SceneMats(ts, key) : ts.sharedMaterials;
+                dst.sharedMaterials = OwnMats(ts, a);
                 dst.bones = nb;
                 dst.rootBone = ts.rootBone == null ? dst.rootBone
                     : mine != null && mine.TryGetValue(ts.rootBone.name, out var mr) ? mr : Bone(ts.rootBone, bones, tplBones, root.transform, a);
@@ -616,6 +614,7 @@ namespace CrimeSightRevival.Mods
             foreach (var kv in new List<KeyValuePair<int, Applied>>(_applied))
             {
                 if (_leaving.ContainsKey(kv.Key)) continue;
+                if (kv.Value.root != null && InPreview(kv.Value.root)) continue;   // nothing would put its model back (PreviewDestroy ends it)
                 Revert(kv.Value);
                 _applied.Remove(kv.Key);
             }

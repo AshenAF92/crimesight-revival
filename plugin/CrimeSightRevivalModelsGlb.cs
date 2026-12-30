@@ -618,10 +618,14 @@ namespace CrimeSightRevival.Mods
         /// the traitor's axe, what the characters find), which places each item on its point every frame.</summary>
         static readonly Dictionary<IntPtr, (Transform own, Applied a)> _copyOf = new();
 
-        /// <summary>A model gone with its character (end of the match, a preview closed): its points are forgotten.</summary>
+        /// <summary>A model gone with its character (end of the match, a preview closed): its material copies go and its points
+        /// are forgotten.</summary>
         static void Forget(Applied a)
         {
-            if (a?.pairs == null || _copyOf.Count == 0) return;
+            if (a == null) return;
+            foreach (var m in a.mats.Values) if (m != null) UnityEngine.Object.Destroy(m);
+            a.mats.Clear();
+            if (a.pairs == null || _copyOf.Count == 0) return;
             var gone = new List<IntPtr>();
             foreach (var kv in _copyOf) if (kv.Value.a == a) gone.Add(kv.Key);
             foreach (var k in gone) _copyOf.Remove(k);
