@@ -9,7 +9,8 @@ from unittest import mock
 import _paths  # noqa: F401
 import discordping
 import match
-from test_async_matches import hub, orders, room_in_match, run
+from _fakes import run
+from test_async_matches import hub, orders, room_in_match
 
 M = match
 CFG = {"webhook": "https://discord.invalid/hook", "client_id": "123", "client_secret": "s"}

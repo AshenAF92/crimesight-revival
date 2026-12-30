@@ -7,35 +7,18 @@ import unittest
 from unittest import mock
 
 import _paths  # noqa: F401
+from _fakes import FakeStore, run
 import match
 import watch
 
 M = match
 S, D, W, I = M.ROLE_CRIMINAL, M.ROLE_DETECTIVE, M.ROLE_WATSON, M.ROLE_IRENE
 STAGE = {"matchItemCount": 42, "foodCount": 17, "weaponCount": 15}
-LOOP = asyncio.new_event_loop()
-
-
-def run(coro):
-    return LOOP.run_until_complete(coro)
 
 
 def settle(seconds=0.6):
     """Lets the spectators' catch-up (watch.run) go on."""
     run(asyncio.sleep(seconds))
-
-
-class FakeStore:
-    def __init__(self):
-        self.users = {}
-        self.sessions = {}
-        self.path = "db.json"
-
-    def user(self, pid):
-        return self.users.setdefault(pid, {"name": pid, "match_count": 0})
-
-    def save(self):
-        pass
 
 
 class Game(M.Session):

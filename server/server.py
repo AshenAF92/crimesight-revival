@@ -83,6 +83,12 @@ class Store:
             self.sessions.pop(k)
         self.sessions[ssid] = player_id
 
+    def add_account(self, platform, platform_id, country=""):
+        pid, token = derived_ids(platform, platform_id)
+        acc = {"player_id": pid, "token": token, "platform": platform, "platform_id": platform_id, "country": country}
+        self.db["accounts"][f"{platform}:{platform_id}"] = acc
+        return acc
+
     def account_by_platform(self, platform, pid):
         return self.db["accounts"].get(f"{platform}:{pid}")
 
@@ -139,14 +145,9 @@ class Api:
         return {"exists": acc is not None, "agreement_version": 0}
 
     def account_Register(self, p, ssid):
-        key = f"{p.get('platform')}:{p.get('platform_id')}"
-        acc = self.s.db["accounts"].get(key)
+        acc = self.s.account_by_platform(p.get("platform"), p.get("platform_id"))
         if not acc:
-            pid, token = derived_ids(p.get("platform"), p.get("platform_id"))
-            acc = {"player_id": pid, "token": token,
-                   "platform": p.get("platform"), "platform_id": p.get("platform_id"),
-                   "country": p.get("country", "")}
-            self.s.db["accounts"][key] = acc
+            acc = self.s.add_account(p.get("platform"), p.get("platform_id"), p.get("country", ""))
             self.s.user(acc["player_id"])
             self.s.save()
         return {"token": acc["token"], "player_id": acc["player_id"]}
@@ -399,8 +400,7 @@ async def handle_sync(request):
     # its version included), before the password, so it is told why even if it sends the password another way
     if _other_release(request):
         return _other_release(request)
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     try:
         body = await request.json()
     except ValueError:
@@ -408,12 +408,8 @@ async def handle_sync(request):
     platform, platform_id = body.get("platform", 3), str(body.get("platform_id", ""))
     if not platform_id.isdigit():
         return web.json_response({"error": "platform_id"}, status=400)
-    pid, token = derived_ids(platform, platform_id)
+    pid = (api.s.account_by_platform(platform, platform_id) or api.s.add_account(platform, platform_id))["player_id"]
     request.app["releases"][pid] = request.headers.get("X-CSR-Version", "")[:20] or "?"   # for the admin page
-    key = f"{platform}:{platform_id}"
-    if key not in api.s.db["accounts"]:
-        api.s.db["accounts"][key] = {"player_id": pid, "token": token, "platform": platform,
-                                     "platform_id": platform_id, "country": ""}
     user = api.s.user(pid)
     stats.merge_into(user, body.get("profile") or {}, prefer_other=True)   # their copy of their matches rules
     api.s.save()
@@ -428,10 +424,9 @@ async def handle_match(request):
     "announce": the admin page's announcement {"id", "text", "left"} or null (admin.announcement)}.
     A guest's launcher checks it during the match: if the host disappears midway, it counts
     as a win for whoever stays (the server can't record it because it is gone)."""
-    platform_id = str(request.query.get("platform_id", ""))
-    if not platform_id.isdigit():
+    pid = _asker(request)
+    if pid is None:
         return web.json_response({"error": "platform_id"}, status=400)
-    pid, _ = derived_ids(3, platform_id)
     hub = request.app["hub"]
     if pid in request.app["api"].s.db["users"]:
         request.app["checked_in"][pid] = time.time()        # for the admin page
@@ -445,15 +440,14 @@ async def handle_match(request):
 async def handle_roster(request):
     """GET /revival/roster?platform_id=... -> character cast of that player's match (or null).
     Also says which characters are off in that player's room, the room's id and whether the player created it."""
-    platform_id = str(request.query.get("platform_id", ""))
-    if not platform_id.isdigit():
+    pid = _asker(request)
+    if pid is None:
         return web.json_response({"error": "platform_id"}, status=400)
-    pid, _ = derived_ids(3, platform_id)
     room = request.app["hub"].room_of(pid, request.remote or "")
     if room is not None:
         room.untick_guests()
     disabled = room.disabled if room is not None and room.disabled is not None else request.app["models"].disabled
-    return web.json_response({"roster": getattr(room, "roster", None) if room is not None else None,
+    return web.json_response({"roster": room.roster if room is not None else None,
                               "disabled": sorted(disabled),
                               "room": room.id if room is not None else None,
                               "owner": room is not None and room.owner == pid})
@@ -466,18 +460,16 @@ async def handle_roster_select(request):
     """POST /revival/roster/select {"platform_id", "disabled": [...][, "start": true]}: the Character Selection of a
     room, sent by the launcher of the player who created it (on a server nobody hosts from their launcher). start: the
     one they had saved, for a room that is now theirs (the other players' new characters aren't in it: untick_guests)."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     try:
         body = await request.json()
-        platform_id = str(body.get("platform_id", ""))
+        pid = _player_id(body.get("platform_id", ""))
         ids = body.get("disabled") or []
-        if not platform_id.isdigit() or not isinstance(ids, list) or len(ids) > MAX_SELECT:
+        if pid is None or not isinstance(ids, list) or len(ids) > MAX_SELECT:
             raise ValueError
         ids = {str(i)[:64] for i in ids}
     except (ValueError, TypeError, AttributeError):
         return web.json_response({"error": "bad_request"}, status=400)
-    pid, _ = derived_ids(3, platform_id)
     room = request.app["hub"].room_of(pid, request.remote or "")
     if room is None or room.owner != pid:
         return web.json_response({"error": "not_owner"}, status=403)
@@ -549,9 +541,7 @@ async def handle_info(request):
 async def handle_status(request):
     """GET /revival/status[?platform_id=...] -> {"release", "online", "rooms", "playing"[, "your_turn"]}: how busy
     the server is, for the launcher's Custom server panel (Hub.status). Counts only, so no password."""
-    platform_id = str(request.query.get("platform_id", ""))
-    pid = derived_ids(3, platform_id)[0] if platform_id.isdigit() else None
-    return web.json_response(dict(request.app["hub"].status(pid), release=request.app["release"]))
+    return web.json_response(dict(request.app["hub"].status(_asker(request)), release=request.app["release"]))
 
 
 async def handle_discord(request):
@@ -561,8 +551,7 @@ async def handle_discord(request):
     discord = request.app["hub"].discord
     if discord is None:
         return web.json_response({"error": "no_discord"}, status=404)
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     if request.method == "GET":
         body = request.query
     else:
@@ -570,10 +559,9 @@ async def handle_discord(request):
             body = await request.json()
         except ValueError:
             return web.json_response({"error": "json"}, status=400)
-    platform_id = str(body.get("platform_id", ""))
-    if not platform_id.isdigit():
+    pid = _player_id(body.get("platform_id", ""))
+    if pid is None:
         return web.json_response({"error": "platform_id"}, status=400)
-    pid, _ = derived_ids(3, platform_id)
     if request.method == "POST":
         if body.get("unlink"):
             discord.unlink(pid)
@@ -584,24 +572,31 @@ async def handle_discord(request):
             try:
                 await discord.link(pid, code, uri)
             except Exception as e:  # noqa: BLE001 - Discord said no or can't be reached
-                log.warning("Discord link failed for %s: %s", platform_id, e)
+                log.warning("Discord link failed for %s: %s", body["platform_id"], e)
                 return web.json_response({"error": "discord", "detail": str(e)[:200]}, status=502)
     return web.json_response({"linked": discord.linked(pid)})
 
 
-def _password_ok(request):
+def _check_password(request):
+    """Turns the request away (403) unless it brings the server's password, if it has one."""
     pw = request.app.get("password") or ""
-    return not pw or hmac.compare_digest(request.headers.get("X-CSR-Password", ""), pw)
+    if pw and not hmac.compare_digest(request.headers.get("X-CSR-Password", ""), pw):
+        raise web.HTTPForbidden(text=json.dumps({"error": "password"}), content_type="application/json")
 
 
 JOIN_KEEP = 10       # seconds a player counts as joining a room after their launcher last asked (_joiners)
 LOADED_KEEP = 10     # seconds what a launcher said its game has loaded counts (_join_ready; they say it every 3 s)
 
 
+def _player_id(platform_id):
+    """The player id of a Steam id, or None if it isn't one."""
+    platform_id = str(platform_id)
+    return derived_ids(3, platform_id)[0] if platform_id.isdigit() else None
+
+
 def _asker(request):
     """The player id of whoever asks (?platform_id=), or None."""
-    platform_id = str(request.query.get("platform_id", ""))
-    return derived_ids(3, platform_id)[0] if platform_id.isdigit() else None
+    return _player_id(request.query.get("platform_id", ""))
 
 
 def _joiners(hub, room):
@@ -644,7 +639,7 @@ def _seen_by(request):
 
 def _host(app):
     """The player id of whoever hosts this server from their launcher (its own mods are theirs), or None."""
-    return derived_ids(3, app["room"].owner)[0] if app["room"].owner else None
+    return _player_id(app["room"].owner)
 
 
 def _shared(app, pid, room):
@@ -711,8 +706,7 @@ def _room_models(request):
 
 async def handle_mods(request):
     """Pack with the room's mods (the launcher downloads them on joining and when they change)."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     rs, pack = _room_mods(request)
     data = pack()
     if not data:
@@ -722,10 +716,9 @@ async def handle_mods(request):
 
 def _offer_owner(request):
     """The player id of whoever offers mods or models, from the Steam id their launcher sends ("" if none: refused)."""
-    sid = request.headers.get("X-CSR-Platform-Id", "")
-    if not sid.isdigit():
+    pid = _player_id(request.headers.get("X-CSR-Platform-Id", ""))
+    if pid is None:
         return ""
-    pid = derived_ids(3, sid)[0]
     request.app["hub"].seen[pid] = time.time()      # their game connects after this: the time to do it counts from here
     return pid
 
@@ -739,8 +732,7 @@ def _other_release(request):
 
 async def handle_mods_offer(request):
     """A player offers their mods (on a server someone hosts, their launcher takes them if it has hot reload on)."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     if _other_release(request):                     # its mods would reach the room, and then it couldn't play
         return _other_release(request)
     if (request.content_length or 0) > modpack.MAX_PACK_BYTES:
@@ -762,15 +754,13 @@ async def handle_mods_offer(request):
 # ------------------------------------------------------------ the room's 3D models and animations
 async def handle_models(request):
     """List of the room's models (which character each one is on and the sha256 of each file)."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     return web.json_response(modelpack.manifest(_room_models(request)))
 
 
 async def handle_model_file(request):
     """A .glb of the room, by its sha256 (only the ones in use)."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     path = request.app["models"].path_of(request.match_info["sha"])
     if not path or not os.path.isfile(path):
         return web.json_response({"error": "not_found"}, status=404)
@@ -779,8 +769,7 @@ async def handle_model_file(request):
 
 async def handle_models_offer(request):
     """A player offers their models (only the list; the files are uploaded once the offer is taken)."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     if _other_release(request):
         return _other_release(request)
     try:
@@ -793,8 +782,7 @@ async def handle_models_offer(request):
 
 
 async def handle_models_offer_state(request):
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     _offer_owner(request)                   # the guest's launcher checks while it waits: they are still here
     status, need = request.app["models"].state(request.match_info["oid"])
     return web.json_response({"status": status, "need": need})
@@ -802,8 +790,7 @@ async def handle_models_offer_state(request):
 
 async def handle_models_upload(request):
     """The guest uploads a file of their accepted offer. It is saved bit by bit and checked before use."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     room = request.app["models"]
     oid, sha = request.match_info["oid"], request.match_info["sha"]
     want = room.expect(oid, sha)
@@ -843,28 +830,25 @@ async def handle_models_upload(request):
 async def handle_stages(request):
     """Creator stages the player asking sees (?platform_id=, ?room=: like the mods); the launcher downloads them on
     joining a room and when they change."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     return web.json_response(request.app["stages"].pack(*_room_stages(request)))
 
 
 async def handle_stages_offer(request):
     """A player's launcher sends their active stages: {"platform_id", "stages": [{"id", "name", "layout"}]}. They
     replace the ones it sent before (an empty list takes them away)."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     if _other_release(request):
         return _other_release(request)
     if (request.content_length or 0) > stageroom.MAX_BYTES:
         return web.json_response({"error": "too_big"}, status=413)
     try:
         body = await request.json()
-        platform_id = str(body.get("platform_id", ""))
-        if not platform_id.isdigit() or not isinstance(body.get("stages"), list):
+        pid = _player_id(body.get("platform_id", ""))
+        if pid is None or not isinstance(body.get("stages"), list):
             raise ValueError
     except (ValueError, TypeError, AttributeError):
         return web.json_response({"error": "bad_request"}, status=400)
-    pid, _ = derived_ids(3, platform_id)
     request.app["hub"].seen[pid] = time.time()
     status = request.app["stages"].offer(body["stages"], unquote(request.headers.get("X-CSR-Player", ""))[:40], pid)
     await request.app["hub"].stage_poll()        # the rooms they are in find out right away
@@ -874,18 +858,16 @@ async def handle_stages_offer(request):
 async def handle_stages_have(request):
     """A player's launcher says which stages it has ready: {"platform_id": ..., "have": {id: fingerprint}, "seen": the
     list's key, "live": it can put stages in the game}."""
-    if not _password_ok(request):
-        return web.json_response({"error": "password"}, status=403)
+    _check_password(request)
     if (request.content_length or 0) > stageroom.MAX_BYTES:
         return web.json_response({"error": "too_big"}, status=413)
     try:
         body = await request.json()
-        platform_id = str(body.get("platform_id", ""))
-        if not platform_id.isdigit():
+        pid = _player_id(body.get("platform_id", ""))
+        if pid is None:
             raise ValueError
     except (ValueError, TypeError, AttributeError):
         return web.json_response({"error": "bad_request"}, status=400)
-    pid, _ = derived_ids(3, platform_id)
     request.app["stages"].report(pid, body.get("have"), body.get("seen"), bool(body.get("live", True)))
     await request.app["hub"].stage_poll()        # the rooms find out right away
     return web.json_response({"ok": True})
@@ -944,7 +926,8 @@ async def _mods_cleanup(app):
                 if gone:
                     names = set(app["room"].drop_players(gone)) | set(app["models"].drop_players(gone)) | \
                         set(app["stages"].drop_players(gone))
-                    log.info("Players gone, their mods, models and stages removed: %s", ", ".join(sorted(names)))
+                    if names:
+                        log.info("Players gone, their mods, models and stages removed: %s", ", ".join(sorted(names)))
             except Exception:  # noqa: BLE001
                 log.exception("Could not remove the players' mods")
     task = asyncio.ensure_future(loop())
@@ -1039,7 +1022,7 @@ def build_app(password="", public_url=None, ai_difficulty="normal", data_dir=Non
         app.cleanup_ctx.append(_mods_cleanup)
     if catalog:
         import catalog as catalog_mod
-        catalog_mod.setup(app, os.path.join(data_dir, "catalog"), _password_ok, lambda p: derived_ids(3, p)[0])
+        catalog_mod.setup(app, os.path.join(data_dir, "catalog"), _check_password, _player_id)
     if ai_player:
         api.hub.ai_player = aiplayer.AiPlayer(api.hub, data_dir, ai_player)
     app.cleanup_ctx.append(_ai_player)

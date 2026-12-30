@@ -227,19 +227,14 @@ class Catalog:
 
 
 # ---------------------------------------------------------------- HTTP
-def setup(app, folder, password_ok, player_id):
-    """password_ok(request), player_id(platform_id) -> player id: server.py's own (no import loop)."""
+def setup(app, folder, check_password, player_id):
+    """check_password(request), player_id(platform_id) -> player id or None: server.py's own (no import loop)."""
     app["catalog"] = Catalog(folder)
-    app["catalog_ok"], app["catalog_pid"] = password_ok, player_id
+    app["catalog_check"], app["catalog_pid"] = check_password, player_id
     app.router.add_get("/revival/catalog", handle_page)
     app.router.add_post("/revival/catalog/publish", handle_publish)
     app.router.add_post("/revival/catalog/remove", handle_remove)
     app.router.add_get("/revival/catalog/{id:[0-9a-f]{10}}", handle_get)
-
-
-def _check(request):
-    if not request.app["catalog_ok"](request):
-        raise web.HTTPForbidden(text=json.dumps({"error": "password"}), content_type="application/json")
 
 
 def _error(e):
@@ -247,7 +242,7 @@ def _error(e):
 
 
 async def handle_page(request):
-    _check(request)
+    request.app["catalog_check"](request)
     q = request.query
     try:
         page = int(q.get("page", "0") or 0)
@@ -257,9 +252,8 @@ async def handle_page(request):
 
 
 async def handle_get(request):
-    _check(request)
-    platform_id = str(request.query.get("platform_id", ""))
-    pid = request.app["catalog_pid"](platform_id) if platform_id.isdigit() else ""
+    request.app["catalog_check"](request)
+    pid = request.app["catalog_pid"](request.query.get("platform_id", "")) or ""
     try:
         return web.json_response(request.app["catalog"].get(request.match_info["id"], pid))
     except CatalogError as e:
@@ -279,14 +273,14 @@ async def _body(request):
 
 
 async def handle_publish(request):
-    _check(request)
+    request.app["catalog_check"](request)
     try:
         body = await _body(request)
-        platform_id = str(body.get("platform_id", ""))
-        if not platform_id.isdigit():
+        pid = request.app["catalog_pid"](body.get("platform_id", ""))
+        if pid is None:
             raise CatalogError("bad_request")
         entry, key = request.app["catalog"].publish(
-            request.app["catalog_pid"](platform_id), body.get("player"), body.get("layout"),
+            pid, body.get("player"), body.get("layout"),
             str(body.get("id") or ""), str(body.get("key") or ""), body.get("based_on"))
     except CatalogError as e:
         return _error(e)
@@ -297,7 +291,7 @@ async def handle_publish(request):
 
 
 async def handle_remove(request):
-    _check(request)
+    request.app["catalog_check"](request)
     try:
         body = await _body(request)
         request.app["catalog"].remove(str(body.get("id") or ""), str(body.get("key") or ""))
