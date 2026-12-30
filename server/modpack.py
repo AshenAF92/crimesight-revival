@@ -345,6 +345,11 @@ def _cached(path, kind, data):
     return _CACHE[key]
 
 
+def _piece_names(stem, count):
+    """The names of an image's pieces: its own, or numbered if it is a sheet."""
+    return [stem] if count == 1 else [f"{stem}_{n:02d}" for n in range(1, count + 1)]
+
+
 def load_mod(folder, owner=""):
     """Reads a mod folder. Returns the mod with its images already adjusted (in memory).
     owner (the owner's Steam account) is part of the id: that way the "Main folder" of two
@@ -358,6 +363,7 @@ def load_mod(folder, owner=""):
     errors = []
     temp = os.path.basename(folder.rstrip("/\\")).endswith(TEMP_SUFFIX)
     for kind in KINDS:
+        taken = set()                         # the pieces' names so far (lower case: the same file on Windows)
         for fname in _images(folder, kind):
             path = os.path.join(folder, kind, fname)
             try:
@@ -371,16 +377,22 @@ def load_mod(folder, owner=""):
             except (OSError, ModError) as e:
                 errors.append(f"{kind}/{fname}: {e}")
                 continue
-            stem = re.sub(r"[^A-Za-z0-9_-]+", "_", os.path.splitext(fname)[0])[:36] or "img"
             orig_stem = os.path.splitext(fname)[0]
+            stem = re.sub(r"[^A-Za-z0-9_-]+", "_", orig_stem)[:36] or "img"
+            names = _piece_names(stem, len(pngs))
+            if not temp and any(n.lower() in taken for n in names):
+                # another image has that name already (cat.png and cat.jpg, or names in Russian, Japanese...: every
+                # letter is a "_"): sharing it, the room would only get one of them
+                names = _piece_names(f"{stem[:29]}-{hashlib.sha1(fname.encode()).hexdigest()[:6]}", len(pngs))
+            taken.update(n.lower() for n in names)
             for n, png in enumerate(pngs, 1):
                 if temp:
                     # it already comes with its final name: trimming it again (stem[:36]) left all
                     # the pieces of a sheet with the same name ("..._01" -> "..."), so in the
                     # room they had other ids than on their owner's PC and didn't show in their wheel
-                    piece = os.path.splitext(fname)[0]
+                    piece = orig_stem
                 else:
-                    piece = stem if len(pngs) == 1 else f"{stem}_{n:02d}"
+                    piece = names[n - 1]
                 it = {"file": piece + ".png", "png": png}
                 if kind == "stamps":
                     it["key"] = piece
@@ -393,6 +405,7 @@ def load_mod(folder, owner=""):
                     keys = [k for k in (piece, orig_stem if len(pngs) == 1 else None, fname) if k and k in means]
                     it["means"] = means_value(means[keys[0]]) if keys else None
                 items[kind].append(it)
+        items[kind].sort(key=lambda it: it["file"])      # the order everyone else in the room has them in
     base = os.path.basename(folder.rstrip("/\\"))
     if temp:                                 # downloaded temporary mod: keeps its original id
         uid = base[:-len(TEMP_SUFFIX)]

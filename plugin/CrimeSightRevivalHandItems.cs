@@ -22,7 +22,8 @@ namespace CrimeSightRevival.Mods
         {
             var on = new Hook(h, "HandItems", typeof(HandItems));
             on.On(typeof(Character), "AttachEvent", prefix: nameof(BeforeAttachEvent));
-            on.On(typeof(Character), "PairingConstraint", postfix: nameof(AfterPairing));      // the food can, turned the right way up
+            // before: the items a model holds, back on the character's points; after: the food can, turned the right way up
+            on.On(typeof(Character), "PairingConstraint", prefix: nameof(BeforePairing), postfix: nameof(AfterPairing));
             // held items follow the hands of a model a character is wearing (Models.BeforeConstraint)
             on.On(typeof(Ctg.Animation.TransformConstraint), "LateUpdate", prefix: nameof(BeforeConstraint));
         }
@@ -30,6 +31,11 @@ namespace CrimeSightRevival.Mods
         static void BeforeConstraint(Ctg.Animation.TransformConstraint __instance)
         {
             try { Models.BeforeConstraint(__instance); } catch (Exception e) { Plugin.L.LogWarning("[HandItems] held items: " + e.Message); }
+        }
+
+        static void BeforePairing()
+        {
+            try { Models.BeforePairing(); } catch (Exception e) { Plugin.L.LogWarning("[HandItems] held items: " + e.Message); }
         }
 
         /// <summary>The game holds the food can (c_itm_30) upside down: it follows the hand's bone (no offset of its

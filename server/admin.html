@@ -274,8 +274,8 @@ function dur(s){ if(s == null) return ''; s = Math.max(0, s|0);
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; }
 
 async function call(path, body){
-  const r = await fetch(path, body === undefined ? {headers:{'X-CSR-Admin':PW}}
-    : {method:'POST', headers:{'X-CSR-Admin':PW,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const r = await fetch(path, body === undefined ? {headers:{'X-CSR-Admin':encodeURIComponent(PW)}}
+    : {method:'POST', headers:{'X-CSR-Admin':encodeURIComponent(PW),'Content-Type':'application/json'}, body:JSON.stringify(body)});
   if(r.status === 403){ signOut('Wrong password.'); throw new Error('password'); }
   const j = await r.json().catch(() => ({}));
   if(!r.ok) throw new Error(j.error || r.status);
@@ -372,7 +372,7 @@ async function aiPlayer(body, ask){
 
 async function thumb(img){
   try {
-    const r = await fetch(img.dataset.src, {headers:{'X-CSR-Admin':PW}});
+    const r = await fetch(img.dataset.src, {headers:{'X-CSR-Admin':encodeURIComponent(PW)}});
     if(r.ok){ img.onload = () => URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(await r.blob()); }
   } catch(e){}
 }
@@ -498,7 +498,7 @@ async function removeScenario(id, name){
 
 async function backup(){
   try {
-    const r = await fetch('/revival/admin/catalog/backup', {headers:{'X-CSR-Admin':PW}});
+    const r = await fetch('/revival/admin/catalog/backup', {headers:{'X-CSR-Admin':encodeURIComponent(PW)}});
     if(!r.ok) throw new Error(r.status);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(await r.blob());

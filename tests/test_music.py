@@ -339,6 +339,20 @@ class Install(Game):
             core.add_song(self.path("notes.txt"))
 
 
+class Window(unittest.TestCase):
+    def test_a_running_session_still_sees_your_changes(self):
+        """A session reads the window's own settings: picking music must not leave it with old ones, nor be undone by the
+        next change saved."""
+        import webapp
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(core, "app_dir", lambda: tmp):
+            api = webapp.Api()
+            session = api._cfg
+            api.music_set("title", "bgm_credit_roll")
+            api.discord_presence(False)
+            self.assertIs(session.get("discord_presence"), False)
+            self.assertEqual(core.music_picks(), {"title": "bgm_credit_roll"})
+
+
 class Texts(unittest.TestCase):
     def test_every_moment_has_a_name(self):
         named = {"sherlock", "moriarty", "irene", "watson"}

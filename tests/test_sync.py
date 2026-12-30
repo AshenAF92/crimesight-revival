@@ -10,7 +10,7 @@ from unittest import mock
 import _paths  # noqa: F401
 from aiohttp.test_utils import TestClient, TestServer
 
-import server
+import core, server
 
 BODY = {"platform": 3, "platform_id": "76561198000000001", "profile": {}}
 
@@ -42,6 +42,15 @@ class Sync(unittest.TestCase):
     def test_password_in_the_header(self):
         self.assertEqual(self.sync({"X-CSR-Version": "1.0.0", "X-CSR-Password": "secret"}), 200)
         self.assertEqual(self.sync({"X-CSR-Version": "1.0.0", "X-CSR-Password": "wrong"}), 403)
+
+    def test_password_with_any_letter(self):
+        """A header can't carry every letter: the launcher sends the password URL-encoded."""
+        for pw in ("contraseña", "пароль", "a%41 b"):
+            self.client.app["password"] = pw
+            with mock.patch("urllib.request.urlopen", lambda req, timeout: req):
+                sent = core._http("http://x", pw).get_header("X-csr-password")
+            self.assertEqual(self.sync({"X-CSR-Version": "1.0.0", "X-CSR-Password": sent}), 200)
+            self.assertEqual(self.sync({"X-CSR-Version": "1.0.0", "X-CSR-Password": "wrong"}), 403)
 
     def test_another_release_is_told_before_the_password(self):
         self.assertEqual(self.sync({"X-CSR-Version": "0.9.0"}), 426)

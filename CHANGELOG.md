@@ -4,6 +4,22 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.7 (update / actualización) · Stuck items fixed / Objetos pegados arreglados
+
+### English
+
+- **Custom characters**: items they find, like food, no longer stay stuck in their hand. This was a regression from 1.6.17.
+- **Music**: changing it while playing no longer stops other changes in the launcher from reaching the game.
+- **Server passwords**: they can now have accents and any other letters.
+- **Stamps and avatars**: images with similar names, or names in other alphabets, no longer get mixed up or go missing for other players.
+
+### Español
+
+- **Personajes personalizados**: los objetos que encuentran, como la comida, ya no se quedan pegados en la mano. Era una regresión de la 1.6.17.
+- **Música**: cambiarla mientras juegas ya no impide que otros cambios del lanzador lleguen al juego.
+- **Contraseñas de servidor**: ya pueden llevar acentos y cualquier otra letra.
+- **Stickers y avatares**: las imágenes con nombres parecidos, o en otros alfabetos, ya no se mezclan ni les faltan a los demás jugadores.
+
 ## 1.7 (update / actualización) · Custom characters in conversations / Personajes personalizados en las conversaciones
 
 ### English

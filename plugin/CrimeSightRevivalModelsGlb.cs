@@ -641,10 +641,26 @@ namespace CrimeSightRevival.Mods
             if (_copyOf.Count == 0) return;
             var src = tc.pairParts;
             if (src == null || !_copyOf.TryGetValue(src.transform.Pointer, out var c) || c.own == null) return;
-            c.a.held[tc.Pointer] = (tc, src);
-            tc.pairParts = c.own.gameObject;
+            var own = c.own.gameObject;
+            c.a.held[tc.Pointer] = (tc, src, own);
+            tc.pairParts = own;
             if (_heldSaid.Add(c.a.key + "|" + tc.name + "|" + src.name))
                 Plugin.L.LogInfo($"[Models] {c.a.key}: {tc.name} now follows the model's {src.name}");
+        }
+
+        /// <summary>Right before the game changes what a character holds: the items are back on the character's own points.
+        /// The game takes an item out of the hand only if the point it follows is called "_Item_R", and the copy's has
+        /// another name (CopyName): what was found stayed in the hand. BeforeConstraint moves what is still held to
+        /// the model's again before it is drawn.</summary>
+        internal static void BeforePairing()
+        {
+            foreach (var a in _applied.Values) HeldBack(a);
+        }
+
+        static void HeldBack(Applied a)
+        {
+            foreach (var h in a.held.Values)
+                if (h.tc != null && h.src != null && h.own != null && h.tc.pairParts == h.own) h.tc.pairParts = h.src;
         }
 
         /// <summary>Both hands on what it holds: when the character's left hand holds the item in its right (the traitor

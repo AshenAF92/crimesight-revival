@@ -14,6 +14,7 @@ import modelroom
 import modpack
 import modrestore
 import sessions
+from PIL import Image
 
 RS = {"hash": "abc", "mods": [], "stamps": [], "avatars": []}
 
@@ -155,6 +156,27 @@ class WithoutThePlugin(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "far enough"):
                     sessions._play(ctx, "g", "http://x", "765", RS)
             self.assertEqual(said, [] if live else [sessions.t("mods_off_bep")])
+
+
+class SameNames(unittest.TestCase):
+    def test_every_image_reaches_the_others(self):
+        """Images whose names come out the same once cleaned (cat.png and cat.jpg, names in Russian...)."""
+        for names in (("cat.png", "cat.bmp", "CAT_.png"), ("кот.png", "пёс.png", "рыба.png"), ("a.png", "b.png")):
+            with self.subTest(names=names), tempfile.TemporaryDirectory() as d:
+                for kind in modpack.KINDS:
+                    os.makedirs(os.path.join(d, "Pack", kind))
+                    for i, name in enumerate(names):
+                        im = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+                        im.paste((80 * i, 90, 200, 255), (20, 20, 180, 120 + 20 * i))
+                        im.save(os.path.join(d, "Pack", kind, name))
+                mine = modpack.room_set([modpack.load_mod(os.path.join(d, "Pack"), "1")])
+                theirs = modpack.room_set([modpack.load_mod(f) for f in
+                                           modpack.unpack(modpack.pack(mine), os.path.join(d, "room"))])
+                self.assertEqual(len({s["file"].lower() for s in mine["stamps"]}), len(names))
+                self.assertEqual(len({a["data_id"] for a in mine["avatars"]}), len(names))
+                for kind in modpack.KINDS:
+                    self.assertEqual(mine[kind], theirs[kind])
+                self.assertEqual(mine["hash"], theirs["hash"])
 
 
 if __name__ == "__main__":
