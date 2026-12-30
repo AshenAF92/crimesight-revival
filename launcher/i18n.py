@@ -3863,7 +3863,7 @@ for _l, _d in _JOIN_MODS.items():
 _CATALOG = {
     "en": dict(
         stage_tab_create="Create", stage_tab_browse="Browse",
-        cat_search_ph="Search by name or author", cat_all_bases="All base scenarios",
+        cat_search_ph="Search by name or author",
         cat_sort_new="Newest", cat_sort_popular="Most downloaded", cat_count="Scenarios: {n}",
         cat_by="by {author}", cat_based_on="Based on {name} by {author}",
         cat_get="Get", cat_have="In your list", cat_update="Update", cat_edited="Your copy has changes",
@@ -3890,7 +3890,7 @@ _CATALOG = {
         cat_broken="This scenario doesn't work with your copy of the game."),
     "es": dict(
         stage_tab_create="Crear", stage_tab_browse="Explorar",
-        cat_search_ph="Buscar por nombre o autor", cat_all_bases="Todos los escenarios base",
+        cat_search_ph="Buscar por nombre o autor",
         cat_sort_new="Más recientes", cat_sort_popular="Más descargados", cat_count="Escenarios: {n}",
         cat_by="de {author}", cat_based_on="Basado en {name} de {author}",
         cat_get="Obtener", cat_have="En tu lista", cat_update="Actualizar", cat_edited="Tu copia tiene cambios",
@@ -3917,7 +3917,7 @@ _CATALOG = {
         cat_broken="Este escenario no funciona con tu copia del juego."),
     "fr": dict(
         stage_tab_create="Créer", stage_tab_browse="Parcourir",
-        cat_search_ph="Rechercher par nom ou auteur", cat_all_bases="Tous les scénarios de base",
+        cat_search_ph="Rechercher par nom ou auteur",
         cat_sort_new="Plus récents", cat_sort_popular="Plus téléchargés", cat_count="Scénarios : {n}",
         cat_by="par {author}", cat_based_on="Basé sur {name} par {author}",
         cat_get="Obtenir", cat_have="Dans votre liste", cat_update="Mettre à jour", cat_edited="Votre copie est modifiée",
@@ -3944,7 +3944,7 @@ _CATALOG = {
         cat_broken="Ce scénario ne fonctionne pas avec votre copie du jeu."),
     "it": dict(
         stage_tab_create="Crea", stage_tab_browse="Sfoglia",
-        cat_search_ph="Cerca per nome o autore", cat_all_bases="Tutti gli scenari base",
+        cat_search_ph="Cerca per nome o autore",
         cat_sort_new="Più recenti", cat_sort_popular="Più scaricati", cat_count="Scenari: {n}",
         cat_by="di {author}", cat_based_on="Basato su {name} di {author}",
         cat_get="Ottieni", cat_have="Nella tua lista", cat_update="Aggiorna", cat_edited="La tua copia è modificata",
@@ -3971,7 +3971,7 @@ _CATALOG = {
         cat_broken="Questo scenario non funziona con la tua copia del gioco."),
     "de": dict(
         stage_tab_create="Erstellen", stage_tab_browse="Durchsuchen",
-        cat_search_ph="Nach Name oder Autor suchen", cat_all_bases="Alle Basisszenarien",
+        cat_search_ph="Nach Name oder Autor suchen",
         cat_sort_new="Neueste", cat_sort_popular="Meistgeladen", cat_count="Szenarien: {n}",
         cat_by="von {author}", cat_based_on="Basiert auf {name} von {author}",
         cat_get="Holen", cat_have="In deiner Liste", cat_update="Aktualisieren", cat_edited="Deine Kopie ist geändert",
@@ -3998,7 +3998,7 @@ _CATALOG = {
         cat_broken="Dieses Szenario funktioniert nicht mit deiner Version des Spiels."),
     "pt": dict(
         stage_tab_create="Criar", stage_tab_browse="Explorar",
-        cat_search_ph="Buscar por nome ou autor", cat_all_bases="Todos os cenários base",
+        cat_search_ph="Buscar por nome ou autor",
         cat_sort_new="Mais recentes", cat_sort_popular="Mais baixados", cat_count="Cenários: {n}",
         cat_by="de {author}", cat_based_on="Baseado em {name} de {author}",
         cat_get="Obter", cat_have="Na sua lista", cat_update="Atualizar", cat_edited="Sua cópia tem alterações",
@@ -4025,7 +4025,7 @@ _CATALOG = {
         cat_broken="Este cenário não funciona com a sua cópia do jogo."),
     "ru": dict(
         stage_tab_create="Создать", stage_tab_browse="Обзор",
-        cat_search_ph="Поиск по названию или автору", cat_all_bases="Все базовые сценарии",
+        cat_search_ph="Поиск по названию или автору",
         cat_sort_new="Новые", cat_sort_popular="Популярные", cat_count="Сценариев: {n}",
         cat_by="автор: {author}", cat_based_on="Основан на «{name}» ({author})",
         cat_get="Получить", cat_have="В вашем списке", cat_update="Обновить", cat_edited="Ваша копия изменена",
@@ -4052,7 +4052,7 @@ _CATALOG = {
         cat_broken="Этот сценарий не работает с вашей версией игры."),
     "ja": dict(
         stage_tab_create="作成", stage_tab_browse="さがす",
-        cat_search_ph="名前または作者で検索", cat_all_bases="すべてのベースステージ",
+        cat_search_ph="名前または作者で検索",
         cat_sort_new="新着順", cat_sort_popular="ダウンロード数順", cat_count="ステージ数：{n}",
         cat_by="作者：{author}", cat_based_on="{author}の「{name}」が元",
         cat_get="入手", cat_have="リストにあります", cat_update="更新", cat_edited="コピーを変更済み",
@@ -4079,7 +4079,7 @@ _CATALOG = {
         cat_broken="このステージはあなたのゲームでは動きません。"),
     "ko": dict(
         stage_tab_create="만들기", stage_tab_browse="둘러보기",
-        cat_search_ph="이름 또는 제작자로 검색", cat_all_bases="모든 기본 스테이지",
+        cat_search_ph="이름 또는 제작자로 검색",
         cat_sort_new="최신순", cat_sort_popular="다운로드순", cat_count="스테이지 수: {n}",
         cat_by="제작자: {author}", cat_based_on="{author}의 {name} 기반",
         cat_get="받기", cat_have="내 목록에 있음", cat_update="업데이트", cat_edited="내 사본이 수정됨",
@@ -4106,7 +4106,7 @@ _CATALOG = {
         cat_broken="이 스테이지는 내 게임에서 작동하지 않습니다."),
     "zh-CN": dict(
         stage_tab_create="创建", stage_tab_browse="浏览",
-        cat_search_ph="按名称或作者搜索", cat_all_bases="所有基础场景",
+        cat_search_ph="按名称或作者搜索",
         cat_sort_new="最新", cat_sort_popular="下载最多", cat_count="场景数：{n}",
         cat_by="作者：{author}", cat_based_on="基于 {author} 的 {name}",
         cat_get="获取", cat_have="已在你的列表中", cat_update="更新", cat_edited="你的副本已修改",
@@ -4133,7 +4133,7 @@ _CATALOG = {
         cat_broken="此场景无法在你的游戏中使用。"),
     "zh-TW": dict(
         stage_tab_create="建立", stage_tab_browse="瀏覽",
-        cat_search_ph="依名稱或作者搜尋", cat_all_bases="所有基礎場景",
+        cat_search_ph="依名稱或作者搜尋",
         cat_sort_new="最新", cat_sort_popular="下載最多", cat_count="場景數：{n}",
         cat_by="作者：{author}", cat_based_on="以 {author} 的 {name} 為基礎",
         cat_get="取得", cat_have="已在你的列表中", cat_update="更新", cat_edited="你的副本已修改",

@@ -2892,7 +2892,7 @@ def stage_list(disabled=()):
         try:
             with open(os.path.join(stages_dir(), fn), encoding="utf-8") as f:
                 lay = json.load(f)
-            out.append({"id": fn[:-5], "name": lay.get("name") or fn[:-5], "base": lay.get("base"),
+            out.append({"id": fn[:-5], "name": lay.get("name") or fn[:-5],
                         "rooms": len(lay.get("rooms") or []), "enabled": fn[:-5] not in off})
         except (OSError, ValueError, AttributeError):
             continue
@@ -3084,9 +3084,8 @@ def _catalog_call(server, path, body=None, timeout=20):
         raise CatalogError("unreachable", {"err": str(getattr(e, "reason", e))})
 
 
-def catalog_page(server, sort="new", q="", base="", page=0):
-    from urllib.parse import urlencode
-    return _catalog_call(server, "/revival/catalog?" + urlencode({"sort": sort, "q": q, "base": base, "page": page}))
+def catalog_page(server, sort="new", q="", page=0):
+    return _catalog_call(server, "/revival/catalog?" + urllib.parse.urlencode({"sort": sort, "q": q, "page": page}))
 
 
 def catalog_get(server, cid, steam_id=""):

@@ -122,7 +122,6 @@ class CatalogServer(unittest.TestCase):
         self.call("GET", f"/revival/catalog/{alpha['id']}?platform_id=9")
         self.assertEqual(self.call("GET", "/revival/catalog?sort=popular")[1]["entries"][0]["name"], "Alpha")
         self.assertEqual([e["name"] for e in self.call("GET", "/revival/catalog?q=p2")[1]["entries"]], ["Beta"])
-        self.assertEqual(self.call("GET", "/revival/catalog?base=Stage_Yokn_v1030")[1]["total"], 0)
         with mock.patch.object(catalog, "PAGE_SIZE", 1):
             p = self.call("GET", "/revival/catalog?page=1")[1]
         self.assertEqual((p["page"], p["pages"], len(p["entries"])), (1, 2, 1))

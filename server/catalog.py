@@ -9,7 +9,7 @@ A published scenario is the creator's layout (a small JSON, nothing from the gam
 Nobody signs in. Publishing gives the author's launcher a secret key for that scenario (only its fingerprint is kept
 here): updating or removing it needs that key. Whoever loses it asks on Discord and the admin page removes it.
 
-- GET  /revival/catalog                 ?sort=new|popular&q=&base=&page=: one page of scenarios, layouts included.
+- GET  /revival/catalog                 ?sort=new|popular&q=&page=: one page of scenarios, layouts included.
 - GET  /revival/catalog/{id}            one scenario; ?platform_id= counts a download (once per player, never the
                                         author's own).
 - POST /revival/catalog/publish         {"platform_id", "player", "layout"[, "id", "key"][, "based_on": {"id"[, "name",
@@ -90,6 +90,7 @@ class Catalog:
             try:
                 with open(os.path.join(folder, fn), encoding="utf-8") as f:
                     e = json.load(f)
+                e.pop("base", None)          # (kept apart up to 1.6.16: the layout has it)
                 self.entries[e["id"]] = e
             except (OSError, ValueError, KeyError, TypeError):
                 log.warning("Unreadable catalog entry %s, left out", fn)
@@ -117,7 +118,8 @@ class Catalog:
     # ------------------------------------------------------------ what the launchers see
     @staticmethod
     def public(e, layout=True):
-        out = {"id": e["id"], "name": e["name"], "author": e["author"], "base": e["base"], "hash": e["hash"],
+        out = {"id": e["id"], "name": e["name"], "author": e["author"], "hash": e["hash"],
+               "base": e["layout"]["base"],         # (launchers up to 1.6.16 show it, and fail without it)
                "published": e["published"], "updated": e["updated"], "downloads": len(e.get("got") or ())}
         if e.get("based_on"):
             out["based_on"] = e["based_on"]
@@ -125,13 +127,12 @@ class Catalog:
             out["layout"] = e["layout"]
         return out
 
-    def page(self, sort="new", q="", base="", page=0):
+    def page(self, sort="new", q="", page=0):
         q = _text(q, MAX_SEARCH).casefold()
         with self.lock:
             found = [e for e in self.entries.values()
-                     if (not base or e["base"] == base)
-                     and (not q or q in e["name"].casefold() or q in e["author"].casefold()
-                          or q in e["layout"].get("desc", "").casefold())]
+                     if not q or q in e["name"].casefold() or q in e["author"].casefold()
+                     or q in e["layout"].get("desc", "").casefold()]
             if sort == "popular":
                 found.sort(key=lambda e: (-len(e.get("got") or ()), -e["updated"]))
             else:
@@ -171,8 +172,8 @@ class Catalog:
                     raise CatalogError("not_found", 404)
                 if not hmac.compare_digest(e["key"], _key_hash(key)):
                     raise CatalogError("key", 403)
-                e.update(name=lay["name"], author=_text(player, 40) or e["author"], layout=lay, base=lay["base"],
-                         hash=fingerprint, updated=now)
+                e.update(name=lay["name"], author=_text(player, 40) or e["author"], layout=lay, hash=fingerprint,
+                         updated=now)
                 self._save(e)
                 log.info("Catalog: %s updated %s (%s)", e["author"], e["name"], e["id"])
                 return self.public(e), None
@@ -183,7 +184,7 @@ class Catalog:
                 cid = secrets.token_hex(5)
             key = secrets.token_urlsafe(24)
             e = {"id": cid, "pid": pid, "key": _key_hash(key), "name": lay["name"], "author": _text(player, 40) or "?",
-                 "base": lay["base"], "hash": fingerprint, "layout": lay, "published": now, "updated": now, "got": []}
+                 "hash": fingerprint, "layout": lay, "published": now, "updated": now, "got": []}
             src = based_on if isinstance(based_on, dict) else None
             if src:
                 orig = self.entries.get(str(src.get("id") or ""))
@@ -252,7 +253,7 @@ async def handle_page(request):
         page = int(q.get("page", "0") or 0)
     except ValueError:
         page = 0
-    return web.json_response(request.app["catalog"].page(q.get("sort", "new"), q.get("q", ""), q.get("base", ""), page))
+    return web.json_response(request.app["catalog"].page(q.get("sort", "new"), q.get("q", ""), page))
 
 
 async def handle_get(request):

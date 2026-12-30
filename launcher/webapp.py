@@ -1034,7 +1034,7 @@ class Api:
         """A catalog scenario as the Browse tab shows it: its map, what you can do with it (state: get, have, update,
         edited) and whether it is yours."""
         import stagelayout
-        out = {k: e.get(k) for k in ("id", "name", "author", "base", "published", "updated", "downloads", "based_on")}
+        out = {k: e.get(k) for k in ("id", "name", "author", "published", "updated", "downloads", "based_on")}
         out["mine"] = e["id"] in keys
         out["desc"] = (e.get("layout") or {}).get("desc", "")
         try:
@@ -1060,9 +1060,9 @@ class Api:
                             else "edited")
         return out
 
-    def catalog_browse(self, sort="new", q="", base="", page=0):
+    def catalog_browse(self, sort="new", q="", page=0):
         try:
-            got = core.catalog_page(self._catalog(), sort, q, base, page)
+            got = core.catalog_page(self._catalog(), sort, q, page)
         except core.CatalogError as e:
             return {"error": self._catalog_error(e)}
         local, keys = self._catalog_local(), core.catalog_links()["keys"]

@@ -297,13 +297,13 @@ async function loadCatalog(){
 }
 function drawCatalog(){
   const q = $('#cat-q').value.trim().toLowerCase();
-  const c = {entries: CATALOG.filter(e => !q || e.name.toLowerCase().includes(q) || e.author.toLowerCase().includes(q))};
+  const list = CATALOG.filter(e => !q || e.name.toLowerCase().includes(q) || e.author.toLowerCase().includes(q));
   const on = buttons('catalog');
   const when = t => new Date(t*1000).toLocaleDateString([], {month:'short', day:'numeric', year:'numeric'});
   $('#catalog').innerHTML = !CATALOG.length ? '<div class="empty">Nobody has published a scenario yet.</div>'
-    : !c.entries.length ? '<div class="empty">Nothing matches.</div>'
-    : `<div class="empty" style="margin-bottom:8px">${c.entries.length}${q ? ` of ${CATALOG.length}` : ''} scenario${CATALOG.length === 1 ? '' : 's'}</div>` + c.entries.map(e => `<div class="item"><div class="line">
-      <b>${esc(e.name)}</b><span class="empty">by ${esc(e.author)} · ${esc(SCENE[e.base] || e.base)} · ${e.downloads} download${e.downloads === 1 ? '' : 's'}
+    : !list.length ? '<div class="empty">Nothing matches.</div>'
+    : `<div class="empty" style="margin-bottom:8px">${list.length}${q ? ` of ${CATALOG.length}` : ''} scenario${CATALOG.length === 1 ? '' : 's'}</div>` + list.map(e => `<div class="item"><div class="line">
+      <b>${esc(e.name)}</b><span class="empty">by ${esc(e.author)} · ${e.downloads} download${e.downloads === 1 ? '' : 's'}
       · published ${when(e.published)}${e.updated !== e.published ? `, updated ${when(e.updated)}` : ''}
       ${e.based_on ? ` · based on ${esc(e.based_on.name)}${e.based_on.author ? ` by ${esc(e.based_on.author)}` : ''}` : ''}</span>
       <button class="danger" onclick="${on(() => removeScenario(e.id, e.name))}">Remove</button></div></div>`).join('');

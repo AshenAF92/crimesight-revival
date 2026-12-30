@@ -585,8 +585,6 @@ const SE = (() => {
   /* ---------- Browse tab: the scenario catalog ---------- */
   const BR = {sort: 'new', page: 0, pages: 1, total: 0, list: [], stale: true, busy: 0, timer: 0, open: null};
   const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>';
-  const label = base => { const st = CAT.stages.find(s => s.scene === base); return st ? st.label : base; };
-  const num = base => label(base).split(' · ')[0];
   const day = t => new Date(t * 1000).toLocaleDateString(document.documentElement.lang || undefined, {year: 'numeric', month: 'short', day: 'numeric'});
   /* A scenario's map, fitted to its own rooms (not the whole grid): floors and walls as in the editor, then doors,
      passages, wild dog entrances, front doors, gas points and starting areas. */
@@ -635,7 +633,7 @@ const SE = (() => {
   const fromLine = e => e.based_on ? esc(T('cat_based_on', {name: e.based_on.name, author: e.based_on.author || '?'})) : '';
   function card(e) {
     const d = document.createElement('div'); d.className = 'ccard'; d.dataset.id = e.id;
-    d.innerHTML = `<div class="cmap"><canvas></canvas><span class="cpill base" title="${esc(label(e.base))}">${esc(num(e.base))}</span>
+    d.innerHTML = `<div class="cmap"><canvas></canvas>
       <span class="cpill dl" title="${esc(T('cat_downloads', {n: e.downloads}))}">${DL}${e.downloads}</span>
       ${e.mine ? `<span class="cpill mine">${esc(T('cat_yours'))}</span>` : ''}</div>
       <div class="cinfo"><div class="cname" title="${esc(e.name)}">${esc(e.name)}</div><div class="cby">${byLine(e)}</div>
@@ -663,13 +661,13 @@ const SE = (() => {
     const n = ++BR.busy, q = $('#cq').value.trim();
     if (!BR.list.length) { $('#cgrid').innerHTML = ''; $('#cmore').parentElement.classList.remove('on'); emptyState(T('cat_loading'), true); }
     $('#cmore').disabled = true;
-    const r = await api('catalog_browse', BR.sort, q, $('#cbase').value, page);
+    const r = await api('catalog_browse', BR.sort, q, page);
     if (n !== BR.busy) return;                       // a newer search went out meanwhile
     $('#cmore').disabled = false;
     if (!r || r.error) { emptyState(r ? r.error : T('err_unexpected', {err: '?'})); BR.stale = true; return; }
     BR.stale = false; BR.page = page; BR.pages = r.pages; BR.total = r.total;
     BR.list = page ? BR.list.concat(r.entries.filter(e => !BR.list.some(x => x.id === e.id))) : r.entries;
-    emptyState(BR.list.length ? '' : T(q || $('#cbase').value ? 'cat_none_found' : 'cat_empty'));
+    emptyState(BR.list.length ? '' : T(q ? 'cat_none_found' : 'cat_empty'));
     renderBrowse();
   }
   function more() { browse(false, BR.page + 1); }
@@ -681,9 +679,6 @@ const SE = (() => {
     $('#sttabc').classList.toggle('on', !b); $('#sttabb').classList.toggle('on', b);
     if (!b) { closeDetails(); return draw(); }
     $('#cq').placeholder = T('cat_search_ph');
-    const cur = $('#cbase').value;
-    $('#cbase').innerHTML = `<option value="">${esc(T('cat_all_bases'))}</option>` + CAT.stages.map(s => `<option value="${esc(s.scene)}">${esc(s.label)}</option>`).join('');
-    $('#cbase').value = cur;
     if (BR.stale) browse(true); else renderBrowse();
   }
   function swap(e) {                                // a scenario's new state (after Get): in the list and on screen
@@ -714,7 +709,7 @@ const SE = (() => {
     const e = BR.list.find(x => x.id === id); if (!e) return;
     BR.open = id;
     const side = $('#cdside');
-    side.innerHTML = `<span class="cpill base">${esc(label(e.base))}</span><h2>${esc(e.name)}</h2>
+    side.innerHTML = `<h2>${esc(e.name)}</h2>
       <div class="cby">${byLine(e)}</div>${e.based_on ? `<div class="cfrom">${fromLine(e)}</div>` : ''}
       ${e.desc ? `<div class="cddesc">${esc(e.desc)}</div>` : ''}
       <div class="cdfacts">${e.stats ? `<div>${esc(e.stats)}</div>` : ''}
