@@ -4,6 +4,32 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.6 (update / actualización) · Hide other players' models / Ocultar los modelos de los demás
+
+### English
+
+- **Other players' models**: you can now hide them in Mods → Models, and still share and see your own.
+- **Character Selection**: fixed a few things.
+  - **Other players' new characters**: they now start unticked in every room, so they only appear if the host ticks them.
+  - **Change of host**: the new host's own selection is now used.
+- **Sharing your models**: fixed a few things.
+  - **Detailed models**: some were refused for having too many vertices when they didn't.
+  - **Lost connection**: your models are now sent again if the connection drops.
+  - **Refused models**: the launcher now says why.
+- **Character previews**: fixed models with odd lighting, or showing the original character.
+
+### Español
+
+- **Modelos de los demás jugadores**: ahora puedes ocultarlos en Mods → Modelos, y seguir compartiendo y viendo los tuyos.
+- **Selección de personajes**: se han arreglado varias cosas.
+  - **Personajes nuevos de los demás**: ahora empiezan sin marcar en cada sala, así que solo salen si el anfitrión los marca.
+  - **Cambio de anfitrión**: ahora se usa la selección del nuevo anfitrión.
+- **Compartir tus modelos**: se han arreglado varias cosas.
+  - **Modelos detallados**: algunos se rechazaban por tener demasiados vértices cuando no era así.
+  - **Conexión perdida**: tus modelos ahora se vuelven a enviar si se corta la conexión.
+  - **Modelos rechazados**: el lanzador ahora dice el motivo.
+- **Vistas previas de personajes**: se han arreglado los modelos con una luz rara o que mostraban al personaje original.
+
 ## 1.6 (update / actualización) · Easier controllers and simpler mod changes / Mandos más fáciles y cambios de mods más simples
 
 ### English

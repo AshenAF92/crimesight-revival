@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shutil
+import struct
 import tempfile
 import types
 import unittest
@@ -353,6 +354,229 @@ class ModLock(Base):
         self.assertFalse(self.downloads(one))
 
 
+class OthersModelsOff(Base):
+    """A player with the other players' models off (Mods > Models in the launcher): only what they see changes."""
+    def choose(self, who, off, room=""):
+        async def go():
+            r = await self.client.get("/revival/info", params={"platform_id": who, "own_models": str(int(off)),
+                                                               **({"room": room} if room else {})})
+            return await r.json()
+        return self.run_(go())
+
+    def models(self, who, room=""):
+        return self.ask("/revival/models", who, room)
+
+    def test_the_others_are_hidden_and_yours_stay_shared(self):
+        self.model(ANN, b"one")
+        two = self.model(BEN, b"two")
+        r = self.create(ANN)
+        self.choose(BEN, True)
+        info = self.choose(BEN, True, room=r.id)
+        self.assertEqual(self.sees(BEN, room=r.id)[2], two)                 # Ann came first, but hers are off
+        self.assertEqual(info["models"]["hash"], self.models(BEN, r.id)["hash"])
+        self.enter(r, BEN)
+        self.enter(r, CAT)
+        got = self.models(BEN)
+        self.assertEqual((got["swaps"], list(got["files"])), ({A: modelpack.FILE_PREFIX + two}, [two]))
+        self.run_(r.leave(r.sessions[pid(ANN)]))
+        self.tick()
+        self.assertEqual(self.sees(CAT)[2], two)
+
+    def test_nothing_of_theirs_is_listed_before_joining(self):
+        self.model(ANN, b"one")
+        r = self.create(ANN)
+        self.assertIn("models", self.choose(BEN, False, room=r.id))
+        self.assertNotIn("models", self.choose(BEN, True, room=r.id))
+
+    def new_character(self, who, cid="abcdefghij", data=b"new"):
+        sha = hashlib.sha256(data).hexdigest()
+        ms = {"chars": {cid: {"name": "New", "model": modelpack.FILE_PREFIX + sha}},
+              "files": {sha: {"kind": "model", "size": len(data)}}}
+        got = self.send("/revival/models/offer", json.dumps(ms), who)
+
+        async def up():
+            await self.client.put(f"/revival/models/upload/{got['id']}/{sha}", data=data)
+        self.run_(up())
+        return cid
+
+    def test_new_characters_are_hidden_too(self):
+        anns = self.new_character(ANN)
+        bens = self.new_character(BEN, "bbbbbbbbbb", b"ben")
+        r = self.create(ANN)
+        self.choose(BEN, True)
+        self.enter(r, BEN)
+        self.assertEqual((list(self.models(BEN)["chars"]), len(self.models(BEN)["files"])), ([bens], 1))
+        self.assertEqual(sorted(self.models(ANN)["chars"]), sorted([anns, bens]))
+        cast = self.app["models"].draw([], (anns, bens), r.people(), self.locks.get(r))["positions"]
+        self.assertLessEqual({anns, bens}, set(cast.values()))              # the cast is everyone's
+
+    def test_a_creator_who_doesnt_see_them_leaves_their_ticks_alone(self):
+        anns = self.new_character(ANN)
+        bens = self.new_character(BEN, "bbbbbbbbbb", b"ben")
+        r = self.create(CAT)
+        self.choose(CAT, True)
+        self.enter(r, ANN)
+        self.enter(r, BEN)
+
+        def select(*ids):
+            self.send("/revival/roster/select", json.dumps({"platform_id": CAT, "disabled": ids}), CAT)
+            return r.disabled
+        r.disabled, r.chosen_by, r.guest_chars = {anns}, r.owner, {anns, bens}  # Ben's is ticked
+        self.assertEqual(select("orig:" + B), {anns, "orig:" + B})
+        self.assertEqual(select(), {anns})
+        self.locks.get(r).players[pid(CAT)].only_own = False                # seeing them, they decide on them
+        self.assertEqual(select(bens), {bens})
+
+    def test_the_guests_new_characters_start_unticked(self):
+        anns, bens = self.new_character(ANN), "bbbbbbbbbb"
+
+        def select(who, *ids, **more):
+            return self.send("/revival/roster/select", json.dumps({"platform_id": who, "disabled": ids, **more}), who).get("disabled")
+
+        def off():
+            return self.ask("/revival/roster", ANN)["disabled"]
+        r = self.create(ANN)
+        self.assertEqual(select(ANN, "orig:" + B, start=True), ["orig:" + B])         # the creator's own: as they had it
+        self.enter(r, BEN)
+        self.assertEqual(off(), ["orig:" + B])
+        self.new_character(BEN, bens, b"ben")                               # it gets there after them
+        self.locks.rooms.clear()
+        self.assertEqual(off(), [bens, "orig:" + B])
+        self.assertEqual(select(ANN), [])                                   # ticked: it stays so
+        self.assertEqual(off(), [])
+        self.enter(r, CAT)
+        cats = self.new_character(CAT, "cccccccccc", b"cat")
+        self.locks.rooms.clear()
+        self.assertEqual(select(ANN, anns), [anns, cats])                   # came while they were choosing
+        self.assertEqual(select(ANN, anns), [anns])
+        self.run_(r.leave(r.sessions[pid(ANN)]))                            # the room is now Ben's
+        self.assertEqual(r.owner, pid(BEN))
+        self.assertEqual(select(BEN, start=True), [cats])
+
+    def test_the_choice_goes_with_whoever_has_the_room(self):
+        r = self.create(ANN)
+        self.enter(r, BEN)
+
+        def off():
+            return self.ask("/revival/roster", ANN)["disabled"]
+        self.send("/revival/roster/select", json.dumps({"platform_id": ANN, "disabled": ["orig:" + A], "start": True}), ANN)
+        self.assertEqual(off(), ["orig:" + A])
+        r.owner = pid(BEN)
+        self.assertEqual(off(), [])                                         # the server's own, until Ben's gets there
+        self.send("/revival/roster/select", json.dumps({"platform_id": BEN, "disabled": ["orig:" + B], "start": True}), BEN)
+        self.assertEqual(off(), ["orig:" + B])
+        r.owner = pid(ANN)                                                  # a host's launcher sends none: theirs is the server's
+        self.assertEqual(off(), [])
+
+    def test_the_draw_leaves_out_what_came_last(self):
+        r = self.create(ANN)
+        self.send("/revival/roster/select", json.dumps({"platform_id": ANN, "disabled": [], "start": True}), ANN)
+        bens = self.new_character(BEN)
+        self.enter(r, BEN)
+        for _ in range(20):
+            r.draw_roster()
+            self.assertNotIn(bens, r.roster["positions"].values())
+
+    def test_a_change_waits_like_any_other(self):
+        one = self.model(ANN, b"one")
+        r = self.create(ANN)
+        ben = self.enter(r, BEN)
+        self.play(r)
+        self.choose(BEN, True)
+        self.tick()
+        self.assertEqual(self.sees(BEN)[2], one)
+        self.run_(r.leave(ben))                             # still their match: going back gives what they had
+        self.hub.sessions.remove(ben)
+        self.assertEqual(self.sees(BEN, room=r.id)[2], one)
+        r.phase = "lobby"
+        r.members.pop(pid(BEN), None)
+        self.tick()
+        self.enter(r, BEN)
+        self.assertEqual(self.sees(BEN)[2], "")
+        self.choose(BEN, False)                             # and on again waits too
+        self.assertEqual(self.sees(BEN)[2], "")
+
+    def test_alone_it_changes_after_the_match(self):
+        r = self.create(ANN)
+        self.play(r)
+        self.choose(ANN, True)
+        self.assertFalse(self.locks.get(r).players[pid(ANN)].only_own)
+        r.phase = "lobby"
+        self.tick()
+        self.assertIsNone(self.locks.get(r))
+
+    def test_a_spectators_waits_too(self):
+        one = self.model(ANN, b"one")
+        r = self.create(ANN)
+        self.play(r)
+        cat = self.session(CAT)
+        cat.room = r
+        r.watchers[pid(CAT)] = cat
+        self.tick()
+        self.choose(CAT, True)
+        self.tick()
+        self.assertEqual(self.sees(CAT)[2], one)
+        r.watchers.clear()
+        self.tick()
+        r.watchers[pid(CAT)] = cat
+        self.tick()
+        self.assertEqual(self.sees(CAT)[2], "")
+
+    def test_joining_doesnt_wait_for_models_someone_has_off(self):
+        r = self.create(ANN)
+        self.choose(ANN, True)
+        self.model(BEN, b"two")
+        self.hub.joining[pid(BEN)] = {"room": r.id, "since": 1, "last": server.time.time()}
+        seen = self.ask("/revival/info", ANN)
+        self.assertNotIn("models", seen)
+        self.hub.loaded[pid(ANN)] = {"mods": "", "models": "", "live": True, "at": server.time.time()}
+        self.assertTrue(server._join_ready(self.app, pid(BEN), r))
+        self.app["models"].set_only_own(pid(ANN), False)
+        self.locks.rooms.clear()
+        self.assertFalse(server._join_ready(self.app, pid(BEN), r))
+
+
+class RefusedModel(Base):
+    def test_nobody_keeps_waiting_for_it(self):
+        one = self.model(ANN, b"one")
+        r = self.create(ANN)
+        with mock.patch("modelpack.check_file", side_effect=modelpack.ModelError("model with too many vertices")):
+            self.model(ANN, b"huge")
+        self.assertFalse(self.app["models"].arriving(pid(ANN)))
+        self.assertEqual(self.sees(ANN)[2], "")
+        self.assertFalse(self.downloads(one))
+        self.enter(r, BEN)
+        self.assertIn(pid(ANN), self.locks.get(r).players)                  # locked like anyone else
+        self.assertTrue(server._join_ready(self.app, pid(ANN), r))
+        self.run_(r.leave(r.sessions[pid(BEN)]))
+        self.tick()
+        two = self.model(ANN, b"two")                                       # a good one afterwards is taken
+        self.assertEqual(self.sees(ANN)[2], two)
+
+
+class VertexLimit(unittest.TestCase):
+    def check(self, *parts):
+        """A model whose parts use these vertices: (which list, how many it has)."""
+        lists = sorted({p for p in parts})
+        doc = {"asset": {"version": "2.0"}, "skins": [{"joints": [0]}], "nodes": [{}],
+               "accessors": [{"count": n, "type": "VEC3", "componentType": 5126} for _, n in lists],
+               "meshes": [{"primitives": [{"attributes": {"POSITION": lists.index(p)}} for p in parts]}]}
+        j = json.dumps(doc).encode()
+        j += b" " * (-len(j) % 4)
+        modelpack.check_glb(b"glTF" + struct.pack("<IIII", 2, 20 + len(j), len(j), 0x4E4F534A) + j, "model")
+
+    def test_shared_vertices_count_once(self):
+        most = modelpack.MAX_VERTICES
+        self.check(("a", most - 10), ("b", 10), ("b", 10), ("b", 10))
+        with self.assertRaisesRegex(modelpack.ModelError, "vertices"):
+            self.check(("a", most), ("b", 10))
+
+    def test_not_without_limit(self):
+        """The game loads them once for each part: a small file can't ask it for millions."""
+        with self.assertRaisesRegex(modelpack.ModelError, "vertices"):
+            self.check(*[("a", modelpack.MAX_VERTICES)] * 3)
+
+
 class Shared(Base):
     """What each player brought to the room, for the launcher's log (/revival/info "shared")."""
     def shared(self, who):
@@ -378,6 +602,33 @@ class Shared(Base):
 
 class HostsServer(unittest.TestCase):
     """The host's own mods are the server's (modroom / modelroom base): locked the same way."""
+    def test_the_hosts_models_for_someone_who_has_the_others_off(self):
+        base = modelpack.empty()
+        base.update(swaps={A: B})
+        base["hash"] = modelpack.set_hash(base)
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        models = server.modelroom.ModelRoom(offers_dir=os.path.join(tmp, "m"))
+        models.set_base(base)
+        # the guest changes the same character: kept, though the host's counts for the others
+        for who, target in (("guest", B), ("other", B)):
+            state, oid, _ = models.offer({"swaps": {A: target}}, who, who)
+            self.assertEqual(state, "pending")
+            models.answer(oid, True)
+        models.set_only_own("guest", True)
+        models.set_only_own("host", True)
+        self.assertEqual(models.view(["host"], seen_by="guest")["swaps"], {})
+        self.assertEqual(models.view(["host", "guest"], seen_by="guest")["swaps"], {A: B})
+        self.assertEqual(models.view(["host"], seen_by="host", host=True)["swaps"], {A: B})
+        models.set_base(modelpack.empty())
+        self.assertEqual(models.view(["host", "guest"], seen_by="host", host=True)["swaps"], {})
+
+    def test_the_host_leaves_the_ticks_they_dont_see_alone(self):
+        models = server.modelroom.ModelRoom()
+        models.ms = dict(modelpack.empty(), chars={"off": {}, "on": {}, "mine": {}})
+        self.assertEqual(models.unseen_off({"off", "mine", "gone", "orig:" + A}, {"mine"}), {"off"})
+        self.assertEqual(models.unseen_off({"off", "mine"}, {"off", "on", "mine"}), set())
+
     def test_the_hosts_wait_too(self):
         base = modelpack.empty()
         base.update(swaps={A: B})
@@ -385,7 +636,7 @@ class HostsServer(unittest.TestCase):
         models = server.modelroom.ModelRoom()
         models.set_base(base)
         mods, stages = server.modroom.ModRoom(), server.stageroom.StageRoom()
-        room = mock.Mock(id="1", phase="lobby", people=lambda: list(people), counting_down=lambda: False)
+        room = mock.Mock(id="1", phase="lobby", people=lambda: list(people), counting_down=lambda: False, watchers={})
         locks = server.modlock.ModLocks(types.SimpleNamespace(rooms={"1": room}), mods, models, stages, lambda r: [])
         people = ["host"]
         locks.update_all()

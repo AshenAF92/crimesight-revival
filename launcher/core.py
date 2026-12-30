@@ -785,6 +785,11 @@ def set_mod_kind(cfg, kind, on):
     save_config(cfg)
 
 
+def others_models(cfg=None):
+    """Whether you see the other players' models and new characters (Mods > Models). Yours are shared either way."""
+    return bool((cfg if cfg is not None else load_config()).get("others_models", True))
+
+
 def mod_folder(name):
     """Path of your mod by its folder name ("mods")."""
     base = mods_dir()
@@ -1938,10 +1943,10 @@ def server_list(cfg):
     return public + own
 
 
-def roster_select(url, password, steam_id, disabled):
-    """Sends your Character Selection for the room you created on that server. Returns the room's list,
-    or None if the server didn't take it (you're not the room's creator)."""
-    body = json.dumps({"platform_id": str(steam_id or ""), "disabled": list(disabled or [])}).encode("utf-8")
+def roster_select(url, password, steam_id, disabled, start=False):
+    """Sends your Character Selection for the room you created on that server (start: the saved one, for a room that is
+    now yours). Returns the room's list, or None if the server didn't take it (you're not the room's creator)."""
+    body = json.dumps({"platform_id": str(steam_id or ""), "disabled": list(disabled or []), "start": start}).encode("utf-8")
     try:
         with _http(url + "/revival/roster/select", password, data=body, method="POST", timeout=6,
                    headers={"Content-Type": "application/json"}) as r:
@@ -1990,22 +1995,28 @@ def offer_models_state(url, password, oid, steam_id=""):
 
 
 def upload_models(url, password, oid, ms, need):
-    """Uploads to the host the files it asked for from your accepted offer."""
+    """Uploads to the host the files it asked for from your accepted offer. ValueError: it didn't take one (and says
+    why); ConnectionError: one couldn't be sent, to try again."""
     for sha in need:
         f = ms["files"].get(sha)
         if not f:
             continue
-        with open(f["path"], "rb") as fh:
-            data = fh.read()
         try:
+            with open(f["path"], "rb") as fh:
+                data = fh.read()
             with _http(url + "/revival/models/upload/%s/%s" % (oid, sha), password, data=data, method="PUT",
                        timeout=600, headers={"Content-Type": "model/gltf-binary"}):
                 pass
         except urllib.error.HTTPError as e:
-            if e.code != 409:              # 409: it already had it
-                raise ValueError(t("models_upload_failed", err=e.code))
-        except (urllib.error.URLError, OSError) as e:
-            raise ValueError(t("models_upload_failed", err=getattr(e, "reason", e)))
+            if e.code == 409:              # it already had it
+                continue
+            try:
+                why = json.loads(e.read(1 << 16))["error"]
+            except (OSError, ValueError, TypeError, KeyError):
+                why = e.code
+            raise ValueError(t("models_upload_failed", err=why))
+        except OSError as e:
+            raise ConnectionError(t("models_upload_failed", err=getattr(e, "reason", e)))
 
 
 def live_dir(game_dir):
@@ -2504,8 +2515,11 @@ def release_error(theirs):
 def server_info(url, timeout=6, steam_id="", room="", loaded=None, join=False):
     """steam_id, room: the room's mods and models are the ones that player sees (_asking). loaded: (mods hash, models
     hash, live) your game has, for the server to know (a room waits for its players to load a newcomer's); join: your
-    game waits to join that room ("ready" in the answer once its players have yours)."""
+    game waits to join that room ("ready" in the answer once its players have yours). It also says whether you have the
+    other players' models off (others_models)."""
     q = _asking(steam_id, room)
+    if q:
+        q += "&own_models=%d" % (not others_models())
     if q and loaded is not None:
         q += "&loaded=%s,%s&live=%d" % (loaded[0] or "", loaded[1] or "", 1 if loaded[2] else 0)
     if q and join:

@@ -163,7 +163,8 @@ namespace CrimeSightRevival.Mods
                 "cada partida sortea 6." +
             "{PAGE}En una sala, todos ven {H}los modelos de todos{/H}.\n" +
                 "Si dos jugadores cambian el mismo personaje,\n" +
-                "cuenta el de quien entró antes.",
+                "cuenta el de quien entró antes.\n" +
+                "Puedes ocultar los de los demás en {H}Mods → «Modelos»{/H}.",
             "En el lanzador, pulsa {H}«Escenarios»{/H}.\n" +
                 "En {H}«Plantilla»{/H}, elige un escenario del juego como punto de partida,\n" +
                 "o abre uno de los tuyos." +
@@ -288,7 +289,8 @@ namespace CrimeSightRevival.Mods
                 "each match draws 6 of them." +
             "{PAGE}In a room, everyone sees {H}everyone's models{/H}.\n" +
                 "If two players change the same character,\n" +
-                "the one who came in first counts.",
+                "the one who came in first counts.\n" +
+                "You can hide other players' models in {H}Mods → \"Models\"{/H}.",
             "In the launcher, press {H}\"Scenarios\"{/H}.\n" +
                 "In {H}\"Template\"{/H}, pick one of the game's scenarios to start from,\n" +
                 "or open one of yours." +
@@ -455,7 +457,8 @@ namespace CrimeSightRevival.Mods
                 "対戦ごとに6人が選ばれます。" +
             "{PAGE}ルームでは、{H}全員のモデル{/H}が全員に表示されます。\n" +
                 "同じキャラを2人が変えている場合は、\n" +
-                "先に入った人のものになります。",
+                "先に入った人のものになります。\n" +
+                "他の人のモデルは{H}MOD→「モデル」{/H}で非表示にできます。",
             "ランチャーで{H}「ステージ」{/H}を押します。\n" +
                 "{H}「テンプレート」{/H}で元にするゲームのステージを選ぶか、\n" +
                 "自分のステージを開きます。" +
@@ -606,7 +609,8 @@ namespace CrimeSightRevival.Mods
                 "chaque partie en tire 6." +
             "{PAGE}Dans un salon, tout le monde voit {H}les modèles de tous{/H}.\n" +
                 "Si deux joueurs changent le même personnage,\n" +
-                "celui arrivé en premier l'emporte.",
+                "celui arrivé en premier l'emporte.\n" +
+                "Vous pouvez masquer ceux des autres dans {H}Mods → \"Modèles\"{/H}.",
             "Dans le lanceur, appuyez sur {H}\"Scénarios\"{/H}.\n" +
                 "Dans {H}\"Modèle\"{/H}, choisissez un scénario du jeu comme point de départ,\n" +
                 "ou ouvrez l'un des vôtres." +
@@ -753,7 +757,8 @@ namespace CrimeSightRevival.Mods
                 "ogni partita ne estrae 6." +
             "{PAGE}In una stanza, tutti vedono {H}i modelli di tutti{/H}.\n" +
                 "Se due giocatori cambiano lo stesso personaggio,\n" +
-                "vale quello di chi è entrato prima.",
+                "vale quello di chi è entrato prima.\n" +
+                "Puoi nascondere quelli degli altri in {H}Mod → \"Modelli\"{/H}.",
             "Nel launcher, premi {H}\"Scenari\"{/H}.\n" +
                 "In {H}\"Modello\"{/H}, scegli uno scenario del gioco da cui partire,\n" +
                 "o apri uno dei tuoi." +
@@ -903,7 +908,8 @@ namespace CrimeSightRevival.Mods
                 "jedes Spiel lost 6 davon aus." +
             "{PAGE}In einem Raum sehen alle {H}die Modelle von allen{/H}.\n" +
                 "Ändern zwei Spieler dieselbe Figur,\n" +
-                "zählt, wer zuerst da war.",
+                "zählt, wer zuerst da war.\n" +
+                "Die der anderen kannst du unter {H}Mods → „Modelle“{/H} ausblenden.",
             "Drücke im Launcher auf {H}„Szenarien“{/H}.\n" +
                 "Wähle unter {H}„Vorlage“{/H} ein Szenario des Spiels als Ausgangspunkt\n" +
                 "oder öffne eines von deinen." +
@@ -1050,7 +1056,8 @@ namespace CrimeSightRevival.Mods
                 "cada partida sorteia 6." +
             "{PAGE}Em uma sala, todos veem {H}os modelos de todos{/H}.\n" +
                 "Se dois jogadores mudam o mesmo personagem,\n" +
-                "vale o de quem entrou primeiro.",
+                "vale o de quem entrou primeiro.\n" +
+                "Você pode ocultar os dos outros em {H}Mods → \"Modelos\"{/H}.",
             "No launcher, aperte {H}\"Cenários\"{/H}.\n" +
                 "Em {H}\"Modelo\"{/H}, escolha um cenário do jogo como ponto de partida,\n" +
                 "ou abra um dos seus." +
@@ -1198,7 +1205,8 @@ namespace CrimeSightRevival.Mods
                 "в каждой партии выбираются 6 из них." +
             "{PAGE}В комнате все видят {H}модели всех игроков{/H}.\n" +
                 "Если двое меняют одного персонажа,\n" +
-                "действует модель того, кто вошёл раньше.",
+                "действует модель того, кто вошёл раньше.\n" +
+                "Чужие модели можно скрыть в {H}Моды → «Модели»{/H}.",
             "В лаунчере нажмите {H}«Сценарии»{/H}.\n" +
                 "В поле {H}«Шаблон»{/H} выберите сценарий игры за основу\n" +
                 "или откройте свой." +
@@ -1344,7 +1352,8 @@ namespace CrimeSightRevival.Mods
                 "대전마다 6명이 뽑힙니다." +
             "{PAGE}방에서는 {H}모두의 모델{/H}이 모두에게 보입니다.\n" +
                 "두 사람이 같은 캐릭터를 바꿨다면\n" +
-                "먼저 들어온 사람의 것이 적용됩니다.",
+                "먼저 들어온 사람의 것이 적용됩니다.\n" +
+                "다른 사람의 모델은 {H}모드 → '모델'{/H}에서 숨길 수 있습니다.",
             "런처에서 {H}'스테이지'{/H}를 누르세요.\n" +
                 "{H}'템플릿'{/H}에서 바탕이 될 게임의 스테이지를 고르거나\n" +
                 "내 스테이지를 여세요." +
@@ -1488,7 +1497,8 @@ namespace CrimeSightRevival.Mods
                 "每场对战抽取6个。" +
             "{PAGE}在房间中，所有人都会看到{H}所有人的模型{/H}。\n" +
                 "如果两人改了同一个角色，\n" +
-                "以先进入的人为准。",
+                "以先进入的人为准。\n" +
+                "可以在{H}模组 → “模型”{/H}中隐藏其他人的模型。",
             "在启动器中点击{H}“场景”{/H}。\n" +
                 "在{H}“模板”{/H}中选择一个游戏场景作为起点，\n" +
                 "或打开你自己的场景。" +
@@ -1632,7 +1642,8 @@ namespace CrimeSightRevival.Mods
                 "每場對戰抽出6個。" +
             "{PAGE}在房間中，所有人都會看到{H}所有人的模型{/H}。\n" +
                 "如果兩人改了同一個角色，\n" +
-                "以先進入的人為準。",
+                "以先進入的人為準。\n" +
+                "可以在{H}模組 → 「模型」{/H}中隱藏其他人的模型。",
             "在啟動器中點選{H}「場景」{/H}。\n" +
                 "在{H}「範本」{/H}中選擇一個遊戲場景作為起點，\n" +
                 "或開啟你自己的場景。" +

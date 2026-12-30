@@ -6,9 +6,10 @@ upload them when offering them. First it sends the list (POST /revival/models/of
 host's launcher accepts it by itself when it has hot reload on), the guest uploads only the missing files (PUT /revival/models/upload/<offer>/<sha>). When they are
 all there, they move into the room and each one downloads them (only the ones they don't have). The host's rule: the
 guest's only fill the characters the host hasn't changed. Everything is temporary: when the server closes
-it is deleted. Each room only uses its own players' models, the first one in the room first (view); a standalone
-server (per_player) also keeps each player's offer apart. A room that is locked uses its own copy of the offers
-(modlock.py), and their files stay while it does.
+it is deleted. Each room only uses its own players' models, the first one in the room first (view), and each player's
+offer is kept apart. A player can turn the other players' models off (only_own): what they see leaves them out, and
+nothing changes for anyone else. A room that is locked uses its own copy of the offers (modlock.py), and their files
+stay while it does.
 """
 import hashlib, json, logging, os, random, shutil, threading
 
@@ -19,17 +20,17 @@ MAX_OFFERS = 64          # players with models at once (one offer each; up to 25
 
 
 class ModelRoom:
-    def __init__(self, offers_dir=None, auto_accept=False, per_player=False):
+    def __init__(self, offers_dir=None, auto_accept=False):
         self.lock = threading.Lock()
         self.offers_dir = offers_dir
         self.auto_accept = auto_accept
-        self.per_player = per_player
         self._views = {}                       # what is in it (view) -> model set
         self.locked = lambda: []               # the locked rooms' copies (modlock.RoomLock)
         self.base = modelpack.empty()          # the host's (with each file's path)
         self.pending = {}                      # id -> {"player", "ms"}
         self.accepted = {}                     # id -> {"player", "ms", "have": {sha: path}} (in order)
         self.disabled = set()                  # characters the host doesn't want to appear ("orig:<seat>" or id)
+        self.only_own = set()                  # player ids with the other players' models turned off
         self.known = set()                     # new characters the host has already been shown
         self.rng = random.Random()
         self.blocked = lambda key: False       # removed from the admin page (admin.py): "models:<pid>:<offer id>"
@@ -92,18 +93,34 @@ class ModelRoom:
         """That file, if some player uploaded it."""
         return next((off["have"][sha] for off in self._offers() if sha in off["have"]), None)
 
-    def view(self, pids, base=True, lock=None):
+    def view(self, pids, base=True, lock=None, seen_by=None, host=False):
         """The models these players see, each one's only filling the characters the ones before haven't changed (pids
         in the order they came into the room), after the host's if base. lock: the room's (modlock.RoomLock), whose
-        copies count for the players it has."""
+        copies count for the players it has. seen_by: the player who sees them, who may have the other players' off
+        (host: the server's own are theirs): then only theirs are left, and a new character of someone else's in the
+        match looks to them like the original of its seat (which is never in it too: modelpack.draw)."""
         with self.lock:
             held = lock.players if lock is not None else {}
             offers = [off for p in dict.fromkeys(pids) for off in (held[p].models if p in held else self._live(p))]
             own = (self.base if lock is None else lock.base_models) if base else None
-            key = id(own) if base else None, tuple(off["oid"] for off in offers)
+            if seen_by is not None and self._only_own(seen_by, lock):
+                offers, own = [off for off in offers if off["pid"] == seen_by], own if host else None
+            key = id(own) if own is not None else None, tuple(off["oid"] for off in offers)
             if key not in self._views:
                 self._views[key] = modelpack.merge(self._parts(offers, own))
             return self._views[key]
+
+    def _only_own(self, pid, lock):
+        """Whether that player has the other players' models off (in a locked room, as they had it when they came in)."""
+        if lock is not None and pid in lock.players:
+            return lock.players[pid].only_own
+        if lock is not None and pid in lock.watchers:
+            return lock.watchers[pid]
+        return pid in self.only_own
+
+    def set_only_own(self, pid, on):
+        """That player's launcher says whether they have the other players' models off."""
+        (self.only_own.add if on else self.only_own.discard)(pid)
 
     def _live(self, pid):
         return [dict(v, oid=k) for k, v in self.accepted.items() if v["pid"] == pid]
@@ -131,8 +148,8 @@ class ModelRoom:
         if not ms["hash"]:                       # they have none now: the ones they brought before go
             self.drop_players({pid})
             return "known", "", []
-        # per_player: the same models from two players are two offers (each one goes to its own player's rooms)
-        oid = hashlib.sha1(((pid + "/") if self.per_player else "").encode() +
+        # the same models from two players are two offers (each one goes to its own player's rooms)
+        oid = hashlib.sha1((pid + "/").encode() +
                            json.dumps(modelpack.manifest(ms), sort_keys=True).encode()).hexdigest()[:12]
         player = str(player or "?")[:40]
         if self.blocked(f"models:{pid}:{oid}"):
@@ -156,10 +173,6 @@ class ModelRoom:
                 self.ms = self._build()
                 log.info("%s updates their models (already accepted)", player)
                 return "accepted", oid, self._need(oid)
-            # nothing to contribute: what they bring is already in the room or the characters are already changed
-            # (per_player: it always counts, in the rooms they play in)
-            if not self.per_player and not self._adds(ms):
-                return "known", oid, []
             if len(self.pending) + len(self.accepted) >= MAX_OFFERS:
                 return "ignored", "", []
             entry = {"player": player, "pid": pid, "ms": ms}
@@ -176,18 +189,6 @@ class ModelRoom:
     def _mine(entries, pid):
         """The offers made by this player."""
         return [k for k, v in entries.items() if v["pid"] == pid]
-
-    def _adds(self, ms):
-        if any(cid not in self.ms.get("chars", {}) for cid in ms.get("chars", {})):
-            return True
-        for slot in ms["swaps"]:
-            if slot not in self.ms["swaps"]:
-                return True
-        for slot, kinds in ms["anims"].items():
-            for kind in kinds:
-                if kind not in self.ms["anims"].get(slot, {}):
-                    return True
-        return False
 
     def _known_files(self, ms):
         """Files of the offer already in the room (no need to upload them)."""
@@ -245,6 +246,15 @@ class ModelRoom:
         os.makedirs(d, exist_ok=True)
         return os.path.join(d, sha + ".glb")
 
+    def refuse(self, oid):
+        """A file of that offer didn't pass the check: the offer goes (nobody can use it without all its files), or the
+        rooms would keep waiting for it (arriving). Their launcher offers their models again when they change them."""
+        with self.lock:
+            off = self.accepted.pop(oid, None)
+            if off:
+                self._remove_unused(off["have"].values())
+                self.ms = self._build()
+
     def add_file(self, oid, sha, path):
         """A file of an accepted offer has arrived (and been checked)."""
         with self.lock:
@@ -264,6 +274,12 @@ class ModelRoom:
         with self.lock:
             self.disabled = {str(i) for i in (ids or [])}
             return sorted(self.disabled)
+
+    def unseen_off(self, disabled, seen, ms=None):
+        """The unticked characters (of disabled) that whoever decides the Character Selection doesn't see in it, as they
+        have the other players' models off: their choice leaves them as they are. seen: the characters they see; ms: the
+        room's models (None: the server's)."""
+        return (set(disabled) & set((ms or self.ms).get("chars", {}))) - set(seen)
 
     def turn_off(self, ids):
         """Unticks these characters in the Selection, leaving every other one as it is."""

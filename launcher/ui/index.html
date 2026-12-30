@@ -387,6 +387,11 @@ footer .updpill.on{display:inline-block}
       <div class="pane" data-pane="models">
         <p data-t="models_desc"></p>
         <p class="warn" id="modelsbep" data-t="models_need_bep" style="display:none"></p>
+        <div class="sub" data-t="models_others_title"></div>
+        <div class="bep">
+          <div class="info"><b id="othersstatus"></b><small data-t="models_others_desc"></small></div>
+          <button class="btn ghost small" id="othersbtn" onclick="othersModels(!MODELS.others)"></button>
+        </div>
         <div class="sub" data-t="models_chars_title"></div>
         <div class="mods" id="modelslist"></div>
         <div class="sub">Sherlock &amp; Moriarty</div>
@@ -688,6 +693,7 @@ let MODELS=null;
 async function loadModels(){
   const r=await api('models_state');if(!r)return;MODELS=r;
   $('#modelsbep').style.display=r.live?'none':'block';
+  $('#othersstatus').textContent=T(r.others?'mods_on':'mods_off');$('#othersbtn').textContent=T(r.others?'cursor_disable':'cursor_enable');
   $('#modelsskel').textContent=r.skeletons?T('models_skel_ok',{n:r.skeletons}):T('models_skel_wait');
   const kinds=r.anim_kinds||[],names=r.anims||[];
   $('#animslist').innerHTML=!names.length?`<div class="empty">${esc(T('models_anims_none'))}</div>`:r.slots.filter(s=>s.moves).map(s=>{
@@ -792,6 +798,7 @@ async function charSave(){
 async function charDel(cid){const c=CHARS.chars.find(x=>x.id===cid);if(!c||!await ask(T('delete_q',{name:c.name||c.model||'?'}),T('delete'),T('cancel')))return;
   await api('chars_delete',cid);loadChars()}
 async function charActive(cid,on){await api('chars_active',cid,on);loadChars()}
+async function othersModels(on){if(await api('models_others',on))loadModels()}
 async function setAnim(slot,kind,name){const r=await api('models_anim_set',slot,kind,name);if(r&&r.error){toast(r.error);return}loadModels()}
 async function setModel(slot,target){const r=await api('models_set',slot,target);if(r&&r.error){toast(r.error);return}loadModels()}
 let MODTAB='general';
