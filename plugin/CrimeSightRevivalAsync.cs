@@ -43,37 +43,25 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            Patch(h, AccessTools.Method(typeof(OutGameCreateRoomMenu), "ActionOnOpen"), postfix: nameof(AfterCreateOpen));
-            Patch(h, AccessTools.Method(typeof(OutGameCreateRoomMenu), "ClickDecideButton"), prefix: nameof(BeforeDecide));
-            Patch(h, AccessTools.Method(typeof(NetworkManager), nameof(NetworkManager.CreateRoom),
-                new[] { typeof(Dict), typeof(Il2CppSystem.Action), typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) }),
-                prefix: nameof(BeforeCreateRoom));
-            Patch(h, AccessTools.Method(typeof(RoomSettings), nameof(RoomSettings.GetParam)), postfix: nameof(AfterGetParam));
-            Patch(h, AccessTools.Method(typeof(OutGameSelectRoom), "EnterRoom"), prefix: nameof(BeforeEnterFromList));
+            var on = new Hook(h, "Async", typeof(AsyncMatch));
+            on.On(typeof(OutGameCreateRoomMenu), "ActionOnOpen", postfix: nameof(AfterCreateOpen));
+            on.On(typeof(OutGameCreateRoomMenu), "ClickDecideButton", prefix: nameof(BeforeDecide));
+            on.On(typeof(NetworkManager), nameof(NetworkManager.CreateRoom), prefix: nameof(BeforeCreateRoom),
+                args: new[] { typeof(Dict), typeof(Il2CppSystem.Action), typeof(Il2CppSystem.Action<string, NetworkManager.ErrorCode>) });
+            on.On(typeof(RoomSettings), nameof(RoomSettings.GetParam), postfix: nameof(AfterGetParam));
+            on.On(typeof(OutGameSelectRoom), "EnterRoom", prefix: nameof(BeforeEnterFromList));
             // the right click that forfeits is also the room list's "back": the list doesn't get it (Hushed)
-            Patch(h, AccessTools.Method(typeof(OutGameSelectRoom), "Update"), prefix: nameof(BeforeListInput));
-            Patch(h, AccessTools.Method(typeof(OutGameSelectRoom), "ClickBackButton"), prefix: nameof(BeforeListInput));
-            Patch(h, AccessTools.Method(typeof(OutGameSelectRoom), "CloseSelectRoom"), prefix: nameof(BeforeListInput));
+            on.On(typeof(OutGameSelectRoom), "Update", prefix: nameof(BeforeListInput));
+            on.On(typeof(OutGameSelectRoom), "ClickBackButton", prefix: nameof(BeforeListInput));
+            on.On(typeof(OutGameSelectRoom), "CloseSelectRoom", prefix: nameof(BeforeListInput));
             foreach (var key in new[] { "IsDown", "IsUp", "IsStatus" })
-                Patch(h, AccessTools.DeclaredMethod(typeof(KeySettingManager), key), postfix: nameof(AfterKey));
-            Patch(h, AccessTools.Method(typeof(OutGameRoomItem), "SetText"), postfix: nameof(AfterRowText));
-            Patch(h, AccessTools.Method(typeof(SystemSettingSurrenderItem), "OnOpen"), postfix: nameof(AfterForfeitTab));
-            Patch(h, AccessTools.Method(typeof(ErrorMessageManager), nameof(ErrorMessageManager.DisplayErrorMessage),
-                new[] { typeof(int) }), prefix: nameof(BeforeErrorWindow));
-            Patch(h, AccessTools.Method(typeof(ErrorMessageManager), nameof(ErrorMessageManager.DisplayErrorMessage),
-                new[] { typeof(string).MakeByRefType() }), prefix: nameof(BeforeErrorWindow));
-        }
-
-        static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix = null, string postfix = null)
-        {
-            try
-            {
-                if (m == null) { Plugin.L.LogWarning("[Async] method not found for " + (prefix ?? postfix)); return; }
-                HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(AsyncMatch).GetMethod(n,
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                h.Patch(m, prefix: Hm(prefix), postfix: Hm(postfix));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] " + m?.Name + ": " + e.Message); }
+                on.On(typeof(KeySettingManager), key, postfix: nameof(AfterKey));
+            on.On(typeof(OutGameRoomItem), "SetText", postfix: nameof(AfterRowText));
+            on.On(typeof(SystemSettingSurrenderItem), "OnOpen", postfix: nameof(AfterForfeitTab));
+            on.On(typeof(ErrorMessageManager), nameof(ErrorMessageManager.DisplayErrorMessage), prefix: nameof(BeforeErrorWindow),
+                args: new[] { typeof(int) });
+            on.On(typeof(ErrorMessageManager), nameof(ErrorMessageManager.DisplayErrorMessage), prefix: nameof(BeforeErrorWindow),
+                args: new[] { typeof(string).MakeByRefType() });
         }
 
         class ServerInfo
@@ -141,31 +129,38 @@ namespace CrimeSightRevival.Mods
 
         static void AskCount(int ask)
         {
-            try
-            {
-                NetworkManager.Instance?.ListRooms(1, CountId,
-                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<ApiRequestData>>(
-                        new Action<ApiRequestData>(d => { if (ask == _countAsk) GotCount(d); })),
-                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
-                        new Action<string, NetworkManager.ErrorCode>((m, c) => Plugin.L.LogWarning("[Async] count: " + m))));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] count: " + e.Message); }
+            Ask("count", CountId, answer => { if (ask == _countAsk) GotCount(answer); });
         }
 
-        static void GotCount(ApiRequestData data)
+        /// <summary>Asks the server something through the game's room list request, with a room id that is no room.</summary>
+        static void Ask(string what, string id, Action<JsonElement> got)
         {
+            void Failed(string why) => Plugin.L.LogWarning("[Async] " + what + ": " + why);
+            void Answered(ApiRequestData data)
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(data?.ResponseText ?? "{}");
+                    got(doc.RootElement.TryGetProperty("result", out var result) ? result : doc.RootElement);
+                }
+                catch (Exception e) { Failed(e.Message); }
+            }
             try
             {
-                using var doc = JsonDocument.Parse(data?.ResponseText ?? "{}");
-                var root = doc.RootElement;
-                if (root.TryGetProperty("result", out var result)) root = result;
-                if (!root.TryGetProperty("csr_async_count", out var el) || el.ValueKind != JsonValueKind.Object) return;
-                var n = el.Deserialize<Count>();
-                if (n == null) return;
-                if (n.mine < n.max) { Enable(true); return; }
-                Plugin.L.LogInfo("[Async] " + n.mine + " async matches already: the option stays greyed out");
+                NetworkManager.Instance?.ListRooms(1, id,
+                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<ApiRequestData>>(new Action<ApiRequestData>(Answered)),
+                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
+                        new Action<string, NetworkManager.ErrorCode>((m, c) => Failed(m))));
             }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] count: " + e.Message); }
+            catch (Exception e) { Failed(e.Message); }
+        }
+
+        static void GotCount(JsonElement answer)
+        {
+            if (!answer.TryGetProperty("csr_async_count", out var el) || el.ValueKind != JsonValueKind.Object) return;
+            var n = el.Deserialize<Count>();
+            if (n.mine < n.max) { Enable(true); return; }
+            Plugin.L.LogInfo("[Async] " + n.mine + " async matches already: the option stays greyed out");
         }
 
         static void Forget()
@@ -193,7 +188,7 @@ namespace CrimeSightRevival.Mods
             // the game's toggle and hover sounds (its own are set by code, which the copy doesn't have)
             _toggle.onValueChanged.AddListener(DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<bool>>(
                 new Action<bool>(v => { try { AudioManager.PlayToggleCheck(v); } catch { } })));
-            HoverSound(go, () => _toggle != null && _toggle.interactable);
+            UiParts.HoverSound(go, () => _toggle != null && _toggle.interactable);
             var ownLabel = go.GetComponentInChildren<TextMeshProUGUI>(true);
             if (ownLabel != null) _label = ownLabel;
             else if (menu.autoStartTMP != null)
@@ -205,21 +200,6 @@ namespace CrimeSightRevival.Mods
             }
             if (_label != null) { _label.text = GameLang.Pick(Toggle_); _labelColor = _label.color; }
             Plugin.L.LogInfo("[Async] toggle added to the room creation window");
-        }
-
-        /// <summary>The game's hover sound (its own buttons get it from code: PointerUI actions set at runtime).</summary>
-        internal static void HoverSound(GameObject go, Func<bool> active)
-        {
-            try
-            {
-                var pu = go.GetComponent<PointerUI>() ?? go.AddComponent<PointerUI>();
-                pu.PointerEnterAction = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<UnityEngine.EventSystems.PointerEventData>>(
-                    new Action<UnityEngine.EventSystems.PointerEventData>(_ =>
-                    {
-                        if (active()) try { AudioManager.PlayOutGameMouseOverButton(); } catch { }
-                    }));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] sound: " + e.Message); }
         }
 
         static void BeforeDecide()
@@ -342,7 +322,7 @@ namespace CrimeSightRevival.Mods
         {
             try
             {
-                if (_ask != null) return false;                          // the forfeit question is open (gamepad A)
+                if (Asking) return false;                                // the forfeit question is open (gamepad A)
                 if (Watchable(__0) != null)
                 {
                     if (!__0.Available) return true;                     // every spectator slot taken: the game's "full"
@@ -442,7 +422,12 @@ namespace CrimeSightRevival.Mods
                     if (row != null && row.matchRoom != null) _rows.Add(row);     // any room: who is in it
                 }
             }
-            if (_ask != null) { HidePanel(); ForfeitClicks(); return; }
+            if (Asking)
+            {
+                HidePanel();
+                if (_ask.Clicked() is bool yes) Answer(yes);
+                return;
+            }
             var hot = HotRow();
             if (hot == null) { HidePanel(); return; }
             if (RightClickForfeits(hot)) { _hush = true; HidePanel(); AskForfeit(hot); return; }
@@ -459,10 +444,7 @@ namespace CrimeSightRevival.Mods
             foreach (var row in _rows)
             {
                 if (row == null || !row.gameObject.activeInHierarchy) continue;
-                var rt = row.GetComponent<RectTransform>();
-                var canvas = row.GetComponentInParent<Canvas>();
-                var cam = canvas == null || canvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.rootCanvas.worldCamera;
-                bool over = rt != null && RectTransformUtility.RectangleContainsScreenPoint(rt, Input.mousePosition, cam);
+                bool over = UiParts.Over(row.GetComponent<RectTransform>(), Input.mousePosition, UiParts.CameraOf(row));
                 bool picked = selected != null && row.mainButton != null && selected.Pointer == row.mainButton.gameObject.Pointer;
                 if (over || picked) return row;
             }
@@ -481,11 +463,6 @@ namespace CrimeSightRevival.Mods
             _panel = null;
             _hot = null;
         }
-
-        static readonly Dictionary<string, string> RoleNames = new()
-        {
-            ["detective"] = "Sherlock", ["criminal"] = "Moriarty", ["irene"] = "Irene", ["watson"] = "Watson",
-        };
 
         static bool _panelPad;      // the panel was made for the gamepad (its forfeit line)
 
@@ -508,7 +485,7 @@ namespace CrimeSightRevival.Mods
                 var lines = new List<string> { "<b>" + GameLang.Pick(PlayersTitle) + "</b>" };
                 foreach (var p in players)
                 {
-                    string who = (RoleNames.TryGetValue(p.role ?? "", out var r) ? r + ": " : "") + p.name;
+                    string who = (Team.RoleNames.TryGetValue(p.role ?? "", out var r) ? r + ": " : "") + p.name;
                     if (p.you) who += " " + GameLang.Pick(You);
                     if (p.owes == "orders") who += "  <color=#FFB31F>" + GameLang.Pick(OwesOrders) + "</color>";
                     else if (p.owes == "accusation") who += "  <color=#FFB31F>" + GameLang.Pick(OwesVote) + "</color>";
@@ -533,11 +510,9 @@ namespace CrimeSightRevival.Mods
 
                 // to the right of the row, its top level with the row's
                 var rowRt = row.GetComponent<RectTransform>();
-                var rowCanvas = row.GetComponentInParent<Canvas>();
-                var cam = rowCanvas == null || rowCanvas.rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rowCanvas.rootCanvas.worldCamera;
                 var corners = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);
                 rowRt.GetWorldCorners(corners);
-                Vector2 topRight = RectTransformUtility.WorldToScreenPoint(cam, corners[2]);
+                Vector2 topRight = RectTransformUtility.WorldToScreenPoint(UiParts.CameraOf(row), corners[2]);
                 var rootRt = _panel.GetComponent<RectTransform>();
                 Canvas.ForceUpdateCanvases();
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(rootRt, topRight, null, out var local);
@@ -640,7 +615,7 @@ namespace CrimeSightRevival.Mods
                         try { AudioManager.PlayOutGameDecideClick(); } catch { }
                         Leave();
                     }));
-                    HoverSound(go, () => _leave != null && _leave.interactable);
+                    UiParts.HoverSound(go, () => _leave != null && _leave.interactable);
                     var label = go.GetComponentInChildren<TextMeshProUGUI>(true);
                     if (label != null) label.text = GameLang.Pick(LeaveText);
                     // not the look of Forfeit: amber, like the game's "Start match" (the safe choice of the two)
@@ -669,15 +644,12 @@ namespace CrimeSightRevival.Mods
                 Plugin.L.LogInfo("[Async] leaving the match for now");
                 GoHomeQuietly(string.Format(GameLang.Pick(LeftBody), RoomId()));
                 // the server keeps the seat and sends this game back to the home screen ("Breakup")
-                NetworkManager.Instance?.Abandon("{\"csr_leave\":\"1\"}",
-                    Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => { })),
-                    Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
-                        new Action<string, NetworkManager.ErrorCode>((m, c) =>
-                        {
-                            Plugin.L.LogWarning("[Async] the server did not let you leave: " + m);
-                            _quietUntil = 0f;
-                            _homeNotice = null;
-                        })));
+                Team.Tell("{\"csr_leave\":\"1\"}", why =>
+                {
+                    Plugin.L.LogWarning("[Async] the server did not let you leave: " + why);
+                    _quietUntil = 0f;
+                    _homeNotice = null;
+                });
             }
             catch (Exception e) { Plugin.L.LogWarning("[Async] leave: " + e.Message); _quietUntil = 0f; _homeNotice = null; }
         }
@@ -708,7 +680,7 @@ namespace CrimeSightRevival.Mods
 
         static bool _atHome;
         static float _nextHomeCheck, _nextNews;
-        static readonly List<(string text, string sound)> _notices = new();
+        static readonly List<string> _notices = new();
 
         /// <summary>Every frame: looks for the home screen twice a second. Arriving there shows the notice of a match
         /// just left and asks the server for your async news; the notices come one after another.</summary>
@@ -723,19 +695,19 @@ namespace CrimeSightRevival.Mods
                 if (home && !_atHome && Time.unscaledTime >= _nextNews && ServerAllows())
                 {
                     _nextNews = Time.unscaledTime + 30f;
-                    AskNews();
+                    Ask("news", NewsId, GotNews);
                 }
                 _atHome = home;
             }
             if (_homeNotice != null && _atHome && Time.unscaledTime >= _quietUntil && Time.unscaledTime >= _noticeAt)
             {
                 Plugin.L.LogInfo("[Async] home screen: notice shown");
-                _notices.Insert(0, (_homeNotice, Team.SoundNotice));       // before the news asked on arriving
+                _notices.Insert(0, _homeNotice);       // before the news asked on arriving
                 _homeNotice = null;
             }
             if (_notices.Count > 0 && _atHome && _homeNotice == null && !Team.NoticeShowing)
             {
-                Team.Notice(_notices[0].text, true, _notices[0].sound);
+                Team.Notice(_notices[0], true);
                 _notices.RemoveAt(0);
             }
         }
@@ -744,12 +716,10 @@ namespace CrimeSightRevival.Mods
         // Right-click (gamepad: Y) on one of your async matches, then the game's Forfeit question. Not with a person
         // on your side: you forfeit together from the match, with its vote. The server checks the same.
         const string ForfeitId = "csr_forfeit:";
-        static GameObject _ask;
-        static GameWindow _askGw;
-        static RectTransform _askYes, _askNo;
+        static AskWindow _ask;
         static string _askRoom;
 
-        internal static bool Asking => _ask != null;
+        internal static bool Asking => AskWindow.IsOpen(_ask);
 
         static string Side(string role) => role == "detective" || role == "watson" ? "sherlock" : "moriarty";
 
@@ -770,7 +740,7 @@ namespace CrimeSightRevival.Mods
         /// <summary>Gamepad Y in the room list (CrimeSightRevivalPadUi.cs): the row it points at, if it can be forfeited.</summary>
         internal static bool PadForfeit()
         {
-            if (_ask != null) return false;
+            if (Asking) return false;
             var row = HotRow();         // the gamepad's cursor is over it (or it is selected)
             if (row == null || !CanForfeit(row)) return false;
             HidePanel();
@@ -780,42 +750,16 @@ namespace CrimeSightRevival.Mods
 
         internal static void PadAnswer(bool yes)
         {
-            if (_ask != null) Answer(yes);
+            if (Asking) Answer(yes);
         }
 
         static void AskForfeit(OutGameRoomItem row)
         {
-            HideAsk();
             _askRoom = row.matchRoom.Id;
-            try { AudioManager.PlayOutGameWindowOpen(); } catch { }
-            try
-            {
-                _ask = new GameObject("CSR_AsyncForfeit");
-                UiParts.Layer(_ask, 32000, true);      // blocks clicks to the list while it is open
-                UiParts.Dim(_ask.transform);
-                _askGw = GameWindow.Create(_ask.transform);
-                if (_askGw == null) { HideAsk(); return; }
-                _askGw.SetText(_askGw.Title, GameLang.Game("ctg_system_systemSetting_surrender_title"));
-                _askGw.SetText(_askGw.Body, string.Format(GameLang.Pick(ForfeitBody), _askRoom));
-                _askGw.AddBottomButton(GameLang.Game("ctg_name_button_text_yes"), true, 0, 2, null, out _askYes, out _);
-                _askGw.AddBottomButton(GameLang.Game("ctg_name_button_text_no"), false, 1, 2, null, out _askNo, out _);
-                HoverSound(_askYes.gameObject, () => true);         // the game's sound when pointing at a button
-                HoverSound(_askNo.gameObject, () => true);
-                PopupAnim.Open(_ask, _askGw, PopupAnim.Kind.Small);     // comes in as Leave Room
-                Plugin.L.LogInfo("[Async] asking to forfeit " + _askRoom);
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] forfeit window: " + e.Message); HideAsk(); }
-        }
-
-        /// <summary>animate: it goes as Leave Room (when answered).</summary>
-        static void HideAsk(bool animate = false)
-        {
-            if (_ask != null)
-            {
-                if (animate) PopupAnim.Close(_ask, _askGw, PopupAnim.Kind.Small);
-                else UnityEngine.Object.Destroy(_ask);
-            }
-            _ask = null; _askGw = null; _askYes = _askNo = null;
+            _ask = AskWindow.Open("CSR_AsyncForfeit", GameLang.Game("ctg_system_systemSetting_surrender_title"),
+                string.Format(GameLang.Pick(ForfeitBody), _askRoom), GameLang.Game("ctg_name_button_text_yes"),
+                GameLang.Game("ctg_name_button_text_no"), forfeit: true, keep: false);
+            if (_ask != null) Plugin.L.LogInfo("[Async] asking to forfeit " + _askRoom);
         }
 
         // The right click that asks to forfeit is also the game's "back" in the room list: from the frame it is pressed
@@ -841,47 +785,23 @@ namespace CrimeSightRevival.Mods
             if (__result && (id == "Cancel" || id == "CancelClick" || id == "RightClick") && Hushed()) __result = false;
         }
 
-        static void ForfeitClicks()
-        {
-            _askGw?.KeepTexts();
-            if (Pad.Active) Pad.Beside(_askYes, "start");       // the gamepad's button (B, back, has no icon)
-            if (!Input.GetMouseButtonDown(0)) return;
-            Vector2 mouse = Input.mousePosition;
-            if (_askYes != null && RectTransformUtility.RectangleContainsScreenPoint(_askYes, mouse, null)) Answer(true);
-            else if (_askNo != null && RectTransformUtility.RectangleContainsScreenPoint(_askNo, mouse, null)) Answer(false);
-        }
-
         static void Answer(bool yes)
         {
             string room = _askRoom;
-            HideAsk(true);
-            try { if (yes) AudioManager.PlayOutGameDecideClick(); else AudioManager.PlayOutGameCancel(); } catch { }
+            _ask.Close(true);
+            _ask = null;
+            UiParts.Sfx(yes ? AudioManager.PlayOutGameDecideClick : AudioManager.PlayOutGameCancel);
             if (!yes || room == null) return;
             Plugin.L.LogInfo("[Async] forfeiting " + room + " from the room list");
             _forfeiting = room;
-            try
-            {
-                NetworkManager.Instance?.ListRooms(1, ForfeitId + room,
-                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<ApiRequestData>>(new Action<ApiRequestData>(Forfeited)),
-                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
-                        new Action<string, NetworkManager.ErrorCode>((m, c) => Plugin.L.LogWarning("[Async] forfeit: " + m))));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] forfeit: " + e.Message); }
+            Ask("forfeit", ForfeitId + room, Forfeited);
         }
 
         static string _forfeiting;
 
-        static void Forfeited(ApiRequestData data)
+        static void Forfeited(JsonElement answer)
         {
-            string why = "";
-            try
-            {
-                using var doc = JsonDocument.Parse(data?.ResponseText ?? "{}");
-                var root = doc.RootElement;
-                if (root.TryGetProperty("result", out var result)) root = result;
-                if (root.TryGetProperty("csr_forfeit", out var el) && el.ValueKind == JsonValueKind.String) why = el.GetString();
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] forfeit: " + e.Message); }
+            string why = answer.TryGetProperty("csr_forfeit", out var el) && el.ValueKind == JsonValueKind.String ? el.GetString() : "";
             Plugin.L.LogInfo("[Async] forfeit from the list: " + why);
             if (why == "ok") Team.Notice(string.Format(GameLang.Pick(ForfeitDone), _forfeiting), true);
             else if (why == "teammate") Team.Notice(GameLang.Pick(ForfeitTeammate), true);
@@ -914,41 +834,21 @@ namespace CrimeSightRevival.Mods
             public List<Ended> ended { get; set; }
         }
 
-        static void AskNews()
+        static void GotNews(JsonElement answer)
         {
-            try
+            if (!answer.TryGetProperty("csr_async", out var el) || el.ValueKind != JsonValueKind.Object) return;
+            var news = el.Deserialize<News>();
+            foreach (var e in news.ended ?? new List<Ended>()) _notices.Add(EndedText(e));
+            // matches waiting for you: when the game starts, and again whenever there are more than last time
+            if (news.waiting > 0 && news.waiting > _lastWaiting)
             {
-                NetworkManager.Instance?.ListRooms(1, NewsId,
-                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<ApiRequestData>>(new Action<ApiRequestData>(GotNews)),
-                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
-                        new Action<string, NetworkManager.ErrorCode>((m, c) => Plugin.L.LogWarning("[Async] news: " + m))));
+                string t = string.Format(GameLang.Pick(WaitingForYou), news.waiting);
+                if (news.left < 86400)
+                    t += " " + GameLang.Game("ctg_name_detective_time") + ": " + Duration(news.left);
+                _notices.Add(t);
             }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] news: " + e.Message); }
-        }
-
-        static void GotNews(ApiRequestData data)
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(data?.ResponseText ?? "{}");
-                var root = doc.RootElement;
-                if (root.TryGetProperty("result", out var result)) root = result;
-                if (!root.TryGetProperty("csr_async", out var el) || el.ValueKind != JsonValueKind.Object) return;
-                var news = el.Deserialize<News>();
-                if (news == null) return;
-                foreach (var e in news.ended ?? new List<Ended>()) _notices.Add((EndedText(e), Team.SoundNotice));
-                // matches waiting for you: when the game starts, and again whenever there are more than last time
-                if (news.waiting > 0 && news.waiting > _lastWaiting)
-                {
-                    string t = string.Format(GameLang.Pick(WaitingForYou), news.waiting);
-                    if (news.left < 86400)
-                        t += " " + GameLang.Game("ctg_name_detective_time") + ": " + Duration(news.left);
-                    _notices.Add((t, Team.SoundNotice));
-                }
-                _lastWaiting = news.waiting;
-                Plugin.L.LogInfo("[Async] news: " + news.waiting + " waiting for you, " + (news.ended?.Count ?? 0) + " ended");
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Async] news: " + e.Message); }
+            _lastWaiting = news.waiting;
+            Plugin.L.LogInfo("[Async] news: " + news.waiting + " waiting for you, " + (news.ended?.Count ?? 0) + " ended");
         }
 
         static string EndedText(Ended e)

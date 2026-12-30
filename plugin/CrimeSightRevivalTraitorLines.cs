@@ -17,22 +17,11 @@ namespace CrimeSightRevival.Mods
     {
         public static void Init(Harmony h)
         {
-            Patch(h, AccessTools.DeclaredMethod(typeof(Traitor), nameof(Traitor.RunAppeare)), prefix: nameof(BeforeTraitorAppears));
-            Patch(h, AccessTools.DeclaredMethod(typeof(Wolf), nameof(Wolf.RunAppeare)), prefix: nameof(BeforeDogsAppear));
-            Patch(h, AccessTools.Method(typeof(TextManager), nameof(TextManager.GetLangText), new[] { typeof(string).MakeByRefType() }),
-                postfix: nameof(AfterLangText));
-        }
-
-        static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix = null, string postfix = null)
-        {
-            try
-            {
-                if (m == null) { Plugin.L.LogWarning("[TraitorLines] method not found (" + (prefix ?? postfix) + ")"); return; }
-                HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(TraitorLines).GetMethod(n,
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                h.Patch(m, prefix: Hm(prefix), postfix: Hm(postfix));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[TraitorLines] " + e.Message); }
+            var on = new Hook(h, "TraitorLines", typeof(TraitorLines));
+            on.On(typeof(Traitor), nameof(Traitor.RunAppeare), prefix: nameof(BeforeTraitorAppears));
+            on.On(typeof(Wolf), nameof(Wolf.RunAppeare), prefix: nameof(BeforeDogsAppear));
+            on.On(typeof(TextManager), nameof(TextManager.GetLangText), postfix: nameof(AfterLangText),
+                args: new[] { typeof(string).MakeByRefType() });
         }
 
         static bool _traitor;           // the last threat to appear was the traitor (not wild dogs)

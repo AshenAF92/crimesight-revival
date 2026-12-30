@@ -17,15 +17,8 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            foreach (var name in new[] { "SetScore", "SetText" })
-            {
-                try
-                {
-                    h.Patch(AccessTools.Method(typeof(OutGameProfile), name),
-                        prefix: new HarmonyMethod(typeof(ProfileText), nameof(Fix)));
-                }
-                catch (Exception e) { Plugin.L.LogWarning("[Profile] " + name + ": " + e.Message); }
-            }
+            var on = new Hook(h, "Profile", typeof(ProfileText));
+            foreach (var name in new[] { "SetScore", "SetText" }) on.On(typeof(OutGameProfile), name, prefix: nameof(Fix));
         }
 
         static void Fix()

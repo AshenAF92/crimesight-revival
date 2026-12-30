@@ -7,7 +7,6 @@
 using System;
 using HarmonyLib;
 using TMPro;
-using UnityEngine;
 
 namespace CrimeSightRevival.Mods
 {
@@ -19,14 +18,8 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.DeclaredMethod(typeof(CharaTalkDialogue), "LateUpdate");
-                if (m == null) { Plugin.L.LogWarning("[Skip] CharaTalkDialogue.LateUpdate does not exist"); return; }
-                h.Patch(m, postfix: new HarmonyMethod(typeof(TalkSkip).GetMethod(nameof(AfterLateUpdate),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Skip] " + e.Message); }
+            var on = new Hook(h, "Skip", typeof(TalkSkip));
+            on.On(typeof(CharaTalkDialogue), "LateUpdate", postfix: nameof(AfterLateUpdate));
         }
 
         /// <summary>The character dialogue that can be skipped right now (not the menu tips).</summary>

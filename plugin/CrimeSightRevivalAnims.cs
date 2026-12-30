@@ -38,23 +38,17 @@ namespace CrimeSightRevival.Mods
 
         static string AnimPath(string name) => Replays.LivePath("anims/" + name + ".glb");   // a replay: its own copy
 
-        static string FileSig(string path)
-        {
-            try { var fi = new FileInfo(path); return fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : "-"; }
-            catch { return "-"; }
-        }
-
         static string AnimSigs(Dictionary<string, Dictionary<string, string>> anims)
         {
             var sb = new System.Text.StringBuilder();
-            foreach (var kv in anims) foreach (var a in kv.Value.Values) sb.Append('|').Append(a).Append('=').Append(FileSig(AnimPath(a)));
+            foreach (var kv in anims) foreach (var a in kv.Value.Values) sb.Append('|').Append(a).Append('=').Append(LiveMods.FileSig(AnimPath(a)) ?? "-");
             return sb.ToString();
         }
 
         static Glb.Model LoadAnim(string name)
         {
-            string path = AnimPath(name), sig = FileSig(path);
-            if (sig == "-") { Warn("noanim" + name, "[Anims] missing " + path); return null; }
+            string path = AnimPath(name), sig = LiveMods.FileSig(path);
+            if (sig == null) { Warn("noanim" + name, "[Anims] missing " + path); return null; }
             if (_animFiles.TryGetValue(name, out var have) && have.sig == sig) return have.model;
             if (_animFailed.Contains(name + "|" + sig)) return null;
             try
@@ -83,13 +77,7 @@ namespace CrimeSightRevival.Mods
             try
             {
                 var rest = RestPose(d.key, d.root, out var parents);
-                var live = new Dictionary<string, Transform>();
-                foreach (var t in d.root.GetComponentsInChildren<Transform>(true)) if (!live.ContainsKey(t.name)) live[t.name] = t;
-                var game = new Dictionary<string, Humanoid.GameBone>();
-                foreach (var kv in rest)
-                    if (live.ContainsKey(kv.Key))
-                        game[kv.Key] = new Humanoid.GameBone { name = kv.Key, parent = parents.GetValueOrDefault(kv.Key), pos = new double[] { kv.Value.m03, kv.Value.m13, kv.Value.m23 } };
-                map = Humanoid.PrepareAnim(m, m.anims[0], game, out var report);
+                map = Humanoid.PrepareAnim(m, m.anims[0], GameBones(rest, parents, ByName(d.root).ContainsKey), out var report);
                 Plugin.L.LogInfo($"[Anims] {name} on {d.key}: {report}");
             }
             catch (Exception e) { Plugin.L.LogWarning($"[Anims] {name} on {d.key}: {e.Message}"); }
@@ -99,8 +87,7 @@ namespace CrimeSightRevival.Mods
 
         static void HandleAnim(GameObject owner, string key)
         {
-            if (!_anims.ContainsKey(key)) return;
-            for (var t = owner.transform; t != null; t = t.parent) if (t.name.StartsWith("CSR_Preview_")) return;   // previews: the game's idle
+            if (!_anims.ContainsKey(key) || InPreview(owner)) return;       // previews: the game's idle
             var root = ModelRoot(owner);
             if (root == null) return;
             int id = root.GetInstanceID();
@@ -128,8 +115,7 @@ namespace CrimeSightRevival.Mods
             d.targets.Clear(); d.restRot.Clear();
             var rest = RestPose(d.key, d.root, out var parents);
             foreach (var kv in rest) d.restRot[kv.Key] = kv.Value.rotation;
-            var live = new Dictionary<string, Transform>();
-            foreach (var t in d.root.GetComponentsInChildren<Transform>(true)) if (!live.ContainsKey(t.name)) live[t.name] = t;
+            var live = ByName(d.root);
             d.hipK = 1f;
             Link hipLink = null;
             if (d.applied?.links != null)

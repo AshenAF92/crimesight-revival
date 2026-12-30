@@ -52,20 +52,9 @@ namespace CrimeSightRevival.Mods
         public static void Init(HarmonyLib.Harmony h)
         {
             DropOldPhotos();
-            try
-            {
-                var m = HarmonyLib.AccessTools.DeclaredMethod(typeof(CharaTalkDialogue), "OpenTalkDialogue");
-                if (m != null) h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(Roster).GetMethod(nameof(BeforeOpenTalk),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Characters] introduction: " + e.Message); }
-            try
-            {
-                var m = HarmonyLib.AccessTools.DeclaredMethod(typeof(CharaTalkDialogue2way), "SetCharaImage");
-                if (m != null) h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(Roster).GetMethod(nameof(BeforeSetCharaImage),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Characters] conversation: " + e.Message); }
+            var on = new Hook(h, "Characters", typeof(Roster));
+            on.On(typeof(CharaTalkDialogue), "OpenTalkDialogue", prefix: nameof(BeforeOpenTalk));
+            on.On(typeof(CharaTalkDialogue2way), "SetCharaImage", prefix: nameof(BeforeSetCharaImage));
         }
 
         static bool BeforeOpenTalk(object[] __args, ref bool __result)
@@ -127,9 +116,7 @@ namespace CrimeSightRevival.Mods
         static void Read()
         {
             string held = Replays.Held("roster.json");     // a replay: its match's
-            string sig = "";
-            if (held != null) sig = "held:" + held.Length + ":" + held.GetHashCode();
-            else try { var fi = new FileInfo(File_); if (fi.Exists) sig = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks; } catch { }
+            string sig = held != null ? "held:" + held.Length + ":" + held.GetHashCode() : LiveMods.FileSig(File_) ?? "";
             if (sig == _sig) return;
             _sig = sig;
             State st = null;
@@ -952,7 +939,7 @@ namespace CrimeSightRevival.Mods
             string key = field + "|" + w + "x" + h;
             if (_under.TryGetValue(key, out var have)) return have;
             Task<Color32[]> bg = null;
-            string path = Path.Combine(LiveMods.LiveDir, "cache", "back_" + field + ".png");
+            string path = BackPath(field);
             try
             {
                 if (TexDec.Reads(path, w, h)) bg = Task.Run(() => TexDec.Pixels(File.ReadAllBytes(path), out _, out _));
@@ -975,9 +962,7 @@ namespace CrimeSightRevival.Mods
                             var px = CleanBackground(all, w, h, field == "resultTargetSprite" ? Bullseye : Spider);
                             try
                             {
-                                Directory.CreateDirectory(Path.GetDirectoryName(path));
-                                File.WriteAllBytes(path + ".part", TexDec.ToPng(px, w, h));
-                                File.Move(path + ".part", path, true);
+                                TexDec.Save(path, px, w, h);
                             }
                             catch { }
                             return px;
@@ -988,6 +973,8 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Warn("under" + field, "[Characters] " + field + " background: " + e.Message); }
             return _under[key] = bg;
         }
+
+        static string BackPath(string field) => Path.Combine(LiveMods.LiveDir, "cache", "back_" + field + ".png");
 
         static Color32[] CleanBackground(List<Color32[]> all, int w, int h, Func<float, float, bool> drawing)
         {
@@ -1062,7 +1049,7 @@ namespace CrimeSightRevival.Mods
             int w = orig.w, h = orig.h;
             if (w < 4 || h < 4 || w > 2048 || h > 2048) return null;
             Color32[] src = null; int sw = 0, sh = 0; float scale = 1, x0 = 0, y0 = 0;
-            bool whole = false, ghost = false; float gScale = 1, gx0 = 0, gy0 = 0, mid = 0;
+            bool whole = false, ghost = false; float gScale = 1, gx0 = 0, gy0 = 0;
             if (img != null)
             {
                 // the figure is framed (without the transparent area around it) from the top, centred across the
@@ -1090,7 +1077,7 @@ namespace CrimeSightRevival.Mods
                 float top = fg0.y1 + 1 + winH * above;
                 y0 = top - winH;
                 scale = w / winW;
-                mid = orig.fullW / 2f - FM.Clamp(orig.offX, 0f, Math.Max(0f, orig.fullW - w));
+                float mid = orig.fullW / 2f - FM.Clamp(orig.offX, 0f, Math.Max(0f, orig.fullW - w));
                 x0 = (cx ?? (fg0.x0 + fg0.x1 + 1) / 2f) - mid / scale;
                 ghost = whole && field != "charaIntroLookIcon";               // (the introduction has its own: its face picture)
                 if (ghost)
@@ -1175,7 +1162,7 @@ namespace CrimeSightRevival.Mods
                         : rowFade != null ? (byte)(255f * rowFade[y])
                         : hull != null && tileBg != null ? (byte)(FM.Clamp01(edge + 0.5f) * 255f)
                         : hull != null
-                        ? (byte)(FM.Clamp01(Math.Min(x + 0.5f - hullL[y], hullR[y] - x - 0.5f) + 0.5f) * (fade != null ? fade[y * w + x] : 255f))
+                        ? (byte)(FM.Clamp01(edge + 0.5f) * (fade != null ? fade[y * w + x] : 255f))
                         : mask[y * w + x].a;
                     if (m == 0) { dst[y * w + x] = Px.C(0, 0, 0, 0); continue; }
                     Color32 c;
@@ -1194,12 +1181,7 @@ namespace CrimeSightRevival.Mods
                             }
                         }
                         if (frame) { c = mask[y * w + x]; c.a = 255; }
-                        else if (tileBg is Color32 t)                           // a framed tile: the figure on its background
-                        {
-                            float fa = c.a / 255f, ba = t.a / 255f * (1 - fa), oa = fa + ba;
-                            c = oa <= 0f ? Px.C(0, 0, 0, 0)
-                                : Px.C((byte)((c.r * fa + t.r * ba) / oa), (byte)((c.g * fa + t.g * ba) / oa), (byte)((c.b * fa + t.b * ba) / oa), (byte)(oa * 255f));
-                        }
+                        else if (tileBg is Color32 t) c = Over(c, t);           // a framed tile: the figure on its background
                     }
                     else if (cutout) c = bg;                                  // a character's silhouette, in dark
                     else
@@ -1358,8 +1340,8 @@ namespace CrimeSightRevival.Mods
                 : Px.C((byte)((f.r * fa + b.r * ba) / oa), (byte)((f.g * fa + b.g * ba) / oa), (byte)((f.b * fa + b.b * ba) / oa), (byte)(oa * 255f));
         }
 
-        static bool White(Color32 c) => c.a > 128 && c.r * 0.3f + c.g * 0.59f + c.b * 0.11f > 185 && Math.Max(c.r, Math.Max(c.g, c.b)) - Math.Min(c.r, Math.Min(c.g, c.b)) < 40;
-        static float Lum(Color32 c) => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
+        static bool White(Color32 c) => c.a > 128 && Lum(c) > 185 && Math.Max(c.r, Math.Max(c.g, c.b)) - Math.Min(c.r, Math.Min(c.g, c.b)) < 40;
+        internal static float Lum(Color32 c) => c.r * 0.3f + c.g * 0.59f + c.b * 0.11f;
 
         // ------------------------------------------------------------ drawn tiles
         // The game has no empty accusation tile, off-screen icon or action icon (each has its character painted in), so
@@ -1551,11 +1533,9 @@ namespace CrimeSightRevival.Mods
                     {
                         var (ax, ay) = lines[i]; var (bx, by) = lines[i + 1];
                         if (turn == 1) { ax = w - ax; ay = h - ay; bx = w - bx; by = h - by; }
-                        float ex = bx - ax, ey = by - ay, t = FM.Clamp01(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey));
-                        float ddx = px - (ax + ex * t), ddy = py - (ay + ey * t);
-                        best = Math.Min(best, ddx * ddx + ddy * ddy);
+                        best = Math.Min(best, Seg(px, py, ax, ay, bx, by));
                     }
-                return FM.Sqrt(best);
+                return best;
             }
             // the labels: built in, in the tile's colour (fainter on the killer's)
             var labels = kind == 1 ? _labels : null;
@@ -1572,13 +1552,8 @@ namespace CrimeSightRevival.Mods
                 float best = float.MaxValue;
                 foreach (var pl in inset)
                     for (int i = 0; i + 1 < pl.Length; i++)
-                    {
-                        float ax = pl[i].Item1 * q, ay = pl[i].Item2 * q, bx = pl[i + 1].Item1 * q, by = pl[i + 1].Item2 * q;
-                        float ex = bx - ax, ey = by - ay, t = FM.Clamp01(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey));
-                        float ddx = px - (ax + ex * t), ddy = py - (ay + ey * t);
-                        best = Math.Min(best, ddx * ddx + ddy * ddy);
-                    }
-                return FM.Sqrt(best);
+                        best = Math.Min(best, Seg(px, py, pl[i].Item1 * q, pl[i].Item2 * q, pl[i + 1].Item1 * q, pl[i + 1].Item2 * q));
+                return best;
             }
             // the killer's spider, from its own tile: the white shape at the top corner
             bool[] spider = null;
@@ -1673,6 +1648,14 @@ namespace CrimeSightRevival.Mods
                     Put(x, yt, c);
                 }
             return dst;
+        }
+
+        /// <summary>How far a point is from a line between two others.</summary>
+        internal static float Seg(float px, float py, float ax, float ay, float bx, float by)
+        {
+            float ex = bx - ax, ey = by - ay, t = FM.Clamp01(((px - ax) * ex + (py - ay) * ey) / (ex * ex + ey * ey));
+            float dx = px - (ax + ex * t), dy = py - (ay + ey * t);
+            return FM.Sqrt(dx * dx + dy * dy);
         }
 
         static bool InPoly((float x, float y)[] p, float x, float y)
@@ -1969,24 +1952,32 @@ namespace CrimeSightRevival.Mods
             return null;
         }
 
+        /// <summary>A texture's pixels at that size (also of one the game doesn't let be read).</summary>
         internal static Color32[] TexPixels(Texture src, int w, int h)
         {
             try
             {
-                var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
-                Graphics.Blit(src, rt);
-                var prev = RenderTexture.active;
-                RenderTexture.active = rt;
-                var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-                t.Apply();
-                RenderTexture.active = prev;
-                RenderTexture.ReleaseTemporary(rt);
+                var t = ReadBack(src, w, h, Vector2.one, Vector2.zero);
                 var px = Px.Get(t);
                 UnityEngine.Object.Destroy(t);
                 return px;
             }
             catch { return null; }
+        }
+
+        /// <summary>A copy of a piece of a texture that can be read.</summary>
+        static Texture2D ReadBack(Texture src, int w, int h, Vector2 scale, Vector2 offset)
+        {
+            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(src, rt, scale, offset);
+            var prev = RenderTexture.active;
+            RenderTexture.active = rt;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            t.Apply();
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            return t;
         }
 
         /// <summary>The plate's pixels from the photos of the first letter and of "x  rest" (white on black). null
@@ -2216,6 +2207,49 @@ namespace CrimeSightRevival.Mods
             catch { return null; }
         }
 
+        static readonly Dictionary<string, Texture2D> _busts = new();
+
+        /// <summary>A photo taken from a model, for the Character Selection's cards: cut at the chest like the game's faces
+        /// there (the head a bit over half of it) and, if it's wider than they are (wings, long hair, arms out), at the sides,
+        /// around the neck; its bottom, its shoulders and what is cut fade like theirs.</summary>
+        internal static Texture2D Bust(string photo)
+        {
+            if (_busts.TryGetValue(photo, out var have) && have != null) return have;
+            var t = LoadImage(photo);
+            if (t == null || NeckOf(photo) is not Vector2 neck || neck.y >= t.height - 1) return t;
+            try
+            {
+                var src = Px.Get(t);
+                int w = t.width, h = t.height;
+                float head = h - neck.y;                                         // from the top to the neck
+                int bh = Math.Min(h, (int)(head / 0.55f)), from = h - bh, x0 = w, x1 = -1;
+                for (int y = from; y < h; y++)
+                    for (int x = 0; x < w; x++)
+                        if (src[y * w + x].a > 8) { x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); }
+                if (x1 < x0) return t;
+                int half = (int)(bh * 0.44f), nx = (int)FM.Clamp(neck.x, x0, x1);
+                bool cutL = nx - half > x0, cutR = nx + half < x1;
+                if (cutL) x0 = nx - half;
+                if (cutR) x1 = nx + half;
+                static float Smooth(float v) { v = FM.Clamp01(v); return v * v * (3f - 2f * v); }
+                int bw = x1 - x0 + 1;
+                var px = new Color32[bw * bh];
+                for (int y = 0; y < bh; y++)
+                {
+                    float up = Smooth(y / (bh * 0.24f)), body = Smooth((bh - 1 - y - head) / (bh * 0.12f));
+                    for (int x = 0; x < bw; x++)
+                    {
+                        var c = src[(from + y) * w + x0 + x];
+                        float l = Smooth(x / (bw * 0.12f)), r = Smooth((bw - 1 - x) / (bw * 0.12f));
+                        c.a = (byte)(c.a * up * (1f - (cutL ? 1f : body) * (1f - l)) * (1f - (cutR ? 1f : body) * (1f - r)));
+                        px[y * bw + x] = c;
+                    }
+                }
+                return _busts[photo] = Px.Make(bw, bh, px, "csr_bust", true);
+            }
+            catch (Exception e) { Warn("bust" + photo, "[Characters] card picture: " + e.Message); return t; }
+        }
+
         static readonly Dictionary<string, float> _autoFirst = new();     // photo path -> when it was first wanted
         static readonly HashSet<string> _autoTaking = new(), _autoFailed = new();   // photo paths
         const float AutoWait = 10f;
@@ -2233,13 +2267,15 @@ namespace CrimeSightRevival.Mods
                 foreach (var kind in new[] { "photo_*", "photofull_*", "ruler_*" })
                     foreach (var f in Directory.GetFiles(cache, kind))
                         if (other || File.GetLastWriteTimeUtc(f) < DateTime.UtcNow.AddDays(-30)) File.Delete(f);
+                foreach (var kind in new[] { "orig*.png", "face_*.png", "auto*", "bg_*.png" })                    // earlier versions' names
+                    foreach (var f in Directory.GetFiles(cache, kind)) File.Delete(f);
                 if (other) File.WriteAllText(mark, build);
             }
             catch (Exception e) { Plugin.L.LogWarning("[Characters] old photos: " + e.Message); }
         }
 
         /// <summary>The character the photo is taken on (its skeleton and idle pose): the one it takes its animations
-        /// from, the same in every seat (as RosterUi.BaseOf).</summary>
+        /// from, the same in every seat.</summary>
         internal static string PhotoBase(string animFrom) => Array.IndexOf(Pawns, animFrom) >= 0 ? animFrom : Pawns[0];
 
         /// <summary>A character's portrait image: its own; without one, the one taken from its model once it's made;
@@ -2308,8 +2344,7 @@ namespace CrimeSightRevival.Mods
                     var cut = CutOut(px, w, h, bg, out int cw, out int ch, out int cutX, out int cutY);
                     Directory.CreateDirectory(Path.GetDirectoryName(path));
                     File.WriteAllText(NeckPath(path), at is Vector2 v ? (int)(v.x - cutX) + " " + (int)(v.y - cutY) : "");
-                    File.WriteAllBytes(path + ".part", TexDec.ToPng(cut, cw, ch));
-                    File.Move(path + ".part", path, true);
+                    TexDec.Save(path, cut, cw, ch);
                 })));
             }, () =>
             {
@@ -2325,8 +2360,7 @@ namespace CrimeSightRevival.Mods
         static void AutoForPool()
         {
             string file = Path.Combine(LiveMods.LiveDir, "roster_pool.json");
-            string sig;
-            try { var fi = new FileInfo(file); sig = fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : ""; } catch { return; }
+            string sig = LiveMods.FileSig(file) ?? "";
             if (sig == _poolSig) return;
             if (sig == "") { _poolSig = ""; return; }
             bool pending = false;
@@ -2359,14 +2393,6 @@ namespace CrimeSightRevival.Mods
             _nextCache = Time.unscaledTime + 10f;
             string dir = Path.Combine(LiveMods.LiveDir, "cache");
             Directory.CreateDirectory(dir);
-            try
-            {
-                foreach (var old in Directory.GetFiles(dir, "orig*.png")) File.Delete(old);                  // the earlier ones
-                foreach (var old in Directory.GetFiles(dir, "face_*.png")) File.Delete(old);
-                foreach (var old in Directory.GetFiles(dir, "auto*")) File.Delete(old);
-                foreach (var old in Directory.GetFiles(dir, "bg_*.png")) File.Delete(old);
-            }
-            catch { }
 
             bool needMono = false, needColor = false;
             foreach (var k in Pawns) { if (!File.Exists(MonoPath(k))) needMono = true; if (!File.Exists(ColorPath(k))) needColor = true; }
@@ -2392,7 +2418,7 @@ namespace CrimeSightRevival.Mods
             // the result photo background, already in the room (so it costs nothing when the match starts)
             foreach (var f in new[] { "resultKillerSprite", "resultTargetSprite" })
             {
-                if (File.Exists(Path.Combine(dir, "back_" + f + ".png"))) continue;
+                if (File.Exists(BackPath(f))) continue;
                 foreach (var kv in FindPawnData())
                 {
                     var sp = GetSp(kv.Value, f);
@@ -2479,17 +2505,8 @@ namespace CrimeSightRevival.Mods
         {
             var src = sp.texture;
             var r = sp.textureRect;
-            int w = Math.Max(1, (int)r.width), h = Math.Max(1, (int)r.height);
-            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
-            Graphics.Blit(src, rt, new Vector2(r.width / src.width, r.height / src.height), new Vector2(r.x / src.width, r.y / src.height));
-            var prev = RenderTexture.active;
-            RenderTexture.active = rt;
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
-            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-            t.Apply();
-            RenderTexture.active = prev;
-            RenderTexture.ReleaseTemporary(rt);
-            return t;
+            return ReadBack(src, Math.Max(1, (int)r.width), Math.Max(1, (int)r.height),
+                            new Vector2(r.width / src.width, r.height / src.height), new Vector2(r.x / src.width, r.y / src.height));
         }
 
         // ------------------------------------------------------------ photos of models and texts (separate camera)

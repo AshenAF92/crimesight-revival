@@ -20,18 +20,8 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            var prefix = new HarmonyMethod(typeof(Attention).GetMethod(nameof(BeforeEvent),
-                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-            foreach (var e in Events)
-            {
-                try
-                {
-                    var m = AccessTools.Method(typeof(NetworkManager), "EventControlCommand" + e);
-                    if (m == null) { Plugin.L.LogWarning("[Attention] method not found: " + e); continue; }
-                    h.Patch(m, prefix: prefix);
-                }
-                catch (Exception ex) { Plugin.L.LogWarning("[Attention] " + e + ": " + ex.Message); }
-            }
+            var on = new Hook(h, "Attention", typeof(Attention));
+            foreach (var e in Events) on.On(typeof(NetworkManager), "EventControlCommand" + e, prefix: nameof(BeforeEvent));
         }
 
         [StructLayout(LayoutKind.Sequential)]

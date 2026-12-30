@@ -32,18 +32,13 @@ namespace CrimeSightRevival.Mods
 
         internal static void Init(Harmony h)
         {
-            const System.Reflection.BindingFlags F = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-            void On(Type type, string method, string mine)
-            {
-                try { h.Patch(AccessTools.DeclaredMethod(type, method), prefix: new HarmonyMethod(typeof(RulerArt).GetMethod(mine, F))); }
-                catch (Exception e) { Plugin.L.LogWarning("[Models] pictures, " + type.Name + ": " + e.Message); }
-            }
-            On(typeof(CharaTalkDialogue), "OpenTalkDialogue", nameof(BeforeTalk));
-            On(typeof(Hud), "OpenCutSceneSherlock", nameof(BeforeHud));
-            On(typeof(Hud), "OpenCutSceneMoriarty", nameof(BeforeHud));
-            On(typeof(NoticeRoleToast), "Awake", nameof(BeforeToast));
-            On(typeof(ResultHud), "Awake", nameof(BeforeResults));
-            On(typeof(ResultHud), "SetBGAIImage", nameof(BeforeResultsShow));
+            var on = new Hook(h, "Models", typeof(RulerArt));
+            on.On(typeof(CharaTalkDialogue), "OpenTalkDialogue", prefix: nameof(BeforeTalk));
+            on.On(typeof(Hud), "OpenCutSceneSherlock", prefix: nameof(BeforeHud));
+            on.On(typeof(Hud), "OpenCutSceneMoriarty", prefix: nameof(BeforeHud));
+            on.On(typeof(NoticeRoleToast), "Awake", prefix: nameof(BeforeToast));
+            on.On(typeof(ResultHud), "Awake", prefix: nameof(BeforeResults));
+            on.On(typeof(ResultHud), "SetBGAIImage", prefix: nameof(BeforeResultsShow));
         }
 
         static void BeforeTalk(ref HintTalkData __0) { var d = __0; Try("line", () => Dress(d)); }

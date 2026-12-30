@@ -68,7 +68,6 @@ namespace CrimeSightRevival.Mods
             try { return ReplayManager.IsReplay(); } catch { return false; }
         }
 
-
         // ------------------------------------------------------------ for Models and Roster
         /// <summary>While a replay plays: that live .json file as its match had it. Null otherwise (the file itself
         /// is read).</summary>

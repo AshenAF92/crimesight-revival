@@ -29,26 +29,11 @@ namespace CrimeSightRevival.Mods
     {
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(GameManager), nameof(GameManager.ResultPhaseCallback));
-                if (m == null) { Plugin.L.LogWarning("[Results] GameManager.ResultPhaseCallback not found"); return; }
-                h.Patch(m, postfix: new HarmonyMethod(typeof(ResultNames).GetMethod(nameof(After),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-                var pre = new HarmonyMethod(typeof(ResultNames).GetMethod(nameof(BeforeHud),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                foreach (var name in new[] { nameof(ResultHud.SetText), nameof(ResultHud.SetSideInfomations) })
-                {
-                    var hm = AccessTools.Method(typeof(ResultHud), name);
-                    if (hm == null) Plugin.L.LogWarning("[Results] ResultHud." + name + " not found");
-                    else h.Patch(hm, prefix: pre);
-                }
-                var a = AccessTools.Method(typeof(GameManager), nameof(GameManager.OnAnswerReturn));
-                if (a == null) Plugin.L.LogWarning("[Results] GameManager.OnAnswerReturn not found");
-                else h.Patch(a, postfix: new HarmonyMethod(typeof(ResultNames).GetMethod(nameof(AfterAnswer),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Results] " + e.Message); }
+            var on = new Hook(h, "Results", typeof(ResultNames));
+            on.On(typeof(GameManager), nameof(GameManager.ResultPhaseCallback), postfix: nameof(After));
+            on.On(typeof(GameManager), nameof(GameManager.OnAnswerReturn), postfix: nameof(AfterAnswer));
+            on.On(typeof(ResultHud), nameof(ResultHud.SetText), prefix: nameof(BeforeHud));
+            on.On(typeof(ResultHud), nameof(ResultHud.SetSideInfomations), prefix: nameof(BeforeHud));
         }
 
         static string Server(Dict d, string key)
@@ -102,14 +87,20 @@ namespace CrimeSightRevival.Mods
                 if (Bad(r.GetIreneCriminalPlayerId()) && !Bad(ireI)) { r.SetIrenePlayerId(ref ireI); k++; }
                 if (Bad(r.GetWatsonPlayerId()) && !Bad(watI)) { r.SetWatsonPlayerId(ref watI); k++; }
                 if (k > 0) Plugin.L.LogInfo($"[Results] {k} role colour(s) taken from the room list");
-                int c = 0;
-                if (string.IsNullOrEmpty(r.DetectivePlayerName) && det != null) { r.DetectivePlayerName = det; c++; }
-                if (string.IsNullOrEmpty(r.CriminalPlayerName) && cri != null) { r.CriminalPlayerName = cri; c++; }
-                if (string.IsNullOrEmpty(r.IrenePlayerName) && ire != null) { r.IrenePlayerName = ire; c++; }
-                if (string.IsNullOrEmpty(r.WatsonPlayerName) && wat != null) { r.WatsonPlayerName = wat; c++; }
-                if (c > 0) Plugin.L.LogInfo($"[Results] {c} role name(s) taken from the room list");
+                FillNames(r, det, cri, ire, wat, "the room list");
             }
             catch (Exception e) { Plugin.L.LogWarning("[Results] " + e.Message); }
+        }
+
+        /// <summary>The names still missing, from where they are known (null: not known).</summary>
+        static void FillNames(ResultInfo r, string detective, string criminal, string irene, string watson, string from)
+        {
+            int n = 0;
+            if (string.IsNullOrEmpty(r.DetectivePlayerName) && detective != null) { r.DetectivePlayerName = detective; n++; }
+            if (string.IsNullOrEmpty(r.CriminalPlayerName) && criminal != null) { r.CriminalPlayerName = criminal; n++; }
+            if (string.IsNullOrEmpty(r.IrenePlayerName) && irene != null) { r.IrenePlayerName = irene; n++; }
+            if (string.IsNullOrEmpty(r.WatsonPlayerName) && watson != null) { r.WatsonPlayerName = watson; n++; }
+            if (n > 0) Plugin.L.LogInfo($"[Results] {n} role name(s) taken from {from}");
         }
 
         static void AfterAnswer(AnswerPhaseData __0)
@@ -118,13 +109,7 @@ namespace CrimeSightRevival.Mods
             {
                 var r = GameManager.instance?.resultInfo;
                 if (r == null || __0 == null) return;
-                int n = 0;
-                string s;
-                if (string.IsNullOrEmpty(r.DetectivePlayerName) && (s = First(__0.SherlockNames)) != null) { r.DetectivePlayerName = s; n++; }
-                if (string.IsNullOrEmpty(r.CriminalPlayerName) && (s = First(__0.MoriartyNames)) != null) { r.CriminalPlayerName = s; n++; }
-                if (string.IsNullOrEmpty(r.IrenePlayerName) && (s = First(__0.IreneNames)) != null) { r.IrenePlayerName = s; n++; }
-                if (string.IsNullOrEmpty(r.WatsonPlayerName) && (s = First(__0.WatsonNames)) != null) { r.WatsonPlayerName = s; n++; }
-                if (n > 0) Plugin.L.LogInfo($"[Results] {n} role name(s) taken from the answer phase");
+                FillNames(r, First(__0.SherlockNames), First(__0.MoriartyNames), First(__0.IreneNames), First(__0.WatsonNames), "the answer phase");
             }
             catch (Exception e) { Plugin.L.LogWarning("[Results] " + e.Message); }
         }
@@ -135,13 +120,7 @@ namespace CrimeSightRevival.Mods
             {
                 var r = GameManager.instance?.resultInfo;
                 if (r == null) return;
-                int n = 0;
-                string s;
-                if (string.IsNullOrEmpty(r.DetectivePlayerName) && (s = Server(__0, "detective_name")) != null) { r.DetectivePlayerName = s; n++; }
-                if (string.IsNullOrEmpty(r.CriminalPlayerName) && (s = Server(__0, "criminal_name")) != null) { r.CriminalPlayerName = s; n++; }
-                if (string.IsNullOrEmpty(r.IrenePlayerName) && (s = Server(__0, "irene_name")) != null) { r.IrenePlayerName = s; n++; }
-                if (string.IsNullOrEmpty(r.WatsonPlayerName) && (s = Server(__0, "watson_name")) != null) { r.WatsonPlayerName = s; n++; }
-                if (n > 0) Plugin.L.LogInfo($"[Results] {n} role name(s) taken from the server");
+                FillNames(r, Server(__0, "detective_name"), Server(__0, "criminal_name"), Server(__0, "irene_name"), Server(__0, "watson_name"), "the server");
             }
             catch (Exception e) { Plugin.L.LogWarning("[Results] " + e.Message); }
         }
@@ -151,14 +130,8 @@ namespace CrimeSightRevival.Mods
     {
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(OutGameRematchPopup), "ClickConfirm");
-                if (m == null) { Plugin.L.LogWarning("[Rematch] OutGameRematchPopup.ClickConfirm not found"); return; }
-                h.Patch(m, prefix: new HarmonyMethod(typeof(QuickRematch).GetMethod(nameof(BeforeConfirm),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Rematch] " + e.Message); }
+            var on = new Hook(h, "Rematch", typeof(QuickRematch));
+            on.On(typeof(OutGameRematchPopup), "ClickConfirm", prefix: nameof(BeforeConfirm));
         }
 
         static bool BeforeConfirm(OutGameRematchPopup __instance)

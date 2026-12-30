@@ -96,15 +96,10 @@ namespace CrimeSightRevival.Mods
         // left it on screen up to a second): from when the game creates it (Start), it is tried every frame.
         internal static void Init(Harmony h)
         {
-            try
-            {
-                var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-                HarmonyMethod M(string n) => new HarmonyMethod(typeof(Models).GetMethod(n, flags));
-                h.Patch(AccessTools.Method(typeof(Pawn), "Start"), postfix: M(nameof(PawnStart)));
-                h.Patch(AccessTools.Method(typeof(Threat), "Start"), postfix: M(nameof(ThreatStart)));
-                h.Patch(AccessTools.DeclaredMethod(typeof(UTJ.SpringManager), "Awake"), postfix: M(nameof(ClothAwake)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Models] character hooks: " + e.Message); }
+            var on = new Hook(h, "Models", typeof(Models));
+            on.On(typeof(Pawn), "Start", postfix: nameof(PawnStart));
+            on.On(typeof(Threat), "Start", postfix: nameof(ThreatStart));
+            on.On(typeof(UTJ.SpringManager), "Awake", postfix: nameof(ClothAwake));
         }
 
         static void PawnStart(Pawn __instance) { var d = __instance?.pawnTypeData; if (d != null) Born(__instance.gameObject, d.name); }
@@ -221,9 +216,7 @@ namespace CrimeSightRevival.Mods
         static void ReadConfig()
         {
             string held = Replays.Held("models.json");     // a replay: its match's
-            string sig = "";
-            if (held != null) sig = "held:" + held.Length + ":" + held.GetHashCode();
-            else try { var fi = new FileInfo(File_); if (fi.Exists) sig = fi.Length + ":" + fi.LastWriteTimeUtc.Ticks; } catch { }
+            string sig = held != null ? "held:" + held.Length + ":" + held.GetHashCode() : LiveMods.FileSig(File_) ?? "";
             string json = sig;
             sig += CustomSigs(_swaps) + AnimSigs(_anims);  // a .glb changed with the game open is reloaded too
             if (sig == _sig) return;
@@ -363,6 +356,14 @@ namespace CrimeSightRevival.Mods
                 if (t == null) Warn("tpl" + target, "[Models] cannot find " + target + " in KillCutPrefab");
                 return t != null ? t.gameObject : null;
             }
+            var prefab = TypePrefab(target);
+            if (prefab == null) Warn("tpl" + target, "[Models] cannot find model " + target);
+            return prefab;
+        }
+
+        /// <summary>The model of a character or a threat, if the game has it loaded.</summary>
+        static GameObject TypePrefab(string target)
+        {
             foreach (var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<PawnTypeData>()))
             {
                 var d = o.TryCast<PawnTypeData>();
@@ -373,8 +374,15 @@ namespace CrimeSightRevival.Mods
                 var d = o.TryCast<ThreatTypeData>();
                 if (d != null && d.name == target && d.modelPrefab != null) return d.modelPrefab;
             }
-            Warn("tpl" + target, "[Models] cannot find model " + target);
             return null;
+        }
+
+        /// <summary>What there is in a model, by its name (the first with each one).</summary>
+        static Dictionary<string, Transform> ByName(GameObject root)
+        {
+            var all = new Dictionary<string, Transform>();
+            foreach (var t in root.GetComponentsInChildren<Transform>(true)) all.TryAdd(t.name, t);
+            return all;
         }
 
         /// <summary>Whether the murder scene has been loaded, asking for it (true as well if it can't be).</summary>
@@ -435,12 +443,8 @@ namespace CrimeSightRevival.Mods
 
         static Applied Apply(GameObject root, GameObject tpl, string target, string key)
         {
-            var bones = new Dictionary<string, Transform>();
-            foreach (var t in root.GetComponentsInChildren<Transform>(true))
-                if (!bones.ContainsKey(t.name)) bones[t.name] = t;
-            var tplBones = new Dictionary<string, Transform>();
-            foreach (var t in tpl.GetComponentsInChildren<Transform>(true))
-                if (!tplBones.ContainsKey(t.name)) tplBones[t.name] = t;
+            var bones = ByName(root);
+            var tplBones = ByName(tpl);
 
             var tSmrs = tpl.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             if (tSmrs.Length == 0) { Warn("nosmr" + target, "[Models] " + target + " has no meshes"); return null; }
@@ -514,11 +518,10 @@ namespace CrimeSightRevival.Mods
                                                          string key, Applied a)
         {
             // the character's rest pose (its prefab), not the one it has now, mid-animation
-            var rest = new Dictionary<string, Transform>();
             GameObject mineTpl = null;
             try { mineTpl = Template(key); } catch { }
             if (mineTpl == null) return null;
-            foreach (var t in mineTpl.GetComponentsInChildren<Transform>(true)) if (!rest.ContainsKey(t.name)) rest[t.name] = t;
+            var rest = ByName(mineTpl);
 
             Transform top = null;
             foreach (var s in tSmrs)
@@ -535,7 +538,7 @@ namespace CrimeSightRevival.Mods
             var links = new List<Link>();
             void Copy(Transform src, Transform parent, int depth)
             {
-                var go = new GameObject("CSR_" + src.name);
+                var go = new GameObject(CopyName(src.name));
                 go.layer = parent.gameObject.layer;
                 go.transform.SetParent(parent, false);
                 go.transform.localPosition = src.localPosition;
@@ -563,6 +566,11 @@ namespace CrimeSightRevival.Mods
             Plugin.L.LogInfo($"[Models] {key}: the model on its own skeleton ({mine.Count} bones, {links.Count} following the character)");
             return mine;
         }
+
+        /// <summary>The name of our copy of a bone. The item points' lose their "_Item_": the game lists everything with it
+        /// under a character as it starts, and stopped at the second one with the same name (the character then
+        /// always counted as idle: nothing waited for its animations).</summary>
+        static string CopyName(string bone) => "CSR_" + bone.Replace("_Item_", "_Point_");
 
         /// <summary>The bone with that name in the character; if it doesn't have it (cape, coat tail...), it is
         /// created hanging from the same parent as in the other model and in the same rest pose.</summary>

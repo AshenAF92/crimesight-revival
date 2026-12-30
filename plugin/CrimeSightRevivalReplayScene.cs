@@ -205,7 +205,7 @@ namespace CrimeSightRevival.Mods
             if (_scene || gm == null || !ReplayManager.IsReplay()) return;
             if (Time.unscaledTime - _sceneSince < 0.5f) return;         // one click too many on the arrow
             _scene = true;
-            Sfx(AudioManager.PlayOutGameDecideClick);
+            UiParts.Sfx(AudioManager.PlayOutGameDecideClick);
             gm.StartCoroutine(Scene(gm, ReplayManager.Instance).WrapToIl2Cpp());
         }
 
@@ -278,9 +278,9 @@ namespace CrimeSightRevival.Mods
             gm.killerPawn = killerWas;
             gm.targetPawn = targetWas;
             rm.isPingDisplay = pings;
-            Sfx(() => AudioManager.SetCutSceneNormalState());
-            foreach (var s in sounds) Sfx(() => AudioManager.PlayBG(s));
-            if (!string.IsNullOrEmpty(music)) Sfx(() => AudioManager.PlayBGM("Play_" + music));    // (it is kept without the "Play_")
+            UiParts.Sfx(() => AudioManager.SetCutSceneNormalState());
+            foreach (var s in sounds) UiParts.Sfx(() => AudioManager.PlayBG(s));
+            if (!string.IsNullOrEmpty(music)) UiParts.Sfx(() => AudioManager.PlayBGM("Play_" + music));    // (it is kept without the "Play_")
             yield return null;
             // (both scenes have a loader of their own that takes the place of the game's: gone with them, nothing would load
             // any more, the scene itself a second time included)

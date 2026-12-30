@@ -34,35 +34,19 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            Patch(h, AccessTools.Method(typeof(Button), nameof(Button.OnPointerClick)), nameof(BeforePress));
-            Patch(h, AccessTools.Method(typeof(Button), nameof(Button.OnSubmit)), nameof(BeforePress));
-            Patch(h, AccessTools.Method(typeof(NetworkManager), "EventControlCommandStartMatch"), nameof(BeforeStartMatch));
+            var on = new Hook(h, "Rejoin", typeof(Rejoin));
+            on.On(typeof(Button), nameof(Button.OnPointerClick), prefix: nameof(BeforePress));
+            on.On(typeof(Button), nameof(Button.OnSubmit), prefix: nameof(BeforePress));
+            on.On(typeof(NetworkManager), "EventControlCommandStartMatch", prefix: nameof(BeforeStartMatch));
             // sound while catching up (see "music and ambience while catching up" below)
-            Patch(h, AccessTools.Method(typeof(AudioVolumeManager), "SetRTPCVolumeValue"), nameof(BeforeVolume));
-            Patch(h, AccessTools.Method(typeof(AudioManager), "PlayBGM"), nameof(BeforePlayBGM));
-            Patch(h, AccessTools.Method(typeof(AudioManager), "StopBGM"), nameof(BeforeStopBGM));
-            Patch(h, AccessTools.Method(typeof(AudioManager), "PlayBG"), nameof(BeforePlayBG));
-            Patch(h, AccessTools.Method(typeof(AudioManager), "StopBG"), nameof(BeforeStopBG));
-            Patch(h, AccessTools.Method(typeof(AudioManager), "StopAllBG"), nameof(BeforeStopAllBG));
-            try
-            {
-                foreach (var m in typeof(AkSoundEngine).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public))
-                    if (m.Name == "PostEvent" && m.GetParameters().Length > 0)
-                        h.Patch(m, prefix: new HarmonyMethod(typeof(Rejoin).GetMethod(nameof(BeforePostEvent),
-                            System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Rejoin] sound engine: " + e.Message); }
-        }
-
-        static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix)
-        {
-            try
-            {
-                if (m == null) { Plugin.L.LogWarning("[Rejoin] method not found for " + prefix); return; }
-                h.Patch(m, prefix: new HarmonyMethod(typeof(Rejoin).GetMethod(prefix,
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Rejoin] " + m?.Name + ": " + e.Message); }
+            on.On(typeof(AudioVolumeManager), "SetRTPCVolumeValue", prefix: nameof(BeforeVolume));
+            on.On(typeof(AudioManager), "PlayBGM", prefix: nameof(BeforePlayBGM));
+            on.On(typeof(AudioManager), "StopBGM", prefix: nameof(BeforeStopBGM));
+            on.On(typeof(AudioManager), "PlayBG", prefix: nameof(BeforePlayBG));
+            on.On(typeof(AudioManager), "StopBG", prefix: nameof(BeforeStopBG));
+            on.On(typeof(AudioManager), "StopAllBG", prefix: nameof(BeforeStopAllBG));
+            foreach (var m in typeof(AkSoundEngine).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public))
+                if (m.Name == "PostEvent" && m.GetParameters().Length > 0) on.On(m, "AkSoundEngine.PostEvent", prefix: nameof(BeforePostEvent));
         }
 
         static string KeptRoom()
@@ -84,14 +68,14 @@ namespace CrimeSightRevival.Mods
         static string _room;
 
         /// <summary>The rejoin window is open (the gamepad answers it: CrimeSightRevivalPadUi.cs).</summary>
-        internal static bool Asking => _root != null;
+        internal static bool Asking => AskWindow.IsOpen(_win);
 
         static bool BeforePress(Button __instance)
         {
             try
             {
                 if (CatchingUp) return false;                       // nothing is pressed while catching up
-                if (_letThrough || _root != null || __instance == null) return true;
+                if (_letThrough || Asking || __instance == null) return true;
                 var home = PlayOf(__instance);
                 if (home == null) return true;
                 var button = __instance;
@@ -109,17 +93,17 @@ namespace CrimeSightRevival.Mods
         /// asks first and returns true: "go" is what Play does if you abandon it.</summary>
         internal static bool HoldPlay(Home home, Action go)
         {
-            if (_root != null) return true;
+            if (Asking) return true;
             var room = KeptRoom();
             if (room == null || room == _declined || home == null) return false;
             _home = home; _go = go; _room = room;
             Show();
-            return _root != null;
+            return Asking;
         }
 
         internal static void PadAnswer(bool rejoin)
         {
-            if (_root != null) Answer(rejoin);
+            if (Asking) Answer(rejoin);
         }
 
         /// <summary>The home screen whose Play button this is (null for any other button).</summary>
@@ -186,80 +170,20 @@ namespace CrimeSightRevival.Mods
         }
 
         // ---------------------------------------------------------------- the window
-        static GameObject _root;
-        static RectTransform _yesRect, _noRect;
-        static Image _yesImg, _noImg;
-        static Color _yesBase, _noBase;
-        static GameWindow _gw;
+        static AskWindow _win;
 
         static void Show()
         {
-            Hide();
-            try { AudioManager.PlayOutGameWindowOpen(); } catch { }
-            try
-            {
-                _root = new GameObject("CSR_Rejoin");
-                UnityEngine.Object.DontDestroyOnLoad(_root);
-                UiParts.Layer(_root, 32000, true);     // blocks clicks to the game while it is open
-                UiParts.Dim(_root.transform);
-
-                _gw = GameWindow.Create(_root.transform);
-                if (_gw != null)
-                {
-                    _gw.SetText(_gw.Title, GameLang.Pick(Title));
-                    _gw.SetText(_gw.Body, GameLang.Pick(Body));
-                    _yesImg = _gw.AddBottomButton(GameLang.Pick(Yes), false, 0, 2, GameWindow.Amber, out _yesRect, out _);
-                    _noImg = _gw.AddBottomButton(GameLang.Pick(No), false, 1, 2, null, out _noRect, out _);
-                    PopupAnim.Open(_root, _gw, PopupAnim.Kind.Small);     // comes in as Leave Room
-                }
-                else
-                {
-                    var sk = Skin.Get();
-                    var panel = sk.MakePanel(_root.transform, new Vector2(860, 440)).transform;
-                    sk.MakeText(panel, GameLang.Pick(Title), 38, new Vector2(0, 160), new Vector2(780, 60), true);
-                    sk.MakeText(panel, GameLang.Pick(Body), 26, new Vector2(0, 30), new Vector2(780, 180), false);
-                    var bs = new Vector2(236, 64);
-                    _yesImg = sk.MakeButton(panel, GameLang.Pick(Yes), true, new Vector2(-140, -155), bs, 26, out _yesRect, out _);
-                    _noImg = sk.MakeButton(panel, GameLang.Pick(No), false, new Vector2(140, -155), bs, 26, out _noRect, out _);
-                    _yesBase = _yesImg.color; _noBase = _noImg.color;
-                }
-                if (_yesImg != null) AsyncMatch.HoverSound(_yesImg.gameObject, () => true);
-                if (_noImg != null) AsyncMatch.HoverSound(_noImg.gameObject, () => true);
-                Plugin.L.LogInfo("[Rejoin] asking about match " + _room);
-            }
-            catch (Exception e)
-            {
-                Plugin.L.LogWarning("[Rejoin] couldn't show the window: " + e.Message);
-                Hide();
-            }
+            Hide(false);
+            _win = AskWindow.Open("CSR_Rejoin", GameLang.Pick(Title), GameLang.Pick(Body), GameLang.Pick(Yes), GameLang.Pick(No));
+            if (_win != null) Plugin.L.LogInfo("[Rejoin] asking about match " + _room);
         }
 
         /// <summary>animate: it goes as Leave Room (when answered).</summary>
-        static void Hide(bool animate = false)
+        static void Hide(bool animate)
         {
-            if (_root != null)
-            {
-                if (animate) PopupAnim.Close(_root, _gw, PopupAnim.Kind.Small);
-                else UnityEngine.Object.Destroy(_root);
-            }
-            _root = null; _yesRect = _noRect = null; _yesImg = _noImg = null; _gw = null;
-        }
-
-        static void Clicks()
-        {
-            if (Pad.Active) Pad.Beside(_yesRect, "start");      // the gamepad's button (B, back, has no icon)
-            Vector2 mouse = Input.mousePosition;
-            bool overYes = _yesRect != null && RectTransformUtility.RectangleContainsScreenPoint(_yesRect, mouse, null);
-            bool overNo = _noRect != null && RectTransformUtility.RectangleContainsScreenPoint(_noRect, mouse, null);
-            if (_gw != null) _gw.KeepTexts();
-            else
-            {
-                if (_yesImg != null) _yesImg.color = overYes ? Skin.Hover(_yesBase) : _yesBase;
-                if (_noImg != null) _noImg.color = overNo ? Skin.Hover(_noBase) : _noBase;
-            }
-            if (!Input.GetMouseButtonDown(0)) return;
-            if (overYes) Answer(true);
-            else if (overNo) Answer(false);
+            _win?.Close(animate);
+            _win = null;
         }
 
         // ---------------------------------------------------------------- catching up
@@ -294,7 +218,7 @@ namespace CrimeSightRevival.Mods
                 CatchingUp = true;
                 _since = Time.unscaledTime;
                 _nextScan = 0f;
-                Hide();
+                Hide(false);
                 if (_cover == null) Cover();
                 _started.Clear();
                 SetVolumes(true);
@@ -374,7 +298,7 @@ namespace CrimeSightRevival.Mods
 
         public static void Frame()
         {
-            if (_root != null) Clicks();
+            if (Asking && _win.Clicked() is bool yes) Answer(yes);
             if (!CatchingUp) return;
             if (Time.unscaledTime - _since > MaxSeconds)
             {
@@ -459,7 +383,8 @@ namespace CrimeSightRevival.Mods
 
         static void BeforeStopAllBG() => _ambience.Clear();
 
-        static uint WwiseId(string name)
+        /// <summary>The sound engine's number for a name: 32-bit FNV-1 of it in lowercase.</summary>
+        internal static uint WwiseId(string name)
         {
             uint h = 2166136261;
             foreach (char c in name.ToLowerInvariant()) { h *= 16777619; h ^= (byte)c; }

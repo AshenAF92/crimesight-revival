@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Il2CppInterop.Runtime.InteropTypes;
 using UnityEngine;
 using Matrix = System.Numerics.Matrix4x4;
 using V2 = System.Numerics.Vector2;
@@ -77,9 +76,7 @@ namespace CrimeSightRevival.Mods
                     "side" => (made.Aside(), 1024, 1024),
                     _ => (made.Talk(picture.Substring(5)), 1776, 1400),
                 };
-                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file));
-                File.WriteAllBytes(file + ".part", TexDec.ToPng(px, w, h));
-                File.Move(file + ".part", file, true);
+                TexDec.Save(file, px, w, h);
             }
             Plugin.L.LogInfo("[Models] " + role + ": pictures made from " + wears.Split('|')[0] + " in " + (clock.ElapsedMilliseconds / 1000f).ToString("0.0") + " s");
         }

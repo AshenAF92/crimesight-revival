@@ -15,23 +15,12 @@ namespace CrimeSightRevival.Mods
     {
         public static void Init(Harmony h)
         {
-            Patch(h, AccessTools.Method(typeof(GameManager), nameof(GameManager.IsEnableSurrender)), postfix: nameof(AfterEnable));
-            Patch(h, AccessTools.Method(typeof(GameManager), nameof(GameManager.RunSurrender)), prefix: nameof(BeforeRun));
-            Patch(h, AccessTools.Method(typeof(GameManager), "AbandonCallback"), prefix: nameof(BeforeAbandon));
-            Patch(h, AccessTools.Method(typeof(ResultInfo), nameof(ResultInfo.SetResultType)), postfix: nameof(AfterResult));
-            Patch(h, AccessTools.Method(typeof(ResultInfo), nameof(ResultInfo.SetStateType)), postfix: nameof(AfterState));
-        }
-
-        static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix = null, string postfix = null)
-        {
-            try
-            {
-                if (m == null) { Plugin.L.LogWarning("[Quit] method not found"); return; }
-                HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(Quit).GetMethod(n,
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                h.Patch(m, prefix: Hm(prefix), postfix: Hm(postfix));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Quit] " + m?.Name + ": " + e.Message); }
+            var on = new Hook(h, "Quit", typeof(Quit));
+            on.On(typeof(GameManager), nameof(GameManager.IsEnableSurrender), postfix: nameof(AfterEnable));
+            on.On(typeof(GameManager), nameof(GameManager.RunSurrender), prefix: nameof(BeforeRun));
+            on.On(typeof(GameManager), "AbandonCallback", prefix: nameof(BeforeAbandon));
+            on.On(typeof(ResultInfo), nameof(ResultInfo.SetResultType), postfix: nameof(AfterResult));
+            on.On(typeof(ResultInfo), nameof(ResultInfo.SetStateType), postfix: nameof(AfterState));
         }
 
         // The only person in the room (the server's AIs have ids "bot0001"...)
@@ -104,10 +93,6 @@ namespace CrimeSightRevival.Mods
         // with who it really was. If it is Moriarty forfeiting, the game's is left.
         const string NoticeId = "ctg_name_info_game_end_surrender";
         static string _original;
-        static readonly Dictionary<string, string> RoleNames = new()
-        {
-            ["detective"] = "Sherlock", ["criminal"] = "Moriarty", ["irene"] = "Irene", ["watson"] = "Watson",
-        };
         // game language order: Japanese, English, French, Italian, German, Spanish, Portuguese, Russian,
         // Korean, Simplified Chinese, Traditional Chinese
         static readonly string[] Surrendered =
@@ -133,7 +118,7 @@ namespace CrimeSightRevival.Mods
             if (tm == null || tm.LangText == null) return;
             if (_original == null && tm.LangText.ContainsKey(NoticeId)) _original = tm.LangText[NoticeId];
             string text;
-            if (role == null || !RoleNames.TryGetValue(role, out var who) || (role == "criminal" && reason != "left"))
+            if (role == null || !Team.RoleNames.TryGetValue(role, out var who) || (role == "criminal" && reason != "left"))
                 text = _original;
             else
             {
@@ -178,16 +163,11 @@ namespace CrimeSightRevival.Mods
             try
             {
                 if (ReplayManager.IsReplay()) return true;
-                var nm = NetworkManager.Instance;
-                if (nm == null) return true;
+                if (NetworkManager.Instance == null) return true;
                 string msg = "{\"surrenderPlayerId\":\"" + (ApiServer.PlayerId ?? "") + "\"}";
                 _iSurrendered = Alone();             // with other people the server says who wins (csr_winner)
                 if (_iSurrendered) _winnerUntil = UnityEngine.Time.unscaledTime + 60f;
-                nm.Abandon(msg,
-                    Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() =>
-                        Plugin.L.LogInfo("[Quit] you surrendered"))),
-                    Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
-                        new Action<string, NetworkManager.ErrorCode>((m, c) => Plugin.L.LogWarning("[Quit] the server did not accept the surrender: " + m))));
+                Team.Tell(msg, why => Plugin.L.LogWarning("[Quit] the server did not accept the surrender: " + why));
                 Plugin.L.LogInfo("[Quit] surrendering to leave the match");
                 return false;
             }

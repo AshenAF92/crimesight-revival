@@ -57,8 +57,6 @@ namespace CrimeSightRevival.Mods
             "Повторов пока нет. Каждая завершённая партия сохраняется здесь.", "아직 리플레이가 없습니다. 끝낸 대전이 여기에 저장됩니다.",
             "还没有回放。每场结束的对战都会保存在这里。", "還沒有重播。每場結束的對戰都會保存在這裡。" };
 
-        static void Sfx(Action play) { try { play(); } catch { } }
-
         /// <summary>ReplayManager holds a whole match (the game's own check, quietly).</summary>
         static bool Whole()
         {
@@ -68,36 +66,24 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            Patch(h, typeof(ReplayManager), "SuccessGetUserReplay", post: nameof(AfterReplayFromServer));
+            var on = new Hook(h, "Replays", typeof(Replays));
+            on.On(typeof(ReplayManager), "SuccessGetUserReplay", postfix: nameof(AfterReplayFromServer));
             CleanUp();
-            Patch(h, typeof(OutGameSelectGameMenu), "Start", post: nameof(AfterMenuStart));
-            Patch(h, typeof(OutGameManager), "ReplayResult", pre: nameof(BeforeReplayResult));
-            Patch(h, typeof(ReplayManager), "BootReplay", pre: nameof(BeforeBootReplay), fin: nameof(BootReplayFailed));
-            Patch(h, typeof(OutGameManager), "SetRootPhase", post: nameof(AfterRootPhase));
-            Patch(h, typeof(Home), "Awake", pre: nameof(BeforeHome));
-            Patch(h, typeof(GameStartRegister), "OnStart", pre: nameof(BeforeRealMatch));
-            Patch(h, typeof(ItemManager), "CreateMatchItemList", pre: nameof(BeforeItemList));
+            on.On(typeof(OutGameSelectGameMenu), "Start", postfix: nameof(AfterMenuStart));
+            on.On(typeof(OutGameManager), "ReplayResult", prefix: nameof(BeforeReplayResult));
+            on.On(typeof(ReplayManager), "BootReplay", prefix: nameof(BeforeBootReplay), finalizer: nameof(BootReplayFailed));
+            on.On(typeof(OutGameManager), "SetRootPhase", postfix: nameof(AfterRootPhase));
+            on.On(typeof(Home), "Awake", prefix: nameof(BeforeHome));
+            on.On(typeof(GameStartRegister), "OnStart", prefix: nameof(BeforeRealMatch));
+            on.On(typeof(ItemManager), "CreateMatchItemList", prefix: nameof(BeforeItemList));
             // the ending's scene (CrimeSightRevivalReplayScene.cs)
-            Patch(h, typeof(GameManager), "PlayKillScene", pre: nameof(BeforeKillScene));
-            Patch(h, typeof(GameManager), "PlayKillPrevendScene", pre: nameof(BeforeStoppedScene));
-            Patch(h, typeof(GameManager), "GoToResult", pre: nameof(BeforeGoToResult));
-            Patch(h, typeof(CameraManager), "RestoreZoom", pre: nameof(BeforeRestoreZoom));
-            Patch(h, typeof(SteamSystem), "AddCountToUserStat", pre: nameof(BeforeCountStat));
-            Patch(h, typeof(InGameLogManager), "Regist", pre: nameof(BeforeLogLine), args: 3);
-        }
-
-        /// <summary>args: how many it takes, where several have that name.</summary>
-        static void Patch(Harmony h, Type t, string method, string pre = null, string post = null, string fin = null, int args = -1)
-        {
-            try
-            {
-                var m = args < 0 ? AccessTools.Method(t, method) : AccessTools.GetDeclaredMethods(t).Find(x => x.Name == method && x.GetParameters().Length == args);
-                if (m == null) { Plugin.L.LogWarning("[Replays] cannot find " + t.Name + "." + method); return; }
-                HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(Replays).GetMethod(n,
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                h.Patch(m, prefix: Hm(pre), postfix: Hm(post), finalizer: Hm(fin));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Replays] " + t.Name + "." + method + ": " + e.Message); }
+            on.On(typeof(GameManager), "PlayKillScene", prefix: nameof(BeforeKillScene));
+            on.On(typeof(GameManager), "PlayKillPrevendScene", prefix: nameof(BeforeStoppedScene));
+            on.On(typeof(GameManager), "GoToResult", prefix: nameof(BeforeGoToResult));
+            on.On(typeof(CameraManager), "RestoreZoom", prefix: nameof(BeforeRestoreZoom));
+            on.On(typeof(SteamSystem), "AddCountToUserStat", prefix: nameof(BeforeCountStat));
+            on.On(AccessTools.GetDeclaredMethods(typeof(InGameLogManager)).Find(x => x.Name == "Regist" && x.GetParameters().Length == 3),
+                "InGameLogManager.Regist", prefix: nameof(BeforeLogLine));
         }
 
         // ================================================================ saving
@@ -552,7 +538,7 @@ namespace CrimeSightRevival.Mods
                 try { UIScriptingHelper.SetMouseOverSoundEvent(b); } catch { }     // the copy loses the game's hover sound
             }
             SetIcon(copy);
-            var lt = m.SearchRoomTMP != null ? Find(copy.transform, _src.transform, m.SearchRoomTMP.transform) : null;
+            var lt = m.SearchRoomTMP != null ? UiParts.Same(copy.transform, _src.transform, m.SearchRoomTMP.transform) : null;
             _label = lt != null ? lt.GetComponent<TextMeshProUGUI>() : copy.GetComponentInChildren<TextMeshProUGUI>(true);
 
             var ts = new List<Transform>(); var td = new List<Transform>();
@@ -634,23 +620,8 @@ namespace CrimeSightRevival.Mods
             return sp;
         }
 
-        static Transform Find(Transform copy, Transform root, Transform child)
-        {
-            if (child == root) return copy;
-            if (!child.IsChildOf(root)) return null;
-            var path = new List<string>();
-            for (var t = child; t != null && t != root; t = t.parent) path.Insert(0, t.name);
-            return copy.Find(string.Join("/", path));
-        }
-
-        static bool Hot(Transform t)
-        {
-            var rt = t != null ? t.TryCast<RectTransform>() : null;
-            if (rt == null) return false;
-            var canvas = rt.GetComponentInParent<Canvas>();
-            Camera cam = canvas != null && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.rootCanvas.worldCamera : null;
-            return RectTransformUtility.RectangleContainsScreenPoint(rt, Input.mousePosition, cam);
-        }
+        static bool Hot(Transform t) =>
+            t != null && UiParts.Over(t.TryCast<RectTransform>(), Input.mousePosition, UiParts.CameraOf(t));
 
         public static void Frame()
         {
@@ -756,7 +727,7 @@ namespace CrimeSightRevival.Mods
 
         static void OpenList()
         {
-            Sfx(AudioManager.PlayOutGameDecideClick);
+            UiParts.Sfx(AudioManager.PlayOutGameDecideClick);
             ShowList();
             if (_list != null) PopupAnim.Open(_list, _gw, PopupAnim.Kind.Small);     // comes in as Search by ID
         }
@@ -836,7 +807,7 @@ namespace CrimeSightRevival.Mods
                     Scroll(scrollTo);
                 }
                 gw.AddBottomButton(GameLang.Game("ctg_system_button_text_close"), false, 0, 1, null, out _closeRect, out _);
-                Sfx(AudioManager.PlayOutGameWindowOpen);
+                UiParts.Sfx(AudioManager.PlayOutGameWindowOpen);
                 Plugin.L.LogInfo("[Replays] list: " + saved.Count + " saved");
             }
             catch (Exception e) { Plugin.L.LogWarning("[Replays] could not show the list: " + e); CloseList(); }
@@ -897,7 +868,7 @@ namespace CrimeSightRevival.Mods
                 gw.Body.alignment = TextAlignmentOptions.Center;
                 gw.AddBottomButton(GameLang.Game("ctg_name_button_text_yes"), true, 0, 2, null, out _yesRect, out _);
                 gw.AddBottomButton(GameLang.Game("ctg_name_button_text_no"), false, 1, 2, null, out _noRect, out _);
-                Sfx(AudioManager.PlayOutGameWindowOpen);
+                UiParts.Sfx(AudioManager.PlayOutGameWindowOpen);
             }
             catch (Exception x) { Plugin.L.LogWarning("[Replays] could not ask: " + x); CloseList(); }
         }
@@ -1075,21 +1046,19 @@ namespace CrimeSightRevival.Mods
         static float _step;
 
         /// <summary>Over a row's drawn part only (the rects of neighbouring rows overlap).</summary>
-        static bool OverRow(RectTransform r, Vector2 m) => Over(r, m) &&
+        static bool OverRow(RectTransform r, Vector2 m) => UiParts.Over(r, m) &&
             RectTransformUtility.ScreenPointToLocalPointInRectangle(r, m, null, out var p) && Math.Abs(p.y - r.rect.center.y) <= _step / 2f;
-
-        static bool Over(RectTransform r, Vector2 m) => r != null && RectTransformUtility.RectangleContainsScreenPoint(r, m, null);
 
         static int HotAt(Vector2 m)
         {
             for (int i = 0; i < _rows.Count; i++)
             {
-                if (!Over(_view, m)) break;                            // scrolled out of view
+                if (!UiParts.Over(_view, m)) break;                            // scrolled out of view
                 if (OverRow(_rows[i].rt, m)) return i;
                 if (OverRow(_rows[i].keep, m)) return KeepBase + i;
                 if (OverRow(_rows[i].del, m)) return DelBase + i;
             }
-            return Over(_closeRect, m) ? CloseHot : Over(_yesRect, m) ? YesHot : Over(_noRect, m) ? NoHot : -1;
+            return UiParts.Over(_closeRect, m) ? CloseHot : UiParts.Over(_yesRect, m) ? YesHot : UiParts.Over(_noRect, m) ? NoHot : -1;
         }
 
         static void ListFrame()
@@ -1099,16 +1068,16 @@ namespace CrimeSightRevival.Mods
             float wheel = Input.mouseScrollDelta.y;
             if (wheel != 0f && _maxScroll > 0f) Scroll((float)Math.Round((_scroll - Math.Sign(wheel) * _step) / _step) * _step);
             int hot = HotAt(Input.mousePosition);
-            if (hot != _hot) { _hot = hot; if (hot != -1) Sfx(AudioManager.PlayOutGameMouseOverButton); }
+            if (hot != _hot) { _hot = hot; if (hot != -1) UiParts.Sfx(AudioManager.PlayOutGameMouseOverButton); }
             if (!Input.GetMouseButtonDown(0) || hot == -1) return;
             if (hot == CloseHot || hot == NoHot) CancelList();
             else if (hot == YesHot) Delete(_asking);
             else if (hot >= KeepBase) ToggleKeep(hot - KeepBase);
-            else if (hot >= DelBase) { Sfx(AudioManager.PlayOutGameDecideClick); ShowAsk(_rows[hot - DelBase].e); }
+            else if (hot >= DelBase) { UiParts.Sfx(AudioManager.PlayOutGameDecideClick); ShowAsk(_rows[hot - DelBase].e); }
             else
             {
                 string path = _rows[hot].e.path;
-                Sfx(AudioManager.PlayOutGameDecideClick);
+                UiParts.Sfx(AudioManager.PlayOutGameDecideClick);
                 CloseList(true);
                 Boot(path);
             }
@@ -1116,7 +1085,7 @@ namespace CrimeSightRevival.Mods
 
         static void Delete(Entry e)
         {
-            Sfx(AudioManager.PlayOutGameDecideClick);
+            UiParts.Sfx(AudioManager.PlayOutGameDecideClick);
             try { File.Delete(e.path); Plugin.L.LogInfo("[Replays] deleted " + Path.GetFileName(e.path)); }
             catch (Exception x) { Plugin.L.LogWarning("[Replays] could not delete " + Path.GetFileName(e.path) + ": " + x.Message); }
             ShowList();
@@ -1132,7 +1101,7 @@ namespace CrimeSightRevival.Mods
             try
             {
                 File.Move(e.path, to);
-                Sfx(e.kept ? AudioManager.PlayOutGameCancel : AudioManager.PlayOutGameDecideClick);
+                UiParts.Sfx(e.kept ? AudioManager.PlayOutGameCancel : AudioManager.PlayOutGameDecideClick);
                 Plugin.L.LogInfo("[Replays] " + (e.kept ? "unlocked " : "locked ") + Path.GetFileName(to));
             }
             catch (Exception x) { Plugin.L.LogWarning("[Replays] could not rename " + Path.GetFileName(e.path) + ": " + x.Message); }
@@ -1196,7 +1165,7 @@ namespace CrimeSightRevival.Mods
         /// <summary>Esc / right click / B (BackInput): the "Delete?" window goes back to the list, the list closes.</summary>
         internal static void CancelList()
         {
-            Sfx(AudioManager.PlayOutGameCancel);
+            UiParts.Sfx(AudioManager.PlayOutGameCancel);
             if (_asking != null) ShowList();
             else CloseList(true);
         }

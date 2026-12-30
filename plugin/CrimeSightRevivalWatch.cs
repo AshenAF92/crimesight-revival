@@ -59,46 +59,32 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
+            var on = new Hook(h, "Watch", typeof(Watch));
             foreach (var key in new[] { "IsDown", "IsUp", "IsStatus" })
-                Patch(h, AccessTools.DeclaredMethod(typeof(KeySettingManager), key), postfix: nameof(AfterKey));
-            Patch(h, AccessTools.Method(typeof(SystemSettingController), nameof(SystemSettingController.OpenSystemSetting)),
-                postfix: nameof(AfterSettingsOpen));
-            Patch(h, AccessTools.Method(typeof(SystemSettingSurrenderItem), "OnOpen"), postfix: nameof(AfterForfeitTab));
+                on.On(typeof(KeySettingManager), key, postfix: nameof(AfterKey));
+            on.On(typeof(SystemSettingController), nameof(SystemSettingController.OpenSystemSetting), postfix: nameof(AfterSettingsOpen));
+            on.On(typeof(SystemSettingSurrenderItem), "OnOpen", postfix: nameof(AfterForfeitTab));
             foreach (var shut in new[] { "Close", "CloseSystemSetting", "ClosePopups" })
-                Patch(h, AccessTools.DeclaredMethod(typeof(InGameOptionPopups), shut), postfix: nameof(AfterSettingsShut));
-            Patch(h, AccessTools.DeclaredMethod(typeof(SystemSettingController), "ClickBack"), postfix: nameof(AfterSettingsShut));
+                on.On(typeof(InGameOptionPopups), shut, postfix: nameof(AfterSettingsShut));
+            on.On(typeof(SystemSettingController), "ClickBack", postfix: nameof(AfterSettingsShut));
             foreach (var lockTab in new[] { "ChangeUsableTab", "ChangeActivateTab" })
-                Patch(h, AccessTools.DeclaredMethod(typeof(SystemSettingController), lockTab), prefix: nameof(BeforeTabLock));
-            Patch(h, AccessTools.Method(typeof(ErrorMessageManager), nameof(ErrorMessageManager.DisplayErrorMessage),
-                new[] { typeof(int) }), prefix: nameof(BeforeErrorWindow));
-            Patch(h, AccessTools.Method(typeof(ErrorMessageManager), nameof(ErrorMessageManager.DisplayErrorMessage),
-                new[] { typeof(string).MakeByRefType() }), prefix: nameof(BeforeErrorWindow));
+                on.On(typeof(SystemSettingController), lockTab, prefix: nameof(BeforeTabLock));
+            on.On(typeof(ErrorMessageManager), nameof(ErrorMessageManager.DisplayErrorMessage), prefix: nameof(BeforeErrorWindow),
+                args: new[] { typeof(int) });
+            on.On(typeof(ErrorMessageManager), nameof(ErrorMessageManager.DisplayErrorMessage), prefix: nameof(BeforeErrorWindow),
+                args: new[] { typeof(string).MakeByRefType() });
             foreach (var add in new[] { "AddPlayer", "AddDummyPlayer" })
-                Patch(h, AccessTools.DeclaredMethod(typeof(PlayersInfo), add), postfix: nameof(AfterPlayerAdded));
-            Patch(h, AccessTools.DeclaredMethod(typeof(EventSystem), "Update"), prefix: nameof(BeforeEventSystem));
-            Patch(h, AccessTools.Method(typeof(TextManager), nameof(TextManager.GetLangText), new[] { typeof(string).MakeByRefType() }),
-                postfix: nameof(AfterLangText));
+                on.On(typeof(PlayersInfo), add, postfix: nameof(AfterPlayerAdded));
+            on.On(typeof(EventSystem), "Update", prefix: nameof(BeforeEventSystem));
+            on.On(typeof(TextManager), nameof(TextManager.GetLangText), postfix: nameof(AfterLangText),
+                args: new[] { typeof(string).MakeByRefType() });
             foreach (var n in new[] { nameof(OutGameRematchPopup.SetText), nameof(OutGameRematchPopup.Open) })
-                Patch(h, AccessTools.DeclaredMethod(typeof(OutGameRematchPopup), n), postfix: nameof(AfterRematchWindow));
-            Patch(h, AccessTools.Method(typeof(CursorAvatar), nameof(CursorAvatar.IsDisplay), new[] { typeof(bool).MakeByRefType() }),
-                postfix: nameof(AfterCursorDisplay));
-            Patch(h, AccessTools.DeclaredMethod(typeof(PlayersInfoOne), nameof(PlayersInfoOne.SetRoleIconActive)),
-                prefix: nameof(BeforeRoleIcon));
-            Patch(h, AccessTools.DeclaredMethod(typeof(PlayersInfo), nameof(PlayersInfo.SetRoleIconActive)),
-                prefix: nameof(BeforeRoleIcons));
-            Patch(h, AccessTools.DeclaredMethod(typeof(Stamp), nameof(Stamp.EventStampClick)), prefix: nameof(BeforeStampClick));
-        }
-
-        static void Patch(Harmony h, System.Reflection.MethodBase m, string prefix = null, string postfix = null)
-        {
-            try
-            {
-                if (m == null) { Plugin.L.LogWarning("[Watch] method not found for " + (prefix ?? postfix)); return; }
-                HarmonyMethod Hm(string n) => n == null ? null : new HarmonyMethod(typeof(Watch).GetMethod(n,
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-                h.Patch(m, prefix: Hm(prefix), postfix: Hm(postfix));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Watch] " + m?.Name + ": " + e.Message); }
+                on.On(typeof(OutGameRematchPopup), n, postfix: nameof(AfterRematchWindow));
+            on.On(typeof(CursorAvatar), nameof(CursorAvatar.IsDisplay), postfix: nameof(AfterCursorDisplay),
+                args: new[] { typeof(bool).MakeByRefType() });
+            on.On(typeof(PlayersInfoOne), nameof(PlayersInfoOne.SetRoleIconActive), prefix: nameof(BeforeRoleIcon));
+            on.On(typeof(PlayersInfo), nameof(PlayersInfo.SetRoleIconActive), prefix: nameof(BeforeRoleIcons));
+            on.On(typeof(Stamp), nameof(Stamp.EventStampClick), prefix: nameof(BeforeStampClick));
         }
 
         /// <summary>The server's "CsrWatch": "1" this game starts watching, "0" the match is over (results, then home).</summary>
@@ -243,7 +229,7 @@ namespace CrimeSightRevival.Mods
                         try { AudioManager.PlayOutGameDecideClick(); } catch { }
                         Leave();
                     }));
-                    AsyncMatch.HoverSound(go, () => _leave != null && _leave.interactable);
+                    UiParts.HoverSound(go, () => _leave != null && _leave.interactable);
                     var label = go.GetComponentInChildren<TextMeshProUGUI>(true);
                     if (label != null) label.text = GameLang.Pick(LeaveText);
                 }
@@ -302,10 +288,7 @@ namespace CrimeSightRevival.Mods
             try
             {
                 // the server sends this game home ("Breakup")
-                NetworkManager.Instance?.Abandon("{\"csr_watch\":\"leave\"}",
-                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => { })),
-                    DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
-                        new Action<string, NetworkManager.ErrorCode>((m, c) => Plugin.L.LogWarning("[Watch] leaving: " + m))));
+                Team.Tell("{\"csr_watch\":\"leave\"}", why => Plugin.L.LogWarning("[Watch] leaving: " + why));
             }
             catch (Exception e) { Plugin.L.LogWarning("[Watch] leaving: " + e.Message); }
         }
@@ -336,7 +319,7 @@ namespace CrimeSightRevival.Mods
             }
             if (_band == null) ShowBand();
             var wrench = Wrench();
-            if (wrench != null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(0) && Over(wrench)))
+            if (wrench != null && (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(0) && UiParts.Over(wrench.GetComponent<RectTransform>(), Input.mousePosition, UiParts.CameraOf(wrench))))
             {
                 // the one button that works on the board (also Esc)
                 Plugin.L.LogInfo("[Watch] settings");
@@ -371,7 +354,7 @@ namespace CrimeSightRevival.Mods
             if (m == null) return false;
             if (m.IsMouseCursorOverWindow()) return true;
             var open = m.logWindow?.rootButton;                    // its open/close tab
-            return open != null && open.gameObject.activeInHierarchy && Over(open);
+            return open != null && open.gameObject.activeInHierarchy && UiParts.Over(open.GetComponent<RectTransform>(), Input.mousePosition, UiParts.CameraOf(open));
         }
 
         /// <summary>Their own cursor avatar doesn't show (as in a replay): they have no seat.</summary>
@@ -387,14 +370,6 @@ namespace CrimeSightRevival.Mods
                 return _settingsOpen || _hud?.optionPopups != null && _hud.optionPopups.IsOpenOption();
             }
             catch { return false; }
-        }
-
-        static bool Over(Button b)
-        {
-            var rt = b.GetComponent<RectTransform>();
-            var canvas = b.GetComponentInParent<Canvas>();
-            var cam = canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
-            return rt != null && RectTransformUtility.RectangleContainsScreenPoint(rt, Input.mousePosition, cam);
         }
 
         // the match's wrench (the settings)

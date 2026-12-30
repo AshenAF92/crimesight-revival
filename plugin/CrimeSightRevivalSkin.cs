@@ -178,13 +178,6 @@ namespace CrimeSightRevival.Mods
             return local - parent.rect.center;
         }
 
-        static string Rel(Transform root, Transform t)
-        {
-            var parts = new System.Collections.Generic.List<string>();
-            for (var x = t; x != null && x != root; x = x.parent) parts.Insert(0, x.name);
-            return string.Join("/", parts);
-        }
-
         /// <summary>
         /// In the game the window is placed relative to the containers above it and with its
         /// canvas's scale. Here they are copied: the same scale (CanvasScaler) and a chain of empty containers with
@@ -236,8 +229,8 @@ namespace CrimeSightRevival.Mods
                     if (pop == null || !pop.gameObject.scene.IsValid() || pop.TitleTMP == null || pop.MainTMP == null
                         || pop.ConfirmButton == null || pop.BackButton == null) continue;
                     var src = pop.PosNull != null ? pop.PosNull : pop.gameObject;
-                    string pTitle = Rel(src.transform, pop.TitleTMP.transform), pMain = Rel(src.transform, pop.MainTMP.transform);
-                    string pOk = Rel(src.transform, pop.ConfirmButton.transform), pBack = Rel(src.transform, pop.BackButton.transform);
+                    string pTitle = UiParts.PathFrom(src.transform, pop.TitleTMP.transform), pMain = UiParts.PathFrom(src.transform, pop.MainTMP.transform);
+                    string pOk = UiParts.PathFrom(src.transform, pop.ConfirmButton.transform), pBack = UiParts.PathFrom(src.transform, pop.BackButton.transform);
                     var holder = Mirror(src.transform, parent);
                     var go = UnityEngine.Object.Instantiate(src, holder, false);
                     go.name = "CSR_GameWindow";
@@ -246,18 +239,7 @@ namespace CrimeSightRevival.Mods
                     var w = new GameWindow { Root = go.GetComponent<RectTransform>() };
                     foreach (var c in go.GetComponentsInChildren(Il2CppType.Of<OutGameRoomPopupKickConfirm>(), true))
                         UnityEngine.Object.Destroy(c);
-                    // the copy stays still: without the original window's entry/exit animations
-                    foreach (var c in go.GetComponentsInChildren(Il2CppType.Of<Behaviour>(), true))
-                    {
-                        var bh = c.TryCast<Behaviour>();
-                        string tn = bh != null ? bh.GetIl2CppType().Name : "";
-                        if (tn == "SimpleAnimation" || tn == "Animator" || tn == "Animation") bh.enabled = false;
-                    }
-                    foreach (var c in go.GetComponentsInChildren(Il2CppType.Of<CanvasGroup>(), true))
-                    {
-                        var cg = c.TryCast<CanvasGroup>();
-                        cg.alpha = 1f; cg.interactable = true; cg.blocksRaycasts = true;
-                    }
+                    UiParts.Still(go);
                     w.Title = go.transform.Find(pTitle)?.GetComponent<TextMeshProUGUI>();
                     w.Body = go.transform.Find(pMain)?.GetComponent<TextMeshProUGUI>();
                     w._red = go.transform.Find(pOk)?.gameObject;

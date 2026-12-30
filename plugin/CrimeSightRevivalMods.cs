@@ -281,34 +281,44 @@ namespace CrimeSightRevival.Mods
         {
             Perf.Frame();
             StageLab.Frame();
-            { long t0 = Perf.T(); try { Pad.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Pad] " + e.Message); } Perf.Done("Pad.Frame", t0); }
-            { long t0 = Perf.T(); try { CustomCursor.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Cursor] " + e.Message); } Perf.Done("CustomCursor.Frame", t0); }
-            try { PopupAnim.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Windows] " + e.Message); }
-            try { BackInput.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Back] " + e.Message); }
-            { long t0 = Perf.T(); try { AiPicker.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[AI] " + e.Message); } Perf.Done("AiPicker.Frame", t0); }
-            { long t0 = Perf.T(); try { Guide.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Guide] " + e.Message); } Perf.Done("Guide.Frame", t0); }
-            { long t0 = Perf.T(); try { RevivalCredits.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Credits] " + e.Message); } Perf.Done("RevivalCredits.Frame", t0); }
-            { long t0 = Perf.T(); try { Models.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Models] " + e.Message); } Perf.Done("Models.Frame", t0); }
-            { long t0 = Perf.T(); try { Roster.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Characters] " + e.Message); } Perf.Done("Roster.Frame", t0); }
-            try { Rejoin.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Rejoin] " + e.Message); }
-            try { Invite.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Invite] " + e.Message); }
-            try { Team.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
-            try { Announce.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Announce] " + e.Message); }
-            try { AsyncMatch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Async] " + e.Message); }
-            try { JoinMods.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[JoinMods] " + e.Message); }
-            try { Watch.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Watch] " + e.Message); }
-            try { Replays.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Replays] " + e.Message); }
-            { long t0 = Perf.T(); try { RosterUi.Frame(); } catch (Exception e) { Plugin.L.LogWarning("[Selector] " + e.Message); } Perf.Done("RosterUi.Frame", t0); }
+            Run("Pad", Pad.Frame);
+            Run("Cursor", CustomCursor.Frame);
+            Run("Windows", PopupAnim.Frame);
+            Run("Back", BackInput.Frame);
+            Run("AI", AiPicker.Frame);
+            Run("Guide", Guide.Frame);
+            Run("Credits", RevivalCredits.Frame);
+            Run("Models", Models.Frame);
+            Run("Characters", Roster.Frame);
+            Run("Rejoin", Rejoin.Frame);
+            Run("Invite", Invite.Frame);
+            Run("Team", Team.Frame);
+            Run("Announce", Announce.Frame);
+            Run("Async", AsyncMatch.Frame);
+            Run("JoinMods", JoinMods.Frame);
+            Run("Watch", Watch.Frame);
+            Run("Replays", Replays.Frame);
+            Run("Selector", RosterUi.Frame);
             if (Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
-            { long t0 = Perf.T(); try { Tick(); } catch (Exception e) { Plugin.L.LogError(e); } Perf.Done("Tick", t0); }
+            Run("Mods", Tick);
         }
 
         void LateUpdate()
         {
-            { long t0 = Perf.T(); try { Guide.Frame(); } catch { } Perf.Done("Guide.Frame (late)", t0); }
-            { long t0 = Perf.T(); try { RevivalCredits.Late(); } catch { } Perf.Done("RevivalCredits.Late", t0); }
-            { long t0 = Perf.T(); try { Models.Late(); } catch { } Perf.Done("Models.Late", t0); }
+            Run("Guide", Guide.Frame, " (late)");
+            Run("Credits", RevivalCredits.Late, " (late)");
+            Run("Models", Models.Late, " (late)");
+        }
+
+        /// <summary>One feature's part of the frame, timed; if it fails, the rest go on.</summary>
+        [HideFromIl2Cpp]
+        static void Run(string tag, Action part, string when = "")
+        {
+            long t0 = Perf.T();
+            try { part(); }
+            catch (Exception e) { Plugin.L.LogWarning("[" + tag + "] " + e.Message); }
+            Perf.Done(tag + when, t0);
         }
 
         void Tick()
@@ -371,11 +381,14 @@ namespace CrimeSightRevival.Mods
         readonly Dictionary<string, Entry> _cache = new();
 
         [HideFromIl2Cpp]
-        static string Sig(string file)
+        static string Sig(string file) => string.IsNullOrEmpty(file) ? "-" : FileSig(Path.Combine(LiveDir, Path.GetFileName(file))) ?? "x";
+
+        /// <summary>Tells a file from the same one changed (null: there is none).</summary>
+        [HideFromIl2Cpp]
+        internal static string FileSig(string path)
         {
-            if (string.IsNullOrEmpty(file)) return "-";
-            var fi = new FileInfo(Path.Combine(LiveDir, Path.GetFileName(file)));
-            return fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : "x";
+            try { var fi = new FileInfo(path); return fi.Exists ? fi.Length + ":" + fi.LastWriteTimeUtc.Ticks : null; }
+            catch { return null; }
         }
 
         [HideFromIl2Cpp]

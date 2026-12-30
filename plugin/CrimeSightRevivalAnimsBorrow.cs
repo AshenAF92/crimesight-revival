@@ -19,7 +19,7 @@ namespace CrimeSightRevival.Mods
         class Borrow
         {
             public GameObject root; public ControllerMixerPlayable cmp; public string key, from, fromCode;
-            public readonly Dictionary<string, AnimationClip> clips = new();
+            public Dictionary<string, AnimationClip> clips = new();
             public Transform[] bones; public Transform hips;
             public Vector3 hipsRest, fromHipsRest; public float hipK = 1f;
             public float w; public AnimationClip last; public float lastT;
@@ -139,11 +139,7 @@ namespace CrimeSightRevival.Mods
             if (_borrows.ContainsKey(id)) return;
             var cmp = owner.GetComponentInChildren<ControllerMixerPlayable>(true);
             var b = new Borrow { root = root, cmp = cmp, key = key, from = from };
-            if (cmp != null)
-            {
-                var clips = GameClips(from, out b.fromCode);
-                foreach (var kv in clips) b.clips[kv.Key] = kv.Value;
-            }
+            if (cmp != null) b.clips = GameClips(from, out b.fromCode);
             _borrows[id] = b;                                       // even if it isn't valid: so it isn't repeated every second
             if (cmp == null || b.fromCode == null || b.clips.Count == 0)
             {
@@ -211,7 +207,7 @@ namespace CrimeSightRevival.Mods
             if (b.w <= 0f || b.last == null) return;
             var rt = b.root.transform;
             Vector3 rootP = rt.localPosition; Quaternion rootR = rt.localRotation; Vector3 rootS = rt.localScale;
-            for (int i = 0; i < b.bones.Length; i++) { b.keepR[i] = b.bones[i].localRotation; b.keepP[i] = b.bones[i].localPosition; }
+            for (int i = 0; i < b.bones.Length; i++) if (b.bones[i] != null) { b.keepR[i] = b.bones[i].localRotation; b.keepP[i] = b.bones[i].localPosition; }
             b.last.SampleAnimation(b.root, b.lastT);
             rt.localPosition = rootP; rt.localRotation = rootR; rt.localScale = rootS;
             for (int i = 0; i < b.bones.Length; i++)

@@ -89,9 +89,6 @@ namespace CrimeSightRevival.Mods
             catch (Exception e) { Plugin.L.LogWarning("[Windows] opening: " + e.Message); }
         }
 
-        /// <summary>Ends at once whatever plays on root, its parts back as built.</summary>
-        internal static void Stop(GameObject root) => Finish(root);
-
         static void Start(GameObject root, RectTransform win, Rect frame, Kind kind, bool closing, Action done)
         {
             Finish(root);           // one still coming in ends first (its parts back as built)
@@ -147,8 +144,8 @@ namespace CrimeSightRevival.Mods
             }
         }
 
-        /// <summary>A window being animated: it ends now, its parts as built (a way out: it goes).</summary>
-        static void Finish(GameObject root)
+        /// <summary>Ends at once whatever plays on root, its parts back as built (a way out: it goes).</summary>
+        internal static void Finish(GameObject root)
         {
             for (int i = _plays.Count - 1; i >= 0; i--)
             {

@@ -31,7 +31,6 @@ using HarmonyLib;
 using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 using Dict = Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>;
 
@@ -41,22 +40,9 @@ namespace CrimeSightRevival.Mods
     {
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(NetworkManager), "EventControl");
-                if (m == null) { Plugin.L.LogWarning("[Team] NetworkManager.EventControl not found"); return; }
-                h.Patch(m, prefix: new HarmonyMethod(typeof(Team).GetMethod(nameof(BeforeControl),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
-            try
-            {
-                var m = AccessTools.Method(typeof(PlayersInfoOne), "SetNameText");
-                if (m == null) { Plugin.L.LogWarning("[Team] PlayersInfoOne.SetNameText not found"); return; }
-                h.Patch(m, prefix: new HarmonyMethod(typeof(Team).GetMethod(nameof(BeforeNameText),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
+            var on = new Hook(h, "Team", typeof(Team));
+            on.On(typeof(NetworkManager), "EventControl", prefix: nameof(BeforeControl));
+            on.On(typeof(PlayersInfoOne), "SetNameText", prefix: nameof(BeforeNameText));
         }
 
         // ---------------------------------------------------------------- messages from the server
@@ -115,6 +101,12 @@ namespace CrimeSightRevival.Mods
         public static bool IsAi(string playerId) =>
             playerId != null && (playerId.StartsWith("bot", StringComparison.Ordinal) || _renamed.ContainsKey(playerId));
 
+        /// <summary>The server's roles, by the names the game gives them (the same in every language).</summary>
+        internal static readonly Dictionary<string, string> RoleNames = new()
+        {
+            ["detective"] = "Sherlock", ["criminal"] = "Moriarty", ["irene"] = "Irene", ["watson"] = "Watson",
+        };
+
         // ---------------------------------------------------------------- every frame (Update)
         static readonly Dictionary<string, string> _renamed = new();   // player id -> name with "(AI)"
         static readonly Dictionary<string, string> _seatNames = new(); // watching: this game's id -> the seat's player
@@ -130,7 +122,7 @@ namespace CrimeSightRevival.Mods
                 switch (cmd)
                 {
                     case "CsrSurrenderVote": OpenVote(Get(data, "PlayerName")); break;
-                    case "CsrSurrenderWait": Notify(GameLang.Pick(Waiting)); Sound(SoundNotice); break;
+                    case "CsrSurrenderWait": Notice(GameLang.Pick(Waiting), false); break;
                     case "CsrSurrenderVoteEnd": EndVote(Get(data, "Result"), Get(data, "PlayerName")); break;
                     case "CsrPartnerIcons": PartnerIcon.FromServer(Get(data, "Show")); break;
                     case "CsrCatchUp": Rejoin.SetCatchUp(Get(data, "On"), Get(data, "Turns")); break;
@@ -155,8 +147,7 @@ namespace CrimeSightRevival.Mods
                         _renamed[Get(data, "PlayerId")] = Get(data, "PlayerName");
                         try { ApplyNames(); } catch (Exception e) { Plugin.L.LogWarning("[Team] " + e.Message); }
                         _renamed.Remove(Get(data, "PlayerId"));
-                        Notify(string.Format(GameLang.Pick(Rejoined), Get(data, "PlayerName")));
-                        Sound("Play_sfx_sys_room_entry");
+                        Notice(string.Format(GameLang.Pick(Rejoined), Get(data, "PlayerName")), false, "Play_sfx_sys_room_entry");
                         break;
                     case "CsrAiJoined":
                         Notice(string.Format(GameLang.Pick(AiJoined), Get(data, "PlayerName")), true,
@@ -164,22 +155,17 @@ namespace CrimeSightRevival.Mods
                         break;
                     case "CsrAway":
                         // async match: a player stepped away (no AI plays for them; the match waits for their orders)
-                        Notify(string.Format(GameLang.Pick(Away), Get(data, "PlayerName")));
-                        Sound("Play_sfx_sys_room_exit");
+                        Notice(string.Format(GameLang.Pick(Away), Get(data, "PlayerName")), false, "Play_sfx_sys_room_exit");
                         break;
                     case "CsrReplaced":
                         _renamed[Get(data, "PlayerId")] = Get(data, "NewName");
-                        Notify(string.Format(GameLang.Pick(Replaced), Get(data, "PlayerName")));
-                        Sound("Play_sfx_sys_room_exit");
+                        Notice(string.Format(GameLang.Pick(Replaced), Get(data, "PlayerName")), false, "Play_sfx_sys_room_exit");
                         _nextName = 0f;
                         break;
                 }
             }
-            if (_vote != null)
-            {
-                VoteClicks();
-                if (Pad.Active) Pad.Beside(_yesRect, "start");      // the gamepad's button (B, back, has no icon)
-            }
+            if (AskWindow.IsOpen(_plain)) { if (_plain.Clicked() is bool yes) Click(yes); }
+            else if (_vote != null && Pad.Active) Pad.Beside(_yesRect, "start");      // the gamepad's button (B, back, has no icon)
             if (_toast != null)
             {
                 float left = _toastUntil - Time.unscaledTime;
@@ -205,10 +191,8 @@ namespace CrimeSightRevival.Mods
         // If that fails, a plain dark window of our own is used. (The out-of-match windows' look isn't loaded in
         // a match: copying it gave a see-through window with dark text.)
         static GameObject _vote;
-        static RectTransform _yesRect, _noRect;
-        static Image _yesImg, _noImg;
-        static Color _yesBase, _noBase;
-        static bool _ownWindow;                 // our own window (clicks checked in VoteClicks)
+        static RectTransform _yesRect;
+        static AskWindow _plain;                // our own window, where the game's can't be copied
 
         static void OpenVote(string asker)
         {
@@ -218,24 +202,13 @@ namespace CrimeSightRevival.Mods
             string yes = GameLang.Game("ctg_name_button_text_yes"), no = GameLang.Game("ctg_name_button_text_no");
             if (CopyGameConfirm(title, body, yes, no))
             {
-                Sfx(AudioManager.PlayOutGameWindowOpen);
+                UiParts.Sfx(AudioManager.PlayOutGameWindowOpen);
                 return;
             }
             try
             {
-                _ownWindow = true;
-                _vote = new GameObject("CSR_SurrenderVote");
-                UiParts.Layer(_vote, 32000, true);          // the game behind can't be clicked while it's open
-                UiParts.Dim(_vote.transform);
-                var sk = new Skin { Font = Skin.WindowFont() };     // plain dark look (fresh: not the room's), the windows' font
-                var panel = sk.MakePanel(_vote.transform, new Vector2(860, 440)).transform;
-                sk.MakeText(panel, title, 38, new Vector2(0, 160), new Vector2(780, 60), true);
-                sk.MakeText(panel, body, 26, new Vector2(0, 30), new Vector2(780, 180), false);
-                var bs = new Vector2(236, 64);
-                _yesImg = sk.MakeButton(panel, yes, true, new Vector2(-140, -155), bs, 26, out _yesRect, out _);
-                _noImg = sk.MakeButton(panel, no, false, new Vector2(140, -155), bs, 26, out _noRect, out _);
-                _yesBase = _yesImg.color; _noBase = _noImg.color;
-                Sfx(AudioManager.PlayOutGameWindowOpen);
+                _plain = AskWindow.OpenPlain("CSR_SurrenderVote", title, body, yes, no);
+                UiParts.Sfx(AudioManager.PlayOutGameWindowOpen);
             }
             catch (Exception e)
             {
@@ -255,7 +228,7 @@ namespace CrimeSightRevival.Mods
                 var noBtn = ui?.DenyButton;
                 if (ui == null || okBtn == null || noBtn == null) return false;
                 var src = ui.gameObject;
-                string pOk = Rel(src.transform, okBtn.transform), pNo = Rel(src.transform, noBtn.transform);
+                string pOk = UiParts.PathFrom(src.transform, okBtn.transform), pNo = UiParts.PathFrom(src.transform, noBtn.transform);
                 // the texts are put on the (hidden) original just for the copy, then put back
                 var t1 = ui.titleText; var t2 = ui.mainText; var t3 = ui.confirmText; var t4 = ui.denyText;
                 string o1 = t1?.text, o2 = t2?.text, o3 = t3?.text, o4 = t4?.text;
@@ -278,17 +251,7 @@ namespace CrimeSightRevival.Mods
                 copy.name = "CSR_SurrenderVote";
                 foreach (var c in copy.GetComponentsInChildren(Il2CppType.Of<ConfirmUI>(), true))
                     UnityEngine.Object.DestroyImmediate(c);          // before it can run (its Start)
-                foreach (var c in copy.GetComponentsInChildren(Il2CppType.Of<Behaviour>(), true))
-                {
-                    var bh = c.TryCast<Behaviour>();
-                    string tn = bh != null ? bh.GetIl2CppType().Name : "";
-                    if (tn == "SimpleAnimation" || tn == "Animator" || tn == "Animation") bh.enabled = false;
-                }
-                foreach (var c in copy.GetComponentsInChildren(Il2CppType.Of<CanvasGroup>(), true))
-                {
-                    var cg = c.TryCast<CanvasGroup>();
-                    cg.alpha = 1f; cg.interactable = true; cg.blocksRaycasts = true;
-                }
+                UiParts.Still(copy);
                 var yesB = copy.transform.Find(pOk)?.GetComponent<Button>();
                 var noB = copy.transform.Find(pNo)?.GetComponent<Button>();
                 if (yesB == null || noB == null) { UnityEngine.Object.Destroy(copy); return false; }
@@ -301,8 +264,7 @@ namespace CrimeSightRevival.Mods
                 copy.SetActive(true);
                 copy.transform.SetAsLastSibling();
                 _vote = copy;
-                _ownWindow = false;
-                _yesRect = yesB.GetComponent<RectTransform>(); _noRect = noB.GetComponent<RectTransform>();
+                _yesRect = yesB.GetComponent<RectTransform>();
                 Plugin.L.LogInfo("[Team] vote window: copy of the game's");
                 return true;
             }
@@ -313,65 +275,47 @@ namespace CrimeSightRevival.Mods
             }
         }
 
-        static string Rel(Transform root, Transform t)
-        {
-            var parts = new List<string>();
-            for (var x = t; x != null && x != root; x = x.parent) parts.Insert(0, x.name);
-            return string.Join("/", parts);
-        }
-
-        internal static bool VoteOpen => _vote != null;
+        internal static bool VoteOpen => _vote != null || AskWindow.IsOpen(_plain);
 
         /// <summary>The gamepad (CrimeSightRevivalPadUi.cs): Start says yes, B no.</summary>
         internal static void PadAnswer(bool yes) => Click(yes);
 
         static void Click(bool yes)
         {
-            if (_vote == null) return;
-            Sfx(yes ? AudioManager.PlayOutGameDecideClick : AudioManager.PlayOutGameCancel);
+            if (!VoteOpen) return;
+            UiParts.Sfx(yes ? AudioManager.PlayOutGameDecideClick : AudioManager.PlayOutGameCancel);
             CloseVote();
             Answer(yes);
-        }
-
-        static void VoteClicks()
-        {
-            if (!_ownWindow) return;                          // the game window's buttons answer by themselves
-            Vector2 mouse = Input.mousePosition;
-            bool overYes = _yesRect != null && RectTransformUtility.RectangleContainsScreenPoint(_yesRect, mouse, null);
-            bool overNo = _noRect != null && RectTransformUtility.RectangleContainsScreenPoint(_noRect, mouse, null);
-            if (_yesImg != null) _yesImg.color = overYes ? Skin.Hover(_yesBase) : _yesBase;
-            if (_noImg != null) _noImg.color = overNo ? Skin.Hover(_noBase) : _noBase;
-            if (!Input.GetMouseButtonDown(0)) return;
-            if (overYes) Click(true);
-            else if (overNo) Click(false);
         }
 
         static void CloseVote()
         {
             if (_vote != null) UnityEngine.Object.Destroy(_vote);
-            _vote = null; _ownWindow = false;
-            _yesRect = _noRect = null; _yesImg = _noImg = null;
+            _plain?.Close(false);
+            _vote = null; _plain = null; _yesRect = null;
         }
 
         static void EndVote(string result, string who)
         {
             CloseVote();
-            if (result == "no") { Notify(string.Format(GameLang.Pick(Declined), who)); Sound(SoundNotice); }
-            else if (result == "timeout") { Notify(string.Format(GameLang.Pick(NoAnswer), who)); Sound(SoundNotice); }
+            if (result == "no") { Notice(string.Format(GameLang.Pick(Declined), who), false); }
+            else if (result == "timeout") { Notice(string.Format(GameLang.Pick(NoAnswer), who), false); }
+        }
+
+        /// <summary>The game's own "leave the match" call, with what the Revival server reads from it.</summary>
+        internal static void Tell(string json, Action<string> failed)
+        {
+            NetworkManager.Instance?.Abandon(json,
+                DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => { })),
+                DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
+                    new Action<string, NetworkManager.ErrorCode>((m, c) => failed(m))));
         }
 
         static void Answer(bool yes)
         {
-            var nm = NetworkManager.Instance;
-            if (nm == null) return;
             Plugin.L.LogInfo("[Team] vote: " + (yes ? "yes" : "no"));
-            nm.Abandon("{\"csr_vote\":\"" + (yes ? "yes" : "no") + "\"}",
-                DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(new Action(() => { })),
-                DelegateSupport.ConvertDelegate<Il2CppSystem.Action<string, NetworkManager.ErrorCode>>(
-                    new Action<string, NetworkManager.ErrorCode>((m, c) => Plugin.L.LogWarning("[Team] vote not sent: " + m))));
+            Tell("{\"csr_vote\":\"" + (yes ? "yes" : "no") + "\"}", why => Plugin.L.LogWarning("[Team] vote not sent: " + why));
         }
-
-        static void Sfx(Action play) { try { play(); } catch { } }
 
         static UnityEngine.Events.UnityAction Ui(Action a) => DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction>(a);
 
@@ -487,7 +431,7 @@ namespace CrimeSightRevival.Mods
         {
             Notify(text, log: !anywhere);      // the match's log may be gone (it stays set out of the match too)
             _toastAnywhere = anywhere;
-            if (sound != null) Sound(sound);
+            Sound(sound);
         }
 
         static bool _toastAnywhere;

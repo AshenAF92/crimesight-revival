@@ -14,18 +14,9 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                h.Patch(AccessTools.Method(typeof(OutGameManager), "GetURLOnlineManual"),
-                    postfix: new HarmonyMethod(typeof(Manual), nameof(AfterManualUrl)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Manual] " + e.Message); }
-            try
-            {
-                h.Patch(AccessTools.Method(typeof(Application), nameof(Application.OpenURL), new[] { typeof(string) }),
-                    prefix: new HarmonyMethod(typeof(Manual), nameof(BeforeOpenUrl)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Manual] " + e.Message); }
+            var on = new Hook(h, "Manual", typeof(Manual));
+            on.On(typeof(OutGameManager), "GetURLOnlineManual", postfix: nameof(AfterManualUrl));
+            on.On(typeof(Application), nameof(Application.OpenURL), prefix: nameof(BeforeOpenUrl), args: new[] { typeof(string) });
         }
 
         static void AfterManualUrl(ref string __result) => __result = Wiki;

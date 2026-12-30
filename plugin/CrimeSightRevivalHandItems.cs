@@ -20,28 +20,11 @@ namespace CrimeSightRevival.Mods
     {
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.Method(typeof(Character), "AttachEvent");
-                if (m == null) { Plugin.L.LogWarning("[HandItems] Character.AttachEvent not found"); return; }
-                h.Patch(m, prefix: new HarmonyMethod(typeof(HandItems).GetMethod(nameof(BeforeAttachEvent),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)) { priority = Priority.First });
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[HandItems] " + e.Message); }
-            // the food can, turned the right way up
-            try
-            {
-                h.Patch(AccessTools.Method(typeof(Character), "PairingConstraint"), postfix: new HarmonyMethod(typeof(HandItems).GetMethod(nameof(AfterPairing),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[HandItems] food can: " + e.Message); }
+            var on = new Hook(h, "HandItems", typeof(HandItems));
+            on.On(typeof(Character), "AttachEvent", prefix: nameof(BeforeAttachEvent));
+            on.On(typeof(Character), "PairingConstraint", postfix: nameof(AfterPairing));      // the food can, turned the right way up
             // held items follow the hands of a model a character is wearing (Models.BeforeConstraint)
-            try
-            {
-                h.Patch(AccessTools.Method(typeof(Ctg.Animation.TransformConstraint), "LateUpdate"), prefix: new HarmonyMethod(typeof(HandItems).GetMethod(nameof(BeforeConstraint),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[HandItems] held items: " + e.Message); }
+            on.On(typeof(Ctg.Animation.TransformConstraint), "LateUpdate", prefix: nameof(BeforeConstraint));
         }
 
         static void BeforeConstraint(Ctg.Animation.TransformConstraint __instance)

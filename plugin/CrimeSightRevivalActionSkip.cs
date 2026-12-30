@@ -16,14 +16,8 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            try
-            {
-                var m = AccessTools.DeclaredMethod(typeof(GameManager), "RunActionPhase");
-                if (m == null) { Plugin.L.LogWarning("[ActionSkip] GameManager.RunActionPhase does not exist"); return; }
-                h.Patch(m, postfix: new HarmonyMethod(typeof(ActionSkip).GetMethod(nameof(AfterRun),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[ActionSkip] " + e.Message); }
+            var on = new Hook(h, "ActionSkip", typeof(ActionSkip));
+            on.On(typeof(GameManager), "RunActionPhase", postfix: nameof(AfterRun));
         }
 
         static void AfterRun(GameManager __instance)

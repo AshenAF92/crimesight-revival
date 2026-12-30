@@ -72,11 +72,8 @@ namespace CrimeSightRevival.Mods
         static bool _uiPicker;                                   // an AI's difficulty window (AiPicker)
         static bool _uiReplays;                                  // the saved replays list (Replays)
         static bool _uiReplayView;                               // the game's replay viewer (its arrows: no D-pad icons)
+        static Action<bool> _uiAsk;                              // a Yes / No question (a teammate's vote, a room's mods...): Start yes, B no
         static bool _uiRoster;                                   // the Character Selection (RosterUi): Start save, B close, LB / RB pages
-        static bool _uiVote;                                     // a teammate's surrender vote (Team): Start yes, B no
-        static bool _uiForfeit;                                  // forfeit an async match from the room list: Start yes, B no
-        static bool _uiJoinMods;                                 // a room's mods before joining it (JoinMods): Start yes, B no
-        static bool _uiRejoin;                                   // the rejoin window (Rejoin): Start rejoins, B abandons
         static float _uiNext;
 
         // The waiting room behind a window (settings, confirmations...): its icons stay, paler and
@@ -163,9 +160,7 @@ namespace CrimeSightRevival.Mods
             _tagOnly.Clear();
             _uiTalkClose = null;
             _uiPicker = _uiReplays = _uiReplayView = false;
-            _uiRejoin = false;
-            _uiForfeit = _uiJoinMods = false;
-            _uiVote = false;
+            _uiAsk = null;
             _uiRoster = false;
             _bgRoom = false;
             _bgStart = _bgBack = _bgKick = _bgPlus = _bgMinus = null;
@@ -184,10 +179,10 @@ namespace CrimeSightRevival.Mods
         {
             // from the topmost window to the bottom one: the first one that is visible wins
             try { if (ErrorMessageManager.IsDisplayErrorMessage()) { _uiError = true; return "notice"; } } catch { }
-            if (Team.VoteOpen) { _uiVote = true; return "surrender vote"; }
-            if (Rejoin.Asking) { _uiRejoin = true; return "back to the match"; }
-            if (AsyncMatch.Asking) { _uiForfeit = true; return "forfeit async match"; }
-            if (JoinMods.IsOpen) { _uiJoinMods = true; return "room's mods"; }
+            if (Team.VoteOpen) { _uiAsk = Team.PadAnswer; return "surrender vote"; }
+            if (Rejoin.Asking) { _uiAsk = Rejoin.PadAnswer; return "back to the match"; }
+            if (AsyncMatch.Asking) { _uiAsk = AsyncMatch.PadAnswer; return "forfeit async match"; }
+            if (JoinMods.IsOpen) { _uiAsk = JoinMods.PadAnswer; return "room's mods"; }
             if (AiPicker.IsOpen) { _uiPicker = true; return "AI difficulty"; }
             if (Replays.IsOpen) { _uiReplays = true; return "replays"; }
             if (RosterUi.IsOpen) { _uiRoster = true; return "character selector"; }
@@ -440,7 +435,7 @@ namespace CrimeSightRevival.Mods
             var shown = new List<Button>();
             for (int i = 0; i < list.Count; i++) if (behind ? Visible(list[i]) : Shown(list[i])) shown.Add(list[i]);
             if (shown.Count == 0) return null;
-            shown.Sort((a, b) => ScreenPos(b).y.CompareTo(ScreenPos(a).y));       // top to bottom
+            shown.Sort((a, b) => ScreenPos(b.GetComponent<RectTransform>()).y.CompareTo(ScreenPos(a.GetComponent<RectTransform>()).y));       // top to bottom
             _kickCount = shown.Count;
             if (_kickFocus >= shown.Count) _kickFocus = shown.Count - 1;
             if (_kickFocus < 0) _kickFocus = 0;
@@ -456,7 +451,7 @@ namespace CrimeSightRevival.Mods
                 var r = o?.TryCast<RoomPlayerList>();
                 var b = r?.PlayerMinusButton;
                 if (behind ? !Visible(b) : !Shown(b)) continue;
-                if (best == null || ScreenPos(b).y < ScreenPos(best).y) best = b;
+                if (best == null || ScreenPos(b.GetComponent<RectTransform>()).y < ScreenPos(best.GetComponent<RectTransform>()).y) best = b;
             }
             return best;
         }
@@ -470,18 +465,9 @@ namespace CrimeSightRevival.Mods
                 var r = o?.TryCast<RoomPlayerList>();
                 var b = r?.PlayerPlusButton;
                 if (behind ? !Visible(b) : !Shown(b)) continue;
-                if (best == null || ScreenPos(b).y > ScreenPos(best).y) best = b;
+                if (best == null || ScreenPos(b.GetComponent<RectTransform>()).y > ScreenPos(best.GetComponent<RectTransform>()).y) best = b;
             }
             return best;
-        }
-
-        static Vector2 ScreenPos(Button b)
-        {
-            var rt = b.GetComponent<RectTransform>();
-            Camera cam = null;
-            var canvas = b.GetComponentInParent<Canvas>();
-            if (canvas != null) { canvas = canvas.rootCanvas; if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) cam = canvas.worldCamera; }
-            return RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
         }
 
         /// <summary>The game's replay viewer controls, while a replay is on screen.</summary>
@@ -597,7 +583,7 @@ namespace CrimeSightRevival.Mods
                 tabs.Add((t.TabButton, sig, false));
             }
             if (tabs.Count < 2) { TabLog($"tabs: only {tabs.Count}"); return; }
-            tabs.Sort((a, b) => ScreenPos(a.b).x.CompareTo(ScreenPos(b.b).x));
+            tabs.Sort((a, b) => ScreenPos(a.b.GetComponent<RectTransform>()).x.CompareTo(ScreenPos(b.b.GetComponent<RectTransform>()).x));
             int cur = tabs.FindIndex(t => t.on);
             if (cur < 0)
                 for (int i = 0; i < tabs.Count; i++)
@@ -643,21 +629,15 @@ namespace CrimeSightRevival.Mods
         static bool HomePlay()
         {
             var home = _home;
-            if (Rejoin.HoldPlay(home, () =>
-            {
-                try { string n = "Home_221B00_mgame_chess"; home.CallMenu(ref n); }
-                catch (Exception e) { Warn("home: " + e.Message); }
-            })) return true;
-            return HomeMenu("Home_221B00_mgame_chess");
+            return Rejoin.HoldPlay(home, () => HomeMenu(home, "Home_221B00_mgame_chess")) || HomeMenu(home, "Home_221B00_mgame_chess");
         }
 
-        static bool HomeMenu(string name)
+        static bool HomeMenu(Home home, string name)
         {
             try
             {
-                if (_home == null) return false;
-                string n = name;
-                _home.CallMenu(ref n);
+                if (home == null) return false;
+                home.CallMenu(ref name);
                 _uiNext = 0;
                 return true;
             }
@@ -770,9 +750,9 @@ namespace CrimeSightRevival.Mods
             UiScan();
             FollowTexts();          // the icons beside texts: every frame (the scan is less often)
             startDone = backDone = false;
-            if (_uiRejoin)
+            if (_uiAsk != null)
             {
-                if (Pressed(START)) { Rejoin.PadAnswer(true); startDone = true; _uiNext = 0; }
+                if (Pressed(START)) { _uiAsk(true); startDone = true; _uiNext = 0; }
                 if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
                 if (Pressed(BACK)) backDone = true;
             }
@@ -780,26 +760,8 @@ namespace CrimeSightRevival.Mods
             {
                 if (Pressed(START)) { RosterUi.PadSave(); startDone = true; _uiNext = 0; }
                 if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
-                if (Pressed(LB)) RosterUi.PadPage(-1);
-                if (Pressed(RB)) RosterUi.PadPage(1);
-                if (Pressed(BACK)) backDone = true;
-            }
-            else if (_uiVote)
-            {
-                if (Pressed(START)) { Team.PadAnswer(true); startDone = true; _uiNext = 0; }
-                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
-                if (Pressed(BACK)) backDone = true;
-            }
-            else if (_uiJoinMods)
-            {
-                if (Pressed(START)) { JoinMods.PadAnswer(true); startDone = true; _uiNext = 0; }
-                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
-                if (Pressed(BACK)) backDone = true;
-            }
-            else if (_uiForfeit)
-            {
-                if (Pressed(START)) { AsyncMatch.PadAnswer(true); startDone = true; _uiNext = 0; }
-                if (Pressed(B)) { BackInput.Press(); _bConsumed = true; _uiNext = 0; }   // "back" in the topmost window (BackInput.cs)
+                if (Pressed(LB)) RosterUi.TurnPage(-1);
+                if (Pressed(RB)) RosterUi.TurnPage(1);
                 if (Pressed(BACK)) backDone = true;
             }
             else if (_uiPicker)
@@ -840,7 +802,7 @@ namespace CrimeSightRevival.Mods
                     // home: the menu is called directly (the diamonds only take the click with the cursor on them for
                     // a while)
                     if (Pressed(START)) startDone = HomePlay();
-                    if (Pressed(BACK)) backDone = HomeMenu("Home_221B00_m_info_paper");
+                    if (Pressed(BACK)) backDone = HomeMenu(_home, "Home_221B00_m_info_paper");
                 }
                 else
                 {

@@ -46,15 +46,8 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            foreach (var key in new[] { "IsDown", "IsUp", "IsStatus" })
-            {
-                try
-                {
-                    h.Patch(AccessTools.DeclaredMethod(typeof(KeySettingManager), key), postfix: new HarmonyMethod(typeof(BackInput).GetMethod(
-                        nameof(AfterKey), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-                }
-                catch (Exception e) { Plugin.L.LogWarning("[Back] KeySettingManager." + key + ": " + e.Message); }
-            }
+            var on = new Hook(h, "Back", typeof(BackInput));
+            foreach (var key in new[] { "IsDown", "IsUp", "IsStatus" }) on.On(typeof(KeySettingManager), key, postfix: nameof(AfterKey));
         }
 
         static int Top()

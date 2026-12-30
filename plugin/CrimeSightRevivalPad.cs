@@ -28,7 +28,6 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using HarmonyLib;
 using Il2CppInterop.Runtime;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TextCore;
@@ -61,7 +60,7 @@ namespace CrimeSightRevival.Mods
 
         // ------------------------------------------------------------ state
         static ushort _now, _prev;
-        static float _lx, _ly, _rx, _ry, _lt, _rt;
+        static float _ry, _lt, _rt;
         static float _rawLx, _rawLy;           // left stick without dead zone (-1..1)
         static double _cx, _cy;                // cursor position with decimals
         static bool _cursorHeld;               // _cx/_cy follow the real cursor
@@ -113,42 +112,26 @@ namespace CrimeSightRevival.Mods
 
         public static void Init(Harmony h)
         {
-            void Post(string method, string post)
-            {
-                try
-                {
-                    var m = AccessTools.DeclaredMethod(typeof(KeySettingManager), method);
-                    if (m == null) { Log($"KeySettingManager.{method}: does not exist"); return; }
-                    h.Patch(m, postfix: new HarmonyMethod(typeof(Pad).GetMethod(post,
-                        System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-                }
-                catch (Exception e) { Plugin.L.LogWarning($"[Pad] {method}: {e.Message}"); }
-            }
-            Post("IsDown", nameof(AfterIsDown));
-            Post("IsUp", nameof(AfterIsUp));
-            Post("IsStatus", nameof(AfterIsStatus));
-            Post("GetScroll", nameof(AfterGetScroll));
-            PatchRumble(h);
-            LoadSpeeds();
-            try
-            {
-                var m = AccessTools.DeclaredMethod(typeof(KeySettingManager), "GetSpriteMacro");
-                if (m != null) h.Patch(m, postfix: new HarmonyMethod(typeof(Pad).GetMethod(nameof(AfterSpriteMacro),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Pad] icons: " + e.Message); }
+            var on = new Hook(h, "Pad", typeof(Pad));
+            on.On(typeof(KeySettingManager), "IsDown", postfix: nameof(AfterIsDown));
+            on.On(typeof(KeySettingManager), "IsUp", postfix: nameof(AfterIsUp));
+            on.On(typeof(KeySettingManager), "IsStatus", postfix: nameof(AfterIsStatus));
+            on.On(typeof(KeySettingManager), "GetScroll", postfix: nameof(AfterGetScroll));
+            on.On(typeof(KeySettingManager), "GetSpriteMacro", postfix: nameof(AfterSpriteMacro));
             // GetSpriteMacro is private and the game's compiler inlines it into its callers, so
             // the already built text is touched up too: the keyboard/mouse icons are swapped for the gamepad's.
             // (SetKeyMacroColor isn't touched: its colour reaches the plugin wrong and texts came out in odd colours;
             // Aliases changes those)
-            try
-            {
-                var m = AccessTools.DeclaredMethod(typeof(KeySettingManager), "SetKeyMacroText");
-                if (m != null) h.Patch(m, postfix: new HarmonyMethod(typeof(Pad).GetMethod(nameof(AfterMacroText),
-                    System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-                else Log("KeySettingManager.SetKeyMacroText: does not exist");
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Pad] SetKeyMacroText: " + e.Message); }
+            on.On(typeof(KeySettingManager), "SetKeyMacroText", postfix: nameof(AfterMacroText));
+            // vibration
+            foreach (var m in typeof(AkSoundEngine).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public))
+                if (m.Name == "PostEvent" && m.GetParameters().Length > 0) on.On(m, "AkSoundEngine.PostEvent", postfix: nameof(AfterPostEvent));
+            on.On(typeof(PawnController), "SelectPawn", postfix: nameof(AfterSelectPawn));
+            on.On(typeof(PawnController), "SetPing", postfix: nameof(AfterOrder));
+            on.On(typeof(GameManager), "PlayKillScene", postfix: nameof(AfterKillScene));
+            on.On(typeof(GameManager), "PlayKillPrevendScene", postfix: nameof(AfterKillScene));
+            on.On(typeof(CharaTalkDialogue), "OpenTalkDialogue", postfix: nameof(AfterDialogue));
+            LoadSpeeds();
         }
 
         static readonly System.Text.RegularExpressions.Regex SpriteTag =
@@ -236,7 +219,7 @@ namespace CrimeSightRevival.Mods
             int used = _turn.Choose();
             uint before = _used.id;
             _used = used >= 0 ? _pads[used] : default;
-            if (_used.id != before) { _sentL = _sentR = 0; PadSdl.Rumble(_used.id, 0, 0); }     // the one before stops vibrating
+            if (_used.id != before) PadSdl.Rumble(_used.id, 0, 0);     // the one before stops vibrating
             s = _used.state;
             return used >= 0;
         }
@@ -313,7 +296,7 @@ namespace CrimeSightRevival.Mods
 
             _prev = _now;
             _now = s.buttons;
-            _lx = Stick(s.lx); _ly = Stick(s.ly); _rx = Stick(s.rx); _ry = Stick(s.ry);
+            _ry = Stick(s.ry);
             _rawLx = Math.Max(-1f, s.lx / 32767f); _rawLy = Math.Max(-1f, s.ly / 32767f);
             _lt = s.lt > 30 ? (s.lt - 30) / 225f : 0; _rt = s.rt > 30 ? (s.rt - 30) / 225f : 0;
             float dt = Math.Min(Time.unscaledDeltaTime, 0.05f);
@@ -445,7 +428,7 @@ namespace CrimeSightRevival.Mods
             _bConsumed = _bCancel = _gearHeld = _xTaken = _yTaken = false;
             if (_rotDone != 0) { Mouse(MOVE, -_rotDone, 0); _rotDone = 0; }
             _prev = _now = 0; _rotating = false;
-            _lx = _ly = _rx = _ry = _lt = _rt = 0;
+            _ry = _lt = _rt = 0;
         }
 
         // ------------------------------------------------------------ game buttons
@@ -491,15 +474,8 @@ namespace CrimeSightRevival.Mods
         static bool ClickAt(RectTransform rt)
         {
             if (rt == null || !rt.gameObject.activeInHierarchy) return false;
-            Camera cam = null;
-            var canvas = rt.GetComponentInParent<Canvas>();
-            if (canvas != null) { canvas = canvas.rootCanvas; if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) cam = canvas.worldCamera; }
-            var sp = RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
-            var p = new Point { x = (int)sp.x, y = Screen.height - (int)sp.y };
-            ClientToScreen(GetActiveWindow(), ref p);
             GetCursorPos(out _clickBack);
-            _lastInjected = Time.unscaledTime;
-            SetCursorPos(p.x, p.y);
+            CursorOver(rt);
             _clickStage = 1;
             return true;
         }
@@ -508,15 +484,21 @@ namespace CrimeSightRevival.Mods
         static void PointAt(RectTransform rt)
         {
             if (rt == null || !rt.gameObject.activeInHierarchy || _clickStage != 0) return;
-            Camera cam = null;
-            var canvas = rt.GetComponentInParent<Canvas>();
-            if (canvas != null) { canvas = canvas.rootCanvas; if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) cam = canvas.worldCamera; }
-            var sp = RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
+            CursorOver(rt);
+        }
+
+        static void CursorOver(RectTransform rt)
+        {
+            var sp = ScreenPos(rt);
             var p = new Point { x = (int)sp.x, y = Screen.height - (int)sp.y };
             ClientToScreen(GetActiveWindow(), ref p);
             _lastInjected = Time.unscaledTime;
             SetCursorPos(p.x, p.y);
         }
+
+        /// <summary>Where its middle is on the screen.</summary>
+        static Vector2 ScreenPos(RectTransform rt) =>
+            RectTransformUtility.WorldToScreenPoint(UiParts.CameraOf(rt), rt.TransformPoint(rt.rect.center));
 
         // one step per frame: over -> press -> release -> go back
         static void ClickStep()
@@ -973,7 +955,6 @@ namespace CrimeSightRevival.Mods
         static readonly List<Pulse> _pulses = new();
         static float _beatUntil, _nextBeat;     // heartbeat: until when and when the next one is due
         static bool _execution;                 // the heartbeat belongs to an execution: it goes on until the blow
-        static ushort _sentL, _sentR;
 
         static void Rumble(float delay, float dur, float left, float right)
         {
@@ -1090,24 +1071,15 @@ namespace CrimeSightRevival.Mods
 
         static void Send(ushort l, ushort r)
         {
-            _sentL = l; _sentR = r;
             if (_used.id != 0) PadSdl.Rumble(_used.id, l, r);
         }
 
         static void StopRumble() { _pulses.Clear(); StopHeartbeat(); Send(0, 0); }
 
-        // Wwise identifies each sound by a number: 32-bit FNV-1 of the lowercase name
-        static uint WwiseId(string name)
-        {
-            uint h = 2166136261;
-            foreach (char c in name.ToLowerInvariant()) { h *= 16777619; h ^= (byte)c; }
-            return h;
-        }
-
-        static readonly uint KillCheck = WwiseId("Play_sfx_sys_killcheck_start");
-        static readonly uint KillJingle = WwiseId("Play_bgm_jingle_killcheck");
-        static readonly uint Hit = WwiseId("Play_sfx_p_atk_hit");
-        static readonly uint SherlockAppear = WwiseId("Play_sfx_p_sherlock_appear");
+        static readonly uint KillCheck = Rejoin.WwiseId("Play_sfx_sys_killcheck_start");
+        static readonly uint KillJingle = Rejoin.WwiseId("Play_bgm_jingle_killcheck");
+        static readonly uint Hit = Rejoin.WwiseId("Play_sfx_p_atk_hit");
+        static readonly uint SherlockAppear = Rejoin.WwiseId("Play_sfx_p_sherlock_appear");
         static float _lastSound;
         static uint _lastId;
 
@@ -1127,34 +1099,6 @@ namespace CrimeSightRevival.Mods
                 Rumble(0f, 0.3f, 0.45f, 0.35f);
         }
 
-        static void PatchRumble(Harmony h)
-        {
-            var me = typeof(Pad);
-            HarmonyMethod M(string n) => new HarmonyMethod(me.GetMethod(n, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic));
-            void Patch(Type t, string method, string post)
-            {
-                try
-                {
-                    var m = AccessTools.DeclaredMethod(t, method);
-                    if (m == null) { Log($"{t.Name}.{method}: does not exist"); return; }
-                    h.Patch(m, postfix: M(post));
-                }
-                catch (Exception e) { Plugin.L.LogWarning($"[Pad] {t.Name}.{method}: {e.Message}"); }
-            }
-            try
-            {
-                foreach (var m in typeof(AkSoundEngine).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public))
-                    if (m.Name == "PostEvent" && m.GetParameters().Length > 0)
-                        h.Patch(m, postfix: M(nameof(AfterPostEvent)));
-            }
-            catch (Exception e) { Plugin.L.LogWarning("[Pad] sounds: " + e.Message); }
-            Patch(typeof(PawnController), "SelectPawn", nameof(AfterSelectPawn));
-            Patch(typeof(PawnController), "SetPing", nameof(AfterOrder));
-            Patch(typeof(GameManager), "PlayKillScene", nameof(AfterKillScene));
-            Patch(typeof(GameManager), "PlayKillPrevendScene", nameof(AfterKillScene));
-            Patch(typeof(CharaTalkDialogue), "OpenTalkDialogue", nameof(AfterDialogue));
-        }
-
         static void AfterPostEvent(object[] __args)
         {
             try
@@ -1163,7 +1107,7 @@ namespace CrimeSightRevival.Mods
                 switch (__args[0])
                 {
                     case uint id: OnSound(id); break;
-                    case string name: OnSound(WwiseId(name)); break;
+                    case string name: OnSound(Rejoin.WwiseId(name)); break;
                 }
             }
             catch { }
@@ -1181,10 +1125,7 @@ namespace CrimeSightRevival.Mods
         static bool Status(string id)
         {
             if (!_connected || id == null) return false;
-            switch (id)
-            {
-                case "CameraRotate": return _rotating;
-            }
+            if (id == "CameraRotate") return _rotating;
             return !Taken(id) && Buttons.TryGetValue(id, out var b) && Held(b);
         }
 
