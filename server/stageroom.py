@@ -129,6 +129,11 @@ class StageRoom:
         with self.lock:
             return self._view(pids, lock)[1]
 
+    def layout(self, stage, pids, lock=None):
+        """The layout of one of the stages those players see, or None."""
+        with self.lock:
+            return (self._view(pids, lock)[0].get(stage) or {}).get("layout")
+
     def summary(self, pids, lock=None):
         with self.lock:
             stages, key = self._view(pids, lock)

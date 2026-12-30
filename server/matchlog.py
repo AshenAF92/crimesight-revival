@@ -8,8 +8,9 @@ the overridden orders, the murder and the final accusations. Since version 2, al
 the action points: the settings (plans, dogs, gas), what came out when searching each piece of furniture, how
 each turn ends and which actions with points happened. Since version 3, also every order that can give points and
 what came of it ("tries": scored, already had it, or why not), and the injuries, hunger, dogs, gas leaks and
-blackout count at the start of each turn, to explain a point that doesn't come. Only what happens in the match:
-nothing about anyone's PC or account, and it stays on the computer of whoever runs the server.
+blackout count at the start of each turn, to explain a point that doesn't come. For the admin page's map, also the
+square where everyone ends the turn, a custom scenario's rooms and the names of the new characters. Only what happens
+in the match: nothing about anyone's PC or account, and it stays on the computer of whoever runs the server.
 
 With this, later on, the AI can learn each player's habits (who they usually pick as the killer, on which
 turn they attack, who they watch...). If something fails while writing, the match goes on anyway.
@@ -61,6 +62,34 @@ class MatchLog:
         t["threats"] = [[num(x, "uniqId"), x.get("roomId"), num(x, "isDie")]
                         for x in ref.get("threatList") or [] if isinstance(x, dict)]
         t["gas"] = [[g.get("uniqId"), g.get("roomId")] for g in ref.get("gaspipeList") or [] if isinstance(g, dict)]
+        self._places(t, ref)
+
+    def _places(self, t, ref):
+        """For the map: where the threats are ([id, square, dead]; "traitor": it is the traitor, not dogs) and, on a custom
+        scenario, the game's ids of its rooms (square -> room), as they are seen: a gas leak only says its room."""
+        threats = [x for x in ref.get("threatList") or [] if isinstance(x, dict)]
+        t["threat_squares"] = [[x.get("uniqId"), x.get("gridId"), int(bool(x.get("isDie")))] for x in threats]
+        if any(x.get("isWitness") for x in threats):
+            self.rec["traitor"] = 1
+        if not self.rec.get("rooms"):
+            return
+        ids = self.rec.setdefault("room_ids", {})
+        for x in (ref.get("roomList") or []) + (ref.get("pawns") or []):
+            for g in (x.get("gridList") or []) if isinstance(x, dict) else ():
+                room = g.get("roomId", x.get("roomId") if "pawnId" not in x else None)
+                if room is not None and g.get("gridId") is not None:
+                    ids[str(g["gridId"])] = room
+        objs = ref.get("csrObjects") if isinstance(ref.get("csrObjects"), dict) else {}     # where the leaks are (plugin)
+        at = {g[0]: g[1] for g in objs.get("gas") or []}
+        ids.update((str(at[i]), room) for i, room in t["gas"] if i in at and room is not None)
+
+    def rooms(self, rooms):
+        """The squares of each room of a custom scenario (stagemap.rooms_of), None if unknown."""
+        self.rec["rooms"] = rooms
+
+    def cast(self, names):
+        """The new characters of the match: {pawn id: name} (the others are the game's own)."""
+        self.rec["cast"] = {str(k): v for k, v in names.items()}
 
     def turn_orders(self, turn, commands, owner_side, kill, owner_who=None):
         """The orders that run: [character, type, square, runs, furniture, side, overridden, role, player].
@@ -89,7 +118,7 @@ class MatchLog:
 
     def turn_end(self, turn, ref):
         """How the turn ends: characters [id, room, can be the killer, can be the target, injuries,
-        injured, critical, hunger], threats (dogs...) [id, room, dead] and rooms with a gas leak."""
+        injured, critical, hunger, square], threats (dogs...) [id, room, dead] and rooms with a gas leak."""
         def num(x, key, default=0):
             try:
                 return int(x.get(key, default) or 0)
@@ -98,7 +127,7 @@ class MatchLog:
         t = self._turn(turn)
         t["end"] = [[int(p["pawnId"]), p.get("roomId"), int(bool(p.get("isKillerCandidate", 1))),
                      int(bool(p.get("isTargetCandidate", 1))), num(p, "injureCount"), num(p, "isInjure"),
-                     int(bool(p.get("isBlind"))), int(bool(p.get("isHungry")))]
+                     int(bool(p.get("isBlind"))), int(bool(p.get("isHungry"))), p.get("gridId")]
                     for p in ref.get("pawns") or [] if isinstance(p, dict) and "pawnId" in p]
         t["end_threats"] = [[num(x, "uniqId", -1), x.get("roomId"), num(x, "isDie")]
                             for x in ref.get("threatList") or [] if isinstance(x, dict)]
