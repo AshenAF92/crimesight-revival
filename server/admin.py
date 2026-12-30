@@ -32,7 +32,7 @@ import asyncio, hmac, json, logging, os, signal, subprocess, time
 
 from aiohttp import web
 
-import aiplayer
+import aiplayer, modelpack
 
 log = logging.getLogger("crimesight.admin")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,6 +40,8 @@ PAGE = os.path.join(HERE, "admin.html")
 CHECKED_IN = 20              # seconds since a launcher last checked in (every 3 s) for its game to count as open
 AI_PLAYER = "Claude"         # the outside AI's name in the rooms
 ROLE_NAMES = {1: "Sherlock", 2: "Moriarty", 3: "Irene", 4: "Watson"}
+CHAR_NAMES = dict(zip(modelpack.SLOTS + modelpack.RULERS, ("Agatha", "Berkeley", "Catherine", "Dorothy", "Ellery", "Freeman",
+                                                           "Traitor", "Sherlock", "Moriarty")))
 
 
 def setup(app, password):
@@ -161,9 +163,9 @@ async def handle_log(request):
     n = max(50, min(2000, int(request.query.get("lines", "400") or 400)))
     try:
         with open(path, "rb") as f:
-            f.seek(0, os.SEEK_END)
-            f.seek(max(0, f.tell() - 300 * 1024))
-            lines = f.read().decode("utf-8", "replace").splitlines()[1:][-n:]
+            start = max(0, f.seek(0, os.SEEK_END) - 300 * 1024)
+            f.seek(start)
+            lines = f.read().decode("utf-8", "replace").splitlines()[1 if start else 0:][-n:]     # (a cut first line)
     except OSError:
         lines = []
     return web.json_response({"lines": lines})
@@ -270,6 +272,10 @@ def _stage_offers(app):
     return [(pid, player, got) for pid, (player, got) in out.items() if got]
 
 
+def _names(slots):
+    return sorted(CHAR_NAMES.get(s, s) for s in slots)
+
+
 async def handle_mods(request):
     """What the players share now, by player, and what was removed (it stays out)."""
     _allowed(request)
@@ -280,7 +286,7 @@ async def handle_mods(request):
             for oid, e, acc in _mod_offers(app)]
     models = [{"oid": oid, "player": e["player"], "pid": e["pid"], "accepted": acc,
                "chars": sorted(c.get("name") or k for k, c in e["ms"].get("chars", {}).items()),
-               "swaps": sorted(e["ms"].get("swaps", {})), "anims": sorted(e["ms"].get("anims", {}))}
+               "swaps": _names(e["ms"].get("swaps", {})), "anims": _names(e["ms"].get("anims", {}))}
               for oid, e, acc in _model_offers(app)]
     stages = [{"pid": pid, "player": player,
                "stages": [{"id": s["id"], "name": s["name"], "hash": s["hash"]} for s in got]}
