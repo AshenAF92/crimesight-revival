@@ -26,6 +26,7 @@ import hashlib, hmac, io, json, logging, os, re, secrets, threading, time, zipfi
 
 from aiohttp import web
 
+import stagemap
 import stageroom
 
 log = logging.getLogger("crimesight.catalog")
@@ -209,8 +210,11 @@ class Catalog:
 
     # ------------------------------------------------------------ admin page
     def admin_list(self):
+        """Every scenario, newest first, with its map: the squares of each room and what is on them."""
         with self.lock:
-            return [dict(self.public(e, layout=False), pid=e["pid"])
+            return [dict(self.public(e, layout=False), pid=e["pid"], desc=e["layout"].get("desc", ""),
+                         rooms=stagemap.rooms_of(e["layout"]), room_count=len(e["layout"]["rooms"]),
+                         marks=stagemap.marks_of(e["layout"]))
                     for e in sorted(self.entries.values(), key=lambda e: -e["published"])]
 
     def admin_remove(self, cid):

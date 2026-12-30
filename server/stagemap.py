@@ -64,3 +64,23 @@ def rooms_of(layout):
     except (KeyError, IndexError, TypeError, ValueError, OverflowError, AttributeError):
         return None
     return out or None
+
+
+def marks_of(layout):
+    """What a custom scenario's layout has on its map, in squares ([i, j]; between two squares, on their edge): only
+    numbers, whatever the player sent."""
+    def spot(v, size):
+        i, j = (float(n) / size for n in (v.split(",") if isinstance(v, str) else v))
+        if not (-10 <= i <= 10 and -10 <= j <= 10):
+            raise ValueError
+        return [round(i, 2), round(j, 2)]
+
+    out = {}
+    for kind, size in (("blocked", 6), ("byways", 6), ("wolves", 6), ("gas", 6), ("spawns", 1)):      # 6: a square's side
+        out[kind] = []
+        for v in (layout.get(kind) or [])[:200]:
+            try:
+                out[kind].append(spot(v, size))
+            except (TypeError, ValueError, OverflowError):
+                pass
+    return out
