@@ -4,6 +4,18 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.7 (update / actualización) · Custom characters in conversations / Personajes personalizados en las conversaciones
+
+### English
+
+- **Custom characters**: when two characters talk to each other, they now stand at the same height as the originals.
+- **Server admin page**: it has a new look, and the scenario catalog shows each scenario's map.
+
+### Español
+
+- **Personajes personalizados**: cuando dos personajes hablan entre sí, ahora están a la misma altura que los originales.
+- **Página de administración del servidor**: tiene un nuevo aspecto, y el catálogo de escenarios muestra el mapa de cada uno.
+
 ## 1.7 (update / actualización) · Your own music / Tu propia música
 
 ### English
