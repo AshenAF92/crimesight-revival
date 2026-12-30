@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shutil
+import struct
 import tempfile
 import types
 import unittest
@@ -351,6 +352,47 @@ class ModLock(Base):
             self.run_(admin_("/revival/admin/mods/remove", body))
         self.assertEqual(self.sees(BEN), ([], [], ""))
         self.assertFalse(self.downloads(one))
+
+
+class RefusedModel(Base):
+    def test_nobody_keeps_waiting_for_it(self):
+        one = self.model(ANN, b"one")
+        r = self.create(ANN)
+        with mock.patch("modelpack.check_file", side_effect=modelpack.ModelError("model with too many vertices")):
+            self.model(ANN, b"huge")
+        self.assertFalse(self.app["models"].arriving(pid(ANN)))
+        self.assertEqual(self.sees(ANN)[2], "")
+        self.assertFalse(self.downloads(one))
+        self.enter(r, BEN)
+        self.assertIn(pid(ANN), self.locks.get(r).players)                  # locked like anyone else
+        self.assertTrue(server._join_ready(self.app, pid(ANN), r))
+        self.run_(r.leave(r.sessions[pid(BEN)]))
+        self.tick()
+        two = self.model(ANN, b"two")                                       # a good one afterwards is taken
+        self.assertEqual(self.sees(ANN)[2], two)
+
+
+class VertexLimit(unittest.TestCase):
+    def check(self, *parts):
+        """A model whose parts use these vertices: (which list, how many it has)."""
+        lists = sorted({p for p in parts})
+        doc = {"asset": {"version": "2.0"}, "skins": [{"joints": [0]}], "nodes": [{}],
+               "accessors": [{"count": n, "type": "VEC3", "componentType": 5126} for _, n in lists],
+               "meshes": [{"primitives": [{"attributes": {"POSITION": lists.index(p)}} for p in parts]}]}
+        j = json.dumps(doc).encode()
+        j += b" " * (-len(j) % 4)
+        modelpack.check_glb(b"glTF" + struct.pack("<IIII", 2, 20 + len(j), len(j), 0x4E4F534A) + j, "model")
+
+    def test_shared_vertices_count_once(self):
+        most = modelpack.MAX_VERTICES
+        self.check(("a", most - 10), ("b", 10), ("b", 10), ("b", 10))
+        with self.assertRaisesRegex(modelpack.ModelError, "vertices"):
+            self.check(("a", most), ("b", 10))
+
+    def test_not_without_limit(self):
+        """The game loads them once for each part: a small file can't ask it for millions."""
+        with self.assertRaisesRegex(modelpack.ModelError, "vertices"):
+            self.check(*[("a", modelpack.MAX_VERTICES)] * 3)
 
 
 class Shared(Base):

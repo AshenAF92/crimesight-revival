@@ -785,15 +785,20 @@ def _own_changes_watcher(ctx, cfg, url, password, cur, steam_id, sent):
 def _room_models_watcher(ctx, cfg, url, password, cur, steam_id):
     """On a server's rooms: when the models you see change (as the mods: _room_watcher, which runs first and gets the
     server's answer), the new ones are downloaded and applied live. Once the server takes your offer (cur["offer"]), the
-    files it is missing are uploaded."""
+    files it is missing are uploaded (again, if the connection fails)."""
     gd = cfg["game_dir"]
-    state = {"warned": False}
+    state = {"warned": False, "retry": 0.0, "failed": None}
 
     def upload_late(oid, own, need):
         try:
             core.upload_models(url, password, oid, own, need)
         except ValueError as e:
             ctx.log(f"✗ {e}")
+        except ConnectionError as e:
+            cur["offer"], state["retry"] = (oid, own), time.time() + 30
+            if state["failed"] != oid:                                     # said once for each offer
+                state["failed"] = oid
+                ctx.log(f"✗ {e}")
         finally:
             cur["uploading"] = False
 
@@ -804,7 +809,7 @@ def _room_models_watcher(ctx, cfg, url, password, cur, steam_id):
 
     def check():
         # your open offer (checking it tells the host you're still here), then the room's models
-        if cur.get("offer") and not cur.get("uploading"):
+        if cur.get("offer") and not cur.get("uploading") and time.time() >= state["retry"]:
             oid, own = cur["offer"]
             st, need = core.offer_models_state(url, password, oid, steam_id)
             if st == "accepted":

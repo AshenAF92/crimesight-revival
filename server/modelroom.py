@@ -245,6 +245,15 @@ class ModelRoom:
         os.makedirs(d, exist_ok=True)
         return os.path.join(d, sha + ".glb")
 
+    def refuse(self, oid):
+        """A file of that offer didn't pass the check: the offer goes (nobody can use it without all its files), or the
+        rooms would keep waiting for it (arriving). Their launcher offers their models again when they change them."""
+        with self.lock:
+            off = self.accepted.pop(oid, None)
+            if off:
+                self._remove_unused(off["have"].values())
+                self.ms = self._build()
+
     def add_file(self, oid, sha, path):
         """A file of an accepted offer has arrived (and been checked)."""
         with self.lock:

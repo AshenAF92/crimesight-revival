@@ -34,7 +34,8 @@ _TALK_KEY = re.compile(r"^[A-Za-z0-9_]{1,48}$")
 MAX_FILE_BYTES = 64 * 1024 * 1024        # per file
 MAX_ROOM_BYTES = 256 * 1024 * 1024       # all of a room's (or an offer's)
 MAX_FILES = 24
-MAX_VERTICES = 400_000                   # adding up all the meshes of a file
+MAX_VERTICES = 400_000                   # adding up all the meshes of a file (the ones its parts share, once)
+MAX_LOADED_VERTICES = 2 * MAX_VERTICES   # as the game loads them: each part with its own copy of the ones it shares
 MAX_INDICES = 3_000_000
 MAX_IMAGES = 24
 MAX_IMAGE_SIDE = 4096
@@ -356,16 +357,17 @@ def check_glb(data, kind):
             stride = int(v.get("byteStride", 0)) or elem
             if cnt and int(a.get("byteOffset", 0)) + stride * (cnt - 1) + elem > int(v.get("byteLength", 0)):
                 raise ModelError("damaged .glb")
-    verts = idx = 0
+    verts, loaded, idx = {}, 0, 0            # verts: accessor -> its vertices
     for m in gltf.get("meshes", []) or []:
         for p in m.get("primitives", []) or []:
             pa = (p.get("attributes") or {}).get("POSITION")
             if isinstance(pa, int) and 0 <= pa < len(accessors):
-                verts += int(accessors[pa].get("count", 0))
+                verts[pa] = int(accessors[pa].get("count", 0))
+                loaded += verts[pa]
             pi = p.get("indices")
             if isinstance(pi, int) and 0 <= pi < len(accessors):
                 idx += int(accessors[pi].get("count", 0))
-    if verts > MAX_VERTICES or idx > MAX_INDICES:
+    if sum(verts.values()) > MAX_VERTICES or loaded > MAX_LOADED_VERTICES or idx > MAX_INDICES:
         raise ModelError("model with too many vertices")
     if len(gltf.get("nodes", []) or []) > MAX_NODES:
         raise ModelError("model with too many bones")

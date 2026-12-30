@@ -662,6 +662,74 @@ class NewCharactersUnticked(unittest.TestCase):
         self.assertEqual(sent[-1], ["bbbbbbbbbb", "orig:PawnTypeData_C"])
 
 
+class SendingModels(unittest.TestCase):
+    """The files of your models offer going to someone else's server (sessions._room_models_watcher)."""
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        path = os.path.join(self.tmp, "a.glb")
+        with open(path, "wb") as fh:
+            fh.write(b"model")
+        self.own = {"files": {"s1": {"path": path, "size": 5}}}
+        self.said, self.sent = [], []
+
+    def upload(self, *answers):
+        """What core.upload_models does when the server answers that (an exception, or taken)."""
+        answers = list(answers)
+
+        def http(url, *a, **kw):
+            self.sent.append(url)
+            got = answers.pop(0)
+            if isinstance(got, Exception):
+                raise got
+            return io.BytesIO(b"{}")
+        return mock.patch.object(core, "_http", side_effect=http)
+
+    @staticmethod
+    def refused(code, body):
+        return core.urllib.error.HTTPError("http://x", code, "", {}, io.BytesIO(body))
+
+    def test_the_servers_reason_is_said(self):
+        for body, said in ((b'{"error": "model with too many vertices"}', "too many vertices"), (b"<html>", "400"), (b"[]", "400")):
+            with self.upload(self.refused(400, body)), self.assertRaisesRegex(ValueError, said):
+                core.upload_models("http://x", "", "o1", self.own, ["s1"])
+        with self.upload(self.refused(409, b"{}")):                         # it already had it
+            core.upload_models("http://x", "", "o1", self.own, ["s1"])
+
+    def watch(self, *answers):
+        cur = {"offer": ("o1", self.own), "hold": 0.0, "busy": True}
+        check = sessions._room_models_watcher(types.SimpleNamespace(log=self.said.append), {"game_dir": self.tmp}, "http://x", "", cur, "765")
+        now = [1000.0]
+
+        def tick(later):
+            now[0] += later
+            check()
+        for p in (self.upload(*answers), mock.patch.object(core, "offer_models_state", return_value=("accepted", ["s1"])),
+                  mock.patch.object(sessions.time, "time", side_effect=lambda: now[0]),
+                  mock.patch.object(sessions.threading, "Thread", side_effect=lambda target, args, daemon: mock.Mock(
+                      start=lambda: target(*args)))):
+            p.start()
+            self.addCleanup(p.stop)
+        return cur, tick
+
+    def test_a_dropped_upload_is_sent_again(self):
+        cur, tick = self.watch(ConnectionResetError("cut"), core.urllib.error.URLError("cut"), None)
+        tick(0)
+        tick(5)
+        self.assertEqual(len(self.sent), 1)                                 # not at once
+        tick(30)
+        self.assertEqual((len(self.sent), len([x for x in self.said if "cut" in x])), (2, 1))
+        tick(31)
+        tick(31)
+        self.assertEqual((len(self.sent), cur["offer"], cur["uploading"]), (3, None, False))
+
+    def test_a_refused_one_isnt(self):
+        cur, tick = self.watch(self.refused(400, b'{"error": "too big"}'))
+        tick(0)
+        tick(60)
+        self.assertEqual((len(self.sent), cur["offer"]), (1, None))
+
+
 class PerRoomSets(unittest.TestCase):
     """Each room only uses its own players' mods and models, the first one in the room first; outside a room a player
     sees only theirs (ModRoom.view, ModelRoom.view, server._seen_by)."""

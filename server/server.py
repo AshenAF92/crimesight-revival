@@ -807,6 +807,8 @@ async def handle_models_upload(request):
         await asyncio.get_running_loop().run_in_executor(None, modelpack.check_file, data, kind)
         os.replace(part, path)
     except modelpack.ModelError as e:
+        room.refuse(oid)
+        log.info("Model file refused: %s", e)
         return web.json_response({"error": str(e)}, status=400)
     finally:
         try:

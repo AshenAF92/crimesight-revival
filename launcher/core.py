@@ -1990,22 +1990,28 @@ def offer_models_state(url, password, oid, steam_id=""):
 
 
 def upload_models(url, password, oid, ms, need):
-    """Uploads to the host the files it asked for from your accepted offer."""
+    """Uploads to the host the files it asked for from your accepted offer. ValueError: it didn't take one (and says
+    why); ConnectionError: one couldn't be sent, to try again."""
     for sha in need:
         f = ms["files"].get(sha)
         if not f:
             continue
-        with open(f["path"], "rb") as fh:
-            data = fh.read()
         try:
+            with open(f["path"], "rb") as fh:
+                data = fh.read()
             with _http(url + "/revival/models/upload/%s/%s" % (oid, sha), password, data=data, method="PUT",
                        timeout=600, headers={"Content-Type": "model/gltf-binary"}):
                 pass
         except urllib.error.HTTPError as e:
-            if e.code != 409:              # 409: it already had it
-                raise ValueError(t("models_upload_failed", err=e.code))
-        except (urllib.error.URLError, OSError) as e:
-            raise ValueError(t("models_upload_failed", err=getattr(e, "reason", e)))
+            if e.code == 409:              # it already had it
+                continue
+            try:
+                why = json.loads(e.read(1 << 16))["error"]
+            except (OSError, ValueError, TypeError, KeyError):
+                why = e.code
+            raise ValueError(t("models_upload_failed", err=why))
+        except OSError as e:
+            raise ConnectionError(t("models_upload_failed", err=getattr(e, "reason", e)))
 
 
 def live_dir(game_dir):
