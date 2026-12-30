@@ -502,11 +502,16 @@ namespace CrimeSightRevival.Mods
             return ImagePath(e.image, e.model, PhotoBase(e.animFrom), out wait, false, killer);
         }
 
+        // Conversations: how high the neck is in the picture. The originals are drawn closer, with bigger heads: at this
+        // height a whole body's eyes are level with theirs (measured on the six).
+        const float NeckLevel = 0.775f;
+
         /// <summary>Dialogue portrait: the whole image (without the transparent area around it), as big as fits in
         /// the game's, resting at the bottom and centred; without cutting it to the original's shape. At the bottom it
         /// fades like the game's (which blend into the text box, which stays in front). A small one is made twice as sharp as
-        /// the game's, at the same size on the screen: a photo of a model is much sharper than that.</summary>
-        static Canvas FitContain(Picture img, Shape orig)
+        /// the game's, at the same size on the screen: a photo of a model is much sharper than that. neckY (where the neck
+        /// is in a full-length photo): it is lowered, at the same size, until its face is level with the originals'.</summary>
+        static Canvas FitContain(Picture img, Shape orig, float? neckY = null)
         {
             int sharp = orig.fullH <= 512f && orig.fullW <= 512f ? 2 : 1;
             int w = Math.Max(4, Math.Min(2048, (int)orig.fullW * sharp)), h = Math.Max(4, Math.Min(2048, (int)orig.fullH * sharp));
@@ -515,6 +520,7 @@ namespace CrimeSightRevival.Mods
             float bw = x1 - x0 + 1, bh = y1 - y0 + 1;
             float k = Math.Min(w * 0.96f / bw, h * 0.98f / bh);
             float dw = bw * k, left = (w - dw) / 2f;
+            float drop = neckY is float ny ? Math.Max(0f, (ny - y0) * k - h * NeckLevel) : 0f;
             // how visible the original is on each row (the most opaque of the row): that's how it fades at the bottom
             var fade = new float[h];
             int mw = orig.w, mh = orig.h;
@@ -537,7 +543,7 @@ namespace CrimeSightRevival.Mods
             var dst = new Color32[w * h];
             for (int y = 0; y < h; y++)
             {
-                float sy = y0 + (y + 0.5f) / k - 0.5f;
+                float sy = y0 + (y + drop + 0.5f) / k - 0.5f;
                 if (sy > y1 + 0.5f) continue;
                 float f = fade[y];
                 for (int x = 0; x < w; x++)
@@ -556,7 +562,7 @@ namespace CrimeSightRevival.Mods
         // When two characters talk to each other (CharaTalkDialogue2way) they appear full-body on the sides. Those
         // images aren't each line's: the window has its own table (charaImageFor2way, "ctg_name_pawn0N" ->
         // CharaImagePawnA..F) and, for Berkeley on the left, RevCharaImagePawnB. With a new character in a seat,
-        // its table gets its image or the one taken from its model (whole, resting at the bottom) or, if it has none,
+        // its table gets its image or the one taken from its model (lowered to the originals' height) or, if it has none,
         // the original's silhouette.
         static IntPtr _2wayInst;
         static readonly Sprite[] _2wayOrig = new Sprite[6];
@@ -599,7 +605,7 @@ namespace CrimeSightRevival.Mods
                 if (orig == null) continue;
                 string path = ImagePath(e.image, e.model, PhotoBase(e.animFrom), out bool wait, true);
                 if (wait) continue;                             // its portrait from the model: the next call
-                var ns = TalkPic(_2wayMade, _2wayObjs, orig, path, now, out _);
+                var ns = TalkPic(_2wayMade, _2wayObjs, orig, path, now, out _, string.IsNullOrEmpty(e.image));
                 if (ns == null) continue;
                 _2wayOrig[i] = orig;
                 if (i == 1 && _2wayRevOrig == null) _2wayRevOrig = d.RevCharaImagePawnB;
@@ -759,8 +765,9 @@ namespace CrimeSightRevival.Mods
         class Pic { public Task<Canvas> task; public Sprite sprite; public bool whole; }
         static readonly List<Task> _drawing = new();
 
-        /// <summary>wait: it is still being drawn (with now it's waited for here).</summary>
-        static Sprite TalkPic(Dictionary<string, Pic> all, List<UnityEngine.Object> made, Sprite orig, string path, bool now, out bool wait)
+        /// <summary>wait: it is still being drawn (with now it's waited for here). photo: a full-length one from a model, lowered by
+        /// its neck (FitContain).</summary>
+        static Sprite TalkPic(Dictionary<string, Pic> all, List<UnityEngine.Object> made, Sprite orig, string path, bool now, out bool wait, bool photo = false)
         {
             wait = false;
             string key = orig.Pointer + "|" + path;
@@ -771,8 +778,9 @@ namespace CrimeSightRevival.Mods
                     all[key] = p = new Pic();
                     var shape = ShapeOf(orig);
                     var img = ReadImage(path);
+                    float? neckY = photo ? NeckOf(path)?.y : null;
                     p.whole = img != null;
-                    p.task = Task.Run(async () => img != null ? FitContain(await img, shape) : Fitted(null, shape, 0));
+                    p.task = Task.Run(async () => img != null ? FitContain(await img, shape, neckY) : Fitted(null, shape, 0));
                     _drawing.Add(p.task);
                 }
                 if (p.task == null) return p.sprite;

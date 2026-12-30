@@ -146,6 +146,7 @@ class CatalogServer(unittest.TestCase):
         cid = self.publish()[1]["entry"]["id"]
         st, data = self.call("GET", "/revival/admin/catalog", headers=ADMIN)
         self.assertEqual([e["id"] for e in data["entries"]], [cid])
+        self.assertEqual(data["entries"][0]["rooms"], [[0, 1, 10, 11, 20, 21]])
         st, zipped = self.call("GET", "/revival/admin/catalog/backup", headers=ADMIN)
         self.assertEqual(zipfile.ZipFile(io.BytesIO(zipped)).namelist(), [f"catalog/{cid}.json"])
         self.assertEqual(self.call("POST", "/revival/admin/catalog/remove", {"id": cid}, headers=ADMIN)[0], 200)
@@ -156,6 +157,18 @@ class CatalogServer(unittest.TestCase):
         self.assertEqual(len(removed), 1)
         self.call("POST", "/revival/admin/mods/allow", {"key": removed[0]["key"]}, headers=ADMIN)
         self.assertEqual(self.publish("333", layout("Same layout, new name"))[0], 200)
+
+    def test_admin_map_only_has_numbers(self):
+        """The page draws what players published: nothing but numbers may reach it as a map."""
+        self.publish(lay=dict(layout("Marks"), gas=[[1.5, 16.5], ["<b>", 1], 7, None], spawns=[[0, 1], ["nan", 0]],
+                              blocked=["3,0", "<script>", {"a": 1}], byways=["1e999,0"], wolves=["-3,6"]))
+        e = self.call("GET", "/revival/admin/catalog", headers=ADMIN)[1]["entries"][0]
+        self.assertEqual(e["marks"], {"gas": [[0.25, 2.75]], "spawns": [[0, 1]], "blocked": [[0.5, 0]], "byways": [],
+                                      "wolves": [[-0.5, 1]]})
+        # rooms this server can't read: listed all the same, without a map
+        self.publish("222", dict(layout("Odd"), rooms=["x"]))
+        e = next(x for x in self.call("GET", "/revival/admin/catalog", headers=ADMIN)[1]["entries"] if x["name"] == "Odd")
+        self.assertEqual((e["rooms"], e["room_count"]), (None, 1))
 
     def test_admin_state_says_whether_there_is_a_catalog(self):
         self.assertTrue(self.call("GET", "/revival/admin/state", headers=ADMIN)[1]["catalog"])
