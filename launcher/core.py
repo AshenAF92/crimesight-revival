@@ -111,9 +111,9 @@ def _migrate_roster(cfg):
 
 
 # Settings changed only straight in the file (load, change, save at once: characters, model and animation
-# swaps, the Character Selection). The launcher's own copy of the settings, loaded when it opened, has old values
-# for these: saving that copy used to put them back (e.g. a new character vanished when the game was launched).
-FILE_KEYS = ("characters", "anim_swaps", "model_swaps", "roster_disabled")
+# swaps, the music, the Character Selection). The launcher's own copy of the settings, loaded when it opened, has old
+# values for these: saving that copy used to put them back (e.g. a new character vanished when the game was launched).
+FILE_KEYS = ("characters", "anim_swaps", "model_swaps", "music", "roster_disabled")
 
 
 def save_config(cfg):

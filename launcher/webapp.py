@@ -585,7 +585,6 @@ class Api:
 
     def music_set(self, moment, song):
         core.set_music(moment, song)
-        self._cfg = core.load_config()
         return self.music_state()
 
     def music_pick(self, moment):
