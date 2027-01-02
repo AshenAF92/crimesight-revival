@@ -4,6 +4,20 @@ The first block (from the first `## ` to the next one) is what the launcher show
 Before pushing a version with news, add a new block at the top with its two sections, `### English` and
 `### Español`. If you push a fix without touching this file, the launcher shows the commit message.
 
+## 1.7 (update / actualización) · Old logins fixed / Inicios de sesión antiguos arreglados
+
+### English
+
+- **Old logins**: if you've played since the first versions, you can play solo and host again. This was a regression from 1.5.3.
+- **Choosing another copy of the game**: the launcher now always opens the copy it prepared.
+- **Linux**: you can now play with a copy Steam didn't install. Start the session, then open the game yourself.
+
+### Español
+
+- **Inicios de sesión antiguos**: si juegas desde las primeras versiones, ya puedes volver a jugar solo y a ser anfitrión. Era una regresión de la 1.5.3.
+- **Elegir otra copia del juego**: el lanzador ahora abre siempre la copia que ha preparado.
+- **Linux**: ya puedes jugar con una copia que no instaló Steam. Empieza la sesión y luego abre tú el juego.
+
 ## 1.7 (update / actualización) · Stuck items fixed / Objetos pegados arreglados
 
 ### English
