@@ -68,7 +68,8 @@ class Store:
 
     def account_by_token(self, token):
         for a in self.db["accounts"].values():
-            if a.get("token") == token:
+            # legacy_tokens: random ones from the first versions. The game never replaces the login it saved
+            if a.get("token") == token or token in (a.get("legacy_tokens") or []):
                 return a
         return None
 
