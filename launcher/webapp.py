@@ -76,9 +76,7 @@ class Api:
     # ---------------------------------------------------------------- state
     def init(self):
         self._steam = core.steam_account()
-        if not core.is_game_dir(self._cfg.get("game_dir")):
-            self._cfg["game_dir"] = core.find_game()
-            core.save_config(self._cfg)
+        core.check_game(self._cfg)
         gd = self._cfg.get("game_dir")
         self._update_lang()
         discordrpc.register(_launch_command())        # Discord can open the launcher to follow an invite
@@ -362,13 +360,11 @@ class Api:
         exe = self._dialog("OPEN_DIALOG", file_types=(EXE_FILTER, ALL_FILTER))
         if not exe:
             return None
-        d = os.path.dirname(exe)
-        if not core.is_game_dir(d):
-            js("error", t("err_bad_folder"))
+        try:
+            core.pick_game(self._cfg, exe)
+        except ValueError as e:
+            js("error", str(e))
             return None
-        self._cfg["game_dir"] = os.path.normpath(d)
-        self._cfg["game_exe"] = os.path.normpath(exe)
-        core.save_config(self._cfg)
         self._update_lang()
         if not art.ready(core.app_dir()):
             try:
@@ -644,15 +640,17 @@ class Api:
         elif self._bep_wanted() and not core.game_running():
             self._bep_install(self._cfg["game_dir"])
         gd = self._cfg.get("game_dir")
-        if not core.IS_WINDOWS and core.live_mode(gd) and core.linux_launch_option_ok() is not True:
+        if core.live_mode(gd) and core.opens_it(gd) and core.linux_launch_option_ok() is not True:
             self.log(t("bep_linux_note", opt=core.LINUX_LAUNCH_OPTION), "err")
 
     def bep_state(self):
-        st = core.bepinex_state(self._cfg.get("game_dir"))
+        gd = self._cfg.get("game_dir")
+        st = core.bepinex_state(gd)
         st["busy"] = self._busy
         if not core.IS_WINDOWS:          # Linux / Steam Deck: Proton needs a launch option
             st["linux"] = True
-            st["launch_ok"] = core.linux_launch_option_ok()
+            # (another copy than Steam's isn't opened with Steam's launch options)
+            st["launch_ok"] = core.linux_launch_option_ok() if not gd or core.opens_it(gd) else True
             st["launch_option"] = core.LINUX_LAUNCH_OPTION
         return st
 
