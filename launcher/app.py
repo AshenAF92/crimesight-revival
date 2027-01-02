@@ -30,9 +30,7 @@ class App:
         self.busy = False
         self.cancel = False
         self.steam_id, self.steam_name = core.steam_account()
-        if not self.cfg.get("game_dir") or not core.is_game_dir(self.cfg.get("game_dir")):
-            self.cfg["game_dir"] = core.find_game()
-            core.save_config(self.cfg)
+        core.check_game(self.cfg)
         i18n.set_lang(core.game_language(self.cfg.get("game_dir"), self.steam_id))   # before any text is shown
 
         root.title(TITLE)
@@ -184,13 +182,11 @@ class App:
             filetypes=[("CrimeSight.exe", "*.exe"), ("*", "*.*")])
         if not exe:
             return
-        d = os.path.dirname(exe)
-        if not core.is_game_dir(d):
-            messagebox.showerror(TITLE, t("err_bad_folder"))
+        try:
+            core.pick_game(self.cfg, exe)
+        except ValueError as e:
+            messagebox.showerror(TITLE, str(e))
             return
-        self.cfg["game_dir"] = os.path.normpath(d)
-        self.cfg["game_exe"] = os.path.normpath(exe)
-        core.save_config(self.cfg)
         self.refresh_header()
 
     def copy_addr(self):

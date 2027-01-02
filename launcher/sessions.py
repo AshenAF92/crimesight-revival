@@ -62,8 +62,14 @@ def _play(ctx, game_dir, url, steam_id, rs=None, watch=None, server=None):
     core.set_player(game_dir, steam_id)
     core.set_server_features(game_dir, server)     # what the server allows (async matches): only when joining one
     core.point_game_to(game_dir, url)
-    ctx.log(t("opening"))
-    core.launch_game()
+    opens = core.opens_it(game_dir)
+    if opens:
+        ctx.log(t("opening"))
+        core.launch_game()
+    else:
+        opt = core.LINUX_LAUNCH_OPTION.split(" %")[0]
+        for line in t("open_it_yourself", path=core.game_exe_path() or game_dir, opt=opt).split("\n"):
+            ctx.log(line)
     stop = threading.Event()
     watcher = None
     if watch:
@@ -76,7 +82,7 @@ def _play(ctx, game_dir, url, steam_id, rs=None, watch=None, server=None):
         watcher = threading.Thread(target=loop, daemon=True)
         watcher.start()
     try:
-        core.wait_game(ctx.log, stop_flag=ctx.cancelled, game_dir=game_dir)
+        core.wait_game(ctx.log, 180 if opens else float("inf"), stop_flag=ctx.cancelled, game_dir=game_dir)
     finally:
         stop.set()
         if watcher is not None:

@@ -49,6 +49,20 @@ class PlayerAccount(unittest.TestCase):
             core.LocalServer()                              # an account that is there is left alone
             self.assertEqual(core._store().db["users"][pid]["name"], "Kept")
 
+    def test_login_from_the_first_versions(self):
+        import server
+        store = server.Store(os.path.join(self.dir, "db.json"))
+        acc = store.add_account(3, "76561190000000077")
+        acc["legacy_tokens"] = ["old-random"]
+        store.add_account(3, "76561190000000001")
+        store.save()
+        api = server.Api(server.Store(store.path), None)
+        for token in ("old-random", acc["token"]):
+            self.assertEqual(api.account_SignIn({"token": token}, None)["player_id"], acc["player_id"])
+        for token in ("unknown", "", None):
+            with self.assertRaises(server.ApiError):
+                api.account_SignIn({"token": token}, None)
+
 
 if __name__ == "__main__":
     unittest.main()

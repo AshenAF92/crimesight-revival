@@ -273,6 +273,16 @@ def steam_account():
     return sid, name
 
 
+def _steam_game_dir(lib):
+    """The folder where Steam has the game installed in that library, or None."""
+    try:
+        text = _read_text(os.path.join(lib, "steamapps", f"appmanifest_{APP_ID}.acf"))
+    except OSError:
+        return None
+    m = re.search(r'"installdir"\s+"([^"]+)"', text)
+    return os.path.join(lib, "steamapps", "common", m.group(1)) if m else None
+
+
 def find_game():
     sp = steam_path()
     libs = []
@@ -284,12 +294,7 @@ def find_game():
         except OSError:
             pass
     for lib in libs:
-        manifest = os.path.join(lib, "steamapps", f"appmanifest_{APP_ID}.acf")
-        folder = "CrimeSight"
-        if os.path.isfile(manifest):
-            m = re.search(r'"installdir"\s+"([^"]+)"', _read_text(manifest))
-            folder = m.group(1) if m else folder
-        game = os.path.join(lib, "steamapps", "common", folder)
+        game = _steam_game_dir(lib) or os.path.join(lib, "steamapps", "common", "CrimeSight")
         if is_game_dir(game):
             return os.path.normpath(game)
     return None
@@ -325,6 +330,32 @@ def game_language(game_dir, steam_id=None):
 def is_game_dir(path):
     return bool(path) and os.path.isfile(os.path.join(path, "CrimeSight_Data", "il2cpp_data", "Metadata",
                                                       "global-metadata.dat"))
+
+
+def opens_it(game_dir):
+    """Whether launch_game opens the copy in that folder. On Linux it goes through Steam, which always opens its own:
+    any other copy is opened by the player."""
+    if IS_WINDOWS:
+        return True
+    game_dir = os.path.normpath(game_dir)
+    library = os.path.dirname(os.path.dirname(os.path.dirname(game_dir)))       # (library)/steamapps/common/(game)
+    return _steam_game_dir(library) == game_dir
+
+
+def check_game(cfg):
+    """The game folder of the settings, or the one Steam has if that one is gone."""
+    if not is_game_dir(cfg.get("game_dir")):
+        cfg["game_dir"] = find_game()
+        save_config(cfg)
+
+
+def pick_game(cfg, exe):
+    """The player chose that CrimeSight.exe. ValueError, with the reason, if it isn't the game's."""
+    d = os.path.normpath(os.path.dirname(exe))
+    if not is_game_dir(d):
+        raise ValueError(t("err_bad_folder"))
+    cfg["game_dir"], cfg["game_exe"] = d, os.path.normpath(exe)
+    save_config(cfg)
 
 
 # ------------------------------------------------------------------ keys and patch
@@ -404,17 +435,16 @@ def restore_game(game_dir):
 
 # ------------------------------------------------------------------ game
 def game_exe_path():
-    """CrimeSight.exe: the one chosen in the launcher, or the one inside the game folder."""
+    """The game folder's CrimeSight.exe, or the one chosen in the launcher if it's in that folder (never another
+    copy's: the folder is the one that gets the server address and the mods)."""
     cfg = load_config()
-    exe = cfg.get("game_exe")
-    if exe and os.path.isfile(exe):
-        return exe
-    gd = cfg.get("game_dir")
-    if gd:
-        guess = os.path.join(gd, "CrimeSight.exe")
-        if os.path.isfile(guess):
-            return guess
-    return None
+    gd, exe = cfg.get("game_dir"), cfg.get("game_exe")
+    if not gd:
+        return None
+    if not exe or os.path.normcase(os.path.dirname(exe)) != os.path.normcase(os.path.normpath(gd)) \
+            or not os.path.isfile(exe):
+        exe = os.path.join(gd, "CrimeSight.exe")
+    return exe if os.path.isfile(exe) else None
 
 
 def launch_game():
