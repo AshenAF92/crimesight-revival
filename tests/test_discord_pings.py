@@ -45,7 +45,7 @@ class YourTurn(unittest.TestCase):
         self.d.check(self.h, self.r)
         self.assertEqual([ids for ids, _ in self.d.sent], [["id-b"]])         # a is there and already sent theirs
         self.assertEqual(self.d.sent[0][1], f"Your turn in async match {self.r.id}: <@id-b> (2d 23h left)")
-        self.r.async_since = time.time() - discordping.PING_AFTER   # the next phase
+        self.r.async_since -= 1                 # the next phase (any other start time)
         self.d.check(self.h, self.r)
         self.assertEqual(len(self.d.sent), 2)
 
